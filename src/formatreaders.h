@@ -17,6 +17,8 @@ OpenedDocument openEpub(const QString &path);
 OpenedDocument openFb2(const QString &path);
 OpenedDocument openText(const QString &path);
 OpenedDocument openPdf(const QString &path);
+// A PDF's pages alone, to draw (pdfpages.h).
+OpenedDocument openPdfPages(const QString &path);
 OpenedDocument openComic(const QString &path);
 // A recording, as the book of its transcript (recordingbook.h, #151).
 OpenedDocument openRecording(const QString &path);

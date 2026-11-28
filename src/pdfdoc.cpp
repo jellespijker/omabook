@@ -22,7 +22,8 @@ void addOutline(const QVector<Poppler::OutlineItem> &items, int level, int pages
 // the GUI thread while it asks for text, so one lock guards the document.
 class PdfDocument : public Document {
 public:
-    std::expected<void, Failure> load(const QString &path) {
+    // The whole book, or its pages alone: no details, cover or contents (#304).
+    std::expected<void, Failure> load(const QString &path, bool whole) {
         m_document = Poppler::Document::load(path);
         if (!m_document)
             return std::unexpected(Failure(Failure::Code::PdfUnreadable));
@@ -33,6 +34,8 @@ public:
         m_pages = m_document->numPages();
         if (m_pages < 1)
             return std::unexpected(Failure(Failure::Code::PdfWithoutPages));
+        if (!whole)
+            return {};
         m_meta.title = m_document->info("Title").simplified();
         m_meta.authors = BookMeta::splitAuthors(m_document->info("Author"));
         m_meta.description = m_document->info("Subject").trimmed();
@@ -103,4 +106,6 @@ private:
 
 } // namespace
 
-OpenedDocument openPdf(const QString &path) { return loaded(std::make_unique<PdfDocument>(), path); }
+OpenedDocument openPdf(const QString &path) { return loaded(std::make_unique<PdfDocument>(), path, true); }
+
+OpenedDocument openPdfPages(const QString &path) { return loaded(std::make_unique<PdfDocument>(), path, false); }

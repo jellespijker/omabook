@@ -98,6 +98,55 @@ the JSON and pipe it in: `omabook plugin run notes import - < pages.json`.
 )guide");
 }
 
+// A PDF's pages as paper (#304).
+QString pdfGuide() {
+    return QStringLiteral(R"guide(
+### A PDF's pages
+
+With the `files` permission a plugin reads PDFs: ones under its folder, ones
+the person picks, and a library book's, copied into `data/`.
+
+```js
+omabook.commands.register({id: "slides", title: "Write on a PDF", place: "view", run: function () {
+    return omabook.ui.pickFile({kinds: [".pdf"]}).then(function (file) {
+        if (!file)
+            return;
+        file.copyTo("data/pdfs/" + file.name);     // or omabook.pdf.copyBook(book.id, "data/pdfs/book.pdf")
+        return omabook.pdf.info("data/pdfs/" + file.name).then(function (pdf) {
+            omabook.ui.set("pdf", {file: "data/pdfs/" + file.name, pages: pdf.pages});
+        });
+    });
+}});
+```
+
+In a view or panel, `import Omabook` gives the item `PdfPage`, which draws one
+page off the window's thread, sharp at whatever size it is shown, a parent's
+scale and the screen's included. It fills its rectangle, so give it the
+page's shape, and lay an `InkSurface` over it to write on the page:
+
+```qml
+import QtQuick
+import Omabook
+
+PdfPage {
+    id: paper
+    file: "data/pdfs/slides.pdf"    // in this plugin's folder
+    page: 0                         // from 0
+    width: 600
+    height: pageSize.width > 0 ? width * pageSize.height / pageSize.width : width
+    InkSurface { anchors.fill: parent }
+}
+```
+
+`status` is `PdfPage.Null`, `Loading`, `Ready` or `Error` (with `error`, why);
+`pageCount` and `pageSize` (in points) are known once the file is open, and
+`renderedWidth` is the picture's width in pixels. Make only the pages in sight
+(a `ListView`): each holds its picture. A page is drawn again when `file` or
+`page` changes; write a changed PDF under a new name. `omabook.pdf.render`
+draws a page to a PNG for an export or a thumbnail.
+)guide");
+}
+
 // What a plugin exports for the person, and asking the AI of private things (#138).
 QString exportsGuide() {
     return QStringLiteral(R"guide(

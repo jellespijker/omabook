@@ -3,7 +3,7 @@
 // built by ScriptFiles (scriptfiles.cpp) from its native side, which is an
 // argument here and never reachable from the script. scriptapireach.cpp and
 // scriptapiui.cpp describe it.
-(function (native, permissions) {
+(function (native, permissions, reader) {
     "use strict";
 
     function may(permission) { return permissions.indexOf(permission) >= 0; }
@@ -101,13 +101,53 @@
         });
     }
 
-    var pdf = Object.freeze({create: document});
+    // The numbers of what the person picked, by what the script holds of it.
+    var picked = new WeakMap();
+    // A PDF to read: a path in the plugin's folder, or a file they picked.
+    function readable(file) {
+        if (typeof file === "string" && file !== "")
+            return {path: file, held: 0};
+        var id = file !== null && typeof file === "object" ? picked.get(file) : undefined;
+        if (id === undefined)
+            throw new TypeError("The PDF should be a path in the plugin's folder, such as \"data/pdfs/one.pdf\", or a file the "
+                                + "person picked.");
+        return {path: "", held: id};
+    }
+    // A promise of what `ask` has Omabook answer.
+    function answered(ask, made) {
+        return new Promise(function (resolve, reject) {
+            ask(function (answer) { resolve(made(answer)); }, function (why) { reject(new Error(why)); });
+        });
+    }
+
+    // PDFs read (#304), with the files permission as any file is.
+    var reading = !may("files") ? {} : {
+        info: function (file) {
+            var from = readable(file);
+            return answered(function (resolve, reject) { reader.info(from.path, from.held, resolve, reject); }, parse);
+        },
+        render: function (file, page, options) {
+            var from = readable(file);
+            var at = number(page, -1);
+            var width = number((options || {}).width, 0);
+            if (at < 0 || at !== Math.floor(at))
+                throw new TypeError("render takes the number of a page, from 0.");
+            return answered(function (resolve, reject) { reader.render(from.path, from.held, at, width, resolve, reject); },
+                            function (png) { return png; });
+        },
+        copyBook: function (book, path) {
+            var size = reader.copyBook(number(book, 0), aPath(path, "Where to copy the PDF"));
+            return size < 0 ? null : size;
+        }
+    };
+    reading.create = document;
+    var pdf = Object.freeze(reading);
 
     // A file the person picked, or a picture from the clipboard: what it is,
     // and its contents through this alone.
     function held(info) {
         var id = info.id;
-        return Object.freeze({
+        var file = Object.freeze({
             name: info.name,
             size: info.size,
             type: info.type,
@@ -118,6 +158,8 @@
             text: function () { return settled(native.heldText(id)); },
             copyTo: function (path) { return native.heldCopy(id, aPath(path, "Where to copy it")); }
         });
+        picked.set(file, id);
+        return file;
     }
 
     var made = {files: undefined, ui: {}, pdf: pdf};

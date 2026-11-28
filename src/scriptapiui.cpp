@@ -28,7 +28,8 @@ QList<Entry> uiEntries() {
          "the view and put it away again: in the help, keys.json and the shelf's and the page's ⋯. In it, Backspace "
          "goes back (`view.back`) and Escape closes it (`view.close`), and commands of `place: \"view\"` work while it "
          "has the keyboard. The view sees what a panel sees, and `import Omabook` gives it `InkSurface`, the pen's page "
-         "(#78): `bounds()` says where each stroke is (`{id: rect}`, in item pixels; `boundsOf(id)` one), and its "
+         "(#78), and `PdfPage`, a page of a PDF (#304, the guide's \"A PDF's pages\"). InkSurface's `bounds()` says where each stroke is "
+         "(`{id: rect}`, in item pixels; `boundsOf(id)` one), and its "
          "lasso's `selection` the strokes selected (`ids`, `box`, `strokes()` as `{id: base64}` for "
          "`omabook.recognize.ink`, `select(ids)`), so a plugin never reads the strokes' bytes itself; `hiddenStrokes` and "
          "`emphasizedStrokes` (ids) hide strokes or draw them in `emphasisColor` (#135), and each `inked` batch is one "
@@ -117,10 +118,25 @@ QList<Entry> deskEntries() {
          "keeps its shape). `bytes()` is the PDF as an ArrayBuffer, for `ui.saveFile` or `files.write`; it throws "
          "when a page has no size (1 to 14400 points a side) or a picture isn't one, over 2000 pages or 200000 "
          "items. No permission is needed: nothing is written until the plugin writes the bytes."},
+        {"pdf.info", "pdf.info(file)", "files",
+         "A promise of `{pages: [{width, height}, ...]}`: each page's size in points (1/72 inch), as it is shown. `file` "
+         "is a PDF of the plugin's folder by its path (`\"data/pdfs/slides.pdf\"`) or a file the person picked "
+         "(`ui.pickFile`). Read off the window's thread; refused when the file is no PDF or is locked with a password."},
+        {"pdf.render", "pdf.render(file, page, {width})", "files",
+         "A promise of page `page` (from 0) of a PDF, drawn off the window's thread, as the bytes of a PNG (an "
+         "ArrayBuffer) `width` pixels wide, its height following the page's shape; twice the width in points when not "
+         "given. At least 64 and at most 6000 pixels wide, and 32 million in all: past that it is drawn smaller. `file` "
+         "as for `pdf.info`. To show a page in a view, use the QML item `PdfPage` instead."},
+        {"pdf.copyBook", "pdf.copyBook(book, path)", "files",
+         "Copies the PDF of library book `book` (its number) into the plugin's `data/` folder as `path` "
+         "(`\"data/pdfs/slides.pdf\"`) and answers how many bytes. It throws when the book has no PDF, the PDF is over "
+         "64 MB or the folder is full. The copy is the plugin's: it stays when the book changes or goes, and travels to "
+         "the person's other computers with `data/`."},
         {"ui.clipboard.readText", "ui.clipboard.readText()", "clipboard",
          "The text on the clipboard, `\"\"` when there is none or no window. Like everything of `ui.clipboard`, only "
          "right after the person did something of the plugin's, as for `ui.pickFile`; otherwise it throws."},
-        {"ui.clipboard.writeText", "ui.clipboard.writeText(text)", "clipboard", "Puts text on the clipboard; false where there is no window."},
+        {"ui.clipboard.writeText", "ui.clipboard.writeText(text)", "clipboard",
+         "Puts text on the clipboard; false where there is no window."},
         {"ui.clipboard.readImage", "ui.clipboard.readImage()", "clipboard",
          "The picture on the clipboard, as a PNG held as a picked file is (`{name, size, type, width, height, bytes(), "
          "base64(), copyTo(path)}`), or `null` when there is none."},

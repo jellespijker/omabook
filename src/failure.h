@@ -410,6 +410,12 @@ public:
         PluginNotSwitchable, // {the plugin's id}
         PluginNotInstalled,  // {why it can't load}
         PluginNameAPath,     // {the name its plugin.json gives}
+        // A file a script plugin asks to read a PDF from (#304), in omabook.pdf and PdfPage.
+        PluginMayNotReadFiles, // {}: it lacks the files permission
+        PluginPathOutside,     // {path}
+        PluginFileMissing,     // {path}
+        PluginFileNotHeld,     // {}: a picked file's handle that is gone
+        PluginPdfOnlyOwnQml,   // {}
     };
 
     // An empty one says nothing; it is only there for Qt's containers and signals.

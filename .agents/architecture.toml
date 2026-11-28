@@ -34,7 +34,7 @@ summary = "Opening and reading book files: archives, EPUB, PDF, comics, FictionB
 uses = ["foundation"]
 modules = [
   "bookarchive", "booksignature", "bookplace", "booksource", "booktext", "passagematch", "comic", "converter", "describeddocument", "document", "epub", "fb2",
-  "formatprovider", "formatreaders", "formats", "documenttext", "markdownbook", "mobi", "pdfdoc", "textdoc", "pagetext",
+  "formatprovider", "formatreaders", "formats", "documenttext", "markdownbook", "mobi", "pdfdoc", "pdfpages", "textdoc", "pagetext",
   "textstretches", "stylelexicon", "stylemeasure", "koreaderdocument", "zipedit", "opfdetails", "epubdetails", "sentences", "transcriptstore", "recordingbook",
 ]
 
@@ -74,7 +74,7 @@ modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
   "graphbuilder", "graphlinks", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helptopics", "importer", "importsummary", "interfacechange", "manual",
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
-  "pluginclaims", "readingsite", "scriptmetadatasource", "scriptplugin", "scriptchangelog", "scriptplugins",
+  "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk",
   "spacetransport", "thinkingfilter", "tour", "whatsnew", "whatsnewfixes", "scriptpluginbooks", "scriptmanifest",
   "recognition", "recognizers", "whisperlocal", "voxtypelocal", "localspeech", "recognitionroute", "recognitionstore", "recognitionqueue",
@@ -126,7 +126,7 @@ modules = [
   "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelffilter", "graphcanvas", "graphjobs", "graphmodel",
   "chronologycanvas", "chronologycard", "chronologyframe", "chronologymodel", "chronologyproposals", "graphtenants", "graphtypes",
   "interface", "librarian", "librarianapply", "librarianfind", "libraryupgrade", "pageformat", "pluginmanager", "portalfilepicker", "reader", "readerlibrary", "readingmarks", "readingpassages", "marginnotes", "spacedesk",
-  "inksurface", "inksurfacetouch", "inksurfacecover", "inknodes", "inkselection", "readinghighlights", "readingink", "readinglineink", "backendplugins", "annotationfinder", "readingselection",
+  "pdfpageitem", "inksurface", "inksurfacetouch", "inksurfacecover", "inknodes", "inkselection", "readinghighlights", "readingink", "readinglineink", "backendplugins", "annotationfinder", "readingselection",
   "readingstatsview", "annotationlayerview", "meaningfinder", "plugindesk", "devicedesk", "snapshotdesk", "qrview", "backenddetails",
   "readaloud", "linkinbox", "installterminal", "speechinstall", "dictationkeys", "transcriptdesk", "heldkeys",
   "hubdesk",

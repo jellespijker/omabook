@@ -6,14 +6,17 @@
 #include <QObject>
 #include <QString>
 #include <deque>
+#include <memory>
 #include <optional>
 
 class QJSEngine;
+class ScriptPdf;
 class ScriptPlugin;
 
 // The C++ side of `omabook.files`, of what of `omabook.ui` reaches the
-// person's files and clipboard (#131), and of `omabook.pdf` (#138), built in
-// scriptfiles.js, which the script sees and this never is.
+// person's files and clipboard (#131), and of the PDFs `omabook.pdf` draws
+// (#138; the ones it reads are ScriptPdf's), built in scriptfiles.js, which
+// the script sees and this never is.
 //
 // A plugin reads its own folder and writes under its data/ folder, text or
 // bytes (an ArrayBuffer, a typed array, base64), a file at most
@@ -33,7 +36,12 @@ class ScriptFiles : public QObject {
     Q_OBJECT
 
 public:
-    explicit ScriptFiles(ScriptPlugin *plugin) : m_plugin(plugin) {}
+    explicit ScriptFiles(ScriptPlugin *plugin);
+    ~ScriptFiles() override;
+    ScriptFiles(const ScriptFiles &) = delete;
+    ScriptFiles &operator=(const ScriptFiles &) = delete;
+    ScriptFiles(ScriptFiles &&) = delete;
+    ScriptFiles &operator=(ScriptFiles &&) = delete;
 
     // What scriptfiles.js makes of this: {files, ui}, for scriptprelude.js.
     [[nodiscard]] QJSValue build(QJSEngine &engine);
@@ -79,6 +87,10 @@ public:
     Q_INVOKABLE QJSValue heldText(int id);
     Q_INVOKABLE double heldCopy(int id, const QString &path);
 
+    // Where a file the person picked is, by its handle's number; none for a
+    // handle that is gone, or one of no file (a picture on the clipboard).
+    [[nodiscard]] std::optional<QString> heldPath(int id) const;
+
 private:
     struct Held {
         int id = 0;
@@ -105,6 +117,7 @@ private:
     void fail(const QString &why);
 
     ScriptPlugin *m_plugin;
+    std::unique_ptr<ScriptPdf> m_pdf; // omabook.pdf's reading (#304)
     std::deque<Held> m_held;
     int m_next = 1;
 };

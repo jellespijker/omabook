@@ -16,6 +16,7 @@
 #include "meaningfinder.h"
 #include "modelhelp.h"
 #include "modelsearch.h"
+#include "pdfpageitem.h"
 #include "qrview.h"
 #include "readingstatsview.h"
 
@@ -33,6 +34,8 @@ void registerGraphTypes() {
         qmlRegisterType<ChronologyProposals>("Omabook", 1, 0, "ChronologyProposals");
         // The ink surface, for the window and for plugins' panels (#78).
         registerInkTypes();
+        // A page of a PDF, for plugins' views and panels (#304).
+        qmlRegisterType<PdfPageItem>("Omabook", 1, 0, "PdfPage");
         // The open book's margin notes, for the reading view (#82).
         qmlRegisterType<MarginNotes>("Omabook", 1, 0, "MarginNotes");
         // What was written in the open book, found by its words, for the reader's Find (#115).

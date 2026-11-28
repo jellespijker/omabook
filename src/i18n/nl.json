@@ -3247,5 +3247,10 @@
   "betrayal": "verraad",
   "bleak": "troosteloos",
   "Present tense": "Tegenwoordige tijd",
-  "redemption": "verlossing"
+  "redemption": "verlossing",
+  "\"%1\" is outside the plugin's folder.": "‘%1’ ligt buiten de map van de plugin.",
+  "A plugin reads files only with the files permission.": "Een plugin leest bestanden alleen met de toestemming ‘files’.",
+  "Only the QML of a script plugin that is switched on reads a PDF.": "Alleen de QML van een ingeschakelde scriptplugin leest een PDF.",
+  "That is no file the person picked that is still held.": "Dat is geen door de gebruiker gekozen bestand dat nog wordt vastgehouden.",
+  "There is no file \"%1\".": "Er is geen bestand ‘%1’."
 }

@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 
+#include "failure.h"
 #include "library.h"
 #include "metadatasource.h"
 #include "pluginnews.h"
@@ -124,6 +125,10 @@ public:
     // is in front of the reader); and the panels that apply, a plugin's
     // views among them as of the place "view", with their "plugin" and "view".
     QVariantList commands() const;
+    // The real path of `file`, which a QML file of a plugin's (`view`, as its
+    // component's address says) asks to read (#304): a file of that plugin's
+    // own folder, with its `files` permission; or why not.
+    [[nodiscard]] std::expected<QString, Failure> fileOfView(const QUrl &view, const QString &file) const;
     QVariantList panels() const;
     qint64 selectedBook() const noexcept { return m_selectedBook; }
     void setSelectedBook(qint64 id);

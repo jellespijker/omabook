@@ -360,6 +360,11 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::PluginNotSwitchable, tr("There is no plugin %1 that can be turned on or off.")},
     {Failure::Code::PluginNotInstalled, tr("It was not installed, as it can't load: %1")},
     {Failure::Code::PluginNameAPath, tr("Its plugin.json names it \"%1\", which is written as a path, not as a name.")},
+    {Failure::Code::PluginMayNotReadFiles, tr("A plugin reads files only with the files permission.")},
+    {Failure::Code::PluginPathOutside, tr("\"%1\" is outside the plugin's folder.")},
+    {Failure::Code::PluginFileMissing, tr("There is no file \"%1\".")},
+    {Failure::Code::PluginFileNotHeld, tr("That is no file the person picked that is still held.")},
+    {Failure::Code::PluginPdfOnlyOwnQml, tr("Only the QML of a script plugin that is switched on reads a PDF.")},
 });
 
 // The pattern with %1, %2... replaced by the arguments in one pass, so an

@@ -9,6 +9,17 @@
 #include "scriptplugins.h"
 #include "scriptwindow.h"
 
+std::expected<QString, Failure> ScriptPlugins::fileOfView(const QUrl &view, const QString &file) const {
+    const QString declared = QFileInfo(view.toLocalFile()).canonicalFilePath();
+    for (const auto &entry : m_plugins) {
+        const QString folder = QFileInfo(entry.second->manifest().folder).canonicalFilePath();
+        if (!folder.isEmpty() && declared.startsWith(folder + u'/'))
+            // A file's address is taken as its path, as Qt.resolvedUrl gives one.
+            return entry.second->fileToRead(file.startsWith(u"file:") ? QUrl(file).toLocalFile() : file);
+    }
+    return std::unexpected(Failure(Failure::Code::PluginPdfOnlyOwnQml));
+}
+
 QVariantList ScriptPlugins::panels() const {
     QVariantList list;
     for (const auto &entry : m_plugins) {

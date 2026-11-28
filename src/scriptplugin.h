@@ -91,6 +91,7 @@ class ScriptAi;
 class ScriptFiles;
 class ScriptGraph;
 class ScriptHost;
+class ScriptPdf;
 class ScriptPlugin;
 class ScriptReading;
 class ScriptSharing;
@@ -247,6 +248,10 @@ public:
     bool answered() const { return m_waiting.isEmpty() && m_holds == 0; }
     // The lines the script logged since the last time this was asked.
     QStringList takeLog();
+    // The real path of a file of the plugin's folder that it may read, or why
+    // not: it needs the `files` permission, and a path that leads out of the
+    // folder leads nowhere (#304).
+    [[nodiscard]] std::expected<QString, Failure> fileToRead(const QString &path) const;
     // Whether the person just did something of the plugin's: ran one of its
     // commands, opened its launcher, or used its view or panel, which called
     // it, with a key, a button or a touch a moment ago (#131). Its files and
@@ -297,6 +302,7 @@ private:
     friend class ScriptGraph;
     friend class ScriptAudio;
     friend class ScriptFiles;
+    friend class ScriptPdf;
     friend class ScriptReading;
     friend class ScriptWindow;
 

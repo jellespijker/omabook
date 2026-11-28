@@ -69,6 +69,8 @@ QString guide();
 QString booksGuide();
 QString filesGuide();
 QString exportsGuide();
+// A PDF's pages, read and drawn (#304).
+QString pdfGuide();
 // And on writing beside a book being read, and recording beside it (#137, #135).
 QString besideGuide();
 

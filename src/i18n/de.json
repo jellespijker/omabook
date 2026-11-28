@@ -3247,5 +3247,10 @@
   "betrayal": "Verrat",
   "bleak": "trostlos",
   "Present tense": "Gegenwartsform",
-  "redemption": "Erlösung"
+  "redemption": "Erlösung",
+  "\"%1\" is outside the plugin's folder.": "„%1“ liegt außerhalb des Plugin-Ordners.",
+  "A plugin reads files only with the files permission.": "Ein Plugin liest Dateien nur mit der Berechtigung „files“.",
+  "Only the QML of a script plugin that is switched on reads a PDF.": "Nur das QML eines eingeschalteten Skript-Plugins liest ein PDF.",
+  "That is no file the person picked that is still held.": "Das ist keine vom Nutzer gewählte Datei, die noch gehalten wird.",
+  "There is no file \"%1\".": "Es gibt keine Datei „%1“."
 }

@@ -25,6 +25,7 @@
 #include "pdfsketch.h"
 #include "pluginfiles.h"
 #include "scriptdesk.h"
+#include "scriptpdf.h"
 #include "scriptplugin.h"
 #include "settings.h"
 
@@ -88,13 +89,23 @@ template <typename Held> [[nodiscard]] QSize pictureSize(const Held &held) {
 
 } // namespace
 
+ScriptFiles::ScriptFiles(ScriptPlugin *plugin) : m_plugin(plugin), m_pdf(std::make_unique<ScriptPdf>(plugin, *this)) {}
+
+ScriptFiles::~ScriptFiles() = default;
+
+std::optional<QString> ScriptFiles::heldPath(int id) const {
+    const auto held = std::ranges::find(m_held, id, &Held::id);
+    return held == m_held.end() || held->path.isEmpty() ? std::nullopt : std::optional(held->path);
+}
+
 QJSValue ScriptFiles::build(QJSEngine &engine) {
     QFile wrapper(u":/scriptfiles.js"_s);
     if (!wrapper.open(QIODevice::ReadOnly))
         return engine.newErrorObject(QJSValue::GenericError, u"Omabook's own side of omabook.files is missing."_s);
     QJSEngine::setObjectOwnership(this, QJSEngine::CppOwnership);
     const QJSValue made = engine.evaluate(QString::fromUtf8(wrapper.readAll()), u"omabook-api/files"_s);
-    return made.call({engine.newQObject(this), engine.toScriptValue(m_plugin->m_manifest.permissions)});
+    QJSEngine::setObjectOwnership(m_pdf.get(), QJSEngine::CppOwnership);
+    return made.call({engine.newQObject(this), engine.toScriptValue(m_plugin->m_manifest.permissions), engine.newQObject(m_pdf.get())});
 }
 
 void ScriptFiles::fail(const QString &why) { m_plugin->m_engine.throwError(why); }
