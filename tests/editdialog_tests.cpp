@@ -545,6 +545,46 @@ private slots:
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
     }
 
+    // A book needs a title, said at the field rather than nothing (#235).
+    void anEmptyTitleIsSaidAtTheField_data() {
+        QTest::addColumn<bool>("fresh");
+        QTest::addColumn<QString>("typed");
+        QTest::newRow("a new book") << true << QString();
+        QTest::newRow("a book edited") << false << QString();
+        QTest::newRow("spaces only") << false << QString("   ");
+    }
+
+    void anEmptyTitleIsSaidAtTheField() {
+        QFETCH(const bool, fresh);
+        QFETCH(const QString, typed);
+        Bench bench;
+        QVERIFY(bench.open());
+        if (fresh) {
+            bench.call("edit", "showNew");
+            QTRY_VERIFY(bench.property("edit", "opened").toBool());
+        } else {
+            QVERIFY(bench.edit());
+        }
+        bench.set("editTitle", "text", typed);
+        bench.set("editPublisher", "text", "My Press");
+        bench.call("edit", "save");
+        QVERIFY(bench.property("edit", "opened").toBool());
+        QTRY_VERIFY(bench.inSight("editNoTitle"));
+        QVERIFY(bench.property("editNoTitle", "text").toString().contains("needs a title"));
+        QTRY_VERIFY(bench.desk.item("editTitle")->hasActiveFocus());
+        QCOMPARE(bench.other->books().size(), 1);
+        QCOMPARE(bench.book().meta.title, QString("The Salt Road"));
+        QCOMPARE(bench.book().meta.publisher, QString());
+        bench.desk.shot("edit-no-title");
+        // Gone as soon as there is one, and then it saves.
+        bench.set("editTitle", "text", "The Pepper Road");
+        QVERIFY(!bench.property("editNoTitle", "visible").toBool());
+        bench.call("edit", "save");
+        QTRY_VERIFY(!bench.property("edit", "visible").toBool());
+        QCOMPARE(bench.other->books().size(), fresh ? 2 : 1);
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
     void aNoteLeftAsItWasKeepsWhatWasChangedElsewhere() {
         Desk desk{"en", {}, false};
         const QList<qint64> ids = stock(desk);

@@ -30,6 +30,8 @@ AppPopup {
     property string noNumber: ""
     // What was typed for the day it was finished when it is none (#286).
     property string noDay: ""
+    // Whether Save was asked for a book with no title (#235), until one is typed.
+    property bool noTitle: false
     readonly property var texts: ({
         title: title, authors: authors, series: series, seriesIndex: number, tags: tags, publisher: publisher,
         published: published, language: language, isbn: isbn, description: description, finished: finished
@@ -81,6 +83,7 @@ AppPopup {
         gone = false
         noNumber = ""
         noDay = ""
+        noTitle = false
         put(values)
         before = values
         shown = typed()
@@ -97,6 +100,7 @@ AppPopup {
         gone = false
         noNumber = ""
         noDay = ""
+        noTitle = false
         shown = ({})
         for (const field of [title, authors, series, number, tags, publisher, published, language, isbn, description, finished])
             field.text = ""
@@ -108,6 +112,12 @@ AppPopup {
     }
     function save() {
         const mine = typed()
+        // A book needs a title, as the command line says (#235).
+        noTitle = mine.title.trim() === "" && (bookId === 0 || mine.title !== shown.title)
+        if (noTitle) {
+            title.forceActiveFocus()
+            return
+        }
         const index = mine.seriesIndex.trim().replace(",", ".")
         noNumber = mine.seriesIndex !== shown.seriesIndex && !/^(\d+(\.\d*)?|\.\d+)?$/.test(index) ? mine.seriesIndex : ""
         if (noNumber !== "") {
@@ -141,9 +151,6 @@ AppPopup {
                 clashes = both
                 return
             }
-        } else if (title.text.trim() === "") {
-            title.forceActiveFocus()
-            return
         }
         if (details.seriesIndex !== undefined)
             details.seriesIndex = Number(index)
@@ -188,7 +195,7 @@ AppPopup {
             wrapMode: Text.Wrap
         }
         // A Material text field floats its placeholder as its label.
-        TextField { id: title; objectName: "editTitle"; Layout.fillWidth: true; placeholderText: qsTr("Title"); Material.roundedScale: theme.radius; onAccepted: dialog.save() }
+        TextField { id: title; objectName: "editTitle"; Layout.fillWidth: true; placeholderText: qsTr("Title"); Material.roundedScale: theme.radius; onAccepted: dialog.save(); onTextChanged: if (text.trim() !== "") dialog.noTitle = false }
         TextField { id: authors; objectName: "editAuthors"; Layout.fillWidth: true; placeholderText: qsTr("Authors, separated by &"); Material.roundedScale: theme.radius; onAccepted: dialog.save() }
         // The short fields stand in pairs, and one under the other where
         // the window is too narrow for two.
@@ -313,8 +320,16 @@ AppPopup {
         }
         // Why Save did not save: kept in sight with the buttons, however
         // low the window is, so it isn't pressed again unread (#257).
-        noted: dialog.noNumber !== "" || dialog.noDay !== "" || dialog.gone || dialog.clashes.length > 0
+        noted: dialog.noTitle || dialog.noNumber !== "" || dialog.noDay !== "" || dialog.gone || dialog.clashes.length > 0
         notes: [
+            Label {
+                objectName: "editNoTitle"
+                visible: dialog.noTitle
+                Layout.fillWidth: true
+                text: qsTr("A book needs a title.")
+                color: theme.colors.orange
+                wrapMode: Text.Wrap
+            },
             Label {
                 objectName: "editNoNumber"
                 visible: dialog.noNumber !== ""
