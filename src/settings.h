@@ -69,6 +69,10 @@ public:
     // The config.json these are.
     [[nodiscard]] QString file() const { return m_file; }
     [[nodiscard]] QString problem() const;
+    // Whether these are the defaults standing in for a config.json that can't
+    // be read: what the person chose isn't known, so nothing kept by those
+    // choices is taken away or laid out anew (#250).
+    [[nodiscard]] bool standingIn() const noexcept { return m_standingIn; }
     // How many changes went unsaved because config.json couldn't be read, in
     // every Settings of this process: a command that raised it did not do what
     // it was asked.

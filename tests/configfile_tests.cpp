@@ -2,15 +2,18 @@
 // never written over, is said with the line of the mistake, and lets nothing
 // go to a hosted model by default (#222). So for the plugins' sources and a
 // plugin's own settings.
+#include <QScopeGuard>
 #include <QtTest>
 
 #include "aiprivacy.h"
 #include "airegistry.h"
+#include "booksides.h"
 #include "desk.h"
 #include "log.h"
 #include "mcpharness.h"
 #include "pluginsources.h"
 #include "scriptplugins.h"
+#include "tenancy.h"
 
 using namespace Qt::StringLiterals;
 
@@ -260,6 +263,53 @@ private slots:
         QCOMPARE(contents(plugin + "/data/settings.json"), held);
         QCOMPARE(plugins.list().size(), 1);
         QVERIFY2(plugins.list().first().problem.contains("can't be read"), qPrintable(plugins.list().first().problem));
+    }
+
+    // While it can't be read only the usual library is known, which says
+    // nothing about the others: their views in Folio stay (#250).
+    void foliosViewsOfTheOtherLibrariesStay() {
+        const McpHarness::Machine machine;
+        const QString file = machine.dir.filePath("book.fb2");
+        QVERIFY(Fixtures::write(file, Fixtures::fb2()));
+        QStringList views;
+        for (const QString &name : {u"Novels"_s, u"Study"_s}) {
+            const QString library = machine.dir.filePath(name);
+            QCOMPARE(machine.omabook({"libraries", "--use", library, "--create"}).code, 0);
+            QCOMPARE(machine.omabook({"add", file, "--library", library}).code, 0);
+            QCOMPARE(machine.omabook({"folio", "sync", library}).code, 0);
+            views << machine.dir.filePath("home/.local/state/omabook/folio/" + name);
+            QCOMPARE(QDir(views.last()).entryList(QDir::Files).size(), 1);
+        }
+        QVERIFY(Fixtures::write(machine.dir.filePath("home/.config/omabook/config.json"), broken));
+        QCOMPARE(machine.omabook({"folio", "libraries"}).code, 0);
+        for (const QString &view : std::as_const(views))
+            QCOMPARE(QDir(view).entryList(QDir::Files).size(), 1);
+    }
+
+    // The choice of one tenant for the whole library isn't known either: the
+    // graph's tenants stay as the library last had them (#250).
+    void theGraphsTenantsStayAsTheyWere() {
+        const QString config = Settings::defaultFile();
+        QVERIFY(QDir().mkpath(QFileInfo(config).absolutePath()));
+        QVERIFY(Fixtures::write(config, R"({"graph_one_tenant": true})"));
+        const auto removed = qScopeGuard([&config] { QFile::remove(config); });
+        QTemporaryDir dir;
+        Library library(dir.filePath("Library"));
+        QVERIFY(library.open());
+        const qint64 book = library.addEntry({.title = "The Sea Wall"}, true).id;
+        QVERIFY(library.putInCollection(*library.addCollection("Fiction"), book, true));
+        const QList<Tenant> whole{Tenant::wholeLibrary()};
+        QCOMPARE(Tenancy::ofBook(library, book), whole);
+
+        QVERIFY(Fixtures::write(config, broken));
+        QCOMPARE(Tenancy::ofBook(library, book), whole);
+        QCOMPARE(Tenancy::tenants(library), whole);
+        QVERIFY(!BookSides::of(library).apart());
+        const qint64 later = library.addEntry({.title = "Later"}, true).id;
+        QCOMPARE(Tenancy::ofBook(library, later), whole);
+        // Read again, the choice counts again.
+        QVERIFY(Fixtures::write(config, R"({"graph_one_tenant": false})"));
+        QVERIFY(Tenancy::ofBook(library, book) != whole);
     }
 };
 

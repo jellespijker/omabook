@@ -19,7 +19,7 @@ namespace {
 // The tenants of a library as the window lists them (see GraphTenants::tenants).
 [[nodiscard]] QVariantList listed(const Library &library, const QString &libraryName) {
     const QHash<QString, qint64> books = Tenancy::bookCounts(library);
-    if (Tenancy::oneTenant()) {
+    if (Tenancy::oneTenant(library)) {
         const QString whole = Tenant::wholeLibrary().globalId();
         return {QVariantMap{
             {u"id"_s, whole}, {u"name"_s, libraryName}, {u"path"_s, QString()}, {u"books"_s, books.value(whole)}, {u"unfiled"_s, false}}};
@@ -70,7 +70,7 @@ void GraphTenants::setBackend(QObject *backend) {
         });
         // The choice of one tenant for the whole library, made in the settings.
         connect(m_backend->settings(), &Settings::changed, this, [this] {
-            if (Tenancy::oneTenant() != m_one)
+            if (const Library *library = m_backend->library(); library && Tenancy::oneTenant(*library) != m_one)
                 refresh();
         });
         connect(m_backend, &QObject::destroyed, this, [this] { m_backend = nullptr; });
@@ -84,7 +84,7 @@ void GraphTenants::refresh() {
     // One tenant for the whole library chosen, or no longer (in the
     // settings, or in config.json by hand): the books' tenants follow it
     // first, so the list counts them where they now are.
-    const bool one = Tenancy::oneTenant();
+    const bool one = library && Tenancy::oneTenant(*library);
     if (library && one != m_one)
         Tenancy::follow(*library);
     m_one = one;

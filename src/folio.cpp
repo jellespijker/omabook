@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <memory>
+#include <ranges>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1054,9 +1055,7 @@ Folio::Synced Folio::sync(const QString &library, Imports imports) {
 }
 
 void Folio::removeViews(const QStringList &keep) {
-    QStringList kept;
-    for (const QString &path : keep)
-        kept << cleanPath(path);
+    const auto kept = keep | std::views::transform(cleanPath) | std::ranges::to<QStringList>();
     const QDir root(viewsRoot());
     for (const QString &file : root.entryList({".*.json"}, QDir::Files | QDir::Hidden)) {
         const QString view = root.filePath(file.mid(1).chopped(5));
@@ -1090,7 +1089,8 @@ std::optional<Folio::Found> Folio::find(const Settings &settings, const QString 
 
 QJsonObject Folio::libraries(const Settings &settings) {
     const QStringList known = knownLibraries(settings);
-    removeViews(known);
+    if (!settings.standingIn()) // else only the usual library is known (#250)
+        removeViews(known);
     QJsonArray items;
     for (const QString &root : known) {
         if (!QFileInfo::exists(root + "/omabook.db"))

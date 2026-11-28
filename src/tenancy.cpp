@@ -190,11 +190,30 @@ void inBulk(const Library &library, const auto &fill) {
     setState(library, u"tenancy_shrunk"_s, 0);
 }
 
+// config.json's choice of one tenant for the whole library, read again only
+// when the file changes; none while it can't be read.
+[[nodiscard]] std::optional<bool> chosenOne() {
+    struct Choice {
+        QString file;
+        QDateTime modified;
+        qint64 size = -1;
+        std::optional<bool> one;
+    };
+    thread_local Choice choice;
+    const QFileInfo config(Settings::defaultFile());
+    if (config.absoluteFilePath() != choice.file || config.lastModified() != choice.modified || config.size() != choice.size) {
+        const Settings settings;
+        choice = {config.absoluteFilePath(), config.lastModified(), config.size(),
+                  settings.standingIn() ? std::nullopt : std::optional(settings.graphOneTenant())};
+    }
+    return choice.one;
+}
+
 // The books placed as the user chose now: a reader that comes before the
 // next write after the choice of one tenant changed has them placed first,
 // so that it never reads a tenant the books are not in.
 void placedAsChosen(const Library &library) {
-    if (stateOf(library, u"tenancy_one"_s) != (Tenancy::oneTenant() ? 1 : 0))
+    if (stateOf(library, u"tenancy_one"_s) != (Tenancy::oneTenant(library) ? 1 : 0))
         Tenancy::follow(library);
 }
 
@@ -243,22 +262,13 @@ QString TenantFilter::hasBook(QStringView column) const {
     return u"EXISTS (SELECT 1 FROM tenant_books WHERE tenant = %2 AND book_id = %1)"_s.arg(column.toString(), QString::number(m_id));
 }
 
-bool Tenancy::oneTenant() {
-    struct Choice {
-        QString file;
-        QDateTime modified;
-        qint64 size = -1;
-        bool one = false;
-    };
-    thread_local Choice choice;
-    const QFileInfo config(Settings::defaultFile());
-    if (config.absoluteFilePath() != choice.file || config.lastModified() != choice.modified || config.size() != choice.size)
-        choice = {config.absoluteFilePath(), config.lastModified(), config.size(), Settings().graphOneTenant()};
-    return choice.one;
+bool Tenancy::oneTenant(const Library &library) {
+    const auto chosen = chosenOne();
+    return chosen ? *chosen : stateOf(library, u"tenancy_one"_s) == 1;
 }
 
 QList<Tenant> Tenancy::tenants(const Library &library) {
-    if (oneTenant())
+    if (oneTenant(library))
         return {Tenant::wholeLibrary()};
     QList<Tenant> all{Tenant::unfiled()};
     for (const Collection &collection : library.collections())
@@ -269,7 +279,7 @@ QList<Tenant> Tenancy::tenants(const Library &library) {
 
 void Tenancy::follow(const Library &library) {
     const Library::Batch batch(library);
-    const bool one = oneTenant();
+    const bool one = oneTenant(library);
     const qint64 books = library.changes().books;
     const bool chosenAsBefore = stateOf(library, u"tenancy_one"_s) == static_cast<qint64>(one);
     if (chosenAsBefore && stateOf(library, u"tenancy_books"_s) == books && stateOf(library, u"tenancy_shrunk"_s) == 0)
@@ -297,7 +307,8 @@ void Tenancy::follow(const Library &library) {
 
 void Tenancy::followWrite(const Library &library, const QHash<QString, QList<qint64>> &touched) {
     const QList<qint64> books = touched.value(u"book"_s);
-    if (touched.contains(u"collection"_s) || books.size() > fewBooks || stateOf(library, u"tenancy_one"_s) != (oneTenant() ? 1 : 0)) {
+    if (touched.contains(u"collection"_s) || books.size() > fewBooks
+        || stateOf(library, u"tenancy_one"_s) != (oneTenant(library) ? 1 : 0)) {
         follow(library);
         return;
     }
@@ -308,7 +319,7 @@ void Tenancy::followWrite(const Library &library, const QHash<QString, QList<qin
     for (const qint64 id : books)
         if (const auto book = library.book(id))
             those << *book;
-    settle(library, placed(library, those, oneTenant()));
+    settle(library, placed(library, those, oneTenant(library)));
     if (stateOf(library, u"tenancy_shrunk"_s) != 0)
         rebuild(library);
 }
@@ -367,7 +378,7 @@ std::optional<Tenant> Tenancy::ofCollection(const Library &library, qint64 colle
         parents.insert(collection.id, collection.parent);
     if (!parents.contains(collectionId))
         return std::nullopt;
-    if (oneTenant())
+    if (oneTenant(library))
         return Tenant::wholeLibrary();
     qint64 top = collectionId;
     for (qsizetype steps = 0; parents.value(top) != 0 && steps < all.size(); ++steps)
@@ -396,7 +407,7 @@ std::expected<Tenant, QString> Tenancy::chosen(const Library &library, const QSt
     const QString wanted = named.simplified();
     if (!wanted.isEmpty()) {
         if (wanted.compare(u"unfiled"_s, Qt::CaseInsensitive) == 0)
-            return oneTenant() ? Tenant::wholeLibrary() : Tenant::unfiled();
+            return oneTenant(library) ? Tenant::wholeLibrary() : Tenant::unfiled();
         if (Tenant asGiven = Tenant::fromGlobalId(wanted); all.contains(asGiven))
             return asGiven;
         if (const auto collection = library.collectionNamed(wanted))
@@ -404,7 +415,7 @@ std::expected<Tenant, QString> Tenancy::chosen(const Library &library, const QSt
                 return *tenant;
         return std::unexpected(u"There is no collection called %1. omabook collections lists them."_s.arg(wanted));
     }
-    if (oneTenant())
+    if (oneTenant(library))
         return Tenant::wholeLibrary();
     const QList<Tenant> its = bookId > 0 ? ofBook(library, bookId) : QList<Tenant>{};
     if (its.size() == 1)

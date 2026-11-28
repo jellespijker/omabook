@@ -85,8 +85,9 @@ private:
 namespace Tenancy {
 
 // Whether the user keeps one tenant for the whole library (Settings::graphOneTenant),
-// read again only when config.json changes.
-[[nodiscard]] bool oneTenant();
+// read again only when config.json changes. While it can't be read, the choice
+// isn't known, and the library stays as it was last laid out (#250).
+[[nodiscard]] bool oneTenant(const Library &library);
 
 // The library's tenants as it is now: Unfiled and each top-level collection,
 // or the whole library alone.

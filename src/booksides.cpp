@@ -32,7 +32,7 @@ BookSides::BookSides(const QList<Collection> &collections, const QList<Book> &bo
 
 BookSides BookSides::of(const Library &library) {
     // One tenant for the whole library is one side.
-    if (Tenancy::oneTenant())
+    if (Tenancy::oneTenant(library))
         return {};
 
     // Any change to the books or the collections moves this counter.
