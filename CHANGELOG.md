@@ -12,6 +12,23 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-28
+
+Omabook now shows how a book is written: a book's details, and an author's page in the knowledge graph, tell of sentences, dialogue, point of view and reading level, counted on your computer without AI and only as far as you have read, with the AI adding tone and tension when you ask. Plugins can show and draw the pages of a PDF, `--screenshot-view` takes a picture of one view of the window, and a relation you wrote by hand in a collection's knowledge graph reaches your other computers in that collection, with its note. There is nothing to set up, and your library stays in the same format. Update your computers and your hubs together: relations written and synced before arrive right at the next sync after both ends are updated. An update of a plugin that newly asks for the `files` permission, to read PDFs, waits for your yes.
+
+### Added
+
+- Style profiles: a book's details, and an author's page in the graph, show how it is written, never past where you have read: sentence and paragraph length, dialogue, point of view and tense, vocabulary, reading level, scene and summary and chapter length, measured on your computer without AI (#176).
+- Describe with AI, in a book's details, has the model for quick work add the tone, voice, pace, tension curve, turns and tropes of the chapters you have read, in set words that name nothing of the book (#176).
+- `omabook graph style` and the MCP tools `style_book`, `style_author` and `style_describe` read, measure and describe style profiles; plugins have `omabook.library.style` and `omabook.library.authorStyle` (#176).
+- `omabook --screenshot <file> --screenshot-view <view>` takes a picture of one of the window's views (graph, chronology, settings, settings/ai, a plugin's view as `<plugin>/<view>` and more), offscreen too (#205).
+- Plugins can read and draw a PDF's pages, with the `files` permission: `omabook.pdf.info` says each page's size, `omabook.pdf.render` draws one as a PNG, the `PdfPage` item shows one in a plugin's view, sharp at any zoom, and `omabook.pdf.copyBook` copies a library book's PDF into the plugin's own folder (#304).
+
+### Fixed
+
+- A relation written by hand in a collection's knowledge graph reaches your other computers in that collection, with its note, also one with an author, series or tag the other computer had nothing of yet, or between two of them. Relations synced before arrive right at the next sync (#306).
+- A relation or a fact removed and written again stays when the change log is read anew or synced, and one removed a second time stays removed (#306).
+
 ## [0.5.4] - 2026-11-28
 
 Mostly fixes, and one change to look at: `--library` no longer makes a library where there is none, so a script or an agent that starts one this way has to add `--create`, and so does `omabook sync <computer>:<folder>` into a folder without a library. Searching now finds a book without its accents typed, a change made elsewhere is said before you save over it, a name you gave a thing in one collection's knowledge graph syncs to that collection, and a hub's container comes back after an update. Update your computers and your hubs together, before you sync: a computer still on 0.5.3 does not take `--create` from a sync, so such a sync with it fails (without `--create` it makes the folder as before), and one still on 0.5.3 can't start a library on an updated computer, so make it there first with `omabook list --library <folder> --create`. A hub with Tailscale SSH on can't be linked to: run `tailscale set --ssh=false` on it, or reach it by an address its sshd answers on.
