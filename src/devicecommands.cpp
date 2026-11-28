@@ -224,11 +224,19 @@ int addFromFeed(QNetworkAccessManager &network, const OpdsCatalog::Feed &feed, c
     return 0;
 }
 
+// Where a device finds the catalog, with the token it logs in with; empty
+// when another Omabook serves with one this one can't know (#239).
+[[nodiscard]] QString catalogLine(const QString &address, const QString &token) {
+    if (token.isEmpty())
+        return u"OPDS catalog: %1/opds (any name, and its token as the password). That token can't be known here: see it where "
+               "that Omabook was started."_s.arg(address);
+    return u"OPDS catalog: %1/opds (any name, and the token %2 as the password), or %1/t/%2/opds"_s.arg(address, token);
+}
+
 // Where a device finds what is served, and how it logs in.
 void printServed(const DeviceServer::Setup &setup, const QString &address, const DeviceServing::Status &served) {
     if (served.opds)
-        printLine(stdout,
-                  u"OPDS catalog: %1/opds (any name, and the token %2 as the password), or %1/t/%2/opds"_s.arg(address, setup.opdsToken));
+        printLine(stdout, catalogLine(address, setup.opdsToken));
     if (!served.koreader)
         return;
     const QString &user = setup.options.koreaderServeUser;
@@ -245,6 +253,13 @@ void sayWhoCannotLogIn(const DeviceServer::Setup &setup) {
               u"KOReader's sync has no password, so KOReader can't log in: set one with omabook koreader serve-as <name>."_s + lost);
 }
 
+// Without a keyring the token just said is gone when this command ends (#239).
+void sayTokenWontLast(const DeviceServer::Setup &setup) {
+    if (setup.options.opds && !Secrets::shared().lasting())
+        printLine(stderr, u"No keyring is running, so the token changes at each start: a device has to be given the new one. Install and "
+                          "start gnome-keyring to keep it."_s);
+}
+
 // When an Omabook serves where this one would already: what it serves, and
 // the exit code (1 when it doesn't serve all that was asked for).
 [[nodiscard]] std::optional<int> servedAlready(const DeviceServer::Setup &setup) {
@@ -257,7 +272,12 @@ void sayWhoCannotLogIn(const DeviceServer::Setup &setup) {
         return std::nullopt;
     const QString address = DeviceReach::shown(options.reach, *listening, options.port);
     printLine(stdout, DeviceServing::taken(*listening, options.port, address).text());
-    printServed(setup, address, *served);
+    // The token here is the other's only when both read it from the keyring: a
+    // hub keeps its own, and without a keyring each makes one for itself.
+    DeviceServer::Setup there = setup;
+    if (served->by == DeviceServing::By::Hub || !Secrets::shared().lasting())
+        there.opdsToken.clear();
+    printServed(there, address, *served);
     if ((options.opds && !served->opds) || (options.koreaderServe && !served->koreader))
         return failLine(u"It doesn't serve all that was asked for: switch it on in the window, in Phones and e-readers, or stop "
                         "that Omabook serving first."_s);
@@ -312,6 +332,7 @@ int runServeCli(const QStringList &arguments) {
     if (address->isEmpty())
         return failLine(u"Nothing to serve: the catalog is off and so is KOReader's sync."_s);
     printServed(setup, *address, {.opds = options.opds, .koreader = options.koreaderServe});
+    sayTokenWontLast(setup);
     sayWhoCannotLogIn(setup);
     return QCoreApplication::exec();
 }

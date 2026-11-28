@@ -206,10 +206,39 @@ private slots:
         QVERIFY2(said.contains(u"The Omabook window is serving the library already, at %1."_s.arg(address)), qPrintable(said));
         QVERIFY2(said.contains(u"OPDS catalog: %1/opds"_s.arg(address)), qPrintable(said));
         QVERIFY2(!said.contains("in use"), qPrintable(said));
+        // Without a keyring this command has no way to know the window's token,
+        // so none is said: one it made itself would be refused (#239).
+        QVERIFY2(said.contains(u"That token can't be known here"_s), qPrintable(said));
+        QVERIFY2(!said.contains(u"%1/t/"_s.arg(address)) && !said.contains(u"and the token "_s), qPrintable(said));
         // KOReader's sync asked for, which the window doesn't serve: said, and not done.
         const auto [koreaderCode, koreaderSaid] = serve({"--koreader"});
         QCOMPARE(koreaderCode, 1);
         QVERIFY2(koreaderSaid.contains("It doesn't serve all that was asked for"), qPrintable(koreaderSaid));
+    }
+
+    // Serving without a keyring: the token it says works until it stops, and
+    // it says that the next start makes another (#239).
+    void servingWithoutAKeyringSaysTheTokenWontLast() {
+        QTemporaryDir dir;
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        for (const char *folder : {"config", "data", "cache", "state"})
+            QVERIFY(QDir().mkpath(dir.filePath(folder)));
+        environment.insert("HOME", dir.path());
+        environment.insert("XDG_CONFIG_HOME", dir.filePath("config"));
+        environment.insert("XDG_DATA_HOME", dir.filePath("data"));
+        environment.insert("XDG_CACHE_HOME", dir.filePath("cache"));
+        environment.insert("XDG_STATE_HOME", dir.filePath("state"));
+        environment.insert("DBUS_SESSION_BUS_ADDRESS", "unix:path=" + dir.filePath("no-bus"));
+        QProcess omabook;
+        omabook.setProcessEnvironment(environment);
+        omabook.setProcessChannelMode(QProcess::MergedChannels);
+        omabook.start(OMABOOK_BINARY,
+                      {"serve", "--reach", "localhost", "--port", QString::number(freePort()), "--library", dir.filePath("Library")});
+        QString said;
+        QTRY_VERIFY_WITH_TIMEOUT((said += QString::fromUtf8(omabook.readAll())).contains("changes at each start"), 20000);
+        QVERIFY2(said.contains("and the token "), qPrintable(said));
+        omabook.kill();
+        QVERIFY(omabook.waitForFinished());
     }
 
     void theTailnetNameIsWhatTailscaleSays() {

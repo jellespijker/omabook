@@ -129,6 +129,7 @@ private slots:
             {{"logs", "-n", "ten"}, "ten"},
             {{"serve", "--reach", "localhost", "--port", "abc"}, "abc"},
             {{"serve", "--reach", "localhost", "--port", "70000"}, "70000"},
+            {{"serve", "--reach", "localhost", "--port", "999999"}, "999999"}, // was listened on as 16959 (#239)
             {{"plugin", "run", "nothing", "go", "--wait", "soon"}, "soon"},
         };
         for (const auto &[words, refused] : commands)
