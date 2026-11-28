@@ -76,8 +76,11 @@ QVariantMap StyleDesk::author(const QString &name, const QString &tenant) {
     QVariantMap map = StyleProfile::together(profiles).toVariantMap();
     const bool begun = std::ranges::any_of(profiles, &StyleProfile::Profile::begun);
     QString state = u"ready"_s;
-    if (map.value(u"books"_s).toList().isEmpty())
-        state = waiting ? u"measuring"_s : begun ? u"none"_s : u"unread"_s;
+    if (map.value(u"books"_s).toList().isEmpty()) {
+        state = begun ? u"none"_s : u"unread"_s;
+        if (waiting)
+            state = u"measuring"_s;
+    }
     map.insert(u"state"_s, state);
     return map;
 }
@@ -99,7 +102,8 @@ void StyleDesk::measureNext() {
         return;
     m_busy = true;
     const qint64 bookId = m_queued.first();
-    const QString root = library->root(), key = keyOf(*library, bookId);
+    const QString root = library->root();
+    const QString key = keyOf(*library, bookId);
     const QPointer<StyleDesk> self(this);
     m_measuring = QtConcurrent::run([self, root, key, bookId] {
         Library own(root);

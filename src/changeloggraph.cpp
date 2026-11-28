@@ -151,13 +151,15 @@ void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &
         // The tenant it was written in by hand (#109), only when it was.
         if (const QString tenant = query.value(10).toString(); !tenant.isEmpty())
             revealed.insert("tenant", tenant);
+        // Said again after it was dropped (a style profile as it was told before, #176): written anew, as only
+        // a word newer than the removal brings it back.
+        const ChangeLogFields::Logged removed = ctx.existing.value(u"removed"_s);
         if (anew)
             writeAnew(ctx, compactJson(revealed), *anew);
+        else if (removed.value == "1"_L1 && removed.hlc >= ctx.existing.value(u"revealed"_s).hlc)
+            ChangeLog::append(library, {space, u"fact"_s, gid, u"revealed"_s, compactJson(revealed), Spaces::tickHlc(library)});
         else
             ChangeLogFields::write(ctx, u"revealed"_s, compactJson(revealed), Hlc::normalize(query.value(9).toLongLong()));
-        // Said again after it was dropped (a style profile measured as it was before, #176), it is back.
-        if (ctx.existing.contains(u"removed"_s) && ctx.existing.value(u"removed"_s).value == "1"_L1)
-            ChangeLog::append(library, {space, u"fact"_s, gid, u"removed"_s, u"0"_s, Spaces::tickHlc(library)});
     }
 }
 

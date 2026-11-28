@@ -53,7 +53,7 @@ void printJson(const QJsonObject &object) {
 
 [[nodiscard]] QString words(const QJsonValue &list) {
     QStringList all;
-    for (const QJsonValue &word : list.toArray())
+    for (const auto &word : list.toArray())
         all << word.toString();
     return all.join(u", "_s);
 }
@@ -94,7 +94,7 @@ void printDescribed(const QJsonObject &described) {
             printLine(stdout, u"%1: %2"_s.arg(label, said));
     if (described.contains("pace"_L1))
         printLine(stdout, u"Pace: %1"_s.arg(described.value("pace"_L1).toString()));
-    for (const QJsonValue &value : described.value("chapters"_L1).toArray()) {
+    for (const auto &value : described.value("chapters"_L1).toArray()) {
         const QJsonObject chapter = value.toObject();
         QString line = u"  section %1: tension %2"_s.arg(chapter.value("section"_L1).toInt()).arg(chapter.value("tension"_L1).toInt());
         if (chapter.contains("turn"_L1))
@@ -105,11 +105,11 @@ void printDescribed(const QJsonObject &described) {
 
 void printProfile(const QJsonObject &profile) {
     const bool author = profile.contains("author"_L1);
-    if (author)
+    if (author) {
         printLine(
             stdout,
             u"%1, from %2 of their books"_s.arg(profile.value("author"_L1).toString()).arg(profile.value("books"_L1).toArray().size()));
-    else if (!profile.value("begun"_L1).toBool()) {
+    } else if (!profile.value("begun"_L1).toBool()) {
         printLine(stdout, u"You haven't begun this book: its style is told as you read it."_s);
         return;
     } else if (!profile.value("whole"_L1).toBool()) {
@@ -125,7 +125,7 @@ void printProfile(const QJsonObject &profile) {
 
 struct Run {
     const QCommandLineParser &parser; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived stack context
-    Library &library;                 // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived stack context
+    const Library &library;           // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived stack context
     QStringList words;                // after "graph style"
 
     int told(const QJsonObject &answer) const {
@@ -189,8 +189,10 @@ struct Run {
             printJson({{"measured", measured}, {"left_out", left}});
         } else {
             printLine(stdout, u"Measured %1 books."_s.arg(measured));
-            for (const QJsonValue &one : std::as_const(left))
-                printLine(stderr, u"Book %1: %2"_s.arg(one["book"_L1].toInteger()).arg(one["why"_L1].toString()));
+            for (const auto &value : std::as_const(left)) {
+                const QJsonObject one = value.toObject();
+                printLine(stderr, u"Book %1: %2"_s.arg(one.value("book"_L1).toInteger()).arg(one.value("why"_L1).toString()));
+            }
         }
         // A whole library has books that can't be measured; one named has to be.
         return left.isEmpty() || parser.isSet("all") ? 0 : 1;
@@ -246,7 +248,7 @@ int runStyleCli(const QStringList &arguments) {
     if (!library.open(&error))
         return failLine(error);
     const Run run{.parser = parser, .library = library, .words = given};
-    const QString sub = given.first();
+    const QString &sub = given.first();
     if (sub == "author"_L1)
         return run.author();
     if (sub == "measure"_L1)

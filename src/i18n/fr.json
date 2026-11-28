@@ -3269,7 +3269,6 @@
   "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.": "Le mot de passe n'ouvre pas les instantanés dans %1 : il faut la clé de récupération affichée lors de leur configuration.",
   "There are no snapshots in %1: the folder or place isn't there, or holds none. Is its disk plugged in and mounted?": "Il n'y a pas d'instantanés dans %1 : le dossier ou l'emplacement n'est pas là, ou n'en contient aucun. Son disque est-il branché et monté ?",
   "There is no book %1 in this library.": "Il n'y a pas de livre %1 dans cette bibliothèque.",
-  "A book's details, and an author's page in the graph, show how it is written: sentences, dialogue, point of view and reading level. {library.style_describe} has the AI add tone and tension. Only as far as you have read.": "Les détails d’un livre et la page d’un auteur dans le graphe montrent comment il est écrit : phrases, dialogues, point de vue et niveau de lecture. Avec {library.style_describe}, l’IA ajoute le ton et la tension. Seulement jusqu’où vous avez lu.",
   "Have the AI describe how the selected book is written, as far as you have read it, or stop it": "Faire décrire par l’IA l’écriture du livre sélectionné, jusqu’où vous avez lu, ou l’arrêter",
   "%1% of the words are spoken by someone.": "%1 % des mots sont prononcés par quelqu’un.",
   "%1% told as scenes, the rest as summary.": "%1 % racontés en scènes, le reste en résumé.",
@@ -3309,10 +3308,12 @@
   "The AI is describing the chapters you have read…": "L’IA décrit les chapitres que vous avez lus…",
   "%Ln chapters of %1 words on average.": {
     "one": "%Ln chapitre de %1 mots en moyenne.",
+    "many": "%Ln de chapitres de %1 mots en moyenne.",
     "other": "%Ln chapitres de %1 mots en moyenne."
   },
   "From %Ln books, as far as you have read them.": {
     "one": "D’après %Ln livre, jusqu’où vous l’avez lu.",
+    "many": "D’après %Ln de livres, jusqu’où vous les avez lus.",
     "other": "D’après %Ln livres, jusqu’où vous les avez lus."
   },
   "%1 words: %2 sentences": "%1 mots : %2 phrases",
@@ -3336,7 +3337,6 @@
   "colloquial": "familière",
   "comic": "comique",
   "coming of age": "passage à l’âge adulte",
-  "How a book is written": "Comment un livre est écrit",
   "Vocabulary: %1 different words in every 100.": "Vocabulaire : %1 mots différents sur 100.",
   "First person": "Première personne",
   "%1+": "%1+",

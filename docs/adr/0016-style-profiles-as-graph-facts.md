@@ -51,7 +51,7 @@ and nothing else.
 - Measuring again removes the facts that came out otherwise. A sync's taking (`SyncTakeGraph`) adds
   facts and removes none, so a computer may hold two measurements: it tells one, of a file it has, of
   the newest version, the latest written (`StyleProfile::of`). Chapters: the latest word of each.
-- A fact removed and then said again is revived in the log, as a relation is.
+- A fact removed and then said again is written anew in the log, so that it counts again.
 - **An Omabook from before** stores these operations and sends them on, and its replay keeps them as
   facts it doesn't read; its taking of a sync passes over facts of a book's node. It shows nothing of
   them but as steps "ahead" of a book node's details after a replay. Should it ever reconcile its log

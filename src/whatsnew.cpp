@@ -373,16 +373,6 @@ QList<Manual::Step> hubsRelease() {
     };
 }
 
-// The 0.6.0 release's entries: style profiles (#176).
-QList<Manual::Step> styleRelease() {
-    return {
-        {"style", "0.6.0", Manual::tr("How a book is written"),
-         Manual::tr("A book's details, and an author's page in the graph, show how it is written: sentences, dialogue, point "
-                    "of view and reading level. {library.style_describe} has the AI add tone and tension. Only as far as you have read."),
-         "detailsStyle", "library.style_describe", "library", ""},
-    };
-}
-
 } // namespace
 
 QList<Manual::Step> Manual::features() {
@@ -463,5 +453,5 @@ QList<Manual::Step> Manual::features() {
          "", "library.chronology_book", "library", ""},
     } + collectionsRelease() + annotationsRelease() + inkRelease() + listeningRelease() + providersRelease()
            + speechRelease() + branchesRelease() + hubRelease() + hubSyncRelease() + hubsRelease()
-           + fixReleases() + styleRelease();
+           + fixReleases();
 }

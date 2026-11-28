@@ -47,7 +47,7 @@ struct Word {
 // The word a list is asked for: without what an apostrophe joins to it, "i'm"
 // as "i" and the French "j'ai" as "j" and "ai".
 [[nodiscard]] QStringList partsOf(const QString &word, const QString &language) {
-    const auto cut = std::ranges::find_if(word, isApostrophe);
+    const auto *const cut = std::ranges::find_if(word, isApostrophe);
     if (cut == word.end())
         return {word};
     const qsizetype at = cut - word.begin();
@@ -100,7 +100,7 @@ void mapInto(QJsonObject &into, QLatin1StringView key, const QMap<int, qint64> &
 
 [[nodiscard]] QMap<int, qint64> mapFrom(const QJsonValue &value) {
     QMap<int, qint64> map;
-    for (const QJsonValue &pair : value.toArray())
+    for (const auto &pair : value.toArray())
         map[pair.toArray().at(0).toInt()] += pair.toArray().at(1).toInteger();
     return map;
 }
@@ -108,7 +108,7 @@ void mapInto(QJsonObject &into, QLatin1StringView key, const QMap<int, qint64> &
 // The numbers that are one count each, by the name they are kept under.
 struct Named {
     QLatin1StringView name;
-    qint64 StyleMeasure::Counts::*count;
+    qint64 StyleMeasure::Counts::*count = nullptr;
 };
 using StyleMeasure::Counts;
 constexpr std::array named{Named{"words"_L1, &Counts::words},
@@ -132,7 +132,9 @@ constexpr std::array named{Named{"words"_L1, &Counts::words},
     return std::round(value * scale) / scale;
 }
 
-[[nodiscard]] double share(qint64 part, qint64 whole) { return whole > 0 ? rounded(double(part) / double(whole), 3) : 0.0; }
+[[nodiscard]] double share(qint64 part, qint64 whole) {
+    return whole > 0 ? rounded(static_cast<double>(part) / static_cast<double>(whole), 3) : 0.0;
+}
 
 // How many fall in each range of lengths, from the counts by length.
 [[nodiscard]] QJsonArray histogram(const QMap<int, qint64> &lengths, std::span<const int> from, int offset) {
@@ -153,11 +155,11 @@ constexpr std::array named{Named{"words"_L1, &Counts::words},
 
 // The length half of them (or this share) don't pass.
 [[nodiscard]] int lengthAt(const QMap<int, qint64> &lengths, qint64 total, double part) {
-    const double wanted = part * double(total);
+    const double wanted = part * static_cast<double>(total);
     qint64 seen = 0;
     for (auto length = lengths.cbegin(); length != lengths.cend(); ++length) {
         seen += length.value();
-        if (double(seen) >= wanted)
+        if (static_cast<double>(seen) >= wanted)
             return length.key();
     }
     return 0;
@@ -167,11 +169,11 @@ constexpr std::array named{Named{"words"_L1, &Counts::words},
     const qint64 persons = counts.first + counts.second + counts.third;
     if (persons < leastMarks)
         return {};
-    if (double(counts.first) >= firstShare * double(persons))
+    if (static_cast<double>(counts.first) >= firstShare * static_cast<double>(persons))
         return u"first"_s;
     if (counts.second > counts.third && counts.second > counts.first)
         return u"second"_s;
-    const double inner = counts.narration > 0 ? 1000.0 * double(counts.inner) / double(counts.narration) : 0.0;
+    const double inner = counts.narration > 0 ? 1000.0 * static_cast<double>(counts.inner) / static_cast<double>(counts.narration) : 0.0;
     return inner >= closeFrom ? u"third-close"_s : u"third-distant"_s;
 }
 
@@ -179,16 +181,22 @@ constexpr std::array named{Named{"words"_L1, &Counts::words},
     const qint64 verbs = counts.past + counts.present;
     if (verbs < leastMarks)
         return {};
-    const double past = double(counts.past) / double(verbs);
-    return past >= tenseShare ? u"past"_s : past <= 1 - tenseShare ? u"present"_s : u"mixed"_s;
+    const double past = static_cast<double>(counts.past) / static_cast<double>(verbs);
+    if (past >= tenseShare)
+        return u"past"_s;
+    return past <= 1 - tenseShare ? u"present"_s : u"mixed"_s;
 }
 
 // LIX (Björnsson): words a sentence plus the share of long words, which
 // reads alike across the European languages.
 [[nodiscard]] QJsonObject readingLevel(const Counts &counts) {
-    const double lix = double(counts.words) / double(counts.sentences) + 100.0 * double(counts.longWords) / double(counts.words);
-    const QString band = lix < 30 ? u"very-easy"_s : lix < 40 ? u"easy"_s : lix < 50 ? u"medium"_s : lix < 60 ? u"hard"_s : u"very-hard"_s;
-    return {{"lix", rounded(lix)}, {"band", band}};
+    const double lix = static_cast<double>(counts.words) / static_cast<double>(counts.sentences)
+                       + 100.0 * static_cast<double>(counts.longWords) / static_cast<double>(counts.words);
+    // Björnsson's bands, each up to its bound; past the last it is very hard.
+    static constexpr std::array bands{std::pair{30, "very-easy"_L1}, std::pair{40, "easy"_L1}, std::pair{50, "medium"_L1},
+                                      std::pair{60, "hard"_L1}};
+    const auto *const below = std::ranges::find_if(bands, [lix](const auto &band) { return lix < band.first; });
+    return {{"lix", rounded(lix)}, {"band", below == bands.end() ? u"very-hard"_s : QString(below->second)}};
 }
 
 } // namespace
@@ -230,7 +238,7 @@ StyleMeasure::Counts StyleMeasure::Counts::fromJson(const QJsonObject &object) {
     counts.sentenceLengths = mapFrom(object.value("sentence_lengths"_L1));
     counts.paragraphLengths = mapFrom(object.value("paragraph_lengths"_L1));
     counts.variety = object.value("variety"_L1).toDouble();
-    for (const QJsonValue &chapterWords : object.value("chapters"_L1).toArray())
+    for (const auto &chapterWords : object.value("chapters"_L1).toArray())
         counts.chapters << chapterWords.toInteger();
     return counts;
 }
@@ -292,7 +300,7 @@ void StyleMeasure::Measurer::word(const QString &folded, bool spoken) {
         ++m_counts.longWords;
     m_window.insert(folded);
     if (++m_inWindow == window) {
-        m_counts.variety += double(m_window.size()) / window;
+        m_counts.variety += static_cast<double>(m_window.size()) / window;
         ++m_counts.windows;
         m_window.clear();
         m_inWindow = 0;
@@ -383,19 +391,21 @@ QJsonObject StyleMeasure::metrics(const Counts &counts, const QString &language)
     if (counts.words == 0 || counts.sentences == 0)
         return object;
     static constexpr std::array sentenceRanges{1, 6, 11, 16, 21, 26, 31, 41, 51};
-    object.insert("sentence_length", QJsonObject{{"mean", rounded(double(counts.words) / double(counts.sentences))},
-                                                 {"median", lengthAt(counts.sentenceLengths, counts.sentences, 0.5)},
-                                                 {"p90", lengthAt(counts.sentenceLengths, counts.sentences, 0.9)},
-                                                 {"histogram", histogram(counts.sentenceLengths, sentenceRanges, 0)}});
+    object.insert("sentence_length",
+                  QJsonObject{{"mean", rounded(static_cast<double>(counts.words) / static_cast<double>(counts.sentences))},
+                              {"median", lengthAt(counts.sentenceLengths, counts.sentences, 0.5)},
+                              {"p90", lengthAt(counts.sentenceLengths, counts.sentences, 0.9)},
+                              {"histogram", histogram(counts.sentenceLengths, sentenceRanges, 0)}});
     if (counts.paragraphs > 0) {
         static constexpr std::array paragraphRanges{1, 21, 51, 101, 201};
-        object.insert("paragraph_length", QJsonObject{{"mean", rounded(double(counts.paragraphWords) / double(counts.paragraphs))},
-                                                      {"histogram", histogram(counts.paragraphLengths, paragraphRanges, 1)}});
+        object.insert("paragraph_length",
+                      QJsonObject{{"mean", rounded(static_cast<double>(counts.paragraphWords) / static_cast<double>(counts.paragraphs))},
+                                  {"histogram", histogram(counts.paragraphLengths, paragraphRanges, 1)}});
         object.insert("scene_share", share(counts.sceneWords, counts.paragraphWords));
     }
     object.insert("dialogue_share", share(counts.dialogueWords, counts.words));
     if (counts.windows > 0)
-        object.insert("vocabulary", QJsonObject{{"variety", rounded(counts.variety / double(counts.windows), 3)}});
+        object.insert("vocabulary", QJsonObject{{"variety", rounded(counts.variety / static_cast<double>(counts.windows), 3)}});
     if (!language.isEmpty()) {
         object.insert("reading_level", readingLevel(counts));
         if (const QString view = pointOfView(counts); !view.isEmpty())

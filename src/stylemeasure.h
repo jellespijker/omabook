@@ -94,7 +94,7 @@ private:
 // Which characters of a paragraph are direct speech: between quotation marks
 // of any of the usual kinds, or, in a paragraph that starts with a dash, every
 // other part between its dashes.
-[[nodiscard]] QList<bool> speechIn(QStringView paragraph);
+[[nodiscard]] QList<bool> speechIn(QStringView text);
 
 // The numbers a profile is told in, of what was counted in a book in
 // `language`: see the plugin guide's `library.style`.

@@ -159,14 +159,15 @@ AiRequest StyleDescribe::request(const QList<GraphBuild::Passage> &chapters) {
 }
 
 std::optional<QList<StyleProfile::Chapter>> StyleDescribe::understood(const QString &answer, const QList<GraphBuild::Passage> &chapters) {
-    const qsizetype start = answer.indexOf(u'{'), end = answer.lastIndexOf(u'}');
+    const qsizetype start = answer.indexOf(u'{');
+    const qsizetype end = answer.lastIndexOf(u'}');
     if (start < 0 || end <= start)
         return std::nullopt;
     const QJsonObject object = QJsonDocument::fromJson(answer.mid(start, end - start + 1).toUtf8()).object();
     if (!object.value("chapters"_L1).isArray())
         return std::nullopt;
     QList<StyleProfile::Chapter> described;
-    for (const QJsonValue &value : object.value("chapters"_L1).toArray()) {
+    for (const auto &value : object.value("chapters"_L1).toArray()) {
         const QJsonObject entry = value.toObject();
         const int section = GraphBuild::sectionOf(entry.value("section"_L1));
         const auto sent = std::ranges::find(chapters, section, &GraphBuild::Passage::section);
@@ -186,7 +187,7 @@ QJsonObject StyleDescribe::Done::toJson() const {
         {"requests", requests}, {"chapters", chapters}, {"nothing_read", nothingRead}, {"problems", QJsonArray::fromStringList(problems)}};
 }
 
-std::expected<StyleDescribe::Done, Failure> StyleDescribe::describe(Library &library, qint64 bookId, bool whole, bool again,
+std::expected<StyleDescribe::Done, Failure> StyleDescribe::describe(const Library &library, qint64 bookId, bool whole, bool again,
                                                                     const Asker &ask, const std::function<bool()> &stop) {
     Failure why{Failure::Code::StyleNoText, {}};
     const std::unique_ptr<Document> document = opened(library, bookId, why);

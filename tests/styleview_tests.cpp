@@ -138,7 +138,7 @@ private slots:
         graph.bookNode(book);
         const qint64 author = graph.named({}, "author", "Ann Author");
         QVERIFY(author > 0);
-        desk.call("showGraph", QVariant(book));
+        desk.call("showGraph", QVariant(0));
         QTRY_VERIFY(desk.shows("libraryGraph"));
         QMetaObject::invokeMethod(desk.find("libraryGraph"), "showThing", Q_ARG(QVariant, author));
         QTRY_VERIFY(desk.shows("graphDetailsStyle"));

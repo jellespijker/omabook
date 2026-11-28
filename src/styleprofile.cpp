@@ -170,7 +170,7 @@ struct File {
 
 [[nodiscard]] QStringList onlyOf(const QJsonValue &value, const QStringList &list, qsizetype most) {
     QStringList words;
-    for (const QJsonValue &entry : value.toArray())
+    for (const auto &entry : value.toArray())
         if (const QString word = only(entry, list); !word.isEmpty() && !words.contains(word) && words.size() < most)
             words << word;
     return words;
@@ -253,7 +253,7 @@ bool StyleProfile::kept(const Library &library, qint64 bookId) {
     });
 }
 
-std::expected<bool, Failure> StyleProfile::keep(Library &library, qint64 bookId, bool again) {
+std::expected<bool, Failure> StyleProfile::keep(const Library &library, qint64 bookId, bool again) {
     if (!again && kept(library, bookId))
         return false;
     const auto found = measured(library, bookId);
@@ -280,7 +280,7 @@ std::expected<bool, Failure> StyleProfile::keep(Library &library, qint64 bookId,
     return true;
 }
 
-void StyleProfile::keepChapters(Library &library, qint64 bookId, const QList<Chapter> &chapters) {
+void StyleProfile::keepChapters(const Library &library, qint64 bookId, const QList<Chapter> &chapters) {
     if (chapters.isEmpty())
         return;
     const Library::Batch batch(library);
@@ -356,7 +356,8 @@ QJsonObject StyleProfile::toJson(const Profile &profile) {
         object.insert("measures", StyleMeasure::metrics(profile.counts, profile.language));
     if (!profile.chapters.isEmpty()) {
         QJsonObject described = summary(profile.chapters);
-        QJsonArray chapters, turned;
+        QJsonArray chapters;
+        QJsonArray turned;
         for (const Chapter &chapter : profile.chapters) {
             QJsonObject entry = chapter.toJson();
             entry.insert("section", chapter.end.section);

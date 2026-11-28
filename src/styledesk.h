@@ -21,6 +21,7 @@ class Settings;
 // when the person asks.
 class StyleDesk : public QObject {
     Q_OBJECT
+    Q_DISABLE_COPY_MOVE(StyleDesk)
     // Goes up whenever a profile may read otherwise, for what shows one.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     // The book being described, 0 for none.

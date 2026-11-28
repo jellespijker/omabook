@@ -54,7 +54,7 @@ struct Done {
 // Describes the chapters of a book not described yet, up to where it was
 // read, or all of it with `whole`; `again` describes them anew. Each answer is
 // kept as it comes; a call that fails, or `stop`, ends it there.
-[[nodiscard]] std::expected<Done, Failure> describe(Library &library, qint64 bookId, bool whole, bool again, const Asker &ask,
+[[nodiscard]] std::expected<Done, Failure> describe(const Library &library, qint64 bookId, bool whole, bool again, const Asker &ask,
                                                     const std::function<bool()> &stop = {});
 
 } // namespace StyleDescribe

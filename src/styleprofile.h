@@ -62,7 +62,7 @@ struct Measured {
 // Measures a book and keeps it in the graph, in place of what was measured
 // before. Left as it is when its file was measured by this version already,
 // unless `again`. Answers whether anything was written.
-std::expected<bool, Failure> keep(Library &library, qint64 bookId, bool again = false);
+std::expected<bool, Failure> keep(const Library &library, qint64 bookId, bool again = false);
 // Whether the graph holds a measurement of this version of one of the book's files.
 [[nodiscard]] bool kept(const Library &library, qint64 bookId);
 
@@ -70,7 +70,7 @@ std::expected<bool, Failure> keep(Library &library, qint64 bookId, bool again = 
 [[nodiscard]] bool readable(const Library &library, qint64 bookId);
 
 // Keeps what a model said of chapters, in place of what it said of those before.
-void keepChapters(Library &library, qint64 bookId, const QList<Chapter> &chapters);
+void keepChapters(const Library &library, qint64 bookId, const QList<Chapter> &chapters);
 // Every chapter described, whether the reader has reached it or not: what
 // not to send again.
 [[nodiscard]] QList<int> describedSections(const Library &library, qint64 bookId);
