@@ -261,8 +261,9 @@ void takeFacts(Taking &taking) {
     return taking.graph.named({}, fieldOf(*made, u"kind"_s), fieldOf(*made, u"name"_s));
 }
 
-// The thing a fact written by hand is of: also one made of books, whose books'
-// nodes are made here first when it isn't here yet.
+// The thing something written by hand is of, a fact (#305) or an end of a
+// relation (#306): also one made of books, whose books' nodes are made here
+// first when it isn't here yet.
 [[nodiscard]] qint64 writtenOf(Taking &taking, const QString &gid) {
     if (const qint64 known = endOf(taking, gid))
         return known;
@@ -364,10 +365,16 @@ void takeEdges(Taking &taking) {
     for (const ReducedEdge &edge : taking.merged.edges) {
         if (!travels(taking, edge))
             continue;
-        const qint64 source = endOf(taking, edge.sourceGid);
-        const qint64 target = endOf(taking, edge.targetGid);
         const std::optional<GraphPlace> learned = taking.place(edge.bookGid, edge.learned.place);
-        if (source == 0 || target == 0 || source == target || !learned)
+        if (!learned)
+            continue; // of a book this library doesn't have
+        const bool byHandThere = writtenByHandInATenant(edge);
+        const auto end = [&](const QString &gid) {
+            return byHandThere ? writtenOf(taking, taking.standsFor(gid)) : endOf(taking, gid);
+        };
+        const qint64 source = end(edge.sourceGid);
+        const qint64 target = end(edge.targetGid);
+        if (source == 0 || target == 0 || source == target)
             continue;
         const QString kind = edge.kind.simplified().toLower();
         QMap<QString, SpaceStamp> &notes = noted[{source, target, kind}];

@@ -161,7 +161,8 @@ read, merged or shown within it. Books in no top-level collection are the **Unfi
 - **A sync takes a relation with all it was noted.** What each book and tenant noted of it
   (`graph_edges.notes`) is taken with its ends and kind, and a relation new to a computer is made with
   it, so it is in its tenants from the start (`Graph::keepTold`). One written by hand in a tenant
-  travels also between two things made of books (two authors), which both computers make themselves.
+  travels also between two things made of books (two authors), which both computers make themselves;
+  such an end not made there yet is made of its books, as for a fact (#305).
 - **Each note travels in a field of its own** (`noted:books:<gid>`, `noted:tenants:<gid>`, beside the
   `link`, which still carries them all for an Omabook before this): of two computers' words on one note
   the later stands, and a change to one note carries no old copy of another over it (`EdgeNotes`).

@@ -148,6 +148,37 @@ private slots:
         QCOMPARE(noteIn(third.library, "Study"), QString("Succession, again."));
     }
 
+    // An author is made of the books on each computer: one the other computer
+    // hasn't made yet is made for a relation written by hand, as it is for a
+    // name given by hand (#305).
+    void aRelationWithAnAuthorNotYetMadeThereArrives() {
+        TwoTenants two;
+        QVERIFY(two.open());
+        QVERIFY(Graph(two.here).bookNode(two.here.books().first().id) > 0);
+        QVERIFY(two.sync().problems.isEmpty());
+        const QString author = two.here.books().first().meta.authors.value(0);
+        QCOMPARE(Graph(two.there).named({}, "author", author), 0);
+        const qint64 writer = Graph(two.here).named({}, "author", author);
+        QVERIFY(writer > 0);
+        QVERIFY(tenantGraph(two.here, "Fiction").link(writer, themeIn(two.here), "returns to", "In every book.") > 0);
+        const SyncSummary summary = two.sync();
+        QVERIFY2(summary.problems.isEmpty(), qPrintable(summary.problems.join('\n')));
+        const qint64 there = Graph(two.there).named({}, "author", author);
+        QVERIFY(there > 0);
+        const auto noted = [&](const QString &collection) -> QString {
+            for (const GraphEdge &edge : tenantGraph(two.there, collection).around(themeIn(two.there), 1, 100).edges)
+                if (edge.kind == "returns to" && edge.source == there)
+                    return edge.note;
+            return "-";
+        };
+        QCOMPARE(noted("Fiction"), QString("In every book."));
+        QCOMPARE(noted("Study"), QString("-"));
+        const SyncSummary again = two.sync();
+        QVERIFY2(again.problems.isEmpty(), qPrintable(again.problems.join('\n')));
+        QCOMPARE(again.graphTaken, 0);
+        QCOMPARE(again.graphSent, 0);
+    }
+
     // An Omabook from before #306 made the relation with no tenant and no
     // note, and said so in its log: the next sync after updating puts both right.
     void aRelationTakenInBeforeGetsItsTenantAndNoteAtTheNextSync() {
