@@ -26,6 +26,7 @@ class CommandReachTests : public QObject {
     bool m_touch = false;
     QHash<QString, qreal> m_reached;
     QPointingDevice *m_finger = nullptr;
+    qint64 m_book = 0; // the library's one book with a file to read
 
     [[nodiscard]] QString mode() const { return m_touch ? "touch" : "mouse"; }
 
@@ -92,6 +93,11 @@ class CommandReachTests : public QObject {
         gather("found");
         books->setQuery({});
         recording();
+        if (QTest::currentTestFailed())
+            return;
+        described();
+        if (QTest::currentTestFailed())
+            return;
         desk.backend->setView("stacks");
         QTRY_VERIFY(desk.find("shelfLoader")->property("status").toInt() == 1);
         gather("stacks");
@@ -118,6 +124,27 @@ class CommandReachTests : public QObject {
         QTRY_VERIFY(selected());
         QTRY_VERIFY(desk.shows("transcribeButton"));
         gather("recording");
+    }
+
+    // A book read (#176): its details have the AI describe how it is written,
+    // by the button or its key.
+    void described() {
+        Desk &desk = *m_desk;
+        desk.settings->setAiCommand("cat");
+        desk.settings->setAiProvider("command");
+        const qint64 book = m_book;
+        QVERIFY(desk.backend->library()->setReading(book, "read", 0, {}));
+        desk.backend->reload();
+        const auto selected = [&desk, book] {
+            desk.call("selectOnShelf", book);
+            return desk.find("library")->property("selectedId").toLongLong() == book;
+        };
+        QTRY_VERIFY(selected());
+        QTRY_VERIFY_WITH_TIMEOUT(desk.shows("styleDescribe"), 10000);
+        gather("style");
+        QVERIFY(desk.run("library.style_describe"));
+        // The window's stand-in model answers in prose, which is said.
+        QTRY_VERIFY(!desk.backend->styles()->problem().isEmpty());
     }
 
     // The graph of a book, a thing in it selected; the book's chronology, the
@@ -193,6 +220,7 @@ private slots:
             QVERIFY(desk.resize(QSize(1180, 780)));
             desk.quicken();
             m_desk = &desk;
+            m_book = ids.first();
             m_touch = touch;
             m_reached.clear();
             m_finger = QTest::createTouchDevice();

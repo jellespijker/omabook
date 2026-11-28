@@ -46,6 +46,17 @@ omabook graph build 12 --again                   # reads the times, orders and t
 
 Over MCP the same are `chronology`, `chronology_set_when`, `chronology_order`, `chronology_place` and `chronology_timeline_add`. In the window, `T` on the shelf, `Shift+T` while reading and `T` in the graph show it (`omabook help chronology`).
 
+## Style: how a book or an author writes
+
+```bash
+omabook graph style 12 --json                    # sentences, dialogue, point of view, reading level, ..., never past where they read
+omabook graph style author "Edda Marlowe" --json # their books put together; --collection where there are several
+omabook graph style measure --all                # measure and keep every book; on this computer, no AI
+omabook graph style describe 12                  # tone, voice, tension per chapter read; sends text to the model, so say so first
+```
+
+Over MCP: `style_book`, `style_author`, `style_describe`. A profile names nothing of the book: it is technique to talk about or write with.
+
 ## Collections
 
 The user's own named parts of the library, one inside another if they wish (`Studie/Python`). A book can be in several; nothing is copied or moved. Never assume names: read them with `collections`, and propose new ones in the user's language and style.

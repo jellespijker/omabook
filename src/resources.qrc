@@ -73,6 +73,11 @@
         <file alias="GraphPalette.qml">GraphPalette.qml</file>
         <file alias="GraphPane.qml">GraphPane.qml</file>
         <file alias="GraphWords.qml">GraphWords.qml</file>
+        <file alias="GraphPlaceRow.qml">GraphPlaceRow.qml</file>
+        <file alias="StyleSection.qml">StyleSection.qml</file>
+        <file alias="StyleWords.qml">StyleWords.qml</file>
+        <file alias="StyleBars.qml">StyleBars.qml</file>
+        <file alias="StyleCurve.qml">StyleCurve.qml</file>
         <file alias="TenantChoice.qml">TenantChoice.qml</file>
         <file alias="TenantSwitch.qml">TenantSwitch.qml</file>
         <file alias="ShelfCarousel.qml">ShelfCarousel.qml</file>

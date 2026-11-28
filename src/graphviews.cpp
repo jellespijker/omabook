@@ -205,7 +205,7 @@ QList<GraphReveal> Graph::timeline(qint64 id, qint64 bookId) const {
                           .outgoing = true});
     }
     for (const GraphFact &fact : facts(id))
-        if (ofThis(fact.revealed.place.bookId))
+        if (ofThis(fact.revealed.place.bookId) && !GraphFact::isStyle(fact.kind))
             steps.append({.what = fact.kind,
                           .text = fact.value,
                           .revealed = fact.revealed,

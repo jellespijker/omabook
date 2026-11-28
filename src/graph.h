@@ -69,10 +69,18 @@ struct GraphMoment {
 struct GraphFact {
     qint64 id = 0;
     qint64 node = 0;
-    QString kind;  // "summary", "alias", "name", "when" or "branch"
+    QString kind;  // "summary", "alias", "name", "when", "branch", or one of a style profile's
     QString value; // for "when", an EventTime as it is kept (EventTime::written)
     GraphMoment revealed;
 
+    // Whether a fact is of a book's style profile (styleprofile.h): "style",
+    // what was measured of a part, or "style.chapter", what a model said
+    // of a chapter. Their value is JSON, read there and shown nowhere else.
+    [[nodiscard]] static bool isStyle(QStringView kind) { return kind == u"style" || kind == u"style.chapter"; }
+    // Whether learn() keeps a fact of this kind; a name is given by edit().
+    [[nodiscard]] static bool learnable(QStringView kind) {
+        return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || isStyle(kind);
+    }
     // What a fact of `kind` keeps of `value`: a name on one line, a time as
     // EventTime writes it (nothing when it is no time), the rest trimmed.
     [[nodiscard]] static QString kept(const QString &kind, const QString &value) {
@@ -300,6 +308,11 @@ public:
     QList<GraphFact> facts(qint64 node) const;
     // The facts of many nodes at once, by node.
     QHash<qint64, QList<GraphFact>> factsOf(const QList<qint64> &nodes) const;
+
+    // The facts of a book's style profile (isStyle), the oldest first.
+    [[nodiscard]] QList<GraphFact> styleFacts(qint64 bookId) const;
+    // Drops one fact, of the tenant (a measurement taken again).
+    bool forgetFact(qint64 fact);
 
     // Where a thing of the general graph is tied to a book: met in it (with
     // the place and the words there), asked of it (a question with no place,

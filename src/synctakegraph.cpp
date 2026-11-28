@@ -212,13 +212,23 @@ void takeNames(Taking &taking) {
 // and what the tenant calls a thing (#110).
 [[nodiscard]] bool byHand(const ReducedFact &fact) { return !fact.tenant.isEmpty() && fact.bookGid.isEmpty(); }
 
+// The node a style profile's fact is of (#176): the book's own, which is
+// made here of the book; 0 when this library doesn't have the book, or the
+// fact is of something else made here.
+[[nodiscard]] qint64 styleNode(Taking &taking, const ReducedNode &node, const ReducedFact &fact) {
+    if (!GraphFact::isStyle(fact.kind) || fieldOf(node, u"kind"_s) != "book"_L1)
+        return 0;
+    const qint64 book = taking.books.value(fieldOf(node, u"book"_s));
+    return book > 0 ? taking.graph.bookNode(book) : 0;
+}
+
 void takeFacts(Taking &taking) {
     for (auto fact = taking.merged.facts.cbegin(); fact != taking.merged.facts.cend(); ++fact) {
         const QString gid = taking.standsFor(fact->nodeGid);
-        const qint64 node = taking.nodes.value(gid);
-        // What is known of the things made of books is made here too.
-        const bool made = madeHere(fieldOf(taking.merged.nodes.value(gid), u"kind"_s));
-        if (SpaceReducer::isRemoved(fact->alive, fact->removed) || node == 0 || made || byHand(*fact) || fact->kind.isEmpty()
+        // What is known of the things made of books is made here too, but for a book's style profile.
+        const ReducedNode of = taking.merged.nodes.value(gid);
+        const qint64 node = madeHere(fieldOf(of, u"kind"_s)) ? styleNode(taking, of, *fact) : taking.nodes.value(gid);
+        if (SpaceReducer::isRemoved(fact->alive, fact->removed) || node == 0 || byHand(*fact) || fact->kind.isEmpty()
             || fact->value.isEmpty())
             continue;
         const std::optional<GraphPlace> at = taking.place(fact->bookGid, fact->moment.place);

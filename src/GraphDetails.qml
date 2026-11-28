@@ -368,41 +368,19 @@ Item {
             }
             Repeater {
                 model: panel.places
-                delegate: Rectangle {
-                    id: met
-                    required property var modelData
-                    objectName: "graphPlace"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: -6
-                    implicitHeight: Math.max(win.touch ? 44 : 30, metText.implicitHeight + 10)
-                    radius: Math.min(4, theme.radius)
-                    color: metHover.hovered && modelData.readable ? theme.colors.selection : "transparent"
-                    Label {
-                        id: metText
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: met.modelData.readable ? 26 : 6
-                        // "The Lantern Tide · The Crossing"
-                        text: met.modelData.title + " · " + panel.placeText(met.modelData)
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
-                    }
-                    // A book that can be opened here is a way to that place in it.
-                    Glyph {
-                        id: metMark
-                        visible: met.modelData.readable && panel.inSight(metMark, flick.contentY, flick.height)
-                        anchors.right: parent.right
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: win.rightToLeft ? "back" : "forward"
-                        size: 12
-                        color: theme.colors.muted
-                    }
-                    HoverHandler { id: metHover }
-                    TapHandler { enabled: met.modelData.readable; onTapped: panel.go(met.modelData) }
+                delegate: GraphPlaceRow {
+                    details: panel
+                    scrolled: flick
                 }
+            }
+
+            // An author's page: how they write, from their books (#176).
+            StyleSection {
+                objectName: "graphDetailsStyle"
+                Layout.fillWidth: true
+                Layout.topMargin: 10
+                author: panel.node.kind === "author" ? panel.node.name : ""
+                tenant: graphTenants.current
             }
 
             // When what is known of it was revealed, each a way back there.

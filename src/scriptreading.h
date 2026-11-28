@@ -23,8 +23,8 @@ namespace ScriptBook {
 // `omabook.reader.selection()`, the words the reader has selected as a
 // passage; `omabook.passages`, which makes a passage at a place of a book and
 // finds one again in the book's text as it is now (Passage, ADR 0004); and of
-// `omabook.library`, a book by its global id and the shared or published
-// spaces it is in (BookSpaces).
+// `omabook.library`, a book by its global id, the shared or published
+// spaces it is in (BookSpaces), and how a book or an author writes (#176).
 class ScriptReading : public QObject {
     Q_OBJECT
 
@@ -42,6 +42,10 @@ public:
     Q_INVOKABLE QString find(double book, const QString &passage);
     Q_INVOKABLE QString byGlobalId(const QString &id);
     Q_INVOKABLE QString sharedIn(double book);
+    // A book's style profile and an author's (StyleProfile, #176), as far as
+    // each was read; `tenant` names the author's books' tenant, or is empty.
+    Q_INVOKABLE QString style(double book);
+    Q_INVOKABLE QString authorStyle(const QString &author, const QString &tenant);
 
 private:
     [[nodiscard]] Library *library() const;

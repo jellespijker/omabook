@@ -15,6 +15,8 @@
 #include "library.h"
 #include "scriptplugin.h"
 #include "spaces.h"
+#include "styleprofile.h"
+#include "tenancy.h"
 
 using namespace Qt::StringLiterals;
 
@@ -134,4 +136,28 @@ QString ScriptReading::sharedIn(double book) {
         for (const BookSpaces::Held &held : BookSpaces::of(*library, static_cast<qint64>(book)))
             spaces << QJsonObject{{"space", held.space}, {"kind", held.kind}, {"name", held.name}, {"collection", held.collection}};
     return compact(spaces);
+}
+
+QString ScriptReading::style(double book) {
+    const Library *library = this->library();
+    const auto id = static_cast<qint64>(book);
+    if (!library || !library->book(id)) {
+        fail(u"There is no book %1 in the library."_s.arg(id));
+        return {};
+    }
+    return compact(StyleProfile::toJson(StyleProfile::of(Graph::ofReader(*library, id), id)));
+}
+
+QString ScriptReading::authorStyle(const QString &author, const QString &tenant) {
+    const Library *library = this->library();
+    if (!library)
+        return u"null"_s;
+    if (tenant.isEmpty())
+        return compact(StyleProfile::ofAuthor(Graph::ofLibrary(*library), author));
+    const auto chosen = Tenancy::chosen(*library, tenant);
+    if (!chosen) {
+        fail(chosen.error());
+        return {};
+    }
+    return compact(StyleProfile::ofAuthor(Graph::forTenant(*library, *chosen), author));
 }

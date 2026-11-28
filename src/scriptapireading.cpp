@@ -35,6 +35,33 @@ QList<Entry> readingEntries() {
          "space (`kind` `\"shared\"`) or a published one (`\"published\"`) whose collection holds it; `[]` when it "
          "stays the person's own. A book of a kind a plugin keeps private is in none unless the person let it go. "
          "What a plugin writes beside a book in one is for others to read: say nothing past where they read to."},
+        {"library.style", "library.style(id)", "",
+         "How a book is written, as far as the person has read it and no further (`begun` false, and nothing else "
+         "told, for a book not begun): `{book, begun, whole, measured, language, sections, measures, described}`. "
+         "`measures` is counted from its words on this computer, with no AI: `{words, sentences, sentence_length: "
+         "{mean, median, p90, histogram: [{from, to, count}]}, paragraph_length: {mean, histogram}, dialogue_share, "
+         "scene_share, point_of_view, tense, vocabulary: {variety}, reading_level: {lix, band}, chapter_words}`, "
+         "shares from 0 to 1, `point_of_view` `first`, `second`, `third-close` or `third-distant`, `tense` `past`, "
+         "`present` or `mixed`; what couldn't be told is left out (point of view, tense and reading level outside "
+         "English, Dutch, German, French and Spanish, paragraphs in a PDF). `described` is there once the person had "
+         "the AI describe it: `{tone, voice, tropes, pace, turns: [{section, turn}], chapters: [{section, tension, "
+         "pace, turn, tone, voice, tropes}]}`, `tension` from 0 to 10, every other value a word of a closed list: "
+         "`pace` slow, steady, brisk, breathless; `turn` inciting, complication, midpoint, reversal, climax, "
+         "resolution; `tone` warm, bleak, playful, ominous, melancholy, hopeful, tense, comic, solemn, wistful, "
+         "matter-of-fact, dreamlike; `voice` plain, lyrical, wry, formal, colloquial, ornate, terse, analytical; "
+         "`tropes` quest, coming-of-age, found-family, reluctant-hero, mentor, rivals, slow-romance, "
+         "enemies-to-allies, revenge, investigation, heist, ticking-clock, secret-identity, betrayal, redemption, "
+         "journey-home, stranger, unreliable-narrator, frame-story, flashbacks, survival, intrigue. So a profile "
+         "holds no name, phrase or event of the book, and can be put in a prompt as technique to write with; what a "
+         "model then writes from it is still the plugin's to check, against the book's names (`graph.ofBook(id)`, "
+         "their `name` and `data.aliases`) and its words (`library.text`). A book not measured yet is measured as "
+         "it is asked for, which takes a moment for a long one."},
+        {"library.authorStyle", "library.authorStyle(author, {tenant})", "",
+         "An author's style: their books' profiles put together, each as far as it was read: `{author, measures, "
+         "described: {tone, voice, tropes, pace}, books: [as library.style answers]}`. Of the books of one top-level "
+         "collection (the graph's tenants): `tenant` names it (a collection's name, `\"unfiled\"`), else the one with "
+         "the most books. `language`, with the point of view, tense and reading level, is there only when the books "
+         "measured share one."},
     };
 }
 

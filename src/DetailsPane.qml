@@ -369,6 +369,18 @@ Item {
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
+            Key {
+                command: "library.style_describe"
+                when: !win.inReader && !win.graphShown && !win.chronologyShown && style.describable
+                onActivated: style.describe()
+            }
+            StyleSection {
+                id: style
+                objectName: "detailsStyle"
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                bookId: pane.hasBook && !pane.launcher ? pane.book.bookId : 0
+            }
             Label {
                 Layout.fillWidth: true
                 visible: (pane.book.tags || "") !== ""

@@ -174,6 +174,9 @@ public:
         MeaningHosted,     // {where}: someone else's computer, and hosted servers aren't allowed for it
         MeaningNoVectors,  // {where, model}: it answered without the embeddings asked for
         MeaningNotIndexed, // {}: no book asked about is indexed by meaning
+        StyleNoText,       // {}: the book has no words to measure
+        StyleNotKept,      // {}
+        StyleAnswerUnread, // {section}: the model's answer wasn't the JSON asked for
         MeaningNoText,     // {}: the book has no words to index
         MeaningCancelled,  // {}
         // A book's details written into its EPUB (formats, library; #74).

@@ -250,3 +250,8 @@ bool Graph::editOwn(qint64 id, const QString &called, const QString &said) {
     }
     return true;
 }
+
+// A style profile measured or described again (#176).
+bool Graph::forgetFact(qint64 fact) {
+    return m_library->exec("DELETE FROM graph_facts WHERE id = ?" + andWithin(&TenantFilter::hasFact, u"graph_facts.id"), {fact});
+}

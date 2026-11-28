@@ -654,6 +654,19 @@ omabook chronology timeline accept "Alternate history from the siege"   # take a
 
 With no book it takes every book you read; `--collection` takes one collection's. `omabook graph chronology` is the same command. An event or a timeline is its number or its name, and what doesn't check out is refused with why. Over MCP the same are `chronology`, `chronology_set_when`, `chronology_order`, `chronology_place`, `chronology_timeline_add`, `chronology_timeline_branch` and `chronology_timeline_decide`. Plugins branch a timeline with `omabook.graph.branch`, and find a book's own with `omabook.graph.timeline`.
 
+## How a book is written
+
+A book's details, and an author's page in the graph, show how it is written: the lengths of its sentences and paragraphs, how much is dialogue, point of view and tense, the variety of its words, a reading level, how much is told as scene, and how long its chapters are. All of that is counted on your computer, with no AI (point of view, tense and level for English, Dutch, German, French and Spanish). *Describe with AI* adds each chapter's tone, voice, pace, turns and tension, in set words that name nothing of the book. Never past where you have read.
+
+```bash
+omabook graph style 12                       # a book's profile; --json for all of it
+omabook graph style author "Edda Marlowe"    # an author's books put together
+omabook graph style measure --all            # measure every book
+omabook graph style describe 12              # the model for quick work describes the chapters you read (--all: the whole book)
+```
+
+Over MCP these are `style_book`, `style_author` and `style_describe`; plugins have `omabook.library.style` and `omabook.library.authorStyle`.
+
 ## Commands
 
 Everything the window does with the library, with no display needed. Every command takes `--json`, prints errors to standard error, in English for scripts (in the desktop's language with `--translated`), and exits 0 or 1.

@@ -344,7 +344,8 @@
         // What a plugin puts in the window, from scriptui.js.
         ui: Object.assign(windowed(host, info, need, oneOf, parse), filed.ui),
 
-        library: {
+        // With byGlobalId, sharedIn and the styles, from scriptreading.js.
+        library: Object.assign({
             list: function () { return parse(host.libraryBooks("")); },
             search: function (query) { return parse(host.libraryBooks(String(query || ""))); },
             get: function (id) { return parse(host.libraryBook(Number(id) || 0)); },
@@ -375,10 +376,8 @@
             setProgress: function (id, place) {
                 need(place, "object", "The place");
                 return parse(host.librarySetProgress(Number(id) || 0, JSON.stringify(place)));
-            },
-            byGlobalId: beside.library.byGlobalId,
-            sharedIn: beside.library.sharedIn
-        },
+            }
+        }, beside.library),
         passages: beside.passages,
 
         graph: graphApi(),

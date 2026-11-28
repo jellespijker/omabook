@@ -142,6 +142,14 @@ _Avoid_: Divergence point, fork point, branch point
 A branch the AI recognised while building a book's graph, waiting for the reader to take it or not; until taken it is no timeline, and its events stay in their book's own order (`Chronology::Standing`).
 _Avoid_: Suggestion, guess, pending timeline
 
+**Style profile**:
+How a book is written, and an author over their books: what is measured from its words here (*the measured layer*) and what a model says of each chapter in set words (*the described layer*), kept as facts of the book's node in the graph, each revealed where its stretch ends, so it is never told past the reader's place (`StyleProfile`, ADR 0016).
+_Avoid_: Style skill (a plugin's, made from a profile), analysis, fingerprint, summary
+
+**Measured part**:
+A run of a book's chapters or pages measured together, one fact of a style profile's measured layer; the profile up to a place is the sum of the parts that end before it (`StyleProfile::Part`).
+_Avoid_: Stretch (the meaning index's), chunk
+
 ## AI
 
 **Capability**:

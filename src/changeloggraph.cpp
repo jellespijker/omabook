@@ -155,6 +155,9 @@ void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &
             writeAnew(ctx, compactJson(revealed), *anew);
         else
             ChangeLogFields::write(ctx, u"revealed"_s, compactJson(revealed), Hlc::normalize(query.value(9).toLongLong()));
+        // Said again after it was dropped (a style profile measured as it was before, #176), it is back.
+        if (ctx.existing.contains(u"removed"_s) && ctx.existing.value(u"removed"_s).value == "1"_L1)
+            ChangeLog::append(library, {space, u"fact"_s, gid, u"removed"_s, u"0"_s, Spaces::tickHlc(library)});
     }
 }
 

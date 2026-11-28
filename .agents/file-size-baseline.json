@@ -5,7 +5,7 @@
     "*": 500
   },
   "files": {
-    "src/GraphDetails.qml": 717,
+    "src/GraphDetails.qml": 695,
     "src/GraphPane.qml": 1050,
     "src/HelpOverlay.qml": 590,
     "src/LibraryView.qml": 721,

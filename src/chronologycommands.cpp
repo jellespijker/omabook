@@ -20,6 +20,7 @@
 #include "library.h"
 #include "numberoptions.h"
 #include "settings.h"
+#include "stylecommands.h"
 #include "tenancy.h"
 
 namespace {
@@ -203,6 +204,9 @@ int runGraphCliWithChronology(const QStringList &arguments) {
     qsizetype at = 2;
     while (at < arguments.size() && arguments.at(at).startsWith(u'-'))
         at += arguments.at(at) == "--library"_L1 || arguments.at(at) == "--scope"_L1 ? 2 : 1;
+    // And `graph style` (#176), the style profiles kept in the graph.
+    if (arguments.value(at) == "style"_L1)
+        return runStyleCli(arguments.first(1) + QStringList{u"graph"_s} + arguments.mid(2));
     if (arguments.value(at) != "chronology"_L1)
         return runGraphCli(arguments);
     return runChronologyCli(arguments.first(1) + QStringList{u"chronology"_s} + arguments.mid(2, at - 2) + arguments.mid(at + 1));

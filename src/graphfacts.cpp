@@ -85,7 +85,7 @@ void Graph::keepOnNode(const GraphNode &known, const QString &kind, const QStrin
 qint64 Graph::learn(qint64 id, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed) {
     const QString said = GraphFact::kept(kind, value);
     const auto known = node(id);
-    if (!known || said.isEmpty() || (kind != "summary" && kind != "alias" && kind != "when" && kind != "branch"))
+    if (!known || said.isEmpty() || !GraphFact::learnable(kind))
         return 0;
     if (kind == "alias" && known->name.compare(said, Qt::CaseInsensitive) == 0)
         return 0; // its own name is no other name

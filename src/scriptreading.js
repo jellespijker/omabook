@@ -2,7 +2,7 @@
 // it, built by ScriptReading (scriptreading.cpp) from its native side, which
 // is an argument here and never reachable from the script: `omabook.reader`
 // with its selection, `omabook.passages`, and of `omabook.library`
-// `byGlobalId` and `sharedIn`. scriptapireading.cpp describes it.
+// `byGlobalId`, `sharedIn`, and a book's and an author's style (#176). scriptapireading.cpp describes it.
 (function (native) {
     "use strict";
 
@@ -39,7 +39,13 @@
         }),
         library: {
             byGlobalId: function (id) { return parse(native.byGlobalId(String(id || ""))); },
-            sharedIn: function (book) { return parse(native.sharedIn(aBook(book))); }
+            sharedIn: function (book) { return parse(native.sharedIn(aBook(book))); },
+            style: function (book) { return parse(native.style(aBook(book))); },
+            authorStyle: function (author, options) {
+                if (typeof author !== "string" || author.trim() === "")
+                    throw new TypeError("authorStyle takes an author's name, as the books have it (book.authors).");
+                return parse(native.authorStyle(author, String((options || {}).tenant || "")));
+            }
         }
     }; };
 })
