@@ -148,6 +148,15 @@ read, merged or shown within it. Books in no top-level collection are the **Unfi
   `knows:` find it in its tenant by its name there, and `Graph::named` finds it by any such name for
   what a book says next (format 34, `GraphIndex::names`, with an index of those names).
 
+### As built (#305)
+
+- **A sync takes what was written by hand into its tenant.** The facts a tenant wrote of no book (a name,
+  a summary, another name) are kept on the other computer as that tenant's, never as everyone's, also on
+  an author, series or tag. Of a name or a summary the latest word is kept last, by the stamps of the
+  log; so each fact written by hand in a tenant, and each said again, is logged at a tick of its own.
+  What an earlier Omabook took into its log and made no row of is taken in at the next sync.
+- **Not yet**: a relation written by hand in a tenant still arrives with no tenant and no note.
+
 ## Considered options
 
 - **Filtering at read time** (until now): one graph, no duplication; but every reader has to remember

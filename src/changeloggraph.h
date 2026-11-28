@@ -4,6 +4,7 @@
 #include <QSet>
 #include <QString>
 #include <QtTypes>
+#include <optional>
 
 class Library;
 
@@ -14,6 +15,10 @@ namespace ChangeLogGraph {
 void syncToLog(const Library &library, bool baseline);
 void syncNodeAt(const Library &library, qint64 nodeId, qint64 hlc);
 void detectDeletedEntity(const Library &library, const QString &entity, const QString &table);
+// Says a fact in the log: now, as one said again by hand, so it is the latest
+// word and no longer removed; or, taken from another computer, at its stamp
+// there (`takenAt`), unless the log says it already (#305).
+void sayFact(const Library &library, qint64 factId, std::optional<qint64> takenAt);
 
 // The rows a write touched, by their local ids (see ChangeLog::afterWrite).
 struct Rows {

@@ -26,7 +26,6 @@ namespace {
 
 // A book's place as a column takes it: no book is NULL, so a fact of no book
 // is not tied to one, and a book's facts go with it when it is removed.
-[[nodiscard]] QVariant bookColumn(qint64 bookId) { return bookId > 0 ? QVariant(bookId) : QVariant(QMetaType(QMetaType::LongLong)); }
 
 // Later in the same book: a place further on, or the same place kept later.
 [[nodiscard]] bool laterThan(const GraphFact &a, const GraphFact &b) {
@@ -247,55 +246,6 @@ qint64 Graph::upsert(const QString &scope, const QString &kind, const QString &n
     for (const QString &alias : std::as_const(newNames))
         recordFact(id, "alias", alias, moment);
     return id;
-}
-
-qint64 Graph::recordFact(qint64 node, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed) {
-    const qint64 bookId = revealed ? revealed->place.bookId : 0;
-    const GraphPlace place = revealed && bookId > 0 ? revealed->place : GraphPlace();
-    const QString anchor = revealed && bookId > 0 ? anchorText(revealed->anchor) : QString("");
-    // Of no book and written by hand in a tenant, it is that tenant's (#109).
-    const QString tenant = bookId > 0 ? QString("") : writtenIn(node);
-    // Revealed again in the same book: the earlier moment stands. Of no
-    // book, the fact is kept anew as the latest word (in its tenant).
-    QSqlQuery before = m_library->query(QString("SELECT %1 FROM graph_facts WHERE node_id = ? AND kind = ? AND value = ? "
-                                                "AND COALESCE(book_id, 0) = ? AND tenant = ?")
-                                            .arg(factColumns),
-                                        {node, kind, value, bookId, tenant});
-    if (before.next()) {
-        const GraphFact known = factFrom(before);
-        before.finish();
-        if (bookId == 0)
-            m_library->exec("DELETE FROM graph_facts WHERE id = ?", {known.id});
-        else if (known.revealed.place.notAfter(place))
-            return known.id;
-        else
-            return m_library->exec("UPDATE graph_facts SET section = ?, fraction = ?, anchor = ? WHERE id = ?",
-                                   {place.section, place.fraction, anchor, known.id})
-                       ? known.id
-                       : 0;
-    }
-    return m_library
-        ->insert(
-            "INSERT INTO graph_facts (node_id, kind, value, book_id, section, fraction, anchor, tenant) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            {node, kind, value, bookColumn(bookId), place.section, place.fraction, anchor, tenant})
-        .value_or(0);
-}
-
-qint64 Graph::learn(qint64 id, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed) {
-    const QString said = GraphFact::kept(kind, value);
-    const auto known = node(id);
-    if (!known || said.isEmpty() || (kind != "summary" && kind != "alias" && kind != "when" && kind != "branch"))
-        return 0;
-    if (kind == "summary") {
-        m_library->exec("UPDATE graph_nodes SET summary = ?, updated = ? WHERE id = ?", {said, Spaces::wallSeconds(*m_library), id});
-    } else if (kind == "alias" && known->name.compare(said, Qt::CaseInsensitive) == 0) {
-        return 0; // its own name is no other name
-    } else if (kind == "alias" && !known->aliases().contains(said, Qt::CaseInsensitive)) {
-        QJsonObject data = known->data;
-        data.insert("aliases", QJsonArray::fromStringList(known->aliases() << said));
-        m_library->exec("UPDATE graph_nodes SET data = ?, updated = ? WHERE id = ?", {compact(data), Spaces::wallSeconds(*m_library), id});
-    }
-    return recordFact(id, kind, said, revealed);
 }
 
 bool Graph::remove(qint64 id) { return node(id) && m_library->exec("DELETE FROM graph_nodes WHERE id = ?", {id}); }

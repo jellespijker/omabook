@@ -11,7 +11,8 @@
 
 // How the graph's rows read into its types, for the two halves of Graph:
 // what writes it (graph.cpp) and what reads it as a tenant sees it
-// (graphviews.cpp), and what keeps a relation's notes (graphnotes.cpp). Each reads the columns its *Columns names, in order.
+// (graphviews.cpp), what keeps a relation's notes (graphnotes.cpp) and a
+// thing's facts (graphfacts.cpp). Each reads the columns its *Columns names, in order.
 namespace GraphRows {
 
 // A null string binds as SQL NULL, which a scope, a summary and a note may not be.

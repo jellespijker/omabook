@@ -34,6 +34,8 @@ ignores:
   - "src/graph.cpp"
   # And what writes a relation's notes; its reader of them keeps to the tenant (Graph::told).
   - "src/graphnotes.cpp"
+  # And what writes its facts, in the tenant each is written in.
+  - "src/graphfacts.cpp"
   - "tests/**"
 rule:
   kind: string_literal

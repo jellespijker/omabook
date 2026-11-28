@@ -43,7 +43,7 @@ summary = "The library and the knowledge graph: storage, books, their sides and 
 uses = ["formats", "foundation"]
 modules = [
   "annotationanchors", "annotationschema", "booksides", "catalog", "changelog", "changelogannotations", "changelogcollections", "chronology", "eventtime", "changelogbaseline",
-  "compaction", "changelogfields", "changelogremovals", "changeloggraph", "graph", "graphcontext", "graphcut", "graphlayers",
+  "compaction", "changelogfields", "changelogremovals", "changeloggraph", "graph", "graphcontext", "graphcut", "graphfacts", "graphlayers",
   "graphmatch", "graphsync", "graphwalk", "keyrotation", "knowledgesearch", "libraries", "library",
   "libraryannotations", "librarybatch", "librarymigrations", "libraryschema", "publishedlog", "publishedsnapshot", "publishedspace", "replication",
   "sharedspace", "signedops", "spacediff", "booklinks", "bookidentity", "bookpairing", "strayidentifiers", "spacelinks", "spacereducer", "spacereplay", "spaces", "calendars",

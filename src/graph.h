@@ -93,6 +93,14 @@ struct GraphFact {
     QJsonObject toJson() const;
 };
 
+// A fact of no book written by hand in a tenant on another computer, as a
+// sync takes it in (#109, #110, #305).
+struct GraphWritten {
+    QString kind, value, tenant; // the tenant by its global id
+    qint64 saidAt = 0;           // its stamp there, which it keeps here
+    bool onNode = false;         // whether the thing itself says so too, as where it was written
+};
+
 struct GraphNode {
     qint64 id = 0;
     QString scope;      // "" for the general graph
@@ -259,6 +267,11 @@ public:
     // at none. The same fact revealed again in the same book keeps the
     // earlier moment. Answers the fact's id, 0 when nothing was kept.
     qint64 learn(qint64 node, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed = std::nullopt);
+    // Keeps as the latest word a fact written by hand in a tenant on another
+    // computer; and what was written of a thing in a tenant, of one kind,
+    // the latest last.
+    qint64 keepWritten(qint64 id, const GraphWritten &written);
+    [[nodiscard]] QStringList written(qint64 node, const QString &kind, const QString &tenant) const;
     bool remove(qint64 node);
     bool unlink(qint64 edge);
     // Takes away where a thing was met in a book (a sighting, as upsert's
@@ -383,8 +396,12 @@ public:
     QList<ReadingDay> readingLog(qint64 bookId = 0) const;
 
 private:
-    // Keeps a fact as learn() does, without touching the node itself.
-    qint64 recordFact(qint64 node, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed);
+    // Keeps a fact as learn() does, without touching the node itself; one
+    // taken from another computer in its tenant, at its stamp there.
+    qint64 recordFact(qint64 node, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed,
+                      const std::optional<GraphWritten> &written = std::nullopt);
+    // What a thing itself says once a fact is learned of it: its summary, another name.
+    void keepOnNode(const GraphNode &known, const QString &kind, const QString &said);
     // The nodes that meet a condition, of the tenant, in an order, at most `limit`.
     [[nodiscard]] GraphView collect(const QString &nodesWhere, const QVariantList &values, int limit, const QString &order) const;
     [[nodiscard]] QList<GraphEdge> edgesAmong(const QList<GraphNode> &nodes) const;

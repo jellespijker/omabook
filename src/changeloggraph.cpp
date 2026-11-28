@@ -113,7 +113,20 @@ void syncNodeRowToLog(const Library &library, const QSqlQuery &query, bool basel
     return u" AND "_s + column + u" IN ("_s + (listed.isEmpty() ? u"NULL"_s : listed.join(u',')) + u")"_s;
 }
 
-void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &ids = std::nullopt) {
+// How a fact is said anew (sayFact), whatever the log says of it already.
+struct Anew {
+    std::optional<qint64> takenAt;
+};
+
+void writeAnew(const GraphContext &ctx, const QString &value, const Anew &anew) {
+    if (anew.takenAt && ctx.existing.value(u"revealed"_s).value == value)
+        return;
+    const qint64 hlc = anew.takenAt ? Hlc::normalize(*anew.takenAt) : Spaces::tickHlc(*ctx.library);
+    ChangeLog::append(*ctx.library, {ctx.space, ctx.entity, ctx.gid, u"revealed"_s, value, hlc});
+}
+
+void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &ids = std::nullopt,
+                    const std::optional<Anew> &anew = std::nullopt) {
     if (ids && ids->isEmpty())
         return;
     const auto makeCtx = [&](const QString &space, const QString &entity, const QString &gid) {
@@ -138,7 +151,10 @@ void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &
         // The tenant it was written in by hand (#109), only when it was.
         if (const QString tenant = query.value(10).toString(); !tenant.isEmpty())
             revealed.insert("tenant", tenant);
-        ChangeLogFields::write(ctx, u"revealed"_s, compactJson(revealed), Hlc::normalize(query.value(9).toLongLong()));
+        if (anew)
+            writeAnew(ctx, compactJson(revealed), *anew);
+        else
+            ChangeLogFields::write(ctx, u"revealed"_s, compactJson(revealed), Hlc::normalize(query.value(9).toLongLong()));
     }
 }
 
@@ -242,6 +258,11 @@ void ChangeLogGraph::syncNodeAt(const Library &library, qint64 nodeId, qint64 hl
          query.next();)
         syncNodeRowToLog(library, query, true, normalized);
     ChangeLog::exec(library, "DELETE FROM log_dirty WHERE entity = 'node' AND local_id = ?", {nodeId});
+}
+
+void ChangeLogGraph::sayFact(const Library &library, qint64 factId, std::optional<qint64> takenAt) {
+    const ChangeLog::Scope guard;
+    syncFactsToLog(library, QList<qint64>{factId}, Anew{takenAt});
 }
 
 void ChangeLogGraph::syncRowsToLog(const Library &library, const Rows &rows) {

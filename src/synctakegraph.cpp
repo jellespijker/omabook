@@ -6,7 +6,9 @@
 #include <QSet>
 #include <algorithm>
 #include <limits>
+#include <map>
 #include <optional>
+#include <tuple>
 
 #include "changelog.h"
 #include "graph.h"
@@ -206,13 +208,18 @@ void takeNames(Taking &taking) {
     });
 }
 
+// Written by hand in a tenant, of no book: a summary or another name (#109),
+// and what the tenant calls a thing (#110).
+[[nodiscard]] bool byHand(const ReducedFact &fact) { return !fact.tenant.isEmpty() && fact.bookGid.isEmpty(); }
+
 void takeFacts(Taking &taking) {
     for (auto fact = taking.merged.facts.cbegin(); fact != taking.merged.facts.cend(); ++fact) {
         const QString gid = taking.standsFor(fact->nodeGid);
         const qint64 node = taking.nodes.value(gid);
         // What is known of the things made of books is made here too.
         const bool made = madeHere(fieldOf(taking.merged.nodes.value(gid), u"kind"_s));
-        if (SpaceReducer::isRemoved(fact->alive, fact->removed) || node == 0 || made || fact->kind.isEmpty() || fact->value.isEmpty())
+        if (SpaceReducer::isRemoved(fact->alive, fact->removed) || node == 0 || made || byHand(*fact) || fact->kind.isEmpty()
+            || fact->value.isEmpty())
             continue;
         const std::optional<GraphPlace> at = taking.place(fact->bookGid, fact->moment.place);
         if (!at)
@@ -241,6 +248,83 @@ void takeFacts(Taking &taking) {
         return book > 0 ? taking.graph.bookNode(book) : 0;
     }
     return taking.graph.named({}, fieldOf(*made, u"kind"_s), fieldOf(*made, u"name"_s));
+}
+
+// The thing a fact written by hand is of: also one made of books, whose books'
+// nodes are made here first when it isn't here yet.
+[[nodiscard]] qint64 writtenOf(Taking &taking, const QString &gid) {
+    if (const qint64 known = endOf(taking, gid))
+        return known;
+    if (!madeHere(kindOf(taking, gid)))
+        return 0;
+    for (const ReducedEdge &edge : taking.merged.edges) {
+        const QString source = taking.standsFor(edge.sourceGid);
+        const QString target = taking.standsFor(edge.targetGid);
+        const QString &other = source == gid ? target : source;
+        if ((source == gid || target == gid) && kindOf(taking, other) == "book"_L1)
+            std::ignore = endOf(taking, other); // which makes the book's node, and what hangs on it
+    }
+    return endOf(taking, gid);
+}
+
+// What was written by hand of one thing in one tenant, of one kind: the facts
+// that stand, and of each value the last word on it, said or taken back.
+struct Hand {
+    QList<const ReducedFact *> standing;
+    QHash<QString, SpaceStamp> lastWord;
+};
+
+// By the thing's id, the tenant and the kind.
+using Hands = std::map<std::tuple<QString, QString, QString>, Hand>;
+
+[[nodiscard]] Hands writtenByHand(const Taking &taking) {
+    Hands hands;
+    for (const ReducedFact &fact : taking.merged.facts) {
+        if (!byHand(fact) || fact.kind.isEmpty() || fact.value.isEmpty())
+            continue;
+        Hand &hand = hands[{taking.standsFor(fact.nodeGid), fact.tenant, fact.kind}];
+        SpaceStamp &last = hand.lastWord[fact.value];
+        last = std::max({last, fact.alive, fact.removed});
+        if (!SpaceReducer::isRemoved(fact.alive, fact.removed))
+            hand.standing << &fact;
+    }
+    return hands;
+}
+
+// The value a tenant is to read last, of a kind the latest word stands of (its
+// name for a thing, what is said of it): the latest that stands, unless what is
+// the latest here was said, or taken back, after it. `hand.standing` in order.
+[[nodiscard]] QString toReadLast(const Hand &hand, const QStringList &here) {
+    QString theirs = hand.standing.isEmpty() ? QString() : hand.standing.last()->value;
+    if (here.isEmpty() || (!theirs.isEmpty() && hand.lastWord.value(here.last()).hlc < hand.lastWord.value(theirs).hlc))
+        return theirs;
+    return here.last();
+}
+
+// Takes in what the tenant of `key` was told of a thing, in the order it was
+// said. Its other names all stand; of the rest, the one to read is kept last.
+void takeHand(Taking &taking, qint64 node, const Hands::key_type &key, Hand &hand) {
+    const auto &[gid, tenant, kind] = key;
+    std::ranges::sort(hand.standing, [](const ReducedFact *one, const ReducedFact *other) { return one->alive < other->alive; });
+    const QStringList before = taking.graph.written(node, kind, tenant);
+    const QString last = kind == "alias"_L1 ? QString() : toReadLast(hand, before);
+    const auto keep = [&](const QString &value) {
+        const bool onNode = kind == "alias"_L1 || (kind == "summary"_L1 && fieldOf(taking.merged.nodes.value(gid), u"summary"_s) == value);
+        const GraphWritten fact{.kind = kind, .value = value, .tenant = tenant, .saidAt = hand.lastWord.value(value).hlc, .onNode = onNode};
+        if (taking.graph.keepWritten(node, fact) > 0)
+            ++taking.changed;
+    };
+    for (const ReducedFact *fact : std::as_const(hand.standing))
+        if (fact->value != last && !before.contains(fact->value))
+            keep(fact->value);
+    if (const QStringList now = taking.graph.written(node, kind, tenant); !last.isEmpty() && (now.isEmpty() || now.last() != last))
+        keep(last);
+}
+
+void takeWritten(Taking &taking) {
+    for (auto &[key, hand] : writtenByHand(taking))
+        if (const qint64 node = writtenOf(taking, std::get<0>(key)); node > 0)
+            takeHand(taking, node, key, hand);
 }
 
 // Whether a relation the log knows says more than the same one here: it is
@@ -330,6 +414,7 @@ int SyncTakeGraph::take(Library &library, const ReducedState &merged, const QHas
     takeThings(taking);
     takeWorldThings(taking);
     takeFacts(taking);
+    takeWritten(taking);
     takeEdges(taking);
     takeDays(taking);
     takeNames(taking);
