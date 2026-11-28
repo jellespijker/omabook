@@ -352,7 +352,7 @@ QList<int> StyleProfile::describedSections(const Library &library, qint64 bookId
 }
 
 StyleProfile::Profile StyleProfile::of(const Graph &graph, qint64 bookId, bool measure) {
-    return told(graph, bookId, [&graph, bookId, measure]() -> std::optional<Measured> {
+    return told(graph, bookId, [&graph, bookId, measure] -> std::optional<Measured> {
         if (!measure)
             return std::nullopt;
         const auto found = measured(graph.library(), bookId);
