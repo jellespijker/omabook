@@ -3,6 +3,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -171,6 +172,17 @@ struct GraphReveal {
     QJsonObject toJson() const;
 };
 
+// A relation as another computer tells it, its ends here: its own note and
+// where it was learned, and what each book and tenant noted of it (EdgeNotes).
+struct GraphTold {
+    qint64 source = 0, target = 0;
+    QString kind;
+    QString note;
+    GraphPlace learned;
+    QString anchor;
+    QMap<QString, QString> noted;
+};
+
 // Whether what was revealed at a place is known to whoever asks: a reader
 // at some place of a book, say, knows what came before it.
 using GraphKnown = std::function<bool(const GraphPlace &)>;
@@ -281,6 +293,10 @@ public:
     qint64 keepWritten(qint64 id, const GraphWritten &written);
     [[nodiscard]] QStringList written(qint64 node, const QString &kind, const QString &tenant) const;
     bool remove(qint64 node);
+    // Takes a relation in as told elsewhere (#306): new, it is made with all
+    // it was noted, so it is placed in its tenants from the start; known, it
+    // takes what says more, and the notes told. Whether that changed it.
+    bool keepTold(const GraphTold &told);
     bool unlink(qint64 edge);
     // Takes away where a thing was met in a book (a sighting, as upsert's
     // `seen` made it), of a book the tenant sees; false when there was none.

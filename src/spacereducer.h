@@ -82,8 +82,11 @@ struct ReducedEdge {
     QString targetGid;
     QString kind;
     SpaceStamp note;
-    // What other books and tenants noted of it (graph_edges.notes, #109), the latest said.
-    SpaceStamp notes;
+    // What books and tenants noted of it (EdgeNotes), by key: of each the
+    // latest said, settled from `said` once all is folded.
+    QMap<QString, SpaceStamp> notes;
+    // Its "link" and note operations, for that: a note's field and stamp ("" for a link).
+    QList<std::pair<QString, SpaceStamp>> said;
     QString bookGid;
     SpaceMoment learned;
     bool hasLearned = false;

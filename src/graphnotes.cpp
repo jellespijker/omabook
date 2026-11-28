@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <ranges>
 
+#include "edgenotes.h"
 #include "graph.h"
 #include "graphrows.h"
 #include "library.h"
@@ -88,7 +89,71 @@ struct Saying {
             notesText(notes)};
 }
 
+// A relation's row, with all it is noted.
+struct Row {
+    GraphEdge edge;
+    QMap<QString, QString> noted;
+
+    [[nodiscard]] bool same(const Row &other) const {
+        return edge.note == other.edge.note && edge.anchor == other.edge.anchor && edge.learned.bookId == other.edge.learned.bookId
+               && edge.learned.notAfter(other.edge.learned) && other.edge.learned.notAfter(edge.learned) && noted == other.noted;
+    }
+};
+
+// Whether a relation told elsewhere says more than the one here: it was
+// learned earlier in the same book, or it has a note where this has none.
+[[nodiscard]] bool saysMore(const GraphEdge &mine, const GraphTold &told) {
+    const GraphPlace &learned = told.learned;
+    const bool earlier =
+        learned.bookId > 0 && (mine.learned.bookId == 0 || (mine.learned.bookId == learned.bookId && !mine.learned.notAfter(learned)));
+    return earlier || (mine.note.isEmpty() && !told.note.isEmpty());
+}
+
+// The notes here with those told: a note told replaces the one here; nothing
+// told keeps it (or keeps that it was said there, with no note).
+[[nodiscard]] QMap<QString, QString> withTold(QMap<QString, QString> mine, const QMap<QString, QString> &told) {
+    for (auto note = told.cbegin(); note != told.cend(); ++note)
+        if (!note.value().isEmpty() || !mine.contains(note.key()))
+            mine.insert(note.key(), note.value());
+    return mine;
+}
+
 } // namespace
+
+bool Graph::keepTold(const GraphTold &told) {
+    const QString relation = told.kind.simplified().toLower();
+    if (told.source == 0 || told.target == 0 || told.source == told.target || relation.isEmpty() || !node(told.source)
+        || !node(told.target))
+        return false;
+    const Library::Batch batch(*m_library);
+    const auto row = [&] -> std::optional<Row> {
+        QSqlQuery query =
+            m_library->query(QString("SELECT %1, notes FROM graph_edges WHERE source = ? AND target = ? AND kind = ?").arg(edgeColumns),
+                             {told.source, told.target, relation});
+        if (!query.next())
+            return std::nullopt;
+        return Row{edgeFrom(query), EdgeNotes::byKey(query.value(9).toString())};
+    };
+    const std::optional<Row> before = row();
+    const bool learnedInABook = told.learned.bookId > 0;
+    if (!before)
+        return m_library
+            ->insert("INSERT INTO graph_edges (source, target, kind, note, book_id, section, fraction, anchor, notes) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     {told.source, told.target, relation, text(told.note), told.learned.bookId, told.learned.section, told.learned.fraction,
+                      learnedInABook ? anchorText(told.anchor) : u""_s, EdgeNotes::json(told.noted)})
+            .has_value();
+    if (saysMore(before->edge, told))
+        Graph(*m_library)
+            .link(told.source, told.target, relation, told.note, learnedInABook ? std::optional(told.learned) : std::nullopt, told.anchor);
+    const std::optional<Row> linked = row();
+    if (!linked)
+        return false;
+    if (const QMap<QString, QString> noted = withTold(linked->noted, told.noted); noted != linked->noted)
+        m_library->exec(u"UPDATE graph_edges SET notes = ? WHERE id = ?"_s, {EdgeNotes::json(noted), linked->edge.id});
+    const std::optional<Row> after = row();
+    return after && !after->same(*before);
+}
 
 QString Graph::writtenIn(qint64 node) const {
     if (!m_tenant || *m_tenant == Tenant::wholeLibrary() || *m_tenant == Tenant::everyone())

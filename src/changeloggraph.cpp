@@ -12,6 +12,7 @@
 
 #include "changelog.h"
 #include "changelogfields.h"
+#include "edgenotes.h"
 #include "hlc.h"
 #include "spacereplay.h"
 #include "spaces.h"
@@ -163,6 +164,37 @@ void syncFactsToLog(const Library &library, const std::optional<QList<qint64>> &
     }
 }
 
+// Whether the log has a relation as gone, or as taken away and not said again
+// since: nothing but a later "link" brings it back (SpaceReducer).
+[[nodiscard]] bool takenAway(const FieldMap &existing) {
+    const auto removed = existing.constFind(u"removed"_s);
+    return removed != existing.cend() && removed->hlc >= existing.value(u"link"_s).hlc;
+}
+
+// Of a relation here that the log has as taken away, whether it is back: its
+// row was written (`written`), or this computer was the last to speak of its
+// removal. What only another computer took away stays away. Then all of it is
+// said anew, after the removal, so it is back on every computer (#306).
+[[nodiscard]] bool bringBack(GraphContext &ctx, bool written) {
+    if (!takenAway(ctx.existing))
+        return false;
+    const ChangeLogFields::Logged removed = ctx.existing.value(u"removed"_s);
+    if (!written && removed.ownHlc != removed.hlc)
+        return false;
+    if (removed.value == "1"_L1)
+        ChangeLog::append(*ctx.library, {ctx.space, ctx.entity, ctx.gid, u"removed"_s, u"0"_s, Spaces::tickHlc(*ctx.library)});
+    ctx.existing.removeIf([](const auto &field) { return field.key() == "link"_L1 || EdgeNotes::keyOf(field.key()); });
+    return true;
+}
+
+// Each note of a relation in a book or a tenant in a field of its own, at a
+// tick of its own when it is new here (#306).
+void writeNoted(GraphContext &ctx, const QString &notes) {
+    const QMap<QString, QString> noted = EdgeNotes::byKey(notes);
+    for (auto note = noted.cbegin(); note != noted.cend(); ++note)
+        ChangeLogFields::write(ctx, EdgeNotes::field(note.key()), note.value(), Spaces::tickHlc(*ctx.library));
+}
+
 void syncEdgesToLog(const Library &library, const std::optional<QList<qint64>> &ids = std::nullopt) {
     if (ids && ids->isEmpty())
         return;
@@ -184,11 +216,13 @@ void syncEdgesToLog(const Library &library, const std::optional<QList<qint64>> &
                          {"fraction", query.value(7).toDouble()},
                          {"anchor", query.value(8).toString()}};
         // What the other books that said it, and the tenants that wrote it by hand, noted (#109), only when any did.
-        if (const QString notes = query.value(11).toString(); !notes.isEmpty())
+        const QString notes = query.value(11).toString();
+        if (!notes.isEmpty())
             link.insert("notes", notes);
-        ChangeLogFields::write(ctx, u"link"_s, compactJson(link), Hlc::normalize(query.value(10).toLongLong()));
-        if (ctx.existing.contains(u"removed"_s) && ctx.existing.value(u"removed"_s).value == "1"_L1)
-            ChangeLog::append(library, {space, u"edge"_s, gid, u"removed"_s, u"0"_s, Spaces::tickHlc(library)});
+        const bool back = bringBack(ctx, ids.has_value());
+        ChangeLogFields::write(ctx, u"link"_s, compactJson(link),
+                               back ? Spaces::tickHlc(library) : Hlc::normalize(query.value(10).toLongLong()));
+        writeNoted(ctx, notes);
     }
 }
 
@@ -223,12 +257,24 @@ void syncReadingLogToLog(const Library &library, const std::optional<QList<qint6
     }
 }
 
+// Whether the log already says a thing, fact or relation is gone: its
+// tombstone, unless it was said again since (a fact or a relation comes back
+// by that, #176, #306).
+[[nodiscard]] bool saidGone(const FieldMap &existing, const QString &entity) {
+    const ChangeLogFields::Logged removed = existing.value(u"removed"_s);
+    if (removed.value != "1"_L1)
+        return false;
+    if (entity == "edge"_L1)
+        return removed.hlc >= existing.value(u"link"_s).hlc;
+    return entity != "fact"_L1 || removed.hlc >= existing.value(u"revealed"_s).hlc;
+}
+
 // A thing, fact or relation that is gone: its tombstone, unless it has one.
 void tombstone(const Library &library, const QString &entity, const QString &gid, const QString &space) {
     if (gid.isEmpty())
         return;
     const FieldMap existing = ChangeLogFields::logged(library, entity, gid);
-    if (!existing.isEmpty() && (!existing.contains(u"removed"_s) || existing.value(u"removed"_s).value != "1"_L1))
+    if (!existing.isEmpty() && !saidGone(existing, entity))
         ChangeLog::append(library, {space, entity, gid, u"removed"_s, u"1"_s, Spaces::tickHlc(library)});
 }
 
@@ -314,8 +360,7 @@ void ChangeLogGraph::detectDeletedEntity(const Library &library, const QString &
         const QString gid = query.value(1).toString();
         if (alive.contains(gid))
             continue;
-        const FieldMap existing = ChangeLogFields::logged(library, entity, gid);
-        if (!existing.contains(u"removed"_s) || existing.value(u"removed"_s).value != "1"_L1)
+        if (!saidGone(ChangeLogFields::logged(library, entity, gid), entity))
             ChangeLog::append(library, {space, entity, gid, u"removed"_s, u"1"_s, Spaces::tickHlc(library)});
     }
 }

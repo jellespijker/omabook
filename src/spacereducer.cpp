@@ -7,6 +7,7 @@
 #include <tuple>
 #include <utility>
 
+#include "edgenotes.h"
 #include "hlc.h"
 
 using namespace Qt::StringLiterals;
@@ -116,28 +117,19 @@ void foldFact(ReducedFact &fact, const SpaceOperation &op) {
     }
 }
 
+// What is said of a relation is settled once all of it is folded
+// (EdgeNotes::settle): what was said before a removal no longer counts.
 void foldEdge(ReducedEdge &edge, const SpaceOperation &op) {
     if (op.field == "removed"_L1 && op.value == "1"_L1) {
         takeMax(edge.removed, {op.hlc, op.device, 0, op.value});
         return;
     }
-    if (op.field != "link"_L1)
+    const bool link = op.field == "link"_L1;
+    if (!link && !EdgeNotes::keyOf(op.field))
         return;
-    takeMax(edge.alive, {op.hlc, op.device, 1, op.value});
-    const QJsonObject obj = parseObject(op.value);
-    edge.sourceGid = obj.value("source").toString();
-    edge.targetGid = obj.value("target").toString();
-    edge.kind = obj.value("kind").toString();
-    if (const QString note = obj.value("note").toString(); !note.isEmpty() || edge.note.hlc < 0)
-        takeMax(edge.note, {op.hlc, op.device, note.isEmpty() ? 0 : 1, note});
-    takeMax(edge.notes, {op.hlc, op.device, 1, obj.value("notes").toString()});
-    const QString bookGid = obj.value("book").toString();
-    const SpaceMoment candidate{BookPlace::fromJson(obj), obj.value("anchor").toString()};
-    if (!bookGid.isEmpty() && (!edge.hasLearned || edge.bookGid.isEmpty() || candidate.earlierThan(edge.learned))) {
-        edge.bookGid = bookGid;
-        edge.learned = candidate;
-        edge.hasLearned = true;
-    }
+    if (link)
+        takeMax(edge.alive, {op.hlc, op.device, 1, op.value});
+    edge.said.append({link ? QString() : op.field, {op.hlc, op.device, 1, op.value}});
 }
 
 void foldDay(ReducedDay &day, const SpaceOperation &op) {
@@ -328,6 +320,8 @@ ReducedState reduceOf(std::span<const SpaceOperation> ops, std::span<const Space
     }
     for (ReducedNode &node : state.nodes)
         settleSightings(node);
+    for (ReducedEdge &edge : state.edges)
+        EdgeNotes::settle(edge);
     return state;
 }
 

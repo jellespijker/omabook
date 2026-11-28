@@ -64,6 +64,7 @@ modules = [
   "addinghold",
   "bookfolder",
   "graphstyle", "styleprofile",
+  "edgenotes",
 ]
 
 [layers.services]

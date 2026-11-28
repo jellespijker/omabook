@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "changelog.h"
+#include "edgenotes.h"
 #include "hlc.h"
 #include "library.h"
 #include "replication.h"
@@ -309,7 +310,7 @@ void materializeEdges(const Library &library, const QMap<QString, ReducedEdge> &
                 "INSERT OR REPLACE INTO graph_edges (source, target, kind, note, book_id, section, fraction, anchor, notes) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 {sourceId, targetId, edge.kind, edge.note.value, bookId, edge.learned.place.section, edge.learned.place.fraction,
-                 edge.learned.anchor, edge.notes.value.isNull() ? QString("") : edge.notes.value}))
+                 edge.learned.anchor, EdgeNotes::json(EdgeNotes::words(edge.notes))}))
             Spaces::setGlobalId(library, u"edge"_s, *made, it.key());
     }
 }

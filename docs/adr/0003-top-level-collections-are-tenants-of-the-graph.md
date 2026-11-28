@@ -155,7 +155,21 @@ read, merged or shown within it. Books in no top-level collection are the **Unfi
   an author, series or tag. Of a name or a summary the latest word is kept last, by the stamps of the
   log; so each fact written by hand in a tenant, and each said again, is logged at a tick of its own.
   What an earlier Omabook took into its log and made no row of is taken in at the next sync.
-- **Not yet**: a relation written by hand in a tenant still arrives with no tenant and no note.
+
+### As built (#306)
+
+- **A sync takes a relation with all it was noted.** What each book and tenant noted of it
+  (`graph_edges.notes`) is taken with its ends and kind, and a relation new to a computer is made with
+  it, so it is in its tenants from the start (`Graph::keepTold`). One written by hand in a tenant
+  travels also between two things made of books (two authors), which both computers make themselves.
+- **Each note travels in a field of its own** (`noted:books:<gid>`, `noted:tenants:<gid>`, beside the
+  `link`, which still carries them all for an Omabook before this): of two computers' words on one note
+  the later stands, and a change to one note carries no old copy of another over it (`EdgeNotes`).
+- **Taken away and written again, it is back.** Only a `link` later than the removal brings a relation
+  back, so it is said anew then, after the removal, by the computer that wrote it again or that last
+  spoke of the removal, never by one that merely still has the row. What was noted before the removal
+  stays gone. A fact or a relation said again can be removed again.
+- **Not yet**: a removal still doesn't take the other computer's row away at a sync.
 
 ## Considered options
 

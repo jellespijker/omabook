@@ -11,6 +11,7 @@
 #include <tuple>
 
 #include "changelog.h"
+#include "edgenotes.h"
 #include "graph.h"
 #include "graphbuilder.h"
 #include "graphbuilt.h"
@@ -337,27 +338,29 @@ void takeWritten(Taking &taking) {
             takeHand(taking, node, key, hand);
 }
 
-// Whether a relation the log knows says more than the same one here: it is
-// new, it was learned earlier in the same book, or it has a note where this has none.
-[[nodiscard]] bool saysMore(const GraphEdge *mine, const GraphPlace &learned, const QString &note) {
-    if (!mine)
-        return true;
-    const bool earlier =
-        learned.bookId > 0 && (mine->learned.bookId == 0 || (mine->learned.bookId == learned.bookId && !mine->learned.notAfter(learned)));
-    return earlier || (mine->note.isEmpty() && !note.isEmpty());
+[[nodiscard]] bool writtenByHandInATenant(const ReducedEdge &edge) {
+    return std::ranges::any_of(edge.notes.keys(), [](const QString &key) { return key.startsWith("tenants:"_L1); });
 }
 
-// Relations between two things made of books are made on each side too.
+// Relations between two things made of books are made on each side too, but
+// for one written by hand in a tenant (#306).
 [[nodiscard]] bool travels(const Taking &taking, const ReducedEdge &edge) {
     return !SpaceReducer::isRemoved(edge.alive, edge.removed) && !edge.kind.isEmpty()
-           && !(madeHere(kindOf(taking, edge.sourceGid)) && madeHere(kindOf(taking, edge.targetGid)));
+           && (writtenByHandInATenant(edge) || !(madeHere(kindOf(taking, edge.sourceGid)) && madeHere(kindOf(taking, edge.targetGid))));
+}
+
+// The key of a note as this library names it: a book's by its id here.
+[[nodiscard]] QString notedHere(const Taking &taking, const QString &key) {
+    constexpr QLatin1StringView books{"books:"};
+    const qint64 book = key.startsWith(books) ? taking.books.value(key.mid(books.size())) : 0;
+    return book > 0 ? books + Spaces::bookId(taking.library, book) : key;
 }
 
 void takeEdges(Taking &taking) {
-    QHash<QString, GraphEdge> here;
-    for (const QString &scope : QStringList{QString()} + taking.worlds.values())
-        for (const GraphEdge &edge : taking.graph.whole(scope, std::numeric_limits<int>::max()).edges)
-            here.insert(QString("%1 %2 %3").arg(edge.source).arg(edge.target).arg(edge.kind), edge);
+    QList<GraphTold> told;
+    // What is noted of each relation here, by its ends and kind: the log may
+    // know one by more than one id, whose things are linked as the same.
+    std::map<std::tuple<qint64, qint64, QString>, QMap<QString, SpaceStamp>> noted;
     for (const ReducedEdge &edge : taking.merged.edges) {
         if (!travels(taking, edge))
             continue;
@@ -366,11 +369,16 @@ void takeEdges(Taking &taking) {
         const std::optional<GraphPlace> learned = taking.place(edge.bookGid, edge.learned.place);
         if (source == 0 || target == 0 || source == target || !learned)
             continue;
-        const auto mine = here.constFind(QString("%1 %2 %3").arg(source).arg(target).arg(edge.kind.simplified().toLower()));
-        if (!saysMore(mine == here.cend() ? nullptr : &*mine, *learned, edge.note.value))
-            continue;
-        ++taking.changed;
-        taking.graph.link(source, target, edge.kind, edge.note.value, learned->bookId > 0 ? learned : std::nullopt, edge.learned.anchor);
+        const QString kind = edge.kind.simplified().toLower();
+        QMap<QString, SpaceStamp> &notes = noted[{source, target, kind}];
+        for (auto note = edge.notes.cbegin(); note != edge.notes.cend(); ++note)
+            EdgeNotes::take(notes, notedHere(taking, note.key()), *note);
+        told.append({source, target, kind, edge.note.value, *learned, edge.learned.anchor, {}});
+    }
+    for (GraphTold &relation : told) {
+        relation.noted = EdgeNotes::words(noted[{relation.source, relation.target, relation.kind}]);
+        if (taking.graph.keepTold(relation))
+            ++taking.changed;
     }
 }
 

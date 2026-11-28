@@ -1,0 +1,101 @@
+#include "edgenotes.h"
+
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStringList>
+#include <tuple>
+
+#include "bookplace.h"
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+constexpr QLatin1StringView fieldMark{"noted:"};
+
+[[nodiscard]] QStringList parts() { return {u"books"_s, u"tenants"_s}; }
+
+[[nodiscard]] QJsonObject parseObject(const QString &text) { return QJsonDocument::fromJson(text.toUtf8()).object(); }
+
+// What a relation's "link" says of it: its ends and kind, its own note and
+// the earliest moment it was learned at, and what it carried of the others.
+void foldLink(ReducedEdge &edge, const SpaceStamp &link) {
+    const QJsonObject obj = parseObject(link.value);
+    edge.sourceGid = obj.value("source").toString();
+    edge.targetGid = obj.value("target").toString();
+    edge.kind = obj.value("kind").toString();
+    if (const QString note = obj.value("note").toString(); !note.isEmpty() || edge.note.hlc < 0) {
+        if (const SpaceStamp said{link.hlc, link.device, note.isEmpty() ? 0 : 1, note}; said > edge.note)
+            edge.note = said;
+    }
+    const QMap<QString, QString> noted = EdgeNotes::byKey(obj.value("notes").toString());
+    for (auto note = noted.cbegin(); note != noted.cend(); ++note)
+        EdgeNotes::take(edge.notes, note.key(), {link.hlc, link.device, 0, note.value()});
+    const QString bookGid = obj.value("book").toString();
+    const SpaceMoment candidate{BookPlace::fromJson(obj), obj.value("anchor").toString()};
+    if (!bookGid.isEmpty() && (!edge.hasLearned || edge.bookGid.isEmpty() || candidate.earlierThan(edge.learned))) {
+        edge.bookGid = bookGid;
+        edge.learned = candidate;
+        edge.hasLearned = true;
+    }
+}
+
+} // namespace
+
+QString EdgeNotes::field(const QString &key) { return fieldMark + key; }
+
+std::optional<QString> EdgeNotes::keyOf(const QString &field) {
+    return field.startsWith(fieldMark) ? std::optional(field.mid(fieldMark.size())) : std::nullopt;
+}
+
+QMap<QString, QString> EdgeNotes::byKey(const QString &json) {
+    const QJsonObject notes = parseObject(json);
+    QMap<QString, QString> keyed;
+    for (const QString &part : parts()) {
+        const QJsonObject said = notes.value(part).toObject();
+        for (auto note = said.begin(); note != said.end(); ++note)
+            keyed.insert(part + u':' + note.key(), note.value().toString());
+    }
+    return keyed;
+}
+
+QString EdgeNotes::json(const QMap<QString, QString> &notes) {
+    QJsonObject whole;
+    for (const QString &part : parts()) {
+        const QString mark = part + u':';
+        QJsonObject said;
+        for (auto note = notes.cbegin(); note != notes.cend(); ++note)
+            if (note.key().startsWith(mark))
+                said.insert(note.key().mid(mark.size()), note.value());
+        if (!said.isEmpty())
+            whole.insert(part, said);
+    }
+    return whole.isEmpty() ? u""_s : QString::fromUtf8(QJsonDocument(whole).toJson(QJsonDocument::Compact));
+}
+
+void EdgeNotes::take(QMap<QString, SpaceStamp> &notes, const QString &key, const SpaceStamp &said) {
+    const auto weight = [](const SpaceStamp &stamp) {
+        return std::tuple(!stamp.value.isEmpty(), stamp.priority, stamp.hlc, stamp.device, stamp.value);
+    };
+    if (const auto there = notes.constFind(key); there == notes.cend() || weight(*there) < weight(said))
+        notes.insert(key, said);
+}
+
+QMap<QString, QString> EdgeNotes::words(const QMap<QString, SpaceStamp> &notes) {
+    QMap<QString, QString> words;
+    for (auto note = notes.cbegin(); note != notes.cend(); ++note)
+        words.insert(note.key(), note->value);
+    return words;
+}
+
+void EdgeNotes::settle(ReducedEdge &edge) {
+    const bool gone = SpaceReducer::isRemoved(edge.alive, edge.removed);
+    for (const auto &[field, said] : std::as_const(edge.said)) {
+        if (!gone && SpaceReducer::isRemoved(said, edge.removed))
+            continue;
+        if (const std::optional<QString> key = keyOf(field))
+            take(edge.notes, *key, {said.hlc, said.device, 1, said.value});
+        else
+            foldLink(edge, said);
+    }
+}
