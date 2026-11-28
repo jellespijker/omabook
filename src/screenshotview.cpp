@@ -34,10 +34,11 @@ const QHash<QString, const char *> &functions() {
     return table;
 }
 
-bool showPluginView(QQuickWindow &window, const QString &view, qint64 book) {
+bool showPluginView(const QQuickWindow &window, const QString &view, qint64 book) {
     auto *layer = window.findChild<QObject *>(u"pluginViews"_s);
     const qsizetype slash = view.indexOf('/');
-    const QVariant plugin = view.left(slash), name = view.mid(slash + 1);
+    const QVariant plugin = view.left(slash);
+    const QVariant name = view.mid(slash + 1);
     QVariant entry;
     if (!layer || !QMetaObject::invokeMethod(layer, "find", Q_RETURN_ARG(QVariant, entry), Q_ARG(QVariant, plugin), Q_ARG(QVariant, name))
         || entry.isNull())
@@ -53,14 +54,14 @@ struct Asked {
     qint64 book = 0;
 };
 
-void save(QGuiApplication &app, const std::function<QQuickWindow *()> &window, const QString &file) {
+void save(const std::function<QQuickWindow *()> &window, const QString &file) {
     QQuickWindow *shown = window();
     if (shown && shown->grabWindow().save(file)) {
-        app.exit(0);
+        QCoreApplication::exit(0);
         return;
     }
     std::println(stderr, "omabook: the picture couldn't be saved to {}.", qPrintable(file));
-    app.exit(1);
+    QCoreApplication::exit(1);
 }
 
 } // namespace
@@ -102,13 +103,12 @@ void ScreenshotView::addOptions(QCommandLineParser &arguments) {
     }
 }
 
-void ScreenshotView::take(QGuiApplication &app, std::function<QQuickWindow *()> window, const QCommandLineParser &arguments, qint64 book) {
+void ScreenshotView::take(QGuiApplication &app, const std::function<QQuickWindow *()> &window, const QCommandLineParser &arguments,
+                          qint64 book) {
     if (!arguments.isSet(u"screenshot"_s))
         return;
     const Asked asked{.file = arguments.value(u"screenshot"_s), .view = arguments.value(u"screenshot-view"_s), .book = book};
-    const auto takeSoon = [&app, window, file = asked.file] {
-        QTimer::singleShot(drawing, &app, [&app, window, file] { save(app, window, file); });
-    };
+    const auto takeSoon = [&app, window, file = asked.file] { QTimer::singleShot(drawing, &app, [window, file] { save(window, file); }); };
     if (asked.view.isEmpty()) {
         takeSoon();
         return;
@@ -116,13 +116,13 @@ void ScreenshotView::take(QGuiApplication &app, std::function<QQuickWindow *()> 
     if (!known(asked.view)) {
         std::println(stderr, "omabook: there is no view \"{}\". The views are {}, and a plugin's as <plugin>/<view>.",
                      qPrintable(asked.view), qPrintable(names().join(u", "_s)));
-        QTimer::singleShot(0ms, &app, [&app] { app.exit(1); });
+        QTimer::singleShot(0ms, &app, [] { QCoreApplication::exit(1); });
         return;
     }
     auto *again = new QTimer(&app);
-    auto waited = std::make_shared<QElapsedTimer>();
+    const auto waited = std::make_shared<QElapsedTimer>();
     waited->start();
-    QObject::connect(again, &QTimer::timeout, &app, [&app, again, waited, window, takeSoon, asked] {
+    QObject::connect(again, &QTimer::timeout, &app, [again, waited, window, takeSoon, asked] {
         again->setInterval(asking);
         QQuickWindow *shown = window();
         if (shown && show(*shown, asked.view, asked.book)) {
@@ -131,7 +131,7 @@ void ScreenshotView::take(QGuiApplication &app, std::function<QQuickWindow *()> 
         } else if (waited->durationElapsed() > patience) {
             again->stop();
             std::println(stderr, "omabook: the view \"{}\" didn't come up.", qPrintable(asked.view));
-            app.exit(1);
+            QCoreApplication::exit(1);
         }
     });
     again->start(opening);

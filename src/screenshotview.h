@@ -28,6 +28,6 @@ void addOptions(QCommandLineParser &arguments);
 // When --screenshot was given: shows the view that was asked for (of `book`, 0 for none), gives the window time to draw, saves its
 // picture and quits: with 0 when it was saved, else with 1 and why on
 // standard error. `window` is asked each time, as the window may be loaded anew.
-void take(QGuiApplication &app, std::function<QQuickWindow *()> window, const QCommandLineParser &arguments, qint64 book);
+void take(QGuiApplication &app, const std::function<QQuickWindow *()> &window, const QCommandLineParser &arguments, qint64 book);
 
 } // namespace ScreenshotView
