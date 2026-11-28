@@ -128,6 +128,7 @@ modules = [
   "readingstatsview", "annotationlayerview", "meaningfinder", "plugindesk", "devicedesk", "snapshotdesk", "qrview", "backenddetails",
   "readaloud", "linkinbox", "installterminal", "speechinstall", "dictationkeys", "transcriptdesk", "heldkeys",
   "hubdesk",
+  "screenshotview",
 ]
 
 [layers.app]

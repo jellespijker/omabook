@@ -22,7 +22,6 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QThreadPool>
-#include <QTimer>
 #include <QUrl>
 
 #include "aiprivacy.h"
@@ -54,6 +53,7 @@
 #include "portalfilepicker.h"
 #include "reader.h"
 #include "readingpassages.h"
+#include "screenshotview.h"
 #include "secretstore.h"
 #include "serveservice.h"
 #include "settings.h"
@@ -209,7 +209,7 @@ QString takeLink(QString &book) {
 // What isn't a command is the window's, whose one word is a book: the word
 // that is none (no file, no book's number, no link to one), if there is one.
 std::optional<QString> unknownWord(const QStringList &given) {
-    static const QStringList valued{"--library", "--screenshot", "--look-up", "--model"};
+    static const QStringList valued{"--library", "--screenshot", "--screenshot-view", "--look-up", "--model"};
     qsizetype at = given.value(1) == "open" ? 2 : 1;
     while (at < given.size() && given.at(at).startsWith('-'))
         at += valued.contains(given.at(at)) ? 2 : 1;
@@ -386,9 +386,8 @@ int main(int argc, char *argv[]) {
                          "Open the library in this folder in this window; the one in use stays as it is "
                          "(omabook libraries --use changes that). Add --create to start a new library there.",
                          "folder"});
-    QCommandLineOption screenshot("screenshot", "Save a picture of the window and quit.", "file");
-    screenshot.setFlags(QCommandLineOption::HiddenFromHelp);
-    arguments.addOption(screenshot);
+    // --screenshot and --screenshot-view.
+    ScreenshotView::addOptions(arguments);
     // Folio's "Look Up Details" on a book's entry: the window opens with the
     // look-up for that book.
     QCommandLineOption lookUp("look-up", "Look up the details of the book with this number.", "id");
@@ -485,12 +484,8 @@ int main(int argc, char *argv[]) {
     followLinks(links, link, backend, reader, interface);
     if (const qint64 id = arguments.value(lookUp).toLongLong(); id > 0 && interface.window())
         QMetaObject::invokeMethod(interface.window(), "lookUpBook", Q_ARG(QVariant, id));
-    // For the README's picture and for looking at a change without a desktop.
-    if (arguments.isSet(screenshot)) {
-        QTimer::singleShot(1500, &app, [&app, &interface, &arguments, &screenshot] {
-            app.exit(interface.window() && interface.window()->grabWindow().save(arguments.value(screenshot)) ? 0 : 1);
-        });
-    }
+    // For the product page's pictures and for looking at a change without a desktop.
+    ScreenshotView::take(app, [&interface] { return interface.window(); }, arguments, opening.id);
 
     return app.exec();
 }
