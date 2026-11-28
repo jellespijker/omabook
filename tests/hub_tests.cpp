@@ -9,6 +9,7 @@
 // its secrets come from systemd's credentials or a file only it may read; and
 // its systemd units start it again whenever it stops.
 
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -508,6 +509,29 @@ private slots:
         QCOMPARE(daemon.exitCode(), 0);
         QVERIFY(!QFileInfo::exists(hold));
         QVERIFY(!QFileInfo::exists(home.place().socket()));
+    }
+
+    // The container's entrypoint sends SIGTERM again while the daemon is still
+    // letting go: it must not be ended by that (#308).
+    void aSecondStopDoesNotCutTheFirstShort() {
+        Home home;
+        const QString folder = home.dir.filePath(u"libraries"_s);
+        QVERIFY(hubFolder(folder));
+        const QString hold = QDir(folder).filePath(u"home/"_s + QString::fromLatin1(LibraryHold::fileName));
+        QProcess daemon;
+        home.start(daemon, {u"hub"_s, u"run"_s, u"--libraries"_s, folder});
+        QByteArray said;
+        QVERIFY(
+            QTest::qWaitFor([&daemon, &said] { return (said += daemon.readAllStandardOutput()).contains("takes requests at"); }, 30000));
+        const auto pid = static_cast<pid_t>(daemon.processId());
+        QDeadlineTimer deadline(10000);
+        do
+            QCOMPARE(::kill(pid, SIGTERM), 0);
+        while (!daemon.waitForFinished(1) && !deadline.hasExpired());
+        QCOMPARE(daemon.state(), QProcess::NotRunning);
+        QCOMPARE(daemon.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(daemon.exitCode(), 0);
+        QVERIFY(!QFileInfo::exists(hold));
     }
 
     void theHubsJobsRunWhenTheyAreDue() {

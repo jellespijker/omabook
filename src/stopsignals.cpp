@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <tuple>
 #include <unistd.h>
+#include <utility>
 
 namespace {
 
@@ -40,10 +41,12 @@ std::expected<void, Failure> StopSignals::quitOnStop() {
     QObject::connect(notifier, &QSocketNotifier::activated, app, [] { QCoreApplication::quit(); });
     struct sigaction action{};
     action.sa_handler = tell;
-    action.sa_flags = SA_RESTART | SA_RESETHAND;
     ::sigemptyset(&action.sa_mask);
-    for (const int signal : {SIGTERM, SIGINT})
+    // SIGTERM stays caught however often it comes (#308); SIGINT once.
+    for (const auto &[signal, flags] : {std::pair{SIGTERM, SA_RESTART}, std::pair{SIGINT, SA_RESTART | static_cast<int>(SA_RESETHAND)}}) {
+        action.sa_flags = flags;
         if (::sigaction(signal, &action, nullptr) != 0)
             return std::unexpected(Failure::said(qt_error_string(errno)));
+    }
     return {};
 }
