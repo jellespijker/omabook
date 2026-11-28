@@ -101,7 +101,7 @@ private slots:
                                       "<description><title-info><book-title>Three</book-title><lang>eng</lang></title-info></description>"
                                       "<body><section><p>Words.</p></section></body></FictionBook>"));
         QCOMPARE(Formats::readMeta(file).language, u"en"_s);
-        QCOMPARE(machine.omabook({"add", "--library", machine.library, file}).code, 0);
+        QCOMPARE(machine.omabook({"add", "--library", machine.library, "--create", file}).code, 0);
         QCOMPARE(machine.omabook({"set", "--library", machine.library, "1", "--language", "dut"}).code, 0);
         Library library(machine.library);
         QVERIFY(library.open());

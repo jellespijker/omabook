@@ -59,7 +59,7 @@ private slots:
         const McpHarness::Machine machine;
         const QString file = machine.dir.filePath("bridge.epub");
         QVERIFY(Fixtures::epub(file, bridge().meta.title));
-        QCOMPARE(machine.omabook({"add", "--library", machine.library, file}).code, 0);
+        QCOMPARE(machine.omabook({"add", "--library", machine.library, "--create", file}).code, 0);
         for (const char *command : {"search", "list"})
             for (const char *query : {"uber", "brucke", "cafe"}) {
                 const auto ran = machine.omabook({command, "--library", machine.library, query, "--json"});

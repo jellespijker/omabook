@@ -233,7 +233,8 @@ private slots:
         omabook.setProcessEnvironment(environment);
         omabook.setProcessChannelMode(QProcess::MergedChannels);
         omabook.start(OMABOOK_BINARY,
-                      {"serve", "--reach", "localhost", "--port", QString::number(freePort()), "--library", dir.filePath("Library")});
+                      {"serve", "--reach", "localhost", "--port", QString::number(freePort()), "--library", dir.filePath("Library"),
+                       "--create"});
         QString said;
         QTRY_VERIFY_WITH_TIMEOUT((said += QString::fromUtf8(omabook.readAll())).contains("changes at each start"), 20000);
         QVERIFY2(said.contains("and the token "), qPrintable(said));
