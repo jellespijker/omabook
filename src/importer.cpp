@@ -357,7 +357,9 @@ void takeCalibre(Library &library, const Calibre::Book &calibre, const Library::
         return;
     }
     taken.insert(added.id, name);
-    if (CalibreImport::takeReading(library, added.id, calibre, memory) && added.duplicate)
+    if (const auto changed = CalibreImport::takeReading(library, added.id, calibre, memory); !changed)
+        summary.problems << Failure(Failure::Code::CalibreBookFailed, {name, changed.error().text()}).text();
+    else if (*changed && added.duplicate)
         ++summary.updated;
     const QString status = library.book(added.id).value_or(Book{}).status();
     if (status == "read")

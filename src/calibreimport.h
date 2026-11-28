@@ -1,9 +1,11 @@
 #pragma once
 
+#include <QDateTime>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <expected>
 
 #include "calibre.h"
 #include "failure.h"
@@ -33,19 +35,27 @@ class Memory {
 public:
     explicit Memory(const QString &libraryRoot);
     [[nodiscard]] QJsonObject of(qint64 id) const;
+    // Reads what other imports have remembered since this one last looked (#246).
+    [[nodiscard]] std::expected<void, Failure> catchUp();
     void remember(qint64 id, const QJsonObject &said);
     void save();
 
 private:
-    QString m_file, m_journal;
+    void read();
+
+    QString m_root, m_file, m_journal;
     QJsonObject m_books;
     QJsonObject m_said; // what this one remembered, not folded into the file yet
+    // The file as it was last read, and how far into the journal since.
+    QDateTime m_written;
+    qint64 m_size = -1, m_read = 0;
 };
 
 // Brings what Calibre says of a book's reading into the library. A value is
 // replaced only while it still is what the last import put there (or nothing,
 // for a book never imported from Calibre), so a shelf or a star changed in
-// Omabook since stays as the user left it. True when something changed.
-[[nodiscard]] bool takeReading(Library &library, qint64 id, const Calibre::Book &calibre, Memory &memory);
+// Omabook since stays as the user left it. True when something changed. The
+// book is held meanwhile, so another import of it waits, then finds it taken.
+[[nodiscard]] std::expected<bool, Failure> takeReading(Library &library, qint64 id, const Calibre::Book &calibre, Memory &memory);
 
 } // namespace CalibreImport

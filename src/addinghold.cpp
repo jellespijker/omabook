@@ -53,3 +53,10 @@ std::expected<AddingHold, Failure> AddingHold::book(const QString &root, qint64 
         return std::unexpected(taken.error());
     return hold;
 }
+
+std::expected<AddingHold, Failure> AddingHold::calibreMemory(const QString &root, std::chrono::milliseconds wait) {
+    AddingHold hold;
+    if (const auto taken = hold.take(QDir(root).filePath(u".adding-calibre-memory.lock"_s), wait); !taken)
+        return std::unexpected(taken.error());
+    return hold;
+}

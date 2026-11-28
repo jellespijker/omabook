@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <optional>
 
+#include "addinghold.h"
 #include "document.h"
 #include "formats.h"
 
@@ -168,21 +169,35 @@ namespace {
     return said;
 }
 
-// The file's books, and over them what the journal says was remembered since.
-// A line cut short, by an import that was killed as it wrote it, says nothing.
-[[nodiscard]] QJsonObject remembered(const QString &file, const QString &journal) {
-    QJsonObject books;
-    if (QFile kept(file); kept.open(QIODevice::ReadOnly))
-        books = QJsonDocument::fromJson(kept.readAll()).object();
+// Puts over `books` what the journal says was remembered, from `from` on, and
+// returns how far it was read. A line still being written is left for later;
+// one cut short, by an import that was killed as it wrote it, says nothing.
+[[nodiscard]] qint64 readJournal(const QString &journal, qint64 from, QJsonObject &books) {
     QFile since(journal);
-    if (!since.open(QIODevice::ReadOnly))
-        return books;
+    if (!since.open(QIODevice::ReadOnly) || !since.seek(from))
+        return 0;
+    qint64 read = from;
     while (!since.atEnd()) {
-        const QJsonObject line = QJsonDocument::fromJson(since.readLine()).object();
+        const QByteArray text = since.readLine();
+        if (!text.endsWith('\n'))
+            break;
+        read += text.size();
+        const QJsonObject line = QJsonDocument::fromJson(text).object();
         for (auto book = line.begin(); book != line.end(); ++book)
             books.insert(book.key(), book.value());
     }
-    return books;
+    return read;
+}
+
+// Holds the book, then reads what is written down of it: another import of it
+// waits, then finds there what this one took (#246).
+[[nodiscard]] std::expected<AddingHold, Failure> holdForReading(const Library &library, qint64 id, CalibreImport::Memory &memory) {
+    auto held = AddingHold::book(library.root(), id);
+    if (!held)
+        return held;
+    if (const auto caught = memory.catchUp(); !caught)
+        return std::unexpected(caught.error());
+    return held;
 }
 
 } // namespace
@@ -203,10 +218,38 @@ CalibreImport::Sifted CalibreImport::sift(const Calibre::Book &book) {
 }
 
 CalibreImport::Memory::Memory(const QString &libraryRoot)
-    : m_file(libraryRoot + "/calibre-import.json"), m_journal(libraryRoot + "/calibre-import.journal"),
-      m_books(remembered(m_file, m_journal)) {}
+    : m_root(libraryRoot), m_file(libraryRoot + "/calibre-import.json"), m_journal(libraryRoot + "/calibre-import.journal") {
+    read();
+}
+
+// The file's books, and over them what the journal says was remembered since.
+// The file is only read again when another import wrote it.
+void CalibreImport::Memory::read() {
+    const QFileInfo now(m_file);
+    const qint64 size = now.exists() ? now.size() : -1;
+    const QDateTime written = now.exists() ? now.lastModified() : QDateTime();
+    if (size != m_size || written != m_written) {
+        QFile kept(m_file);
+        m_books = kept.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(kept.readAll()).object() : QJsonObject();
+        // Also what this one couldn't write down.
+        for (auto book = m_said.begin(); book != m_said.end(); ++book)
+            m_books.insert(book.key(), book.value());
+        m_size = size;
+        m_written = written;
+        m_read = 0;
+    }
+    m_read = readJournal(m_journal, m_read, m_books);
+}
 
 QJsonObject CalibreImport::Memory::of(qint64 id) const { return m_books.value(QString::number(id)).toObject(); }
+
+std::expected<void, Failure> CalibreImport::Memory::catchUp() {
+    const auto held = AddingHold::calibreMemory(m_root);
+    if (!held)
+        return std::unexpected(held.error());
+    read();
+    return {};
+}
 
 void CalibreImport::Memory::remember(qint64 id, const QJsonObject &said) {
     if (of(id) == said)
@@ -215,28 +258,34 @@ void CalibreImport::Memory::remember(qint64 id, const QJsonObject &said) {
     m_books.insert(key, said);
     m_said.insert(key, said);
     // At once: whatever ends the import, what is in the library is written down.
-    // A line of its own, also after one that was cut short.
+    // A line of its own, also after one that was cut short. Should it not be
+    // held or written, save() still has it.
     const QByteArray line = '\n' + QJsonDocument(QJsonObject{{key, said}}).toJson(QJsonDocument::Compact) + '\n';
-    if (QFile journal(m_journal); journal.open(QIODevice::WriteOnly | QIODevice::Append))
-        journal.write(line); // Should it not be written, save() still has it.
+    if (const auto held = AddingHold::calibreMemory(m_root))
+        if (QFile journal(m_journal); journal.open(QIODevice::WriteOnly | QIODevice::Append))
+            journal.write(line);
 }
 
 void CalibreImport::Memory::save() {
     if (m_said.isEmpty())
         return;
-    // Read again: another import may have remembered books of its own meanwhile.
-    QJsonObject books = remembered(m_file, m_journal);
-    for (auto book = m_said.begin(); book != m_said.end(); ++book)
-        books.insert(book.key(), book.value());
+    // One writes at a time, over what others have remembered of their books.
+    const auto held = AddingHold::calibreMemory(m_root);
+    if (!held)
+        return; // The journal has it still.
+    read();
     QSaveFile file(m_file);
     file.setDirectWriteFallback(false);
-    const QByteArray bytes = QJsonDocument(books).toJson(QJsonDocument::Compact);
+    const QByteArray bytes = QJsonDocument(m_books).toJson(QJsonDocument::Compact);
     if (file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit())
         QFile::remove(m_journal);
     m_said = {};
 }
 
-bool CalibreImport::takeReading(Library &library, qint64 id, const Calibre::Book &calibre, Memory &memory) {
+namespace {
+
+// What takeReading does once the book is held.
+[[nodiscard]] bool bringReading(Library &library, qint64 id, const Calibre::Book &calibre, CalibreImport::Memory &memory) {
     const auto now = library.book(id);
     if (!now)
         return false;
@@ -269,4 +318,14 @@ bool CalibreImport::takeReading(Library &library, qint64 id, const Calibre::Book
                                     {"progress_at", static_cast<double>(placedAt)},
                                     {"notes", notes}});
     return changed;
+}
+
+} // namespace
+
+std::expected<bool, Failure> CalibreImport::takeReading(Library &library, qint64 id, const Calibre::Book &calibre, Memory &memory) {
+    // Looked at and brought in as one step (#246).
+    const auto held = holdForReading(library, id, memory);
+    if (!held)
+        return std::unexpected(held.error());
+    return bringReading(library, id, calibre, memory);
 }

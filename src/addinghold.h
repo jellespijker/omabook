@@ -21,7 +21,8 @@
 // died is taken over. A thread that holds one takes it again at once.
 //
 // So that two never wait for each other, files are taken first, all of them
-// together, and a book after them.
+// together, and a book after them. A book is also held while an import brings
+// what Calibre knows of it, so two imports don't both bring a note (#246).
 class AddingHold {
 public:
     // How long one waits at most: longer than copying a very large book takes.
@@ -33,7 +34,11 @@ public:
                                                                   std::chrono::milliseconds wait = longest);
     // A book while its first file is brought in: held by whoever makes it, or
     // gives one to a book without any, so only one file at a time does that.
+    // Held too while Calibre's reading of it is taken.
     [[nodiscard]] static std::expected<AddingHold, Failure> book(const QString &root, qint64 id, std::chrono::milliseconds wait = longest);
+    // What is written down of Calibre imports (CalibreImport::Memory), while it
+    // is read or written. Held last: nothing is waited for while it is.
+    [[nodiscard]] static std::expected<AddingHold, Failure> calibreMemory(const QString &root, std::chrono::milliseconds wait = longest);
 
 private:
     [[nodiscard]] std::expected<void, Failure> take(const QString &file, std::chrono::milliseconds wait);

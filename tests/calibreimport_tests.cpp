@@ -4,7 +4,11 @@
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <atomic>
+#include <optional>
+#include <thread>
 
+#include "addinghold.h"
 #include "annotationanchors.h"
 #include "calibre.h"
 #include "calibreimport.h"
@@ -57,6 +61,13 @@ struct World {
     }
 };
 
+[[nodiscard]] std::optional<Calibre::Book> calibreBook(const QString &shelf, const QString &title) {
+    for (const Calibre::Book &book : Calibre::read(shelf).books)
+        if (book.meta.title == title)
+            return book;
+    return std::nullopt;
+}
+
 } // namespace
 
 class CalibreImportTests : public QObject {
@@ -97,7 +108,7 @@ private slots:
         {
             // Never saved, as when the program is killed.
             CalibreImport::Memory memory(world.library.root());
-            QVERIFY(CalibreImport::takeReading(world.library, added.id, *halfWay, memory));
+            QVERIFY(CalibreImport::takeReading(world.library, added.id, *halfWay, memory).value_or(false));
         }
         // A line cut short says nothing, and costs no line after it.
         QFile journal(world.library.root() + "/calibre-import.journal");
@@ -112,6 +123,57 @@ private slots:
         // An import that ends folds the journal into the file.
         QVERIFY(!journal.exists());
         QVERIFY(!CalibreImport::Memory(world.library.root()).of(added.id).isEmpty());
+    }
+
+    // Two imports of one library read what is written down before either has
+    // taken anything: the second still finds what the first took, also when it
+    // was removed here meanwhile (#246).
+    void anImportSeesWhatAnotherTookSinceItBegan() {
+        World world;
+        QVERIFY(world.ok);
+        const auto halfWay = calibreBook(world.shelf, "Half Way");
+        QVERIFY(halfWay);
+        const Library::Added added = world.library.add(halfWay->files.first(), halfWay->meta);
+        QVERIFY(added.error.isEmpty());
+        CalibreImport::Memory first(world.library.root()), second(world.library.root());
+        QVERIFY(CalibreImport::takeReading(world.library, added.id, *halfWay, first).value_or(false));
+        world.library.removeAnnotation(world.library.annotations(added.id).first().id);
+        QVERIFY(CalibreImport::takeReading(world.library, added.id, *halfWay, second).has_value());
+        QCOMPARE(world.library.annotations(added.id).size(), 2);
+        // Both write down what they took, over each other's.
+        first.save();
+        second.save();
+        QVERIFY(!CalibreImport::Memory(world.library.root()).of(added.id).isEmpty());
+    }
+
+    // While one import brings what Calibre knows of a book, another of it
+    // waits, so the two never both find a note missing (#246).
+    void anImportWaitsForAnotherBringingTheSameBook() {
+        World world;
+        QVERIFY(world.ok);
+        const auto halfWay = calibreBook(world.shelf, "Half Way");
+        QVERIFY(halfWay);
+        const Library::Added added = world.library.add(halfWay->files.first(), halfWay->meta);
+        QVERIFY(added.error.isEmpty());
+        auto held = std::make_optional(AddingHold::book(world.library.root(), added.id));
+        QVERIFY(held->has_value());
+        std::atomic<bool> taken = false;
+        std::atomic<bool> changed = true;
+        std::jthread other([&] {
+            Library library(world.library.root());
+            CalibreImport::Memory memory(library.root());
+            changed = !library.open() || CalibreImport::takeReading(library, added.id, *halfWay, memory).value_or(true);
+            taken = true;
+        });
+        QTest::qWait(500);
+        QVERIFY(!taken);
+        QCOMPARE(world.library.annotations(added.id).size(), 0);
+        CalibreImport::Memory memory(world.library.root());
+        QVERIFY(CalibreImport::takeReading(world.library, added.id, *halfWay, memory).value_or(false));
+        held.reset();
+        other.join();
+        QVERIFY(!changed);
+        QCOMPARE(world.library.annotations(added.id).size(), 3);
     }
 
     // Calibre keeps places of a file since replaced by one with fewer parts:
