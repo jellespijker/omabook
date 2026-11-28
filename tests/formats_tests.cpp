@@ -1,6 +1,8 @@
 #include <QDir>
 #include <QRegularExpression>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextDocument>
 #include <QtTest>
 
 #include "bookarchive.h"
@@ -49,6 +51,49 @@ private slots:
                  QString("<p><a name=\"n\"></a><a href=\"omabook:1#x\">k</a>d<img src=\"a.png\"></p>"));
         // Without anyone to ask, a picture is dropped.
         QCOMPARE(cleanHtml("<img src=\"a.png\">text"), QString("text"));
+    }
+
+    // A picture after a heading starts a line of its own, as in a browser, rather
+    // than rich text drawing it on the heading's (#238).
+    void aPictureAfterABlockStartsItsOwnLine_data() {
+        QTest::addColumn<QString>("chapter");
+        QTest::newRow("after a heading") << "<body><h2>Head</h2><img src=\"a.png\" alt=\"figure\"/><p>Text after.</p></body>";
+        QTest::newRow("with space between") << "<body>\n <h2>Head</h2>\n <img src=\"a.png\">\n <p>Text after.</p></body>";
+        QTest::newRow("in a link") << "<h2>Head</h2><a href=\"keep\"><img src=\"a.png\"></a><p>Text after.</p>";
+        QTest::newRow("in a span") << "<h2>Head</h2><span><img src=\"a.png\"></span><p>Text after.</p>";
+        QTest::newRow("in a division") << "<div><h2>Head</h2><img src=\"a.png\"></div><p>Text after.</p>";
+        QTest::newRow("after a rule") << "<h2>Head</h2><hr><img src=\"a.png\"><p>Text after.</p>";
+    }
+    void aPictureAfterABlockStartsItsOwnLine() {
+        QFETCH(const QString, chapter);
+        CleanOptions options;
+        options.image = [](const QString &source) { return "src=\"" + source + "\" width=\"30\" height=\"20\""; };
+        options.link = [](const QString &) { return QString("omabook:1#x"); };
+        QTextDocument document;
+        document.setHtml(cleanHtml(chapter, options));
+        QStringList lines;
+        for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
+            if (!block.text().isEmpty())
+                lines << block.text().trimmed(); // the space between elements stays, unseen
+        QCOMPARE(lines, (QStringList{"Head", QString(QChar(0xFFFC)), "Text after."}));
+    }
+
+    void whatFollowsAPictureOnItsLineStaysThere() {
+        CleanOptions options;
+        options.image = [](const QString &source) { return "src=\"" + source + "\""; };
+        QCOMPARE(cleanHtml("<h2>Head</h2><img src=\"a.png\"> <img src=\"b.png\"> both<p>after</p>", options),
+                 QString("<h2>Head</h2><p><img src=\"a.png\"> <img src=\"b.png\"> both</p><p>after</p>"));
+        // Inside a paragraph it stays where it is written.
+        QCOMPARE(cleanHtml("<p>one <img src=\"a.png\"> two</p>", options), QString("<p>one <img src=\"a.png\"> two</p>"));
+    }
+
+    // A picture the book doesn't have says what it was of (#238).
+    void aMissingPictureShowsItsWords() {
+        CleanOptions options;
+        options.image = [](const QString &) { return QString(); };
+        QCOMPARE(cleanHtml("<h2>Head</h2><img src=\"gone.png\" alt=\"A map &lt;1900&gt;\"/>", options),
+                 QString("<h2>Head</h2><p>A map &lt;1900&gt;</p>"));
+        QCOMPARE(cleanHtml("<p>one<img src=\"gone.png\" alt=\"\">two</p>", options), QString("<p>onetwo</p>"));
     }
 
     void textIsDecodedByDeclarationThenUtf8ThenWestern() {

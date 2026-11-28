@@ -88,6 +88,65 @@ const QSet<QString> &skippedElements() {
     return std::ranges::contains(containers, tag);
 }
 
+// What a picture becomes: itself, or the words said in its place where it
+// can't be shown (#238).
+[[nodiscard]] QString pictureOf(const HtmlToken &token, const CleanOptions &options) {
+    if (!options.image)
+        return {};
+    QString source = token.attributes.value("src");
+    if (source.isEmpty())
+        source = token.attributes.value("href");
+    const QString attributes = source.isEmpty() ? QString() : options.image(source);
+    return attributes.isEmpty() ? token.attributes.value("alt").simplified().toHtmlEscaped() : "<img " + attributes + ">";
+}
+
+// An element that is open, and what closes it.
+struct Opened {
+    QString name;
+    QString closers;
+
+    // Whether it is a block, as a paragraph or a heading is.
+    [[nodiscard]] bool block() const { return isBlock(elementMap().value(name)); }
+};
+
+// The page as far as it is written, and the elements open in it.
+struct Page {
+    QList<Opened> stack;
+    QString out;
+    // Whether a block has ended and nothing has been put after it yet.
+    bool afterBlock = false;
+
+    void closeTo(qsizetype index) {
+        while (stack.size() > index) {
+            afterBlock = afterBlock || stack.last().block();
+            out += stack.takeLast().closers;
+        }
+    }
+
+    void text(const QString &words) {
+        afterBlock = afterBlock && QStringView(words).trimmed().isEmpty();
+        out += words;
+    }
+
+    // Rich text would draw a picture that follows a block on that block's last
+    // line, beside a heading, say: it gets a paragraph of its own, as a
+    // browser starts a new line (#238).
+    void picture(const QString &markup) {
+        if (markup.isEmpty())
+            return;
+        if (!afterBlock) {
+            out += markup;
+        } else if (!stack.isEmpty() && !stack.last().closers.isEmpty() && !stack.last().block()) {
+            out += "<p>" + markup + "</p>"; // inside a link, say, which stays around it
+        } else {
+            // Left open, so what follows on the same line stays with it.
+            stack.append({u"p"_s, u"</p>"_s});
+            out += "<p>" + markup;
+        }
+        afterBlock = false;
+    }
+};
+
 } // namespace
 
 QList<HtmlToken> tokenizeHtml(const QString &html) {
@@ -213,20 +272,12 @@ QHash<QString, TextStyles> classStyles(const QString &css) {
 QString cleanHtml(const QString &html, const CleanOptions &options) {
     using enum TextStyle;
     using Type = HtmlToken::Type;
-    struct Opened {
-        QString name;
-        QString closers;
-    };
-    QList<Opened> stack;
-    QString out;
+    Page page;
+    QList<Opened> &stack = page.stack;
+    QString &out = page.out;
     out.reserve(html.size());
     QString skipping;
     int skipDepth = 0;
-
-    const auto closeTo = [&stack, &out](qsizetype index) {
-        while (stack.size() > index)
-            out += stack.takeLast().closers;
-    };
 
     for (const HtmlToken &token : tokenizeHtml(html)) {
         if (skipDepth > 0) {
@@ -237,7 +288,7 @@ QString cleanHtml(const QString &html, const CleanOptions &options) {
             continue;
         }
         if (token.type == Type::Text) {
-            out += token.text;
+            page.text(token.text);
             continue;
         }
         const QString &name = token.name;
@@ -245,7 +296,7 @@ QString cleanHtml(const QString &html, const CleanOptions &options) {
             // The innermost element of that name closes, and what was opened in it.
             const auto &opened = std::as_const(stack);
             if (const auto innermost = std::ranges::find_last(opened, name, &Opened::name); !innermost.empty())
-                closeTo(innermost.begin() - opened.begin());
+                page.closeTo(innermost.begin() - opened.begin());
             continue;
         }
         if (skippedElements().contains(name)) {
@@ -264,16 +315,12 @@ QString cleanHtml(const QString &html, const CleanOptions &options) {
 
         if (name == "br" || name == "hr") {
             out += anchor + "<" + name + ">";
+            page.afterBlock = page.afterBlock || name == "hr";
             continue;
         }
         if (name == "img" || name == "image") {
-            QString source = token.attributes.value("src");
-            if (source.isEmpty())
-                source = token.attributes.value("href");
-            const QString attributes = options.image && !source.isEmpty() ? options.image(source) : QString();
             out += anchor;
-            if (!attributes.isEmpty())
-                out += "<img " + attributes + ">";
+            page.picture(pictureOf(token, options));
             continue;
         }
 
@@ -284,7 +331,9 @@ QString cleanHtml(const QString &html, const CleanOptions &options) {
         const QString tag = elementMap().value(name);
         // HTML lets a paragraph end where the next block begins.
         if (isBlock(tag) && !stack.isEmpty() && stack.last().name == "p")
-            closeTo(stack.size() - 1);
+            page.closeTo(stack.size() - 1);
+        // A block of its own starts a new line by itself.
+        page.afterBlock = page.afterBlock && !isBlock(tag);
 
         QString opening, closers;
         if (name == "a") {
@@ -319,7 +368,7 @@ QString cleanHtml(const QString &html, const CleanOptions &options) {
         else
             stack.append({name, closers});
     }
-    closeTo(0);
+    page.closeTo(0);
     return out;
 }
 
