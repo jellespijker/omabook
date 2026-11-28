@@ -55,3 +55,12 @@ later fails at once when another wrote between (#161 found this as "database is 
 - One library is served, chosen with the rest from a computer (`devices-set` through the session); the reach, the
   port and what is served are kept in the hub's `config.json` under `devices`, the catalog's token and KOReader's key
   in its secrets. Nothing listens until a reach is chosen, and never more widely than it (ADR 0012).
+
+## As built in #307
+
+- **Whether a holder lives is asked of the kernel's lock on its hold's file**, which the holder has for as long as
+  it runs and loses however it ends, not of the process number the file names: a container made anew counts its
+  processes from the start again, so a left hold's number soon belongs to another program, and two containers may
+  number two programs alike. A hold that is unlocked, and was made on this running system or this computer, is no
+  one's. One of another computer, whose lock may not reach through a shared filesystem, is believed.
+- The daemon returns from its event loop on SIGTERM and SIGINT (`StopSignals`), so its holds and its socket go with it.

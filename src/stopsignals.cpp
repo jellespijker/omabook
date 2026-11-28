@@ -1,0 +1,49 @@
+#include "stopsignals.h"
+
+#include <QCoreApplication>
+#include <QSocketNotifier>
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <csignal>
+#include <fcntl.h>
+#include <tuple>
+#include <unistd.h>
+
+namespace {
+
+// The pipe's end the handler writes to: a signal handler may do little else,
+// and has no other way to be told where. Made as the program is loaded, so
+// the handler may ask for it.
+[[nodiscard]] std::atomic<int> &toldEnd() {
+    static std::atomic<int> end{-1};
+    return end;
+}
+
+void tell([[maybe_unused]] int signal) {
+    const int before = errno;
+    const char byte = 0;
+    // A full pipe has been told already.
+    std::ignore = ::write(toldEnd().load(), &byte, 1);
+    errno = before;
+}
+
+} // namespace
+
+std::expected<void, Failure> StopSignals::quitOnStop() {
+    std::array<int, 2> ends{};
+    if (::pipe2(ends.data(), O_CLOEXEC | O_NONBLOCK) != 0)
+        return std::unexpected(Failure::said(qt_error_string(errno)));
+    toldEnd() = ends[1];
+    auto *app = QCoreApplication::instance();
+    const auto *notifier = new QSocketNotifier(ends[0], QSocketNotifier::Read, app);
+    QObject::connect(notifier, &QSocketNotifier::activated, app, [] { QCoreApplication::quit(); });
+    struct sigaction action{};
+    action.sa_handler = tell;
+    action.sa_flags = SA_RESTART | SA_RESETHAND;
+    ::sigemptyset(&action.sa_mask);
+    for (const int signal : {SIGTERM, SIGINT})
+        if (::sigaction(signal, &action, nullptr) != 0)
+            return std::unexpected(Failure::said(qt_error_string(errno)));
+    return {};
+}

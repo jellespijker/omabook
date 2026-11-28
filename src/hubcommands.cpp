@@ -34,6 +34,7 @@
 #include "snapshotdestinations.h"
 #include "snapshothealth.h"
 #include "snapshotretention.h"
+#include "stopsignals.h"
 
 using namespace Qt::StringLiterals;
 
@@ -128,6 +129,9 @@ int run(const QCommandLineParser &parser) {
     syncs.clearLeftovers();
     schedule.start();
     devices.follow();
+    // Stopped (systemd, docker stop), it ends by returning: its holds and socket go with it (#307).
+    if (const auto watching = StopSignals::quitOnStop(); !watching)
+        return failLine(watching.error().text());
     qCInfo(lcHub).noquote() << "The hub keeps" << keeper.names().size() << "libraries in" << folder;
     printLine(stdout, u"The hub keeps the libraries in %1 (%2), and takes requests at %3."_s.arg(folder, keeper.names().join(u", "_s),
                                                                                                  place.socket()));

@@ -15,13 +15,17 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLockFile>
 #include <QProcess>
 #include <QScopeGuard>
+#include <QSysInfo>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QtTest>
 #include <chrono>
+#include <csignal>
 #include <memory>
+#include <sys/file.h>
 #include <unistd.h>
 
 #include "fixtures.h"
@@ -45,6 +49,29 @@ namespace {
     Library library(QDir(folder).filePath(name));
     return library.open();
 }
+
+// What a hold's file says of the program that wrote it, a line each as
+// QLockFile writes them; made as this program, here, would write them.
+struct Written {
+    QByteArray pid, program, host, machine, boot;
+
+    [[nodiscard]] static Written here() {
+        const QTemporaryDir dir;
+        QLockFile lock(dir.filePath(u"lock"_s));
+        QFile file(lock.fileName());
+        if (!lock.tryLock() || !file.open(QIODevice::ReadOnly))
+            return {};
+        const QByteArrayList lines = file.readAll().split('\n');
+        return {lines.value(0), lines.value(1), lines.value(2), lines.value(3), lines.value(4)};
+    }
+
+    // The hold's file of the library in `root`, saying this.
+    [[nodiscard]] bool leftIn(const QString &root) const {
+        QFile file(QDir(root).filePath(QString::fromLatin1(LibraryHold::fileName)));
+        const QByteArray said = QByteArrayList{pid, program, host, machine, boot}.join('\n') + '\n';
+        return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(said) == said.size();
+    }
+};
 
 // A program's own home, so that no test touches the person's.
 struct Home {
@@ -357,6 +384,130 @@ private slots:
         QVERIFY(!again);
         QCOMPARE(again.error().code(), Failure::Code::LibraryKeptByHub);
         QVERIFY(!LibraryHold::heldElsewhere(dir.filePath(u"home"_s)));
+    }
+
+    // A container stopped and made anew counts its processes from the start
+    // again: the number a hold left behind names is soon another program's,
+    // the new daemon's own among them. No one holds the file: it is no one's (#307).
+    void aHoldLeftBehindIsNoOnesWhateverItsNumberIsNow_data() {
+        QTest::addColumn<QByteArray>("host");
+        QTest::addColumn<bool>("rebooted");
+        QTest::newRow("the same container") << QByteArray() << false;
+        QTest::newRow("a container under a new name") << QByteArray("an-old-container") << false;
+        QTest::newRow("the computer started again") << QByteArray() << true;
+    }
+
+    void aHoldLeftBehindIsNoOnesWhateverItsNumberIsNow() {
+        QFETCH(const QByteArray, host);
+        QFETCH(const bool, rebooted);
+        const QTemporaryDir dir;
+        const QString root = dir.filePath(u"home"_s);
+        QVERIFY(hubFolder(dir.path()));
+        Written left = Written::here(); // its number is this program's own, running
+        QVERIFY(!left.pid.isEmpty());
+        if (!host.isEmpty())
+            left.host = host;
+        if (rebooted)
+            left.boot = "an-earlier-boot";
+        QVERIFY(left.leftIn(root));
+        QVERIFY(!LibraryHold::heldElsewhere(root));
+        const auto held = LibraryHold::take(root, 100ms);
+        QVERIFY2(held, qPrintable(whyNot(held)));
+    }
+
+    // Nor is a number another running Omabook's.
+    void aHoldLeftBehindNamingAnotherOmabookIsNoOnes() {
+        Home home;
+        const QString folder = home.dir.filePath(u"libraries"_s);
+        QVERIFY(hubFolder(folder));
+        QVERIFY(hubFolder(home.dir.filePath(u"others"_s)));
+        QProcess other;
+        home.start(other, {u"hub"_s, u"run"_s, u"--libraries"_s, home.dir.filePath(u"others"_s)});
+        const auto stopOther = qScopeGuard([&other] {
+            other.kill();
+            other.waitForFinished(10000);
+        });
+        QByteArray said;
+        QVERIFY(QTest::qWaitFor([&other, &said] { return (said += other.readAllStandardOutput()).contains("takes requests at"); }, 30000));
+        Written left = Written::here();
+        left.pid = QByteArray::number(other.processId());
+        left.program = "omabook";
+        const QString root = QDir(folder).filePath(u"home"_s);
+        QVERIFY(left.leftIn(root));
+        QVERIFY(!LibraryHold::heldElsewhere(root));
+        const auto held = LibraryHold::take(root, 100ms);
+        QVERIFY2(held, qPrintable(whyNot(held)));
+    }
+
+    // A holder in another container counts its processes apart from ours: its
+    // number may be no process here, or this program's own. Its lock on the
+    // file says that it lives (#307).
+    void aLiveHolderKeepsOthersOutWhateverItsNumberSays_data() {
+        QTest::addColumn<QByteArray>("pid");
+        QTest::newRow("no process here") << QByteArray("2000000000");
+        QTest::newRow("this program's own") << QByteArray::number(QCoreApplication::applicationPid());
+    }
+
+    void aLiveHolderKeepsOthersOutWhateverItsNumberSays() {
+        QFETCH(const QByteArray, pid);
+        const QTemporaryDir dir;
+        const QString root = dir.filePath(u"home"_s);
+        QVERIFY(hubFolder(dir.path()));
+        Written theirs = Written::here();
+        theirs.pid = pid;
+        QVERIFY(theirs.leftIn(root));
+        QFile file(QDir(root).filePath(QString::fromLatin1(LibraryHold::fileName)));
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QCOMPARE(::flock(file.handle(), LOCK_EX | LOCK_NB), 0); // as its holder does, for as long as it runs
+        QCOMPARE(LibraryHold::heldElsewhere(root).value_or(0), pid.toLongLong());
+        const auto taken = LibraryHold::take(root, 100ms);
+        QVERIFY(!taken);
+        QCOMPARE(taken.error().code(), Failure::Code::LibraryKeptByHub);
+        Library library(root);
+        QVERIFY(!library.open());
+        QVERIFY(file.exists());
+    }
+
+    // Another computer's lock may not reach here through the filesystem the
+    // two share: its hold is believed.
+    void aHoldOfAnotherComputerIsBelieved() {
+        const QTemporaryDir dir;
+        const QString root = dir.filePath(u"home"_s);
+        QVERIFY(hubFolder(dir.path()));
+        Written theirs = Written::here();
+        theirs.host = "another-computer";
+        theirs.machine = "another-machine";
+        theirs.boot = "another-boot";
+        QVERIFY(theirs.leftIn(root));
+        QVERIFY(LibraryHold::heldElsewhere(root));
+        QVERIFY(!LibraryHold::take(root, 100ms));
+    }
+
+    // Stopped as systemd and docker stop it, the daemon lets go of what it held (#307).
+    void theDaemonLetsGoAsItIsStopped_data() {
+        QTest::addColumn<int>("signal");
+        QTest::newRow("SIGTERM") << SIGTERM;
+        QTest::newRow("SIGINT") << SIGINT;
+    }
+
+    void theDaemonLetsGoAsItIsStopped() {
+        QFETCH(const int, signal);
+        Home home;
+        const QString folder = home.dir.filePath(u"libraries"_s);
+        QVERIFY(hubFolder(folder));
+        const QString hold = QDir(folder).filePath(u"home/"_s + QString::fromLatin1(LibraryHold::fileName));
+        QProcess daemon;
+        home.start(daemon, {u"hub"_s, u"run"_s, u"--libraries"_s, folder});
+        QByteArray said;
+        QVERIFY(
+            QTest::qWaitFor([&daemon, &said] { return (said += daemon.readAllStandardOutput()).contains("takes requests at"); }, 30000));
+        QVERIFY(QFileInfo::exists(hold));
+        QCOMPARE(::kill(static_cast<pid_t>(daemon.processId()), signal), 0);
+        QVERIFY(daemon.waitForFinished(10000));
+        QCOMPARE(daemon.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(daemon.exitCode(), 0);
+        QVERIFY(!QFileInfo::exists(hold));
+        QVERIFY(!QFileInfo::exists(home.place().socket()));
     }
 
     void theHubsJobsRunWhenTheyAreDue() {

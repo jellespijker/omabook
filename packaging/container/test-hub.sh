@@ -9,7 +9,9 @@
 # snapshot before the sync that changes a book, and that book's details are
 # restored from it on the hub and synced back. Along the way: the person's key
 # and the computer's key run nothing but the hub's commands, the healthcheck's
-# `omabook hub status` answers, and the hub runs as omabook, not root.
+# `omabook hub status` answers, and the hub runs as omabook, not root. No other
+# program opens a library it keeps, and its container made anew, after a stop
+# or a kill, starts at the first try.
 # --start-only stops after the hub answers (for an image of another
 # architecture than the runner's tests in full).
 #
@@ -86,11 +88,14 @@ EOF'
 person_key=$(computer 'cat ~/.ssh/id_ed25519.pub')
 
 say "the hub starts from $image"
-docker run -d --name "$hub" --hostname omabook-hub --network "$name" --network-alias hub \
-    -e OMABOOK_HUB_KEYS="$person_key" \
-    -v "$name-state:/var/lib/omabook-hub" -v "$name-libraries:/libraries" -v "$name-destinations:/destinations" \
-    "$image" >/dev/null
-wait_for_hub
+start_hub() {
+    docker run -d --name "$hub" --hostname omabook-hub --network "$name" --network-alias hub \
+        -e OMABOOK_HUB_KEYS="$person_key" \
+        -v "$name-state:/var/lib/omabook-hub" -v "$name-libraries:/libraries" -v "$name-destinations:/destinations" \
+        "$image" >/dev/null
+    wait_for_hub
+}
+start_hub
 on_hub 'omabook hub status' || fail "the hub's status doesn't answer"
 [[ $(on_hub 'id -un') == omabook ]] || fail "the hub doesn't run as omabook"
 on_hub 'pgrep -u omabook -x sshd >/dev/null' || fail "sshd isn't running as omabook"
@@ -157,6 +162,25 @@ grep -q '"ok":true' <<<"$restored" || fail "the restore was refused: $restored"
 
 say "synced back: the computer has the title again"
 computer 'omabook hub sync >/dev/null && omabook list' | grep -q "Sea Story" || fail "the restored title didn't reach the computer"
+
+say "only the hub opens the library it keeps: not a command in its container, nor in another one"
+kept='omabook list --library /libraries/Books 2>&1'
+grep -q "kept by the hub" <<<"$(on_hub "$kept" || true)" || fail "a command in the hub's container opened the library"
+beside=$(docker run --rm --hostname omabook-hub --entrypoint bash -v "$name-libraries:/libraries" "$image" -c "$kept" || true)
+grep -q "kept by the hub" <<<"$beside" || fail "another container opened the library: $beside"
+
+say "the hub's container made anew, as an update does: it lets go as it stops, and starts at the first try"
+docker stop "$hub" >/dev/null
+held=$(docker run --rm --entrypoint bash -v "$name-libraries:/libraries" "$image" -c 'ls /libraries/*/.omabook-hub.lock 2>/dev/null' || true)
+[[ -z $held ]] || fail "the stopped hub left its hold: $held"
+docker rm "$hub" >/dev/null
+start_hub
+
+say "and after it was killed, its hold left behind"
+docker kill "$hub" >/dev/null
+docker rm "$hub" >/dev/null
+start_hub
+computer 'omabook hub status hub' | grep -q "1 books" || fail "the hub made anew doesn't keep the book"
 
 say "a computer forgotten on the hub is no longer let in"
 on_hub 'omabook hub forget ci-computer' >/dev/null || fail "the hub couldn't forget the computer"
