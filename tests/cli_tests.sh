@@ -128,7 +128,7 @@ expect "export" 0 "Command Book - Cy Shell.epub" "$omabook" export 2 "$work/out"
 expect "export does not overwrite" 1 "already a file" "$omabook" export 2 "$work/out" --library "$library"
 # A book whose own file is gone: that is what is wrong, not the folder it was to go to (#241).
 printf 'Words to lose.\n' > "$work/Lost Words - Ann Loser.txt"
-"$omabook" add "$work/Lost Words - Ann Loser.txt" --library "$work/Losing" >/dev/null
+"$omabook" add "$work/Lost Words - Ann Loser.txt" --library "$work/Losing" --create >/dev/null
 find "$work/Losing" -name '*.txt' -delete
 expect "export of a missing file says it is missing" 1 "missing from the library" "$omabook" export 1 "$work/out-lost" --library "$work/Losing"
 
