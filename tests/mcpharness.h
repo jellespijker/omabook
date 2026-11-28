@@ -80,9 +80,10 @@ struct Machine {
 // `omabook mcp`, spoken to a line at a time as a client would.
 class Server {
 public:
-    explicit Server(const Machine &machine) {
+    // A library of the test's own is asked for (--create) unless `more` says otherwise.
+    explicit Server(const Machine &machine, const QStringList &more = {"--create"}) {
         m_process.setProcessEnvironment(machine.environment());
-        m_process.start(OMABOOK_BINARY, {"mcp", "--library", machine.library});
+        m_process.start(OMABOOK_BINARY, QStringList{"mcp", "--library", machine.library} + more);
         m_process.waitForStarted();
     }
     ~Server() {

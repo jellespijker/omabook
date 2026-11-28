@@ -50,7 +50,7 @@ Remote::Result Remote::omabook(const QStringList &arguments, const QString &inpu
     for (const QString &argument : arguments)
         command += " " + quote(argument);
     if (!m_folder.isEmpty())
-        command += " --library " + quote(m_folder);
+        command += " --library " + quote(m_folder) + (m_create ? " --create" : "");
     return run(command, inputFile);
 }
 

@@ -19,7 +19,7 @@ struct World {
             environment.insert(name, dir.filePath(QString("home/") + name));
         environment.insert("DBUS_SESSION_BUS_ADDRESS", "unix:path=" + dir.filePath("no-bus"));
         process.setProcessEnvironment(environment);
-        process.start(OMABOOK_BINARY, QStringList(arguments) << "--library" << dir.filePath("Library"));
+        process.start(OMABOOK_BINARY, QStringList(arguments) << "--library" << dir.filePath("Library") << "--create");
     }
 };
 

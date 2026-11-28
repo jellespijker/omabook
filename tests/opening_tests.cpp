@@ -139,7 +139,8 @@ private slots:
             const QString root = dir.filePath(QStringLiteral("Library"));
             std::array<QProcess, 2> commands;
             for (QProcess &command : commands)
-                command.start(QStringLiteral(OMABOOK_BINARY), {QStringLiteral("list"), QStringLiteral("--library"), root});
+                command.start(QStringLiteral(OMABOOK_BINARY),
+                              {QStringLiteral("list"), QStringLiteral("--library"), root, QStringLiteral("--create")});
             // Both are waited for before either is judged, so none is left running.
             for (QProcess &command : commands)
                 command.waitForFinished(30'000);

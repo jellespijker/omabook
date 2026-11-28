@@ -73,6 +73,7 @@ bool parseArguments(QCommandLineParser &parser, const QString &name, const QStri
     SyncOptions options;
     options.dryRun = parser.isSet("dry-run");
     options.pair = parser.isSet("pair");
+    options.createThere = parser.isSet("create");
     options.acceptRenames = parser.isSet("accept-renames");
     options.unlink = parser.values("unlink");
     options.accept = parser.values("accept");
@@ -383,6 +384,8 @@ int runSyncCli(const QStringList &arguments) {
     parser.addOption({"dry-run",
                       "Change nothing on either side; list what would be received, sent, updated, renamed and removed on each, and "
                       "what of it a sync would be refused for."});
+    parser.addOption({"create", "Start a library where there is none yet: in the folder named on the other computer, and in "
+                                "--library's here."});
     addAskedOptions(parser);
     if (!parseArguments(parser, "sync", arguments, 1))
         return 1;

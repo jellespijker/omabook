@@ -24,6 +24,13 @@ public:
     Remote(Remote &&) noexcept = default;
     Remote &operator=(Remote &&) noexcept = default;
 
+    // This, starting a library in the folder named there when it has none
+    // (--create, #248).
+    [[nodiscard]] Remote &creating(bool create) noexcept {
+        m_create = create;
+        return *this;
+    }
+
     QString host() const { return m_host; }
     // Whether it is a hub (HubRemote, #188): a sync with one is refused unless the sync guard checks its side (#211).
     [[nodiscard]] virtual bool hub() const { return false; }
@@ -62,4 +69,5 @@ public:
 private:
     QString m_host, m_folder;
     QStringList m_ssh;
+    bool m_create = false;
 };

@@ -140,6 +140,7 @@ omabook format 12 --layout pages                 # this book as pages: each chap
 omabook format --first-page paired               # two PDF pages side by side as 1|2 instead of a book's 1, 2|3 (alone; auto by the first page's shape)
 omabook sync laptop                              # exchange books and reading places with another computer over ssh
 omabook sync laptop:Books/Fiction                # ...with a named library folder there
+omabook sync laptop:Books/New --create           # ...starting a library in a folder there that has none
 omabook sync laptop --dry-run                    # what a sync would receive, send, update and remove on each side; changes nothing
 omabook sync laptop --details mine               # where details differ and no time says which are newer: keep this side's (or theirs)
 ```

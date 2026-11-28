@@ -76,6 +76,9 @@ struct SyncOptions {
     QStringList accept;
     // Changes nothing on either side, and says what a sync would do.
     bool dryRun = false;
+    // Starts a library in the folder named on the other computer when it has
+    // none (--create, #248); without it such a sync fails.
+    bool createThere = false;
     // With a hub (#214): pairs this library with the hub's library, when
     // other computers' libraries are paired with that one and this one isn't.
     // Without it, such a sync is refused before anything goes either way.

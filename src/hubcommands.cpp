@@ -251,7 +251,7 @@ void printLibraries(const QJsonObject &answer) {
         printLine(stdout, u"  %1  %2 books"_s.arg(library["name"_L1].toString(), QString::number(library["books"_L1].toInt())));
     if (answer.value("libraries"_L1).toArray().isEmpty())
         printLine(stdout, u"  none yet, so there is nothing to sync with. Make one on the hub with omabook list --library "
-                          "\"%1/Books\", then restart the hub."_s.arg(answer.value("folder"_L1).toString()));
+                          "\"%1/Books\" --create, then restart the hub."_s.arg(answer.value("folder"_L1).toString()));
 }
 
 int status(const QCommandLineParser &parser, const QStringList &words) {

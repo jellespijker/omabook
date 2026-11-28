@@ -91,9 +91,10 @@ bool Library::open(QString *error) { // ast-grep-ignore: prefer-expected-over-er
         return fail(Failure(Failure::Code::LibraryUnnamed).text());
     if (const auto holder = LibraryHold::heldElsewhere(m_root))
         return fail(Failure(Failure::Code::LibraryKeptByHub, {m_root, QString::number(*holder)}).text());
-    // One expected here and gone (a drive unplugged) is not made anew (#221).
-    if (!m_mayCreate && LibraryPresence::missing(m_root))
-        return fail(Failure(Failure::Code::LibraryMissing, {m_root}).text());
+    // One expected here and gone (a drive unplugged) is not made anew (#221),
+    // nor one where --library only named a folder (#248).
+    if (const auto why = m_mayCreate ? std::nullopt : LibraryPresence::refusal(m_root))
+        return fail(why->text());
     // Not even asked for: a library started over it would hide the books.
     if (emptied(databasePath(), m_root))
         return fail(Failure(Failure::Code::LibraryEmpty, {databasePath(), backupFolder(), m_root}).text());

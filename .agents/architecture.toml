@@ -102,6 +102,7 @@ modules = [
   "hubremote", "hubsync", "hubsyncsteps", "booksetting",
   "hubwork", "hubclaims",
   "hubautosync", "hubautorun",
+  "libraryrequest",
   "hubstore", "hubstorebridge",
   "hubdevices",
   "synctakereading",

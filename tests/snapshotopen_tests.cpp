@@ -151,7 +151,7 @@ private slots:
             omabook({u"snapshot"_s, u"setup"_s, u"--repository"_s, disk.repository, u"--recovery-key"_s}, disk.key.toUtf8() + '\n');
         QVERIFY2(opened == 0 && said.contains(u"are opened"_s) && !said.contains(disk.key), qPrintable(said));
         const QString here = disk.dir.filePath(u"new/OmaBooks"_s);
-        QCOMPARE(omabook({u"list"_s, u"--library"_s, here}).first, 0);
+        QCOMPARE(omabook({u"list"_s, u"--library"_s, here, u"--create"_s}).first, 0);
         const auto [listed, list] = omabook({u"snapshot"_s, u"list"_s, u"--library"_s, here});
         QVERIFY2(listed == 0 && list.contains(disk.lostLibrary), qPrintable(list));
         const auto [theirs, json] = omabook({u"snapshot"_s, u"list"_s, u"--library"_s, disk.lostLibrary, u"--json"_s});

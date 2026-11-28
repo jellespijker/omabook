@@ -266,7 +266,7 @@ private slots:
         QFETCH(QStringList, command);
         const McpHarness::Machine machine;
         const QStringList at{"--library", machine.library};
-        QCOMPARE(machine.omabook(QStringList{"add", "--paper", "--title", "Here"} + at).code, 0);
+        QCOMPARE(machine.omabook(QStringList{"add", "--paper", "--title", "Here", "--create"} + at).code, 0);
         const QString book = machine.dir.filePath("new.txt");
         QVERIFY(Fixtures::write(book, "Words of a new book.\n"));
         QVERIFY(Fixtures::write(machine.dir.filePath("broken.json"), "not json"));

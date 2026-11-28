@@ -19,7 +19,8 @@ namespace {
 // A machine with a library of one book, made by the command.
 [[nodiscard]] bool oneBook(const McpHarness::Machine &machine) {
     const QString story = machine.dir.filePath("story.txt");
-    return Fixtures::write(story, "It was a dark night.\n") && machine.omabook({"add", story, "--library", machine.library}).code == 0;
+    return Fixtures::write(story, "It was a dark night.\n")
+           && machine.omabook({"add", story, "--library", machine.library, "--create"}).code == 0;
 }
 
 // Whether the folder, and all in it, may be written by its owner.

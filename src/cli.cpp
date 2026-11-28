@@ -84,8 +84,8 @@ struct Command {
         parser.setApplicationDescription(description);
         parser.addHelpOption();
         parser.addOption({"json", "Print the result as JSON."});
-        parser.addOption({"library", "Use the library in this folder instead of the current one, for this run only "
-                                     "(omabook libraries --use changes the one in use).", "folder"});
+        parser.addOption({"library", "Use the library in this folder instead of the current one, for this run only (omabook "
+                                     "libraries --use changes the one in use; add --create to start a new one there).", "folder"});
         this->name = name;
     }
 

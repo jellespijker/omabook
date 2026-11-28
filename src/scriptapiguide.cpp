@@ -177,8 +177,8 @@ omabook.files.fetch(file).then(function () { return omabook.audio.play(file); })
 ```
 
 Try recording without a window or a sound card in a **scratch library**, a
-new folder that is none of your own libraries:
-`omabook plugin run notes record --library /tmp/scratch --test-microphone tone --allow-microphone`.
+new folder that is none of your own libraries (`--create` makes it):
+`omabook plugin run notes record --library /tmp/scratch --create --test-microphone tone --allow-microphone`.
 The microphone hears a tone (or `silence`, or a WAV file of mono 16-bit
 samples at 48 kHz) as fast as a real one would, what plays goes nowhere at
 the speed it would play, and the yes to recording is given beforehand.

@@ -272,7 +272,7 @@ private slots:
     void theCommandAndTheToolsSayTheSame() {
         const McpHarness::Machine machine;
         QVERIFY(Fixtures::epub(machine.dir.filePath("book.epub"), "Counted"));
-        QCOMPARE(machine.omabook({"add", machine.dir.filePath("book.epub"), "--library", machine.library}).code, 0);
+        QCOMPARE(machine.omabook({"add", machine.dir.filePath("book.epub"), "--library", machine.library, "--create"}).code, 0);
         const int year = QDate::currentDate().year();
         {
             Library library(machine.library);

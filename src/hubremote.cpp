@@ -176,6 +176,6 @@ SyncSummary HubRemote::syncWith(Library &library, const QString &target, const P
                                 const QStringList &ssh) {
     const HubLinks links;
     if (!links.isLinked(Remote(target).host()))
-        return syncLibrary(library, Remote(target, ssh), progress, options);
+        return syncLibrary(library, Remote(target, ssh).creating(options.createThere), progress, options);
     return syncLinked(library, links, target, progress, options);
 }

@@ -79,6 +79,7 @@ public:
         LibraryMissing,    // {folder}: one is expected there and isn't (#221)
         LibraryEmpty,      // {database, the folder of its copies, folder}: it is an empty file (#281)
         LibraryUnnamed,    // {}: no folder was given for it (#234)
+        LibraryNotThere,   // {folder}: --library names one that holds none (#248)
         BookNeedsTitle,    // {}
         NotOneBook,        // {folder or archive name}
         NoBooksInside,     // {archive name}

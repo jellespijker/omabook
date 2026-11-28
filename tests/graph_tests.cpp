@@ -241,11 +241,11 @@ struct Machine {
         QString output, errors;
         QJsonObject json() const { return QJsonDocument::fromJson(output.toUtf8()).object(); }
     };
-    // Runs `omabook <arguments> --library <the test's>` to the end.
+    // Runs `omabook <arguments> --library <the test's> --create` to the end.
     Ran omabook(QStringList arguments) const {
         QProcess process;
         process.setProcessEnvironment(environment());
-        process.start(OMABOOK_BINARY, arguments << "--library" << library);
+        process.start(OMABOOK_BINARY, arguments << "--library" << library << "--create");
         process.closeWriteChannel();
         Ran ran;
         if (!process.waitForFinished(60000))

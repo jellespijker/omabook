@@ -192,7 +192,7 @@ private slots:
     void aToolThatWouldChangeItFails() {
         const McpHarness::Machine machine;
         // A library to work on, there before the settings go wrong.
-        QCOMPARE(machine.omabook({"list", "--library", machine.library}).code, 0);
+        QCOMPARE(machine.omabook({"list", "--library", machine.library, "--create"}).code, 0);
         const QString file = machine.dir.filePath("home/.config/omabook/config.json");
         QVERIFY(Fixtures::write(file, broken));
         McpHarness::Server server(machine);

@@ -43,6 +43,7 @@
 #include "interface.h"
 #include "librarian.h"
 #include "librarymigrations.h"
+#include "libraryrequest.h"
 #include "libraryupgrade.h"
 #include "linkinbox.h"
 #include "log.h"
@@ -234,6 +235,23 @@ std::optional<QString> refusal(const QStringList &given, bool command) {
     return std::nullopt;
 }
 
+// The window's command line, read into `arguments`; false, and said, when it
+// can't be. Help and the version are shown here, which ends the program.
+[[nodiscard]] bool readWindowArguments(QCommandLineParser &arguments, QStringList words) {
+    if (words.value(1) == "open")
+        words.removeAt(1);
+    if (!arguments.parse(words)) {
+        std::println(stderr, "omabook: {}\nRun omabook --help for what the window takes, or omabook for the commands.",
+                     arguments.errorText().toStdString());
+        return false;
+    }
+    if (arguments.isSet("help"))
+        arguments.showHelp();
+    if (arguments.isSet("version"))
+        arguments.showVersion();
+    return true;
+}
+
 // What the window reads, by the names it reads them by.
 void expose(const QQmlEngine &engine, std::initializer_list<std::pair<const char *, QObject *>> objects) {
     for (const auto &[name, object] : objects)
@@ -324,16 +342,24 @@ int main(int argc, char *argv[]) {
     app.setApplicationName("omabook");
     app.setApplicationVersion(OMABOOK_VERSION);
     startUp(command);
+    // A library --library names is made only when --create asks for it too (#248).
+    const auto admitted = LibraryRequest::admit(commandFirst(QCoreApplication::arguments()));
+    if (!admitted) {
+        std::println(stderr, "omabook: {}", admitted.error().english().toStdString());
+        return 1;
+    }
     if (command)
-        return runCommand(commandFirst(QCoreApplication::arguments()));
+        return runCommand(*admitted);
 
     QCommandLineParser arguments;
     arguments.setApplicationDescription("An ebook library and reader.\n\n" + cliSummary());
     arguments.addHelpOption();
     arguments.addVersionOption();
     arguments.addPositionalArgument("book", "A book file, or a book's number in the library, to open.", "[book]");
-    arguments.addOption({"library", "Open the library in this folder in this window; the one in use stays as it is "
-                                    "(omabook libraries --use changes that).", "folder"});
+    arguments.addOption({"library",
+                         "Open the library in this folder in this window; the one in use stays as it is "
+                         "(omabook libraries --use changes that). Add --create to start a new library there.",
+                         "folder"});
     QCommandLineOption screenshot("screenshot", "Save a picture of the window and quit.", "file");
     screenshot.setFlags(QCommandLineOption::HiddenFromHelp);
     arguments.addOption(screenshot);
@@ -342,18 +368,8 @@ int main(int argc, char *argv[]) {
     QCommandLineOption lookUp("look-up", "Look up the details of the book with this number.", "id");
     lookUp.setFlags(QCommandLineOption::HiddenFromHelp);
     arguments.addOption(lookUp);
-    QStringList words = commandFirst(app.arguments());
-    if (words.value(1) == "open")
-        words.removeAt(1);
-    if (!arguments.parse(words)) {
-        fprintf(stderr, "omabook: %s\nRun omabook --help for what the window takes, or omabook for the commands.\n",
-                qPrintable(arguments.errorText()));
+    if (!readWindowArguments(arguments, *admitted))
         return 1;
-    }
-    if (arguments.isSet("help"))
-        arguments.showHelp();
-    if (arguments.isSet("version"))
-        arguments.showVersion();
     QString book = arguments.positionalArguments().value(0);
     const QString link = takeLink(book);
     // A window already open takes a link, and then this one is done.

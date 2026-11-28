@@ -269,7 +269,7 @@ waited for (hand it to `omabook.wait` if it should be). It waits ten
 minutes at most, or `--wait <minutes>`; a command's plugin ends with the
 command, so what was unfinished then is dropped and what was already kept
 (settings, `data/` files, books) stays. `--library <folder>` points it at
-another library, and `--folder <folder>` at plugins kept somewhere else
+another library (`--create` starts a new one there), and `--folder <folder>` at plugins kept somewhere else
 than `~/.config/omabook/plugins`: the plugin's own book formats are
 registered for the run either way. The same six are MCP tools (`omabook mcp`): `plugin_api`,
 `plugin_list`, `plugin_write`, `plugin_check`, `plugin_run`, `plugin_enable`.

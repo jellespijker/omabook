@@ -57,7 +57,7 @@ private slots:
     void anEmptyDatabaseBesideBooksIsNotANewLibrary() {
         const McpHarness::Machine machine;
         const QString library = machine.library;
-        QCOMPARE(machine.omabook({"add", edition(machine, "first"), "--library", library}).code, 0);
+        QCOMPARE(machine.omabook({"add", edition(machine, "first"), "--library", library, "--create"}).code, 0);
         QVERIFY(removeDatabase(library));
         QVERIFY(Fixtures::write(Library::databaseIn(library), {}));
         const auto before = filesIn(library);
@@ -108,7 +108,7 @@ private slots:
     void aNewLibraryWritesOverNoBook() {
         const McpHarness::Machine machine;
         const QString library = machine.library;
-        QCOMPARE(machine.omabook({"add", edition(machine, "first"), "--library", library}).code, 0);
+        QCOMPARE(machine.omabook({"add", edition(machine, "first"), "--library", library, "--create"}).code, 0);
         QVERIFY(removeDatabase(library));
         const auto before = filesIn(library);
         QCOMPARE(before.size(), 1);

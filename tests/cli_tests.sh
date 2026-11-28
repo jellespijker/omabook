@@ -80,7 +80,8 @@ expect "a help page on the chronology" 0 "Never ahead of you" "$omabook" help ch
 expect "the chronology page names its keys" 0 "Shift+T the open book's" "$omabook" help chronology
 expect "what is new as JSON" 0 '"features"' "$omabook" help new --json
 expect "an unknown help topic fails" 1 "no help on" "$omabook" help nonsense
-expect "an empty library lists nothing" 0 "" "$omabook" list --library "$library"
+expect "a library that is not there is refused" 1 "--create" "$omabook" list --library "$library"
+expect "an empty library lists nothing" 0 "" "$omabook" list --library "$library" --create
 
 expect "add" 0 "Sea Story" "$omabook" add --library "$library" "$work/Sea Story - Ann Sailor.txt" "$work/command.epub"
 expect "adding again finds the duplicate" 0 "already in the library" "$omabook" add --library "$library" "$work/command.epub"
@@ -160,8 +161,8 @@ expect "identity is in the help" 0 "identity [--export]" "$omabook" help
 # A shared space (#38) between two people, each with an Omabook data folder of
 # their own, through a folder something else syncs.
 other() { XDG_DATA_HOME="$work/other/.local/share" "$omabook" "$@"; }
-bo="$(other identity --export --library "$work/Bo")"
-expect "a shared space is founded" 0 "Founded the shared space Club" "$omabook" spaces create Club --library "$work/Ada"
+bo="$(other identity --export --library "$work/Bo" --create)"
+expect "a shared space is founded" 0 "Founded the shared space Club" "$omabook" spaces create Club --library "$work/Ada" --create
 expect "the spaces are listed with kinds and roles" 0 "(shared; you are a writer)" "$omabook" spaces --library "$work/Ada"
 expect "someone is invited" 0 "is a writer of Club now" "$omabook" spaces invite Club "$bo" --out "$work/bo.omabook-invite" --library "$work/Ada"
 expect "an invite is only for its invitee" 1 "for someone else" "$omabook" spaces join "$work/bo.omabook-invite" --library "$work/Ada"
@@ -359,6 +360,7 @@ expect "registering the server can be shown without doing it" 0 "mcp add" "$omab
 
 # Goodreads, from the file it lets its users download: no network is asked.
 shelves="$work/Shelves"
+"$omabook" list --library "$shelves" --create > /dev/null
 printf 'Book Id,Title,Author,ISBN,ISBN13,My Rating,Binding,Date Read,Exclusive Shelf,Owned Copies\n701,"Read, Long Ago (The Past, #1)",Ann Reader,="",="",4,Paperback,2020/02/03,read,1\n702,Some Day,Bo Wisher,="",="",0,Kindle Edition,,to-read,0\n' > "$work/goodreads_library_export.csv"
 expect "a Goodreads export is imported" 0 "2 new, 0 updated" "$omabook" goodreads import "$work/goodreads_library_export.csv" --library "$shelves" --no-covers
 expect "what was owned is a paper book" 0 "Read, Long Ago" "$omabook" list --library "$shelves" is:paper status:read rating:4
@@ -445,6 +447,7 @@ output="$(bash -c "'$omabook' show 99 --library '$library' && echo went on" 2>&1
 # opened on another library. Every command in the table is run.
 config="$XDG_CONFIG_HOME/omabook/config.json"
 elsewhere="$work/Elsewhere"
+"$omabook" list --library "$elsewhere" --create > /dev/null
 printf 'CHAPTER 1\n\nAnother dark night.\n' > "$work/elsewhere.txt"
 calibre="$work/Calibre Elsewhere"
 if command -v sqlite3 > /dev/null; then
@@ -504,6 +507,7 @@ cmp -s "$work/config.before" "$config" || fail "opening the window on another li
 # Collections: nested, named as the user likes, filled by a rule and by
 # hand, listed as a tree, and narrowing list, ask and suggest.
 shelf="$work/Collections"
+"$omabook" list --library "$shelf" --create > /dev/null
 "$omabook" add "$work/Sea Story - Ann Sailor.txt" "$work/command.epub" --library "$shelf" > /dev/null 2>&1 || fail "no books for the collections"
 expect "no collections yet" 0 "no collections yet" "$omabook" collections --library "$shelf"
 expect "a nested collection, its parents made too" 0 "Werk/Hydraulica" "$omabook" collections add "Werk/Hydraulica" --rule "title:sea" --library "$shelf"
@@ -531,6 +535,7 @@ expect "every book is still there" 0 "Command Book" "$omabook" list --library "$
 # The search finds books by what is known of them, as far as they were read,
 # and with --ai asks a stand-in model, whose answer is kept for next time.
 found="$work/Found"
+"$omabook" list --library "$found" --create > /dev/null
 "$omabook" add "$work/Sea Story - Ann Sailor.txt" "$work/command.epub" --library "$found" > /dev/null 2>&1 || fail "no books for the search"
 "$omabook" progress 1 --section 0 --fraction 0.5 --percent 50 --library "$found" > /dev/null
 "$omabook" graph add --kind character --name "Mara Venn" --book 1 --section 0 --library "$found" > /dev/null

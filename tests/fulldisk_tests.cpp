@@ -59,7 +59,7 @@ private slots:
         machine.library = m_disk->filePath("Library");
         const QString story = machine.dir.filePath("story.txt");
         QVERIFY(Fixtures::write(story, "It was a dark night.\n"));
-        QCOMPARE(machine.omabook({"add", story, "--library", machine.library}).code, 0);
+        QCOMPARE(machine.omabook({"add", story, "--library", machine.library, "--create"}).code, 0);
         const QString filler = m_disk->filePath("filler");
         QVERIFY(fill(filler, 0));
 

@@ -29,6 +29,7 @@
 #include "importer.h"
 #include "interfacechange.h"
 #include "library.h"
+#include "libraryrequest.h"
 #include "log.h"
 #include "mcparguments.h"
 #include "numberoptions.h"
@@ -321,10 +322,9 @@ QList<Tool> coreTools() {
                   Changes, [](const QJsonObject &arguments) {
                       if (!state().libraryOverride.isEmpty())
                           return Result::fail("This server was started for one library (--library), so it can't switch.");
-                      QString folder = arguments.value("folder").toString();
-                      if (folder.startsWith("~/"))
-                          folder = QDir::homePath() + folder.mid(1);
-                      folder = QDir(folder).absolutePath();
+                      const QString folder = LibraryRequest::folder(arguments.value("folder").toString()).value_or(QString());
+                      if (folder.isEmpty())
+                          return Result::fail("\"folder\" is empty: say which library's folder.");
                       if (!QFileInfo(folder + "/omabook.db").exists() && !arguments.value("create").toBool())
                           return Result::fail("There is no library in " + folder + ". Pass create: true to start one there.");
                       Library opened(folder);
@@ -899,7 +899,8 @@ QList<Tool> coreTools() {
                                               "sent, updated and removed on each. False when not given.")},
                           {"details", choice("For books whose details differ and no time says which are newer: take this "
                                              "computer's (mine) or the other's (theirs). Left as they are when not given.",
-                                             {"mine", "theirs"})}}),
+                                             {"mine", "theirs"})},
+                          {"create", boolean("Start a library in the folder named there when it has none.")}}),
                   Changes,
                   [](const QJsonObject &arguments) {
                       const Shelf at = shelf(arguments, false);
@@ -909,8 +910,7 @@ QList<Tool> coreTools() {
                                                                             : Settings().syncTarget();
                       if (target.isEmpty())
                           return Result::fail("No computer to sync with is set; name one in \"computer\".");
-                      SyncOptions options;
-                      options.dryRun = arguments.value("dry_run").toBool();
+                      SyncOptions options{.dryRun = arguments.value("dry_run").toBool(), .createThere = arguments.value("create").toBool()};
                       const QString details = arguments.value("details").toString();
                       if (!details.isEmpty() && details != "mine" && details != "theirs")
                           return Result::fail("\"details\" is mine or theirs.");

@@ -90,7 +90,7 @@ bool ScriptSession::asAsked(const QCommandLineParser &parser, ScriptTools::Conte
         return true;
     if (!parser.isSet("library") || !ScriptSession::scratch(Settings(), parser.value("library"))) {
         say("--test-microphone and --allow-microphone are for a scratch library: name one with --library that is "
-            "none of your own libraries, such as a new folder.");
+            "none of your own libraries, such as a new folder (add --create).");
         return false;
     }
     const auto hears = testing ? TestAudio::microphone(parser.value("test-microphone")) : std::nullopt;

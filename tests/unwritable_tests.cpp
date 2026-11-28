@@ -55,7 +55,7 @@ private slots:
         const QString story = machine.dir.filePath("story.txt");
         const QString other = machine.dir.filePath("other.txt");
         QVERIFY(Fixtures::write(story, "It was a dark night.\n") && Fixtures::write(other, "Another night.\n"));
-        QCOMPARE(machine.omabook({"add", story, "--library", machine.library}).code, 0);
+        QCOMPARE(machine.omabook({"add", story, "--library", machine.library, "--create"}).code, 0);
         const QString database = Library::databaseIn(machine.library);
         setWritable(database, false);
         const auto back = qScopeGuard([&database] { setWritable(database, true); });

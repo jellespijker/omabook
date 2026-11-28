@@ -477,7 +477,7 @@ private slots:
         const QString link = "https://gist.github.com/ada/" + hub.onlyGist();
         QVERIFY2(shared.output.contains(link), qPrintable(shared.output));
 
-        const Ran imported = omabook({"collections", "import", link, "--library", receiver}, bo);
+        const Ran imported = omabook({"collections", "import", link, "--library", receiver, "--create"}, bo);
         QVERIFY2(imported.code == 0 && imported.output.contains("Subscribed to Shelf") && imported.output.contains("followed from"),
                  qPrintable(imported.output + imported.errors));
         const Ran nothing = omabook({"collections", "import", "--follow", "--library", receiver}, bo);

@@ -1453,7 +1453,7 @@ omabook.format.register({name: "Spins", extensions: ["spins"], claims: function 
         QVERIFY2(ran.code == 0 && ran.out.startsWith("1\t"), qPrintable(ran.out + ran.err));
         ran = run({"info", file, "--json"});
         QVERIFY2(ran.code == 0 && ran.out.contains("Filed Parts") && ran.out.contains("\"format\": \"Parts\""), qPrintable(ran.out + ran.err));
-        ran = run({"add", folder, file, "--library", library, "--json"});
+        ran = run({"add", folder, file, "--library", library, "--create", "--json"});
         QVERIFY2(ran.code == 0, qPrintable(ran.out + ran.err));
         ran = run({"list", "--library", library, "--json"});
         QVERIFY2(ran.out.contains("Three Parts") && ran.out.contains("Filed Parts") && ran.out.contains("\"parts\""), qPrintable(ran.out + ran.err));

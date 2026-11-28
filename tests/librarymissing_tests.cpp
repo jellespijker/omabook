@@ -82,11 +82,119 @@ private slots:
         QVERIFY(!QFileInfo::exists(machine.dir.filePath("share")));
     }
 
-    // As before: --library with a folder nobody knows of yet starts one there.
-    void aNewFolderNamedForOneRunIsMade() {
+    // A mistyped --library is no empty library (#248): nothing is made there.
+    void aMistypedLibraryIsNotMade_data() {
+        QTest::addColumn<QStringList>("command");
+        QTest::newRow("list") << QStringList{"list"};
+        QTest::newRow("add") << QStringList{"add", "BOOK"};
+        QTest::newRow("collections") << QStringList{"collections"};
+        QTest::newRow("graph") << QStringList{"graph", "scopes"};
+        QTest::newRow("stats") << QStringList{"stats"};
+    }
+
+    void aMistypedLibraryIsNotMade() {
+        QFETCH(QStringList, command);
         const McpHarness::Machine machine;
-        QCOMPARE(machine.omabook({"list", "--library", machine.library}).code, 0);
+        const QString book = machine.dir.filePath("book.fb2");
+        QVERIFY(Fixtures::write(book, Fixtures::fb2()));
+        command.replaceInStrings("BOOK", book);
+        const QString typo = machine.dir.filePath("Libary");
+        for (const QStringList &named : {QStringList{"--library", typo}, QStringList{"--library=" + typo}}) {
+            const auto ran = machine.omabook(command + named);
+            QCOMPARE(ran.code, 1);
+            QVERIFY2(ran.errors.contains(typo) && ran.errors.contains("--create"), qPrintable(ran.errors));
+            QVERIFY(!QFileInfo::exists(typo));
+        }
+        // An empty folder holds no library either, and stays empty.
+        QVERIFY(QDir().mkpath(typo));
+        QCOMPARE(machine.omabook(command + QStringList{"--library", typo}).code, 1);
+        QVERIFY(!madeAnything(typo));
+    }
+
+    // Asked for, one is made, before or after the command's name; from then on it is there.
+    void aLibraryIsMadeWhereAskedFor() {
+        const McpHarness::Machine machine;
+        const QString made = machine.dir.filePath("New"), before = machine.dir.filePath("Before");
+        const auto ran = machine.omabook({"list", "--library", made, "--create"});
+        QVERIFY2(ran.code == 0, qPrintable(ran.errors));
+        QVERIFY(QFileInfo::exists(made + "/omabook.db"));
+        QCOMPARE(machine.omabook({"list", "--library", made}).code, 0);
+        QCOMPARE(machine.omabook({"--create", "--library", before, "list"}).code, 0);
+        QVERIFY(QFileInfo::exists(before + "/omabook.db"));
+        // Without a library named, there is nothing it could mean.
+        QVERIFY(machine.omabook({"list", "--create"}).code != 0);
+        // Help makes nothing.
+        QCOMPARE(machine.omabook({"list", "--help", "--create", "--library", machine.dir.filePath("Asked")}).code, 0);
+        QVERIFY(!QFileInfo::exists(machine.dir.filePath("Asked")));
+    }
+
+    void theWindowMakesNoLibraryForAMistypedName() {
+        const McpHarness::Machine machine;
+        const QString typo = machine.dir.filePath("Libary"), picture = machine.dir.filePath("window.png");
+        const auto ran = machine.omabook({"--library", typo, "--screenshot", picture});
+        QVERIFY2(ran.code == 0, qPrintable(ran.errors));
+        QVERIFY(!QFileInfo::exists(typo));
+        QCOMPARE(machine.omabook({"--library", typo, "--create", "--screenshot", picture}).code, 0);
+        QVERIFY(QFileInfo::exists(typo + "/omabook.db"));
+    }
+
+    void theMcpServerMakesNoLibraryUnasked() {
+        const McpHarness::Machine machine;
+        {
+            McpHarness::Server server(machine, {});
+            server.request("initialize", {{"protocolVersion", "2025-06-18"}});
+            const QString why = server.failure("books_search");
+            QVERIFY2(why.contains(machine.library), qPrintable(why));
+            QVERIFY(!QFileInfo::exists(machine.library));
+        }
+        McpHarness::Server server(machine, {"--create"});
+        server.request("initialize", {{"protocolVersion", "2025-06-18"}});
+        QCOMPARE(server.failure("books_search"), QString());
         QVERIFY(QFileInfo::exists(machine.library + "/omabook.db"));
+    }
+
+    // An empty folder given to library_switch is not the one the server runs in.
+    void librarySwitchNeedsAFolder() {
+        const McpHarness::Machine machine;
+        QProcess server;
+        server.setProcessEnvironment(machine.environment());
+        const QString here = machine.dir.filePath("cwd");
+        QVERIFY(QDir().mkpath(here));
+        server.setWorkingDirectory(here);
+        server.start(OMABOOK_BINARY, {"mcp"});
+        server.write(
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}})"
+            "\n"
+            R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"library_switch","arguments":{"folder":"","create":true}}})"
+            "\n");
+        server.closeWriteChannel();
+        QVERIFY(server.waitForFinished(30000));
+        const QByteArray said = server.readAllStandardOutput();
+        QVERIFY2(said.contains("\"isError\":true") && said.contains("folder"), said.constData());
+        QVERIFY(!madeAnything(here));
+    }
+
+    // Neither does a sync start one on the other computer, or here.
+    void aSyncStartsNoLibraryUnasked() {
+        const McpHarness::Machine machine;
+        QVERIFY(!Fixtures::standInSsh(machine.dir.filePath("bin"), OMABOOK_BINARY).isEmpty());
+        const QString there = machine.dir.filePath("there/Libary"), book = machine.dir.filePath("book.fb2");
+        QVERIFY(Fixtures::write(book, Fixtures::fb2()));
+        QCOMPARE(machine.omabook({"add", book, "--library", machine.library, "--create"}).code, 0);
+        const QStringList sync{"sync", "other:" + there, "--library", machine.library};
+        const auto refused = machine.omabook(sync);
+        QCOMPARE(refused.code, 1);
+        QVERIFY2(refused.errors.contains(there) && refused.errors.contains("--create"), qPrintable(refused.errors));
+        QVERIFY(!QFileInfo::exists(there));
+        const auto asked = machine.omabook(sync + QStringList{"--create"});
+        QVERIFY2(asked.code == 0, qPrintable(asked.errors));
+        QVERIFY(machine.omabook({"list", "--library", there}).output.contains("Fiction Fixture"));
+        // A new library here, to be filled from there.
+        const QString fresh = machine.dir.filePath("Fresh");
+        QCOMPARE(machine.omabook({"sync", "other:" + there, "--library", fresh}).code, 1);
+        QVERIFY(!QFileInfo::exists(fresh));
+        QCOMPARE(machine.omabook({"sync", "other:" + there, "--library", fresh, "--create"}).code, 0);
+        QVERIFY(machine.omabook({"list", "--library", fresh}).output.contains("Fiction Fixture"));
     }
 
     void theMcpServerSaysItsLibraryWentAway() {
@@ -206,7 +314,7 @@ private slots:
             QVERIFY(!QFileInfo::exists(books));
         }
         QCOMPARE(machine.omabook({"list"}).code, 1);
-        McpHarness::Server server(machine);
+        McpHarness::Server server(machine, {});
         server.request("initialize", {{"protocolVersion", "2025-06-18"}});
         QVERIFY(!server.failure("books_search").isEmpty());
         QVERIFY(!QFileInfo::exists(machine.library));

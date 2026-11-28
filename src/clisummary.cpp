@@ -61,8 +61,8 @@ QString cliSummary() {
            "  skill [install]                 Print the skill for coding agents, or install it\n"
            "  mcp [install [agent]]           Run as an MCP server for agents, or register it with one\n\n"
            "<book> is a number from omabook list, or a book file. Every command takes --json and\n"
-           "--library <folder> (that library for this run only), before or after its name, and\n"
-           "omabook <command> --help says more. A command that asks the AI takes --model <name>:\n"
+           "--library <folder> (that library for this run only; add --create to start a new one\n"
+           "there), before or after its name, and omabook <command> --help says more. A command that asks the AI takes --model <name>:\n"
            "main, quick, or a model's own name, for that run. Errors are in English, or in the\n"
            "desktop's language with --translated.";
 }

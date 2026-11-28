@@ -326,9 +326,10 @@ private slots:
         // The same book twice, its author spelled two ways: tidy merges them.
         QVERIFY(Fixtures::write(dir.filePath("Twice - Reader, Rita.txt"), "One copy.\n"));
         QVERIFY(Fixtures::write(dir.filePath("twice - Rita Reader.md"), "Another copy.\n"));
-        QCOMPARE(
-            omabook({"add", "--library", library, dir.filePath("Twice - Reader, Rita.txt"), dir.filePath("twice - Rita Reader.md")}).first,
-            0);
+        QCOMPARE(omabook({"add", "--library", library, "--create", dir.filePath("Twice - Reader, Rita.txt"),
+                          dir.filePath("twice - Rita Reader.md")})
+                     .first,
+                 0);
         const QStringList before = booksOf(library);
         QCOMPARE(before.size(), 2);
         // Listing what would be tidied changes nothing, and takes none.

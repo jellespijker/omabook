@@ -351,7 +351,7 @@ private slots:
             return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput())};
         };
         QVERIFY(Fixtures::write(dir.filePath(u"A Book - Some One.txt"_s), "Words.\n"));
-        QCOMPARE(omabook({u"add"_s, u"--library"_s, library, dir.filePath(u"A Book - Some One.txt"_s)}).first, 0);
+        QCOMPARE(omabook({u"add"_s, u"--library"_s, library, u"--create"_s, dir.filePath(u"A Book - Some One.txt"_s)}).first, 0);
         // Not set up: said, and no warning.
         const auto [unset, unsetSaid] = omabook({u"snapshot"_s, u"status"_s, u"--library"_s, library});
         QVERIFY2(unset == 0 && unsetSaid.contains(u"aren't set up"_s), qPrintable(unsetSaid));

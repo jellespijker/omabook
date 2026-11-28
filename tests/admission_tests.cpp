@@ -267,7 +267,7 @@ private slots:
 
     void commandsRefuseWithTheReason() {
         const McpHarness::Machine machine;
-        const QStringList at{"--library", machine.library};
+        const QStringList at{"--library", machine.library, "--create"};
         const QString empty = broken(machine.dir, u"empty.epub"_s), fake = broken(machine.dir, u"fake.pdf"_s);
         const QString text = machine.dir.filePath("story.txt");
         QVERIFY(Fixtures::write(text, "It was a dark night.\n"));

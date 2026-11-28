@@ -62,7 +62,7 @@ fi
 if ! compgen -G "$libraries/*/omabook.db" >/dev/null; then
     first="$libraries/${OMABOOK_HUB_LIBRARY:-Books}"
     say "no library in $libraries yet: making $first"
-    /usr/bin/omabook list --library "$first" >/dev/null
+    /usr/bin/omabook list --library "$first" --create >/dev/null
 fi
 
 /usr/bin/sshd -D -e -f /etc/omabook-hub/sshd_config &

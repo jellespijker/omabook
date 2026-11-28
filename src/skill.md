@@ -68,4 +68,4 @@ A collection can be shared: published as a space others subscribe to (`omabook c
 
 ## The window and the library folder
 
-`omabook open` opens the library, and `omabook open <book>` opens a book in the reader. A library is a plain folder (by default `~/Books`) holding `omabook.db` and one folder per book; `--library <folder>` points any command at another one for that run only; `omabook libraries --use <folder>` changes the one in use. When something went wrong, `omabook logs --since 1h` shows what Omabook did, never the text of a book or a question.
+`omabook open` opens the library, and `omabook open <book>` opens a book in the reader. A library is a plain folder (by default `~/Books`) holding `omabook.db` and one folder per book; `--library <folder>` points any command at another one for that run only (a folder without a library is refused, so a typo is never an empty library: add `--create` only when the user wants a new one there); `omabook libraries --use <folder>` changes the one in use. When something went wrong, `omabook logs --since 1h` shows what Omabook did, never the text of a book or a question.

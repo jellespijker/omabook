@@ -459,6 +459,7 @@ private slots:
             process.waitForFinished(60000);
             return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput() + process.readAllStandardError())};
         };
+        QCOMPARE(run({"list", "--create"}).first, 0);
         const auto [dryCode, dry] = run({"collections", "import", sample(), "--dry-run", "--json"});
         QCOMPARE(dryCode, 0);
         const QJsonObject planned = QJsonDocument::fromJson(dry.toUtf8()).object();

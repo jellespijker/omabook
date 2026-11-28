@@ -60,7 +60,7 @@ struct World {
         for (const char *name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"})
             environment.insert(name, dir.filePath(QString("home/") + name));
         process.setProcessEnvironment(environment);
-        process.start(OMABOOK_BINARY, QStringList(arguments) << "--library" << library);
+        process.start(OMABOOK_BINARY, QStringList(arguments) << "--library" << library << "--create");
         if (!process.waitForFinished(60000))
             return {};
         return {.code = process.exitCode(),

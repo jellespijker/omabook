@@ -29,7 +29,7 @@ struct Shelf {
         QStringList arguments{"add"};
         for (const QString &name : names)
             arguments << path(name);
-        return machine.omabook(arguments + QStringList{"--library", machine.library, "--json"});
+        return machine.omabook(arguments + QStringList{"--library", machine.library, "--create", "--json"});
     }
 
     [[nodiscard]] QStringList titles() const {

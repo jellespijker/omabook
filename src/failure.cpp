@@ -337,6 +337,8 @@ constexpr auto wordings = std::to_array<Wording>({
         "<folder>). To start a new library here and add the books again, first move %1 somewhere else, with the -wal and -shm files "
         "beside it, then run omabook libraries --use \"%3\" --create.")},
     {Failure::Code::LibraryUnnamed, tr("No folder was given for the library.")},
+    {Failure::Code::LibraryNotThere,
+     tr("There is no library in %1, and none was made there. Check the folder's name, or add --create to start a new library there.")},
     {Failure::Code::DetailsUnreadable, tr("The details can't be read: %1")},
     {Failure::Code::DetailsNotAnObject, tr("The details aren't a JSON object: %1")},
     {Failure::Code::PictureUnreadable, tr("That picture can't be read: %1")},

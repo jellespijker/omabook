@@ -376,7 +376,7 @@ In the picker the arrow keys show each theme on the whole window as you reach it
 Each computer keeps its own whole library. A sync brings two of them in step over ssh, so anything ssh reaches works, and with [Tailscale](https://tailscale.com) that is every computer you own, by name, from anywhere:
 
 ```bash
-omabook sync laptop              # or laptop:Books/Fiction for a library other than its current one
+omabook sync laptop              # or laptop:Books/Fiction for a library other than its current one (--create starts it there)
 omabook sync laptop --dry-run    # what a sync would do on each side, book by book; nothing changes
 ```
 
@@ -712,9 +712,9 @@ omabook skill [part|install] [--all]    Print the skill for coding agents (parts
 omabook mcp [install [agent]]           Run as an MCP server for agents, or register it with one
 ```
 
-`<book>` is a number from `omabook list` or any book file, so `omabook text ~/Downloads/paper.pdf` works on a file that isn't in the library. `--library <folder>` points a command at another library for that run only, before or after the command's name; `omabook libraries --use <folder>` changes the one in use, and `omabook open --library <folder>` opens a window on another library without changing it.
+`<book>` is a number from `omabook list` or any book file, so `omabook text ~/Downloads/paper.pdf` works on a file that isn't in the library. `--library <folder>` points a command at another library for that run only, before or after the command's name (add `--create` to start a new library there); `omabook libraries --use <folder>` changes the one in use, and `omabook open --library <folder>` opens a window on another library without changing it.
 
-A library that is expected and isn't there (its drive not connected, its share not mounted, its folder moved away, also while the window is open) is never replaced by an empty one. The window says so and offers to try again, choose another or start an empty library there; commands and the MCP server say so and fail. One is expected where `config.json` names it (every library you have chosen, and `~/Books` once it has been used), and where a running window or server has had it open. A new library is made only on the first start (`~/Books`), in a folder you choose in the window, in a folder `--library` names that is not among them, and on request: `omabook libraries --use <folder> --create`, or `library_switch` with `create`.
+A library that is expected and isn't there (its drive not connected, its share not mounted, its folder moved away, also while the window is open) is never replaced by an empty one. The window says so and offers to try again, choose another or start an empty library there; commands and the MCP server say so and fail. One is expected where `config.json` names it (every library you have chosen, and `~/Books` once it has been used), and where a running window or server has had it open. A folder `--library` names that holds no library is refused, so a mistyped name never looks like an empty library. A new library is made only on the first start (`~/Books`), in a folder you choose in the window, and on request: `--create` with `--library` (or with `sync`, for a folder on the other computer), `omabook libraries --use <folder> --create`, or `library_switch` and `sync_run` with `create`.
 
 `omabook collections` lists the collections as a tree. `add Werk/Hydraulica --rule "tag:hydraulics"` makes one (and *Werk* with it, if it isn't there yet; `--parent` says where instead), `rule`, `rename` and `move` change one (a new path moves it, and what is inside goes along), `include`, `exclude` and `follow` put books in by their numbers, take them out, or leave them to the rule again, `show` lists its books, and `format <path> --set align=justify` gives it its own reading format. `sort` has the AI propose where the books not yet placed belong, numbered, with a list of the ones to decide yourself; `sort --pick 1,3` or `--apply` takes them from that same list without asking again, and `--pick 3=Werk/Regeltechniek` puts that one under another name. `sort Werk` sorts within one collection: its books that are in none of the collections inside it are proposed a place inside it, there or new, and stay in *Werk* too. `omabook ask all --collection c` and `omabook suggest --collection c` keep to one collection.
 
@@ -790,7 +790,7 @@ omabook hub add nas      # once
 omabook hub sync         # then as often as you like, or --auto on
 ```
 
-Its folders: `/libraries` (the libraries it keeps: at the first start it makes `Books` there, for your computers' `~/Books` to sync with; another is made with `docker compose exec hub omabook list --library /libraries/<name>` and kept from the next start), `/var/lib/omabook-hub` (its state: the linked computers, the snapshots and their password, its ssh host key; keep it) and `/destinations` (a second disk for the snapshots: `omabook snapshot destination add disk /destinations/omabook --hub`). Folders bound in from the host must belong to 1000:1000. `omabook hub status` is its healthcheck, and `docker compose logs hub` what it says. On a tailnet, reach it by the host's name; the hub opens no port but ssh.
+Its folders: `/libraries` (the libraries it keeps: at the first start it makes `Books` there, for your computers' `~/Books` to sync with; another is made with `docker compose exec hub omabook list --library /libraries/<name> --create` and kept from the next start), `/var/lib/omabook-hub` (its state: the linked computers, the snapshots and their password, its ssh host key; keep it) and `/destinations` (a second disk for the snapshots: `omabook snapshot destination add disk /destinations/omabook --hub`). Folders bound in from the host must belong to 1000:1000. `omabook hub status` is its healthcheck, and `docker compose logs hub` what it says. On a tailnet, reach it by the host's name; the hub opens no port but ssh.
 
 ## Build
 

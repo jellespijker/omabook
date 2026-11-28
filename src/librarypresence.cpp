@@ -18,10 +18,12 @@ namespace {
 
 [[nodiscard]] QString spelled(const QString &folder) { return QDir::cleanPath(QDir(folder).absolutePath()); }
 
-// The libraries this program has opened, asked about from any thread.
+// The libraries this program has opened, and the folders --library named
+// without --create, asked about from any thread.
 struct Opened {
     std::mutex mutex;
     QSet<QString> folders;
+    QSet<QString> named;
 };
 
 [[nodiscard]] Opened &openedHere() {
@@ -47,16 +49,31 @@ bool LibraryPresence::configured(const QString &folder) {
                                [&asked](const QJsonValue &one) { return !one.toString().isEmpty() && spelled(one.toString()) == asked; });
 }
 
-bool LibraryPresence::missing(const QString &folder) {
+std::optional<Failure> LibraryPresence::refusal(const QString &folder) {
     if (there(folder))
-        return false;
+        return std::nullopt;
     Opened &here = openedHere();
+    const QString asked = spelled(folder);
+    bool openedBefore = false;
+    bool namedOnly = false;
     {
         const std::scoped_lock lock(here.mutex);
-        if (here.folders.contains(spelled(folder)))
-            return true;
+        openedBefore = here.folders.contains(asked);
+        namedOnly = here.named.contains(asked);
     }
-    return configured(folder);
+    if (openedBefore || configured(folder))
+        return Failure(Failure::Code::LibraryMissing, {folder});
+    if (namedOnly)
+        return Failure(Failure::Code::LibraryNotThere, {folder});
+    return std::nullopt;
+}
+
+bool LibraryPresence::missing(const QString &folder) { return refusal(folder).has_value(); }
+
+void LibraryPresence::named(const QString &folder) {
+    Opened &here = openedHere();
+    const std::scoped_lock lock(here.mutex);
+    here.named.insert(spelled(folder));
 }
 
 void LibraryPresence::opened(const QString &folder) {

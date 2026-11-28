@@ -793,7 +793,7 @@ private slots:
                                     "ratings,progress", "--as", "Ada", "--output", first, "--library", root},
                                    owner);
         QVERIFY2(shared.code == 0, qPrintable(shared.errors));
-        const Ran imported = omabook({"collections", "import", first, "--library", receiver}, reader);
+        const Ran imported = omabook({"collections", "import", first, "--library", receiver, "--create"}, reader);
         QVERIFY2(imported.code == 0, qPrintable(imported.errors + imported.output));
         const auto snapshot = SpaceSnapshotFile::load(first);
         QVERIFY2(snapshot.has_value(), why(snapshot).constData());
