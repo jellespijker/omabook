@@ -19,6 +19,10 @@ constexpr auto wordings = std::to_array<FailureWords::Wording>({
     {Failure::Code::ResticMissing, tr("restic (%1) isn't installed here, and snapshots are made with it.")},
     {Failure::Code::ResticFailed, tr("restic couldn't make or read the snapshots: %1")},
     {Failure::Code::ResticNoAnswer, tr("%1 didn't answer within %2 seconds: is it on, and reached from here?")},
+    {Failure::Code::ResticNoRepository,
+     tr("There are no snapshots in %1: the folder or place isn't there, or holds none. Is its disk plugged in and mounted?")},
+    {Failure::Code::ResticWrongPassword,
+     tr("The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.")},
     {Failure::Code::SnapshotRepositoryExists,
      tr("There are snapshots in %1 already. To open them, give their recovery key: omabook snapshot setup --repository %1 "
         "--recovery-key, or type it in the Snapshots panel. A destination has a recovery key of its own.")},

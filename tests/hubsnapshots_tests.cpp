@@ -129,7 +129,7 @@ private slots:
         QVERIFY(keeper.open());
         const auto refused = keeper.write(u"home"_s, HubKeeper::Moment::Import, addOne);
         QVERIFY(!refused);
-        QCOMPARE(refused.error().code(), Failure::Code::ResticFailed);
+        QCOMPARE(refused.error().code(), Failure::Code::ResticNoRepository);
     }
 
     void theNightlyJobKeepsEveryLibrary() {

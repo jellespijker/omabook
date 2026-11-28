@@ -357,6 +357,69 @@ private slots:
         QCOMPARE(titleNow(), QString("Dark Ages: Tremere"));
     }
 
+    // A book is named by its number too, a removed one's as the snapshot has
+    // it; and of a removed book it is said at once that it can't be put back,
+    // before anything is shown or asked (#240).
+    void aBookIsNamedByItsNumber() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        QString before;
+        qint64 dune = 0, gone = 0;
+        {
+            const Snapshots snapshots = computer.snapshots();
+            Library library(computer.library);
+            QVERIFY(library.open());
+            dune = entry(library, "Dune");
+            gone = entry(library, "The Salt Harbour");
+            before = taken(snapshots, library);
+            QVERIFY(rename(library, dune, "Dark Ages: Tremere"));
+            QVERIFY(library.remove(gone));
+        }
+        const auto restore = [&computer, &before](const QString &book) {
+            return computer.omabook({"snapshot", "restore", before.left(8), "--book", book, "--library", computer.library}, "y\n");
+        };
+        for (const QString &named : {QString::number(gone), QString("The Salt Harbour")}) {
+            const auto [code, said, out] = restore(named);
+            QVERIFY2(code != 0 && said.contains("no longer in this library") && said.contains("new folder"), qPrintable(said));
+            QVERIFY2(!said.contains("[y/N]") && !said.contains("Nothing to put back"), qPrintable(said));
+        }
+        const auto [code, said, out] = restore(QString::number(dune));
+        QVERIFY2(code == 0 && said.contains("Put back."), qPrintable(said));
+        const auto [none, saidNone, outNone] = restore("999");
+        QVERIFY2(none != 0 && saidNone.contains("holds no book 999"), qPrintable(saidNone));
+    }
+
+    // A repository that went away, and a password that doesn't open it, in
+    // plain words rather than restic's JSON (#240).
+    void whatResticRefusesIsSaidPlainly() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        {
+            Library library(computer.library);
+            QVERIFY(library.open());
+            QVERIFY(entry(library, "Dune") > 0);
+        }
+        const auto said = [&computer](const QStringList &command) {
+            return computer.omabook(command + QStringList{"--library", computer.library}).said;
+        };
+        QVERIFY(QDir().rename(computer.repository, computer.repository + ".away"));
+        for (const char *command : {"list", "now"}) {
+            const QString told = said({"snapshot", command});
+            QVERIFY2(told.contains("There are no snapshots in " + computer.repository), qPrintable(told));
+            QVERIFY2(!told.contains("message_type") && !told.contains("Fatal"), qPrintable(told));
+        }
+        QVERIFY(QDir().rename(computer.repository + ".away", computer.repository));
+        const QStringList passwords = QDir(computer.state).entryList(QDir::Files | QDir::Hidden);
+        QVERIFY2(passwords.contains("password"), qPrintable(passwords.join(' ')));
+        QFile password(computer.state + "/password");
+        QVERIFY(password.setPermissions(QFile::ReadOwner | QFile::WriteOwner));
+        QVERIFY(password.open(QIODevice::WriteOnly | QIODevice::Truncate) && password.write("another") > 0);
+        password.close();
+        const QString told = said({"snapshot", "list"});
+        QVERIFY2(told.contains("The password doesn't open the snapshots"), qPrintable(told));
+        QVERIFY2(!told.contains("message_type"), qPrintable(told));
+    }
+
     // On a hub, through its keeper: the diff read and the book put back in
     // its lock, with the keeper's moment snapshot just before.
     void aHubRestoresABookThroughItsKeeper() {

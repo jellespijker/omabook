@@ -31,6 +31,26 @@ struct Ran {
     return lines.isEmpty() ? QString() : lines.last().trimmed();
 }
 
+// Why restic stopped, as `code` and the last thing it said tell it: a missing
+// repository and a wrong password in plain words (#240), anything else as restic
+// said it, out of the JSON it says it in under --json.
+[[nodiscard]] Failure whyStopped(int code, const QByteArray &errors, const QString &location) {
+    QString said = lastSaid(errors);
+    if (const QJsonObject told = QJsonDocument::fromJson(said.toUtf8()).object();
+        told.value("message_type"_L1).toString() == "exit_error"_L1) {
+        said = told.value("message"_L1).toString();
+        code = told.value("code"_L1).toInt(code);
+    }
+    // restic from 0.17 has an exit code for each; older ones only say it.
+    if (code == 10 || said.contains("repository does not exist"_L1))
+        return {Failure::Code::ResticNoRepository, {location}};
+    if (code == 12 || said.contains("wrong password or no key found"_L1))
+        return {Failure::Code::ResticWrongPassword, {location}};
+    if (said.startsWith("Fatal: "_L1))
+        said.remove(0, 7);
+    return {Failure::Code::ResticFailed, {said}};
+}
+
 // The repository restic copies from (--from-repo), for a copy or an init
 // like it: its options, after the command's name, and its password, handed
 // over as the repository's own is.
@@ -93,7 +113,7 @@ struct Call {
     const int code = process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
     if (code != 0 && code != call.allowed) {
         qCWarning(lcLibrary).noquote() << "restic" << arguments.value(0) << "failed:" << QString::fromUtf8(errors).trimmed();
-        return std::unexpected(Failure(Failure::Code::ResticFailed, {lastSaid(errors)}));
+        return std::unexpected(whyStopped(code, errors, repository.location));
     }
     return Ran{.code = code, .output = process.readAllStandardOutput(), .errors = errors};
 }

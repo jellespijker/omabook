@@ -13,6 +13,7 @@
 #include "library.h"
 #include "librarydiff.h"
 #include "librarymigrations.h"
+#include "numberoptions.h"
 #include "plugindata.h"
 #include "pluginrestore.h"
 #include "settings.h"
@@ -100,7 +101,8 @@ void printDiff(const SnapshotRestore::Compared &compared) {
         printLine(stdout, u"Knowledge graph: "_s + graph);
 }
 
-// The book `given` names: a global id, else a title the snapshot's copy has, else one the library has now.
+// The book `given` names: a global id, else a title the snapshot's copy has, else one the library has now,
+// else its number, as `list` shows it or showed it when the snapshot was taken (#240).
 [[nodiscard]] std::expected<QString, Failure> bookNamed(const Library &copy, const Library &live, const QString &given) {
     for (const Library *library : {&copy, &live})
         if (Spaces::localId(*library, u"book"_s, given) > 0)
@@ -115,6 +117,11 @@ void printDiff(const SnapshotRestore::Compared &compared) {
         if (found.size() == 1)
             return found.first();
     }
+    // A number is never given to another book, so both libraries mean the same one by it.
+    if (const auto number = Numbers::whole(given, 1, Numbers::anyTime))
+        for (const Library *library : {&copy, &live})
+            if (library->book(*number))
+                return Spaces::bookId(*library, *number);
     return std::unexpected(Failure(Failure::Code::SnapshotBookNotFound, {given}));
 }
 
@@ -350,7 +357,7 @@ int runSnapshotRestoreCli(const QStringList &arguments) {
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     parser.addOption({u"library"_s, u"Use the library in this folder instead of the current one, for this run only."_s, u"folder"_s});
     parser.addOption({u"to"_s, u"restore: the whole library, into this new or empty folder."_s, u"folder"_s});
-    parser.addOption({u"book"_s, u"restore: this book, by its global id or its title."_s, u"book"_s});
+    parser.addOption({u"book"_s, u"restore: this book, by its number, its title or its global id."_s, u"book"_s});
     parser.addOption({u"details"_s, u"restore --book: its details (title, authors, ISBN, identifiers...)."_s});
     parser.addOption({u"annotations"_s, u"restore --book: its notes, highlights, bookmarks and ink. Both when neither is given."_s});
     parser.addOption(

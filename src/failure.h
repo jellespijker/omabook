@@ -335,6 +335,8 @@ public:
         ResticMissing,          // {program}
         ResticFailed,           // {what restic said}
         ResticNoAnswer,         // {repository, seconds}
+        ResticNoRepository,     // {repository}
+        ResticWrongPassword,    // {repository}
         // Opening snapshots already kept (#292).
         SnapshotRepositoryExists, // {repository}
         SnapshotKeyRefused,       // {repository, why}
