@@ -25,21 +25,21 @@
 #include "collation.h"
 #include "customization.h"
 #include "formats.h"
+#include "shelffilter.h"
 
 namespace {
 
 using namespace Qt::StringLiterals;
 
-// The orders the shelf can be in and what it can be narrowed by. Outside
-// this file each goes by its name, in the settings and in the views; the
-// names stand in the order of the kinds they name.
+// The orders the shelf can be in (what it can be narrowed by is in
+// shelffilter.h). Outside this file each goes by its name, in the settings and
+// in the views; the names stand in the order of the kinds they name.
 enum class Sort { Recent, Title, Author, Series, Added, Progress, Rating, Published, Finished };
 constexpr std::array sortNames{"recent"_L1, "title"_L1,  "author"_L1,    "series"_L1,  "added"_L1,
                                "progress"_L1, "rating"_L1, "published"_L1, "finished"_L1};
 
-enum class Filter { Status, Held, Rating, Format, Language, Tag, Author, Series };
-constexpr std::array filterNames{"status"_L1,   "held"_L1, "rating"_L1, "format"_L1,
-                                 "language"_L1, "tag"_L1,  "author"_L1, "series"_L1};
+using Filter = ShelfFilter::Kind;
+using ShelfFilter::none;
 
 // The short, fixed lists a filter can be set to, in the order they are thought of.
 constexpr std::array statusChoices{"reading"_L1, "to-read"_L1, "read"_L1, "unread"_L1};
@@ -68,8 +68,6 @@ const QStringList &roles() {
     return roles;
 }
 
-const QString none = "-";
-
 // The orders that start with the most: the newest, the furthest read, the best.
 [[nodiscard]] constexpr bool startsHigh(Sort sort) noexcept { return sort != Sort::Title && sort != Sort::Author && sort != Sort::Series; }
 
@@ -94,29 +92,6 @@ const QString none = "-";
 // Two numbers in order; neither comes first when they can't be told apart.
 [[nodiscard]] constexpr std::weak_ordering number(double a, double b) noexcept {
     return a < b ? std::weak_ordering::less : a > b ? std::weak_ordering::greater : std::weak_ordering::equivalent;
-}
-
-// Whether a book passes one filter.
-[[nodiscard]] bool passes(const Book &book, Filter kind, const QVariant &value) {
-    const QString wanted = value.toString();
-    const auto among = [&wanted](const QStringList &values) {
-        return wanted == none ? values.isEmpty() : values.contains(wanted, Qt::CaseInsensitive);
-    };
-    const auto only = [](const QString &value) { return value.isEmpty() ? QStringList() : QStringList{value}; };
-    switch (kind) {
-        using enum Filter;
-    case Status:
-        return wanted == "unread"_L1 ? book.status() != "read"_L1 && book.status() != "reading"_L1
-               : wanted == none ? book.status().isEmpty() : book.status() == wanted;
-    case Held: return wanted == "digital"_L1 ? !book.formats.isEmpty() : wanted == "paper"_L1 ? book.paper : book.held() == "none"_L1;
-    case Rating: return book.rating >= value.toInt();
-    case Format: return book.formats.contains(wanted, Qt::CaseInsensitive);
-    case Language: return among(only(book.meta.language));
-    case Tag: return among(book.meta.tags);
-    case Author: return among(book.meta.authors);
-    case Series: return among(only(book.meta.series));
-    }
-    std::unreachable();
 }
 
 // A number in [0, 1) that belongs to a book and a purpose, the same on every
@@ -146,14 +121,6 @@ QString colorCache() {
 QVariantMap brief(const QVariantMap &book) {
     return {{"cover", book.value("cover")}, {"title", book.value("title")}, {"authors", book.value("authors")},
             {"launcher", book.value("launcher")}, {"held", book.value("held")}};
-}
-
-// A launcher is no book, so it is only ever found by the words on its
-// cover: nothing that asks after a book's format, status or rating finds it.
-bool launcherMatches(const Book &launcher, const QString &query) {
-    const QString words = launcher.meta.title + "\n" + launcher.meta.authorText();
-    return std::ranges::all_of(query.split(' ', Qt::SkipEmptyParts),
-                               [&words](const QString &word) { return !word.contains(':') && words.contains(word, Qt::CaseInsensitive); });
 }
 
 [[nodiscard]] bool isLauncher(const Book &book) noexcept { return book.id < 0; }
@@ -254,7 +221,7 @@ BookListModel::~BookListModel() {
 
 QStringList BookListModel::sorts() { return listed(sortNames); }
 
-QStringList BookListModel::filterKinds() { return listed(filterNames); }
+QStringList BookListModel::filterKinds() { return listed(ShelfFilter::names); }
 
 int BookListModel::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : m_rows.size(); }
 
@@ -424,7 +391,7 @@ bool BookListModel::descending() const { return startsHigh(named<Sort>(sortNames
 void BookListModel::setFilters(const QVariantMap &filters) {
     // Only what can be filtered on, and only values that say something.
     QVariantMap kept;
-    for (const auto &[index, kind] : std::views::enumerate(filterNames)) {
+    for (const auto &[index, kind] : std::views::enumerate(ShelfFilter::names)) {
         const QVariant value = filters.value(kind);
         if (Filter(index) == Filter::Rating) {
             if (value.toInt() > 0)
@@ -471,7 +438,7 @@ QList<int> BookListModel::arranged(const QString &except) const {
     };
     QList<Narrowing> narrowings;
     for (const auto &[name, value] : m_filters.asKeyValueRange())
-        if (const auto kind = named<Filter>(filterNames, name); kind && name != except)
+        if (const auto kind = named<Filter>(ShelfFilter::names, name); kind && name != except)
             narrowings.append({*kind, value});
     const bool searching = this->searching();
     m_known.forgetWhy();
@@ -481,10 +448,10 @@ QList<int> BookListModel::arranged(const QString &except) const {
                      // A launcher is on the whole shelf, and in a search
                      // for its words, but never among books narrowed down.
                      if (isLauncher(book))
-                         return !m_members && narrowings.isEmpty() && (!searching || launcherMatches(book, m_query));
+                         return !m_members && narrowings.isEmpty() && (!searching || ShelfFilter::launcherMatches(book, m_query));
                      return member(book) && (!searching || book.matches(m_query, knows))
                             && std::ranges::all_of(narrowings, [&book](const Narrowing &narrowing) {
-                                   return passes(book, narrowing.kind, narrowing.value);
+                                   return ShelfFilter::passes(book, narrowing.kind, narrowing.value);
                                });
                  })
                  | std::ranges::to<QList<int>>();
@@ -566,7 +533,7 @@ QVariantList BookListModel::choices(const QString &kind) const {
         ++counts[value];
     };
     QVariantList list;
-    const auto by = named<Filter>(filterNames, kind);
+    const auto by = named<Filter>(ShelfFilter::names, kind);
     if (!by)
         return list;
     if (by == Filter::Status || by == Filter::Held || by == Filter::Rating) {
@@ -574,7 +541,8 @@ QVariantList BookListModel::choices(const QString &kind) const {
         using Choices = std::span<const QLatin1StringView>;
         const Choices values = by == Filter::Status ? Choices(statusChoices) : by == Filter::Held ? Choices(heldChoices) : Choices(ratingChoices);
         for (const QString value : values) {
-            const auto fitting = std::ranges::count_if(m_real, [&](const Book &book) { return member(book) && passes(book, *by, value); });
+            const auto fitting =
+                std::ranges::count_if(m_real, [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
             if (fitting > 0)
                 list << QVariantMap{{"value", by == Filter::Rating ? QVariant(value.toInt()) : QVariant(value)}, {"count", int(fitting)}};
         }
@@ -586,7 +554,9 @@ QVariantList BookListModel::choices(const QString &kind) const {
         switch (*by) {
             using enum Filter;
         case Format: std::ranges::for_each(book.formats, count); break;
-        case Language: count(book.meta.language); break;
+        case Language:
+            count(book.meta.language);
+            break;
         case Tag: std::ranges::for_each(book.meta.tags, count); break;
         case Author: std::ranges::for_each(book.meta.authors, count); break;
         case Series: count(book.meta.series); break;
@@ -612,7 +582,7 @@ QVariantList BookListModel::groups(const QString &kind) const {
     };
     QStringList order;
     QHash<QString, Pile> piles;
-    const auto by = named<Filter>(filterNames, kind);
+    const auto by = named<Filter>(ShelfFilter::names, kind);
     // A launcher is a pile of its own, before the others, that opens itself.
     QVariantList launchers;
     for (const int index : arranged(kind)) {

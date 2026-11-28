@@ -60,12 +60,12 @@ struct Book {
     // authors, series and tags; "author:", "title:", "series:", "tag:",
     // "format:", "lang:", "publisher:", "about:" (the description), "status:"
     // (to-read, reading, read, unread), "is:" (digital, paper, wishlist) and
-    // "rating:" look in one field. "genre:" looks in the tags, where a
-    // book's subjects are, and knows "fiction" and "nonfiction" as the many
-    // tags each is spelled as ("Fantasy", "Thrillers", "History",
-    // "Programming"). "quotes" keep words together (tag:"science fiction"),
-    // a word with "-" in front must not match, and "OR" between words
-    // matches either side: `genre:fiction OR series:Dune -tag:poetry`.
+    // "rating:" look in one field; words match without case and accents
+    // (SearchFold). "genre:" looks in the tags, where a book's subjects are,
+    // and knows "fiction" and "nonfiction" as the many tags each is spelled as
+    // ("Fantasy", "Thrillers", "History", "Programming"). "quotes" keep words
+    // together (tag:"science fiction"), a word with "-" in front must not
+    // match, and "OR" matches either side: `genre:fiction OR series:Dune -tag:poetry`.
     bool matches(const QString &query) const;
     // What else a search may find a book by, beyond its details: asked of a
     // bare word the details don't hold (with `only` false), and of the value

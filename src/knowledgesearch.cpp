@@ -13,6 +13,7 @@
 #include "changelog.h"
 #include "graphcontext.h"
 #include "graphindex.h"
+#include "searchfold.h"
 #include "tenancy.h"
 
 using namespace Qt::StringLiterals;
@@ -231,8 +232,8 @@ void KnowledgeIndex::take(const Graph &graph, const GraphKnown &known, const std
         entry.node = node.id;
         entry.kind = static_cast<int>(kinds.indexOf(node.kind));
         entry.name = node.name;
-        entry.names = (QStringList{node.name} + node.aliases()).join('\n').toCaseFolded();
-        entry.said = node.summary.left(saidRoom).toCaseFolded();
+        entry.names = SearchFold::folded((QStringList{node.name} + node.aliases()).join('\n'));
+        entry.said = SearchFold::folded(node.summary.left(saidRoom));
         entry.met = sighting.at.place.bookId == sighting.bookId ? sighting.at : GraphMoment{};
         entry.from = GraphLayers::from(node);
         m_taken.insert(which, static_cast<qsizetype>(m_entries.size()));
@@ -243,7 +244,7 @@ void KnowledgeIndex::take(const Graph &graph, const GraphKnown &known, const std
 
 QHash<qint64, KnownMatch> KnowledgeIndex::find(const QString &word, bool deep) const {
     QHash<qint64, KnownMatch> found;
-    const QString wanted = word.simplified().toCaseFolded();
+    const QString wanted = SearchFold::folded(word.simplified());
     if (wanted.size() < (deep ? 2 : 3))
         return found;
     const QStringList kinds = KnowledgeIndex::kinds();

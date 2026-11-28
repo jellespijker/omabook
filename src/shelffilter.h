@@ -1,0 +1,31 @@
+#pragma once
+
+#include <QLatin1StringView>
+#include <QString>
+#include <QVariant>
+#include <array>
+#include <cstdint>
+
+#include "library.h"
+
+// What the shelf can be narrowed by, and whether a book passes it (BookListModel).
+namespace ShelfFilter {
+
+// Outside the shelf's model each goes by its name, in the settings and in the
+// views; the names stand in the order of the kinds they name.
+enum class Kind : std::uint8_t { Status, Held, Rating, Format, Language, Tag, Author, Series };
+inline constexpr std::array names{QLatin1StringView("status"), QLatin1StringView("held"),     QLatin1StringView("rating"),
+                                  QLatin1StringView("format"), QLatin1StringView("language"), QLatin1StringView("tag"),
+                                  QLatin1StringView("author"), QLatin1StringView("series")};
+
+// The value a filter has for the books that have none: no status, no series.
+inline constexpr QLatin1StringView none{"-"};
+
+// Whether a book passes one filter.
+[[nodiscard]] bool passes(const Book &book, Kind kind, const QVariant &value);
+
+// A launcher is no book, so it is only ever found by the words on its
+// cover: nothing that asks after a book's format, status or rating finds it.
+[[nodiscard]] bool launcherMatches(const Book &launcher, const QString &query);
+
+} // namespace ShelfFilter

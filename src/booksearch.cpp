@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "library.h"
+#include "searchfold.h"
 
 // The search's language (Book::matches): the words a search is made of, the
 // fields it looks in, the genres it knows, and what is wrong with one as a
@@ -69,7 +70,7 @@ constexpr std::array worldWords{"nonfiction"_L1,  "non-fiction"_L1, "history"_L1
         return std::ranges::any_of(tags, storyTag);
     if (wanted == "nonfiction"_L1 || wanted == "non-fiction"_L1)
         return std::ranges::any_of(tags, [](const QString &tag) { return tagHas(tag, worldWords) && !storyTag(tag); });
-    return std::ranges::any_of(tags, [&genre](const QString &tag) { return tag.contains(genre, Qt::CaseInsensitive); });
+    return std::ranges::any_of(tags, [&genre](const QString &tag) { return SearchFold::contains(tag, genre); });
 }
 
 // Whether a book is held as a search's "is:" says: digital, on paper, or only wished for.
@@ -97,22 +98,22 @@ struct Field {
 };
 constexpr std::array fields{
     Field{"author"_L1, [](const Book &book, const QString &value,
-                          const Book::Lookups &) { return book.meta.authorText().contains(value, Qt::CaseInsensitive); }},
-    Field{"title"_L1, [](const Book &book, const QString &value,
-                         const Book::Lookups &) { return book.meta.title.contains(value, Qt::CaseInsensitive); }},
-    Field{"series"_L1, [](const Book &book, const QString &value,
-                          const Book::Lookups &) { return book.meta.series.contains(value, Qt::CaseInsensitive); }},
+                          const Book::Lookups &) { return SearchFold::contains(book.meta.authorText(), value); }},
+    Field{"title"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.title, value); }},
+    Field{"series"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.series, value); }},
     Field{"tag"_L1, [](const Book &book, const QString &value,
-                       const Book::Lookups &) { return book.meta.tags.join("\n").contains(value, Qt::CaseInsensitive); }},
+                       const Book::Lookups &) { return SearchFold::contains(book.meta.tags.join("\n"), value); }},
     Field{"genre"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return genreOf(book.meta.tags, value); }},
     Field{"format"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &) { return book.formats.contains(value.toLower()); }},
     Field{"lang"_L1, [](const Book &book, const QString &value,
                         const Book::Lookups &) { return book.meta.language.startsWith(value, Qt::CaseInsensitive); }},
-    Field{"publisher"_L1, [](const Book &book, const QString &value,
-                             const Book::Lookups &) { return book.meta.publisher.contains(value, Qt::CaseInsensitive); }},
-    Field{"about"_L1, [](const Book &book, const QString &value,
-                         const Book::Lookups &) { return book.meta.description.contains(value, Qt::CaseInsensitive); }},
+    Field{"publisher"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.publisher, value); }},
+    Field{"about"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.description, value); }},
     Field{"status"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return hasStatus(book, value); }},
     Field{"is"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return isHeld(book, value); }},
     Field{"rating"_L1,
@@ -138,11 +139,11 @@ bool Book::matches(const QString &query) const { return matches(query, Lookups{}
 bool Book::matches(const QString &query, const Knows &knows) const { return matches(query, Lookups{.knows = knows, .noted = {}, .written = {}}); }
 
 bool Book::matches(const QString &query, const Lookups &lookups) const {
-    const QString everything = meta.title + "\n" + meta.authorText() + "\n" + meta.series + "\n" + meta.tags.join("\n");
+    const QString everything = SearchFold::folded(meta.title + "\n" + meta.authorText() + "\n" + meta.series + "\n" + meta.tags.join("\n"));
     const auto found = [this, &everything, &lookups](const QString &word) {
         if (const Field *field = word.contains(':') ? fieldNamed(word.section(':', 0, 0)) : nullptr)
             return field->holds(*this, word.section(':', 1), lookups);
-        return everything.contains(word, Qt::CaseInsensitive) || (lookups.knows && lookups.knows(*this, word, false))
+        return everything.contains(SearchFold::folded(word)) || (lookups.knows && lookups.knows(*this, word, false))
                || (lookups.written && lookups.written(*this, word));
     };
     // A word with a minus in front is one the book must not match.
