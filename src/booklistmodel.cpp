@@ -555,7 +555,7 @@ QVariantList BookListModel::choices(const QString &kind) const {
             using enum Filter;
         case Format: std::ranges::for_each(book.formats, count); break;
         case Language:
-            count(book.meta.language);
+            count(ShelfFilter::language(book));
             break;
         case Tag: std::ranges::for_each(book.meta.tags, count); break;
         case Author: std::ranges::for_each(book.meta.authors, count); break;

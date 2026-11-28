@@ -26,6 +26,7 @@ modules = [
   "numberoptions",
   "trash",
   "searchfold",
+  "languagecode",
 ]
 
 [layers.formats]

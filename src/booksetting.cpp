@@ -13,6 +13,7 @@
 
 #include "bookops.h"
 #include "graph.h"
+#include "languagecode.h"
 #include "numberoptions.h"
 #include "settings.h"
 
@@ -27,7 +28,7 @@ constexpr std::array<std::pair<const char *, Setter>, 10> setters{{
     // Checked before (numbersOf).
     {"series-index", [](BookMeta &meta, const QString &text) { meta.seriesIndex = text.toDouble(); }},
     {"publisher", [](BookMeta &meta, const QString &text) { meta.publisher = text.simplified(); }},
-    {"language", [](BookMeta &meta, const QString &text) { meta.language = text.simplified(); }},
+    {"language", [](BookMeta &meta, const QString &text) { meta.language = LanguageCode::twoLetter(text.simplified()); }},
     {"isbn", [](BookMeta &meta, const QString &text) { meta.isbn = text.simplified(); }},
     {"published", [](BookMeta &meta, const QString &text) { meta.published = text.simplified(); }},
     {"description", [](BookMeta &meta, const QString &text) { meta.description = text.trimmed(); }},

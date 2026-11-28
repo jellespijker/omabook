@@ -195,7 +195,7 @@ private slots:
         QCOMPARE(book->meta.seriesIndex, 4.0);
         QCOMPARE(book->meta.tags, (QStringList{"curated", "calibre"}));
         QCOMPARE(book->meta.publisher, QString("Calibre House"));
-        QCOMPARE(book->meta.language, QString("nld"));
+        QCOMPARE(book->meta.language, QString("nl"));
         QCOMPARE(book->meta.isbn, QString("9781111111111"));
         QCOMPARE(book->meta.description, QString("Described by hand."));
         QCOMPARE(book->meta.published, QString("1999-03-02"));

@@ -6,6 +6,7 @@
 #include <span>
 #include <utility>
 
+#include "languagecode.h"
 #include "library.h"
 #include "searchfold.h"
 
@@ -108,8 +109,10 @@ constexpr std::array fields{
     Field{"genre"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return genreOf(book.meta.tags, value); }},
     Field{"format"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &) { return book.formats.contains(value.toLower()); }},
-    Field{"lang"_L1, [](const Book &book, const QString &value,
-                        const Book::Lookups &) { return book.meta.language.startsWith(value, Qt::CaseInsensitive); }},
+    Field{"lang"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &) {
+              return LanguageCode::twoLetter(book.meta.language).startsWith(LanguageCode::twoLetter(value), Qt::CaseInsensitive);
+          }},
     Field{"publisher"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.publisher, value); }},
     Field{"about"_L1,

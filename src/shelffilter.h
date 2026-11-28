@@ -21,6 +21,9 @@ inline constexpr std::array names{QLatin1StringView("status"), QLatin1StringView
 // The value a filter has for the books that have none: no status, no series.
 inline constexpr QLatin1StringView none{"-"};
 
+// The language a book is filtered and counted under: one under either of its codes (#237).
+[[nodiscard]] QString language(const Book &book);
+
 // Whether a book passes one filter.
 [[nodiscard]] bool passes(const Book &book, Kind kind, const QVariant &value);
 

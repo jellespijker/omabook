@@ -17,6 +17,7 @@
 
 #include "failure.h"
 #include "htmlclean.h"
+#include "languagecode.h"
 
 using namespace Qt::StringLiterals;
 
@@ -361,7 +362,7 @@ Calibre::Books Calibre::read(const QString &folder) {
         book.meta.seriesIndex = book.meta.series.isEmpty() ? 0 : books.value(2).toDouble();
         book.meta.tags = tags.value(id);
         book.meta.publisher = publishers.value(id).value(0);
-        book.meta.language = languages.value(id).value(0);
+        book.meta.language = LanguageCode::twoLetter(languages.value(id).value(0));
         book.meta.isbn = isbns.value(id).value(0);
         const QString comment = comments.value(id).value(0);
         book.meta.description = comment.contains('<') ? htmlToText(comment) : comment.trimmed();

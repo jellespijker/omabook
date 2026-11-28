@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "languagecode.h"
 #include "searchfold.h"
 
 using namespace Qt::StringLiterals;
@@ -33,7 +34,16 @@ namespace {
 
 [[nodiscard]] QStringList only(const QString &value) { return value.isEmpty() ? QStringList() : QStringList{value}; }
 
+// A filter kept from before may name a language by its other code (#237).
+[[nodiscard]] bool written(const Book &book, const QString &wanted) {
+    if (wanted == ShelfFilter::none)
+        return book.meta.language.isEmpty();
+    return ShelfFilter::language(book).compare(LanguageCode::twoLetter(wanted), Qt::CaseInsensitive) == 0;
+}
+
 } // namespace
+
+QString ShelfFilter::language(const Book &book) { return LanguageCode::twoLetter(book.meta.language); }
 
 bool ShelfFilter::passes(const Book &book, Kind kind, const QVariant &value) {
     const QString wanted = value.toString();
@@ -48,7 +58,7 @@ bool ShelfFilter::passes(const Book &book, Kind kind, const QVariant &value) {
     case Format:
         return book.formats.contains(wanted, Qt::CaseInsensitive);
     case Language:
-        return among(only(book.meta.language), wanted);
+        return written(book, wanted);
     case Tag:
         return among(book.meta.tags, wanted);
     case Author:

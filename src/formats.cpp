@@ -14,6 +14,7 @@
 
 #include "formatprovider.h"
 #include "formatreaders.h"
+#include "languagecode.h"
 
 using namespace Qt::StringLiterals;
 
@@ -347,6 +348,7 @@ BookMeta Formats::readMeta(const QString &path) {
         if (meta.authors.isEmpty())
             meta.authors = named.authors;
     }
+    meta.language = LanguageCode::twoLetter(meta.language);
     return meta;
 }
 
