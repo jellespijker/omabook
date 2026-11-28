@@ -27,7 +27,9 @@ QList<Manual::Section> hubSections() {
                     "names the hub's owner, and only that person's computers are taken. Computers are one person once "
                     "they have synced with each other, so sync a new one with a linked one first (`omabook sync "
                     "<computer>`), then run `omabook hub status <host>` on the linked one, and link it. Unlink, or "
-                    "`omabook hub remove <host>`, takes the key off again.")},
+                    "`omabook hub remove <host>`, takes the key off again. A computer that lets ssh in without keys, "
+                    "as one with Tailscale SSH on does, can't hold a key to the session, and linking it is refused: "
+                    "run `tailscale set --ssh=false` on the hub, or reach it by an address its sshd answers on.")},
         {Manual::tr("Syncing with the hub"),
          Manual::tr("Sync Now in {library.hubs} syncs the library with the hub, as two computers do, and Preview shows "
                     "first what it would do, changing nothing; so does {library.sync} with the hub named as the other "

@@ -156,8 +156,10 @@ SyncSummary HubRemote::syncLinked(Library &library, const HubLinks &links, const
         SyncSummary unreached;
         unreached.dryRun = options.dryRun;
         unreached.error = session.error().text();
-        // A hub that took the key away is for the person to see to; one out of reach is tried again.
-        unreached.unreached = session.error().code() != Failure::Code::HubNotLinked;
+        // A hub that took the key away, or can't hold it (#252), is for the person to see to; one out of reach is
+        // tried again.
+        unreached.unreached =
+            session.error().code() != Failure::Code::HubNotLinked && session.error().code() != Failure::Code::HubKeyNotHeld;
         return unreached;
     }
     const auto person = [&library] { return library.person() == nullptr ? QString() : library.person()->id(); };

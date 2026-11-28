@@ -236,6 +236,7 @@ public:
         HubNotLinked,       // {host}
         // A computer's sync with its hub (#188, ADR 0011).
         HubSessionEnded,    // {host}: ssh didn't start, or the session ended before it answered
+        HubKeyNotHeld,      // {host}: ssh lets in without the hub's key, so nothing holds it to the session (#252)
         HubSyncHubOlder,    // {library, its format there, this computer's}: Omabook on the hub is to be updated
         HubSyncHubNewer,    // {library, its format there, this computer's}: Omabook on this computer is to be updated
         HubSyncUnguarded,   // {}: Omabook on the computer is from before the sync guard (#187, #211)

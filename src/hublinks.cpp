@@ -39,6 +39,18 @@ namespace {
     return said.isEmpty() ? QString::number(result.code) : said;
 }
 
+// Never over a connection the person's ssh keeps open (ControlMaster): the hub
+// would be reached as whoever opened it, whatever the key.
+[[nodiscard]] QStringList ownConnection() { return {u"-o"_s, u"ControlPath=none"_s}; }
+
+// Whether the computer at `host` lets ssh in with no key and no password at
+// all, as Tailscale SSH does: authorized_keys isn't read then, and the command
+// on a key's line never applies (#252). sshd turns this away.
+[[nodiscard]] bool letsInWithoutKey(const QString &host, const QStringList &ssh) {
+    const Remote unproven(host, ssh + ownConnection() + QStringList{u"-o"_s, u"PreferredAuthentications=none"_s});
+    return unproven.run(u"true"_s).code == 0;
+}
+
 [[nodiscard]] std::expected<SshKey::Public, Failure> keyOf(const QString &file, const QString &computer) {
     if (QFile::exists(file))
         return SshKey::publicOf(file);
@@ -121,6 +133,9 @@ QString HubLinks::Session::said() const { return QString::fromUtf8(m_ssh->readAl
 std::expected<HubLinks::Hub, Failure> HubLinks::add(const QString &host, const QString &computer, const Person &person) {
     if (!HubComputers::isName(computer))
         return std::unexpected(Failure(Failure::Code::HubBadComputerName, {computer}));
+    // Asked before anything is written there: such a hub takes no key (#252).
+    if (letsInWithoutKey(host, m_ssh))
+        return std::unexpected(Failure(Failure::Code::HubKeyNotHeld, {host}));
     const auto key = keyOf(keyFile(), computer);
     if (!key)
         return std::unexpected(key.error());
@@ -202,7 +217,7 @@ std::expected<std::unique_ptr<HubLinks::Session>, Failure> HubLinks::open(const 
     // This key alone: never another of the person's, which may open a shell there. No agent either: ssh
     // tries an agent's keys first, so one holding the key that links would answer for this one (#254).
     // "--" ends ssh's own options, so a host can never be read as one.
-    ssh->start(m_ssh.first(), m_ssh.mid(1)
+    ssh->start(m_ssh.first(), m_ssh.mid(1) + ownConnection()
                                   + QStringList{u"-i"_s, keyFile(), u"-o"_s, u"IdentitiesOnly=yes"_s, u"-o"_s, u"IdentityAgent=none"_s,
                                                 u"--"_s, host, u"omabook hub session"_s});
     if (!ssh->waitForStarted(5000))
@@ -228,6 +243,11 @@ std::expected<std::unique_ptr<HubLinks::Session>, Failure> HubLinks::open(const 
         return std::unexpected(said.isEmpty() ? Failure(Failure::Code::HubSessionEnded, {host})
                                               : Failure(Failure::Code::HubUnreachable, {host, said}));
     }
+    // The key's session says its protocol with every refusal of a hello. An
+    // answer without it is the session of no key, which hands the hello to the
+    // daemon: ssh let this computer in some other way (#252).
+    if (!greeting.value("ok"_L1).toBool() && !greeting.contains("protocol"_L1))
+        return std::unexpected(Failure(Failure::Code::HubKeyNotHeld, {host}));
     if (greeting.contains("linked"_L1) && !greeting.value("linked"_L1).toBool())
         return std::unexpected(Failure(Failure::Code::HubNotLinked, {host}));
     if (!greeting.value("ok"_L1).toBool())

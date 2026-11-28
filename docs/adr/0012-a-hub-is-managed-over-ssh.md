@@ -18,7 +18,7 @@ its own over HTTPS.
 - **Only the person's own computers manage a hub.** A session states the identity (`omabook identity`); a hub
   answers only its owner's.
 - **The only ports a hub opens** are OPDS and KOReader's progress sync, on the tailnet (#177, #193).
-- **In a container** (#195): a small sshd that allows only the forced command, or Tailscale SSH.
+- **In a container** (#195): a small sshd that allows only the forced command.
 
 ## Consequences
 
@@ -32,6 +32,12 @@ its own over HTTPS.
   `no-port-forwarding,no-pty` and the rest. The session speaks a versioned protocol, one JSON object a line: first
   `{"request": "hello", "protocol": 1}`, then only its requests; anything else ends it. The requests the daemon
   answers are handed on with the computer's name in them, the ground the sync with the hub (#188) builds on.
+
+- **A key has to be sshd's to hold (#252).** Tailscale SSH, which this decision first allowed for a container,
+  lets the tailnet in without reading `authorized_keys`, so no forced command applies. `hub add` asks first whether
+  ssh lets in with no authentication at all and refuses if so, writing nothing; a session whose hello is answered
+  without the session's protocol is told apart the same way. Neither opens a connection the person's ssh keeps
+  (`ControlPath=none`).
 
 - **The owner under another id (#283).** Pairing gives the computers of one person one id (the smaller wins, ADR
   0001), so an owner's id changes after the first computer was linked. The hub keeps every id its owner has gone by

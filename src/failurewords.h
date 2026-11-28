@@ -52,6 +52,10 @@ inline constexpr auto hub = std::to_array<Wording>({
     {Failure::Code::HubUnreachable, tr("The hub at %1 can't be reached, or has no Omabook: %2")},
     {Failure::Code::HubNotLinked, tr("This computer isn't linked to the hub at %1. Link it: omabook hub add %1")},
     {Failure::Code::HubSessionEnded, tr("The session with the hub at %1 ended before it answered.")},
+    {Failure::Code::HubKeyNotHeld,
+     tr("The computer at %1 lets ssh in without this computer's hub key (Tailscale SSH does that), so the key can't be held to "
+        "the hub's session there. Turn Tailscale SSH off on the hub (tailscale set --ssh=false), so its sshd answers on the "
+        "tailnet, or reach it by an address sshd answers on.")},
     {Failure::Code::HubSyncHubOlder,
      tr("The hub's library %1 is in an older format (%2) than this computer's (%3): update Omabook on the hub, then sync again.")},
     {Failure::Code::HubSyncHubNewer,

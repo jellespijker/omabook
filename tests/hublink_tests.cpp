@@ -71,8 +71,10 @@ namespace {
 [[nodiscard]] QByteArray standInSshd(const QString &hubHome) {
     const QByteArray home = hubHome.toUtf8();
     return "key=\n"
+           "keyless=\n"
            "while [ \"$1\" != \"--\" ]; do\n"
            "  if [ \"$1\" = -i ]; then key=\"$2\"; shift; fi\n"
+           "  if [ \"$1\" = PreferredAuthentications=none ]; then keyless=1; fi\n"
            "  shift\n"
            "done\n"
            "shift; shift\n"
@@ -81,6 +83,10 @@ namespace {
            + "/cache' XDG_STATE_HOME='" + home + "/state' XDG_RUNTIME_DIR='" + home
            + "/runtime' DBUS_SESSION_BUS_ADDRESS='unix:path=" + home
            + "/no-bus'\n"
+             // Tailscale SSH lets anyone of the tailnet in, whatever key or none, and runs what was asked;
+             // sshd turns away whoever shows nothing.
+             "[ ! -e \"$HOME/tailscale-ssh\" ] || exec sh -c \"$1\"\n"
+             "[ -z \"$keyless\" ] || { echo 'Permission denied (publickey).' >&2; exit 255; }\n"
              "[ -n \"$key\" ] || exec sh -c \"$1\"\n"
              "blob=$(cut -d' ' -f2 \"$key.pub\")\n"
              "line=$(grep -F \" $blob \" \"$HOME/.ssh/authorized_keys\" 2>/dev/null)\n"
@@ -561,6 +567,43 @@ private slots:
         QVERIFY2(again == 0, qPrintable(said2));
         const auto [listed, none] = computers.omabook(u"there"_s, {u"hub"_s, u"computers"_s});
         QVERIFY2(listed == 0 && none.contains(u"No computers are linked"_s), qPrintable(none));
+    }
+
+    // A hub whose computer runs Tailscale SSH: linking is refused, saying why, and leaves authorized_keys as it
+    // was (#252).
+    void aHubThatLetsInWithoutKeysIsNotLinked() {
+        const Computers computers;
+        const QByteArray theirs = computers.someoneElsesKey();
+        QVERIFY(!theirs.isEmpty());
+        QVERIFY(Fixtures::write(computers.authorizedKeys(), theirs));
+        const QString tailscale = computers.hubHome() + u"/tailscale-ssh"_s;
+        QVERIFY(Fixtures::write(tailscale, "on"));
+        const auto [added, said] = computers.omabook(u"here"_s, {u"hub"_s, u"add"_s, u"hub"_s, u"--name"_s, u"laptop"_s});
+        QVERIFY2(added != 0 && said.contains(u"tailscale set --ssh=false"_s), qPrintable(said));
+        QCOMPARE(computers.keyLines(), QStringList{QString::fromUtf8(theirs).trimmed()});
+        QVERIFY(HubLinks(computers.home(u"here"_s) + u"/data/omabook/hubs"_s, {}, computers.personFile(u"here"_s)).hubs().isEmpty());
+    }
+
+    // Turned on after a computer was linked, the session is the one of no key, with the daemon running or not:
+    // what is said is why, not that the hub takes no hello (#252).
+    void aLinkedHubTurningToTailscaleSshIsSaidSo_data() {
+        QTest::addColumn<bool>("running");
+        QTest::newRow("with its daemon") << true;
+        QTest::newRow("without") << false;
+    }
+    void aLinkedHubTurningToTailscaleSshIsSaidSo() {
+        QFETCH(bool, running);
+        const Computers computers;
+        QCOMPARE(computers.omabook(u"here"_s, {u"hub"_s, u"add"_s, u"hub"_s, u"--name"_s, u"laptop"_s}).first, 0);
+        QProcess daemon;
+        if (running) {
+            const QString started = startDaemon(daemon, computers.hubHome());
+            QVERIFY2(started.isEmpty(), qPrintable(started));
+        }
+        const auto stopping = qScopeGuard([&daemon] { stop(daemon); });
+        QVERIFY(Fixtures::write(computers.hubHome() + u"/tailscale-ssh"_s, "on"));
+        const auto [code, said] = computers.omabook(u"here"_s, {u"hub"_s, u"status"_s, u"hub"_s});
+        QVERIFY2(code != 0 && said.contains(u"tailscale set --ssh=false"_s) && !said.contains(u"hello"_s), qPrintable(said));
     }
 
     void theSessionSpeaksOnlyItsProtocol() {
