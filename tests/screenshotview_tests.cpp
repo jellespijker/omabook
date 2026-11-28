@@ -99,7 +99,7 @@ private slots:
         const QString home = dir.filePath("home");
         QVERIFY(QDir().mkpath(home));
         QVERIFY(writePlugin(home + "/CONFIG/omabook/plugins/notebooks"));
-        const QStringList base{"open", "--library", dir.filePath("Library"), "--screenshot"};
+        const QStringList base{"open", "--library", dir.filePath("Library"), "--create", "--screenshot"};
 
         const Run plain = run(home, base + QStringList{dir.filePath("plain.png")});
         QCOMPARE(plain.code, 0);
@@ -113,8 +113,8 @@ private slots:
 
     void aViewThatIsNotThereIsSaid() {
         const QTemporaryDir dir;
-        const Run ran = run(dir.filePath("home"), {"open", "--library", dir.filePath("Library"), "--screenshot", dir.filePath("none.png"),
-                                                   "--screenshot-view", "nowhere"});
+        const Run ran = run(dir.filePath("home"), {"open", "--library", dir.filePath("Library"), "--create", "--screenshot",
+                                                   dir.filePath("none.png"), "--screenshot-view", "nowhere"});
         QCOMPARE(ran.code, 1);
         QVERIFY2(ran.said.contains("there is no view \"nowhere\""), qPrintable(ran.said));
         QVERIFY(!QFile::exists(dir.filePath("none.png")));
