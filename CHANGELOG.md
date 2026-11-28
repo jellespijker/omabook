@@ -12,6 +12,37 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.5.4] - 2026-11-28
+
+Mostly fixes, and one change to look at: `--library` no longer makes a library where there is none, so a script or an agent that starts one this way has to add `--create`, and so does `omabook sync <computer>:<folder>` into a folder without a library. Searching now finds a book without its accents typed, a change made elsewhere is said before you save over it, a name you gave a thing in one collection's knowledge graph syncs to that collection, and a hub's container comes back after an update. Update your computers and your hubs together, before you sync: a computer still on 0.5.3 does not take `--create` from a sync, so such a sync with it fails (without `--create` it makes the folder as before), and one still on 0.5.3 can't start a library on an updated computer, so make it there first with `omabook list --library <folder> --create`. A hub with Tailscale SSH on can't be linked to: run `tailscale set --ssh=false` on it, or reach it by an address its sshd answers on.
+
+### Changed
+
+- A folder named with `--library` that holds no library is refused, so a mistyped name no longer makes a new, empty library there; `--create` starts one: `omabook list --library <folder> --create`. The window says the library isn't there and offers to start one, and the MCP server says so. `omabook sync <computer>:<folder>` into a folder without a library needs `--create` too (`create` over MCP), and an empty `folder` given to `library_switch` is refused rather than taken for the folder the server runs in (#248).
+
+### Fixed
+
+- Saving a book with an empty title says that a book needs a title, instead of doing nothing or keeping the old one without a word (#235).
+- Searching the library finds a book without its accents typed: "uber" finds "Über", in the window and with `omabook search` and `omabook list` (#236).
+- A language is found under one code: books from Calibre and files with three-letter codes come in with two ("eng" as "en"), and `lang:en`, `lang:eng` and the shelf's language filter find both, books you already have included (#237).
+- A picture after a heading starts on a line of its own instead of being drawn beside the heading (#238).
+- A picture a book doesn't hold shows its description instead of nothing (#238).
+- `omabook serve`, run while another Omabook serves already, no longer prints a token that is refused: where it can't know the other's token (without a keyring, or beside a hub) it says so (#239).
+- Without a keyring, `omabook serve` says that its token changes at each start (#239).
+- `omabook snapshot restore --book` takes a book's number too, a removed book's as the snapshot has it (#240).
+- A snapshot repository that isn't there and a password that doesn't open it are said in plain words, not as restic's JSON, in the command line and the Snapshots panel (#240).
+- A command's usage line names the command (#241).
+- `omabook export` of a book whose file is gone from the library says so, instead of blaming the destination (#241).
+- `omabook open` of a number the library has no book of says so in the window, and of a file that isn't there says there is no such file (#241).
+- Two imports of the same Calibre library at the same time add each highlight, note and bookmark once (#246).
+- Changing a collection, a thing of the knowledge graph or a margin note that a sync, a command or an agent changed meanwhile says so before anything is saved over it, with the other change there to take, as the book dialog does. One removed meanwhile is said, and what you typed stays there to copy (#249).
+- While `config.json` can't be read, the other libraries' folders in the file manager Folio are left where they are (`omabook folio libraries` could take them away), and a library's knowledge graph stays laid out as it was, also where you keep it as one for the whole library (#250).
+- Linking to a hub on a computer with Tailscale SSH on says why it can't work and what to do, and leaves the hub's `authorized_keys` as it was, instead of failing with "The hub takes no request called hello" (#252).
+- A thing renamed by hand in the knowledge graph of one top-level collection is now called so on your other computer too after a sync, there in that collection alone. A summary or another name written there by hand stays in that collection as well, instead of reaching every collection on the other computer. Renames a sync had already brought over show at the next sync after updating both computers (#305).
+- Renaming a thing back to a name it had before, or saying the same of it again, no longer records it as removed in the change log (#305).
+- The hub's container no longer restarts again and again after an update with "the library is kept by the hub": a hold left behind by a hub that has stopped is now told from a running one by the lock on its file, not by a process number another program may have by then, and the hub lets go of its libraries as it is stopped (#307).
+- A command run in another container that shares a hub's libraries is now kept out of them while that hub runs, whatever the two containers' process numbers are (#307).
+
 ## [0.5.3] - 2026-11-28
 
 Mostly fixes, many of them keeping your books safe: nothing is deleted where no trash folder can be made, a tidy keeps what only the folded copy had, a library that can't be written to, is on a full disk or was started over an older one's folders loses nothing in silence, and a sync keeps the details you changed and carries a book you added again. A hub takes your computers again after they were paired, and snapshots open on a new computer with their recovery key. Install it on every computer, and the hub, before you sync. If you use a hub, then run `omabook hub status <hub>` once on a computer that is still linked, before you link another.
