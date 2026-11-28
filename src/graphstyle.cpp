@@ -20,3 +20,10 @@ QList<GraphFact> Graph::styleFacts(qint64 bookId) const {
         facts << factFrom(query);
     return facts;
 }
+
+bool Graph::hasBookNode(qint64 bookId) const {
+    QSqlQuery query = m_library->query(QString("SELECT 1 FROM graph_nodes WHERE kind = 'book' AND book_id = ?%1")
+                                           .arg(andWithin(&TenantFilter::hasNode, u"graph_nodes.id")),
+                                       {bookId});
+    return query.next();
+}

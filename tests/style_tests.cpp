@@ -17,6 +17,7 @@
 #include "fixtures.h"
 #include "graph.h"
 #include "library.h"
+#include "publishedspace.h"
 #include "remote.h"
 #include "scriptplugin.h"
 #include "scriptplugins.h"
@@ -290,6 +291,26 @@ private slots:
         // Another sync has nothing more to bring.
         QVERIFY(syncLibrary(here, Remote("laptop:" + dir.filePath("There"), {ssh})).problems.isEmpty());
         QCOMPARE(Graph(here).styleFacts(mine).size(), 6);
+    }
+
+    // A style profile is of the owner's own reading: no published space holds it.
+    void noSpaceCarriesAProfile() {
+        const QTemporaryDir dir;
+        Library library(dir.filePath("Library"));
+        QVERIFY(library.open());
+        QVERIFY(writeBook(dir.filePath("quay.epub")));
+        const qint64 book = library.add(dir.filePath("quay.epub")).id;
+        const auto shelf = library.addCollection("Quays");
+        QVERIFY(book > 0 && shelf && library.putInCollection(*shelf, book, true));
+        QVERIFY(library.setReading(book, "read", 0, {}));
+        QVERIFY(StyleProfile::keep(library, book).has_value());
+        PublishedSpace::Parts parts;
+        parts.graph = true;
+        const auto held = PublishedSpace::operations(library, *shelf, parts, u"published:quays"_s);
+        QVERIFY2(held.has_value(), qPrintable(Fixtures::whyNot(held)));
+        QVERIFY(std::ranges::any_of(*held, [](const SpaceOperation &op) { return op.entity == "node"_L1; }));
+        for (const SpaceOperation &op : *held)
+            QVERIFY2(!op.value.contains(u"\"kind\":\"style"_s), qPrintable(op.value));
     }
 
     void aPluginIsToldAsFarAsTheReaderIs() {

@@ -179,9 +179,11 @@ void readThings(const ReducedState &state, const Canon &canon, const Members &me
 }
 
 // What was learned in the books, or is related there or to a book's own thing.
+// A style profile (#176) is of the owner's own reading: it stays home.
 void readRelations(const ReducedState &state, const Canon &canon, const Members &members, GraphOfBooks &graph) {
     for (const ReducedFact &fact : state.facts)
-        if (alive(fact) && members.holds(canon, fact.bookGid) && members.met(canon, fact.bookGid, fact.moment))
+        if (alive(fact) && !GraphFact::isStyle(fact.kind) && members.holds(canon, fact.bookGid)
+            && members.met(canon, fact.bookGid, fact.moment))
             graph.met.insert(canon.thing(fact.nodeGid));
     for (const ReducedEdge &edge : state.edges) {
         if (!alive(edge) || !learned(edge, canon, members))
@@ -213,7 +215,7 @@ void chooseThings(const GraphOfBooks &graph, const PublishedSpace::Parts &parts,
 void chooseFactsAndRelations(const ReducedState &state, const Canon &canon, Members &members) {
     const auto ofBooks = [&](const QString &book) { return book.isEmpty() || members.holds(canon, book); };
     for (auto fact = state.facts.cbegin(); fact != state.facts.cend(); ++fact)
-        if (alive(*fact) && members.nodes.contains(canon.thing(fact->nodeGid)) && ofBooks(fact->bookGid)
+        if (alive(*fact) && !GraphFact::isStyle(fact->kind) && members.nodes.contains(canon.thing(fact->nodeGid)) && ofBooks(fact->bookGid)
             && members.met(canon, fact->bookGid, fact->moment))
             members.facts.insert(fact.key());
     for (auto edge = state.edges.cbegin(); edge != state.edges.cend(); ++edge) {

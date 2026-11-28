@@ -311,6 +311,8 @@ public:
 
     // The facts of a book's style profile (isStyle), the oldest first.
     [[nodiscard]] QList<GraphFact> styleFacts(qint64 bookId) const;
+    // Whether the graph has the node that stands for a book (bookNode).
+    [[nodiscard]] bool hasBookNode(qint64 bookId) const;
     // Drops one fact, of the tenant (a measurement taken again).
     bool forgetFact(qint64 fact);
 

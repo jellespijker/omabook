@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFuture>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QSet>
@@ -11,14 +12,16 @@
 #include <memory>
 
 #include "airegistry.h"
+#include "styleprofile.h"
 
 class Library;
 class Settings;
 
 // The style profiles the window shows (#176): of the selected book and of an
 // author, as far as each was read. A book not measured yet is measured beside
-// the window and kept, and the model for quick work describes its chapters
-// when the person asks.
+// the window: kept in the graph where the graph has the book, and else only
+// for as long as the window lasts, so that looking at a book adds nothing to
+// the graph. The model for quick work describes chapters when the person asks.
 class StyleDesk : public QObject {
     Q_OBJECT
     Q_DISABLE_COPY_MOVE(StyleDesk)
@@ -53,6 +56,12 @@ signals:
     void changed();
 
 private:
+    // A book's profile, and whether it is being measured now.
+    struct Shown {
+        StyleProfile::Profile profile;
+        bool waiting = false;
+    };
+    [[nodiscard]] Shown shown(const Library &library, const Graph &graph, qint64 bookId);
     // Measures a book beside the window, once, unless it is kept already.
     bool queue(const Library &library, qint64 bookId);
     void measureNext();
@@ -62,7 +71,9 @@ private:
     LibraryOf m_library;
     AiRegistry::Answerer m_ai;
     QList<qint64> m_queued;
-    // What couldn't be measured, by library and book, so it isn't tried over and over.
+    // What was measured and not kept, by the book and its files (keyOf).
+    QHash<QString, StyleProfile::Measured> m_unkept;
+    // What couldn't be measured, by the same, so it isn't tried over and over.
     QSet<QString> m_failed;
     QFuture<void> m_measuring, m_describe;
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);

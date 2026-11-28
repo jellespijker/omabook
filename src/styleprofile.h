@@ -93,6 +93,9 @@ struct Profile {
 // `measure`, a book the graph holds no measurement of is measured now (and
 // nothing is kept).
 [[nodiscard]] Profile of(const Graph &graph, qint64 bookId, bool measure = true);
+// The same of a book the graph holds no measurement of, told from one that
+// was made of it and not kept.
+[[nodiscard]] Profile ofUnkept(const Graph &graph, qint64 bookId, const Measured &unkept);
 // The profile as plugins, commands and agents are told it.
 [[nodiscard]] QJsonObject toJson(const Profile &profile);
 // An author's: their books in the graph's tenant put together, each cut at

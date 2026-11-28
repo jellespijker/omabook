@@ -36,8 +36,10 @@ and nothing else.
   `omabook graph style describe`, `style_describe`. Only chapters wholly behind the reader are sent
   (the whole book only by `--all`), of each at most 6,000 characters, a few chapters a request.
 - **Measured when first asked for**: the window measures a begun book whose details or author are shown,
-  beside the window, and keeps it; `omabook graph style measure --all` measures a library. Commands,
-  agents and plugins that only read a book not yet measured measure it in memory and write nothing.
+  beside the window, and keeps it where the graph has the book already (its node); else it holds it in
+  memory, so that looking at a book adds nothing to the graph. `omabook graph style measure --all` measures
+  and keeps a library. Commands, agents and plugins that only read a book not yet measured measure it in
+  memory and write nothing.
   Books only a plugin reads, and books that must be converted first, are not measured.
 - **The plugin API** (`omabook.library.style`, `omabook.library.authorStyle`) answers the same JSON as
   the command, cut the same way.
@@ -74,4 +76,5 @@ and nothing else.
 
 - A measured novel adds some tens of kilobytes to the log.
 - A reader sees a profile grow as parts are finished; a book not begun shows none.
-- Spaces that share their graph carry these facts, cut at the owner's place; layers don't show them.
+- No space carries these facts, published or shared: they are of the owner's own reading, and a layer
+  would not show them.

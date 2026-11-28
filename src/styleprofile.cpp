@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <ranges>
 #include <tuple>
@@ -176,6 +177,50 @@ struct File {
     return words;
 }
 
+// A book's profile cut at its reader's place; `otherwise` gives a
+// measurement for a book the graph holds none of, when there is one to give.
+[[nodiscard]] StyleProfile::Profile told(const Graph &graph, qint64 bookId,
+                                         const std::function<std::optional<StyleProfile::Measured>()> &otherwise) {
+    using StyleProfile::Chapter;
+    const Library &library = graph.library();
+    StyleProfile::Profile profile;
+    profile.book = bookId;
+    if (!graph.sees(bookId) || !library.book(bookId))
+        return profile;
+    const GraphContext::Reach reach = GraphContext::reachOf(library, bookId);
+    profile.begun = reach.any;
+    profile.whole = reach.all;
+    const QList<GraphFact> facts = graph.styleFacts(bookId);
+    const auto take = [&profile, &reach](const GraphPlace &at, const StyleMeasure::Counts &counts) {
+        profile.sections = std::max(profile.sections, at.section + 1);
+        if (!reach.covers(at))
+            return;
+        profile.counts += counts;
+        profile.sectionsRead = std::max(profile.sectionsRead, at.section + 1);
+    };
+    QList<GraphFact> set = chosen(library, bookId, facts);
+    std::ranges::sort(set, {}, [](const GraphFact &fact) { return fact.revealed.place.inBook(); });
+    for (const GraphFact &fact : std::as_const(set)) {
+        const QJsonObject value = parsed(fact.value);
+        profile.measured = true;
+        profile.language = value.value("language"_L1).toString();
+        take(fact.revealed.place, StyleMeasure::Counts::fromJson(value.value("counts"_L1).toObject()));
+    }
+    // A book not begun is told nothing of, so it isn't read for it.
+    if (set.isEmpty() && reach.any) {
+        if (const std::optional<StyleProfile::Measured> found = otherwise()) {
+            profile.measured = true;
+            profile.language = found->language;
+            for (const StyleProfile::Part &part : found->parts)
+                take({bookId, part.end}, part.counts);
+        }
+    }
+    for (const auto &[fact, chapter] : chaptersIn(facts))
+        if (reach.covers(fact.revealed.place))
+            profile.chapters << chapter;
+    return profile;
+}
+
 } // namespace
 
 QStringList StyleProfile::paces() { return {u"slow"_s, u"steady"_s, u"brisk"_s, u"breathless"_s}; }
@@ -307,43 +352,16 @@ QList<int> StyleProfile::describedSections(const Library &library, qint64 bookId
 }
 
 StyleProfile::Profile StyleProfile::of(const Graph &graph, qint64 bookId, bool measure) {
-    const Library &library = graph.library();
-    Profile profile;
-    profile.book = bookId;
-    if (!graph.sees(bookId) || !library.book(bookId))
-        return profile;
-    const GraphContext::Reach reach = GraphContext::reachOf(library, bookId);
-    profile.begun = reach.any;
-    profile.whole = reach.all;
-    const QList<GraphFact> facts = graph.styleFacts(bookId);
-    const auto take = [&profile, &reach](const GraphPlace &at, const StyleMeasure::Counts &counts) {
-        profile.sections = std::max(profile.sections, at.section + 1);
-        if (!reach.covers(at))
-            return;
-        profile.counts += counts;
-        profile.sectionsRead = std::max(profile.sectionsRead, at.section + 1);
-    };
-    QList<GraphFact> set = chosen(library, bookId, facts);
-    std::ranges::sort(set, {}, [](const GraphFact &fact) { return fact.revealed.place.inBook(); });
-    for (const GraphFact &fact : std::as_const(set)) {
-        const QJsonObject value = parsed(fact.value);
-        profile.measured = true;
-        profile.language = value.value("language"_L1).toString();
-        take(fact.revealed.place, StyleMeasure::Counts::fromJson(value.value("counts"_L1).toObject()));
-    }
-    // A book not begun is told nothing of, so it isn't read for it.
-    if (set.isEmpty() && measure && reach.any) {
-        if (const auto found = measured(library, bookId)) {
-            profile.measured = true;
-            profile.language = found->language;
-            for (const Part &part : found->parts)
-                take({bookId, part.end}, part.counts);
-        }
-    }
-    for (const auto &[fact, chapter] : chaptersIn(facts))
-        if (reach.covers(fact.revealed.place))
-            profile.chapters << chapter;
-    return profile;
+    return told(graph, bookId, [&graph, bookId, measure]() -> std::optional<Measured> {
+        if (!measure)
+            return std::nullopt;
+        const auto found = measured(graph.library(), bookId);
+        return found ? std::optional(*found) : std::nullopt;
+    });
+}
+
+StyleProfile::Profile StyleProfile::ofUnkept(const Graph &graph, qint64 bookId, const Measured &unkept) {
+    return told(graph, bookId, [&unkept] { return std::optional(unkept); });
 }
 
 QJsonObject StyleProfile::toJson(const Profile &profile) {

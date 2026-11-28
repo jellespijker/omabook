@@ -153,6 +153,25 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // Looking at a book the graph doesn't have shows its style and writes
+    // nothing: no thing joins the graph for having been looked at.
+    void lookingAtABookAddsNothingToTheGraph() {
+        Desk desk("en", {}, false);
+        const qint64 book = readBook(desk);
+        QVERIFY(book > 0);
+        const Library &library = *desk.backend->library();
+        StyleDesk styles(
+            &*desk.settings, [&desk] { return desk.backend->library(); }, [](QString *) -> std::unique_ptr<AiProvider> { return nullptr; });
+        QCOMPARE(styles.book(book).value("state").toString(), u"measuring"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(styles.book(book).value("state").toString(), u"ready"_s, 10000);
+        QVERIFY(styles.book(book).contains("measures"));
+        QVERIFY(!Graph(library).hasBookNode(book));
+        QVERIFY(Graph(library).styleFacts(book).isEmpty());
+        // Once the graph has the book, it is kept.
+        Graph(library).bookNode(book);
+        QTRY_VERIFY_WITH_TIMEOUT((styles.book(book), StyleProfile::kept(library, book)), 10000);
+    }
+
     // The button's work: the chapters read are described beside the window.
     void theDeskDescribesWhatWasRead() {
         Desk desk("en", {}, false);

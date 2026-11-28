@@ -17,7 +17,13 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-[[nodiscard]] QString keyOf(const Library &library, qint64 bookId) { return library.root() + u'\n' + QString::number(bookId); }
+// A book of a library as its files are now.
+[[nodiscard]] QString keyOf(const Library &library, qint64 bookId) {
+    QString key = library.root() + u'\n' + QString::number(bookId);
+    for (const FormatFile &file : library.formatFiles(bookId))
+        key += u'\n' + file.hash;
+    return key;
+}
 
 // Whether chapters the reader has finished parts of are still to be described.
 [[nodiscard]] bool undescribed(const StyleProfile::Profile &profile) {
@@ -47,8 +53,7 @@ QVariantMap StyleDesk::book(qint64 bookId) {
     const Library *library = m_library ? m_library() : nullptr;
     if (!library || bookId <= 0 || !library->book(bookId))
         return {{u"state"_s, u"none"_s}};
-    const StyleProfile::Profile profile = StyleProfile::of(Graph::ofReader(*library, bookId), bookId, false);
-    const bool waiting = profile.begun && queue(*library, bookId);
+    const auto [profile, waiting] = shown(*library, Graph::ofReader(*library, bookId), bookId);
     QVariantMap map = StyleProfile::toJson(profile).toVariantMap();
     QString state = u"ready"_s;
     if (!profile.begun)
@@ -70,8 +75,9 @@ QVariantMap StyleDesk::author(const QString &name, const QString &tenant) {
     bool waiting = false;
     QList<StyleProfile::Profile> profiles;
     for (const qint64 bookId : StyleProfile::booksOf(graph, name)) {
-        profiles << StyleProfile::of(graph, bookId, false);
-        waiting = (profiles.last().begun && queue(*library, bookId)) || waiting;
+        const Shown one = shown(*library, graph, bookId);
+        profiles << one.profile;
+        waiting = one.waiting || waiting;
     }
     QVariantMap map = StyleProfile::together(profiles).toVariantMap();
     const bool begun = std::ranges::any_of(profiles, &StyleProfile::Profile::begun);
@@ -85,8 +91,23 @@ QVariantMap StyleDesk::author(const QString &name, const QString &tenant) {
     return map;
 }
 
+StyleDesk::Shown StyleDesk::shown(const Library &library, const Graph &graph, qint64 bookId) {
+    Shown one{.profile = StyleProfile::of(graph, bookId, false), .waiting = false};
+    if (!one.profile.begun)
+        return one;
+    one.waiting = queue(library, bookId);
+    if (!one.profile.measured)
+        if (const auto unkept = m_unkept.constFind(keyOf(library, bookId)); unkept != m_unkept.cend())
+            one.profile = StyleProfile::ofUnkept(graph, bookId, *unkept);
+    return one;
+}
+
 bool StyleDesk::queue(const Library &library, qint64 bookId) {
-    if (m_failed.contains(keyOf(library, bookId)) || !StyleProfile::readable(library, bookId) || StyleProfile::kept(library, bookId))
+    const QString key = keyOf(library, bookId);
+    if (m_failed.contains(key) || !StyleProfile::readable(library, bookId) || StyleProfile::kept(library, bookId))
+        return false;
+    // Measured already, and the graph still has no book to keep it with.
+    if (m_unkept.contains(key) && !Graph(library).hasBookNode(bookId))
         return false;
     if (!m_queued.contains(bookId)) {
         m_queued << bookId;
@@ -108,17 +129,27 @@ void StyleDesk::measureNext() {
     m_measuring = QtConcurrent::run([self, root, key, bookId] {
         Library own(root);
         QString problem = u"the library could not be opened"_s;
+        std::optional<StyleProfile::Measured> unkept;
         if (own.open(&problem)) {
-            const auto kept = StyleProfile::keep(own, bookId);
-            problem = kept ? QString() : kept.error().text();
+            problem.clear();
+            if (Graph(own).hasBookNode(bookId)) {
+                if (const auto kept = StyleProfile::keep(own, bookId); !kept)
+                    problem = kept.error().text();
+            } else if (const auto found = StyleProfile::measured(own, bookId)) {
+                unkept = *found;
+            } else {
+                problem = found.error().text();
+            }
         }
-        QMetaObject::invokeMethod(qApp, [self, key, bookId, problem] {
+        QMetaObject::invokeMethod(qApp, [self, key, bookId, problem, unkept] {
             if (!self)
                 return;
             if (!problem.isEmpty()) {
                 self->m_failed.insert(key);
                 qCWarning(lcApp).noquote() << "The style of book" << bookId << "couldn't be measured:" << problem;
             }
+            if (unkept)
+                self->m_unkept.insert(key, *unkept);
             self->m_queued.removeAll(bookId);
             self->m_busy = false;
             self->bump();
