@@ -18,8 +18,13 @@ AppPopup {
     // The collection it is inside; 0 for the top.
     property var parentId: 0
     property bool confirming: false
-    // The name, rule and place a collection being changed was shown with.
+    // The name, rule and place a collection being changed was shown with: only
+    // what was changed from them is saved (#223).
     property var before: ({})
+    // Those changed both here and elsewhere, and whether the collection went (#249).
+    property var clashes: []
+    property bool gone: false
+    readonly property var fieldNames: ({ name: qsTr("Name"), rule: qsTr("Rule"), parent: qsTr("Inside") })
     property bool unsubscribing: false
     // What following this collection's link found, when it was looked for.
     readonly property var updates: dialog.editing !== null && backend.spaces.following.space === dialog.editing.space
@@ -44,7 +49,7 @@ AppPopup {
         backend.revision
         return problem === "" ? backend.ruleCount(rule.text) : 0
     }
-    readonly property bool canSave: name.text.trim() !== "" && problem === ""
+    readonly property bool canSave: name.text.trim() !== "" && problem === "" && !gone
 
     // A new collection, its rule filled in when one is given (the shelf's search and filters).
     function create(withRule, parent) {
@@ -53,6 +58,8 @@ AppPopup {
         name.text = ""
         rule.text = withRule || ""
         confirming = false
+        clashes = []
+        gone = false
         open()
         name.forceActiveFocus()
     }
@@ -61,24 +68,69 @@ AppPopup {
         parentId = editing ? editing.parent : 0
         name.text = editing ? editing.name : ""
         rule.text = editing ? editing.rule : ""
-        before = { name: name.text, rule: rule.text, parent: parentId }
+        before = typed()
         confirming = false
+        clashes = []
+        gone = false
         open()
         name.forceActiveFocus()
+    }
+    function typed() { return { name: name.text, rule: rule.text, parent: parentId } }
+    // The collection being changed as the library has it now; null when it isn't there.
+    function stored() {
+        backend.reload()
+        return editing ? { name: editing.name, rule: editing.rule, parent: editing.parent } : null
     }
     function save() {
         if (!canSave)
             return
-        // What wasn't changed here stays as it is by now, whoever changed it (#223).
-        const kept = (key, here) => editing && here === before[key] ? editing[key] : here
-        const id = backend.saveCollection(collectionId, kept("name", name.text).trim(), kept("rule", rule.text).trim(),
-                                          kept("parent", parentId))
+        const mine = typed()
+        let details = mine
+        if (collectionId !== 0) {
+            const now = stored()
+            gone = !now
+            if (gone)
+                return
+            // Changed on both sides, to different things: said first, and
+            // saved over theirs only when asked again (#249).
+            const both = Object.keys(mine).filter(key => mine[key] !== before[key] && now[key] !== before[key] && now[key] !== mine[key])
+            if (both.length > 0) {
+                const seen = Object.assign({}, before)
+                for (const key of both)
+                    seen[key] = now[key]
+                before = seen
+                clashes = both
+                return
+            }
+            // What wasn't changed here stays as it is by now, whoever changed it (#223).
+            details = {}
+            for (const key in mine)
+                details[key] = mine[key] === before[key] ? now[key] : mine[key]
+        }
+        const id = backend.saveCollection(collectionId, details.name.trim(), details.rule.trim(), details.parent)
         if (id === 0)
             return
         close()
         // A new collection is shown at once, so it is clear what it holds.
         if (collectionId === 0)
             backend.collection = id
+    }
+    // The other side's values for what was changed on both; the rest stays.
+    function takeTheirs() {
+        const now = stored()
+        gone = !now
+        if (gone)
+            return
+        for (const key of clashes) {
+            if (key === "name")
+                name.text = now.name
+            else if (key === "rule")
+                rule.text = now.rule
+            else
+                parentId = now.parent
+            before = Object.assign({}, before, { [key]: now[key] })
+        }
+        clashes = []
     }
     onClosed: {
         confirming = false
@@ -252,10 +304,33 @@ AppPopup {
             text: qsTr("Remove the collection %1? Its books stay in the library.").arg(dialog.editing ? dialog.editing.name : "")
         }
 
+        // What happened to it while the dialog was open, when it stands in
+        // the way of saving, kept in sight with the buttons.
+        noted: dialog.gone || dialog.clashes.length > 0
+        notes: [
+            Label {
+                objectName: "collectionChanged"
+                visible: dialog.gone || dialog.clashes.length > 0
+                Layout.fillWidth: true
+                text: dialog.gone ? qsTr("This collection was removed meanwhile, so it can't be saved.")
+                      : qsTr("Changed elsewhere meanwhile: %1. Save again to keep what you entered.")
+                            .arg(dialog.clashes.map(key => dialog.fieldNames[key]).join(", "))
+                color: theme.colors.orange
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+            },
+            AppButton {
+                objectName: "collectionTakeTheirs"
+                visible: !dialog.gone && dialog.clashes.length > 0
+                text: qsTr("Take the Other Changes")
+                onClicked: dialog.takeTheirs()
+            }
+        ]
+
         actions: [
             AppButton {
                 objectName: "collectionRemove"
-                visible: dialog.collectionId !== 0
+                visible: dialog.collectionId !== 0 && !dialog.gone
                 text: dialog.confirming ? qsTr("Remove it") : qsTr("Remove…")
                 onClicked: {
                     if (!dialog.confirming) {

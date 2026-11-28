@@ -235,6 +235,13 @@ public:
     // The nodes going by these words, the best match first: [{id, kind, name, summary}].
     Q_INVOKABLE QVariantList find(const QString &words) const;
 
+    // A thing's name and summary as the graph has them now, for the edit sheet
+    // to compare with what it showed (#249); empty when the thing isn't there.
+    Q_INVOKABLE QVariantMap stored(qint64 node) const {
+        const auto found = library() ? graph().node(node) : std::nullopt;
+        return found ? QVariantMap{{QStringLiteral("name"), found->name}, {QStringLiteral("summary"), found->summary}} : QVariantMap();
+    }
+
     // Editing by hand. Each says whether it worked.
     Q_INVOKABLE bool edit(qint64 node, const QString &name, const QString &summary);
     Q_INVOKABLE bool merge(qint64 keep, qint64 other);

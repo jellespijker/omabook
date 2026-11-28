@@ -19,6 +19,11 @@ AppPopup {
     // For "merge" the node folded into it; for "unlink" the relation.
     property var other: ({})
     property string problem: ""
+    // The name and summary a thing being changed was shown with, those changed
+    // both here and elsewhere, and whether it went (#249).
+    property var before: ({})
+    property var clashes: []
+    property bool gone: false
     // The kinds a thing added by hand can be; a book, an author, a series
     // or a tag comes from the library.
     readonly property var kinds: ["character", "group", "place", "item", "concept", "event", "thread", "theme", "topic", "question"]
@@ -30,9 +35,12 @@ AppPopup {
         sheet.node = node || ({})
         sheet.other = other || ({})
         problem = ""
+        clashes = []
+        gone = false
         name.text = mode === "edit" ? sheet.node.name || "" : named || ""
         summary.text = mode === "edit" ? sheet.node.summary || "" : ""
         relation.text = ""
+        before = { name: name.text, summary: summary.text }
         open()
         if (asking) confirm.forceActiveFocus()
         else name.forceActiveFocus()
@@ -43,19 +51,59 @@ AppPopup {
             return
         }
         if (what === "edit") {
-            // What wasn't changed here stays as it is by now: a build or an
-            // agent may have written it since (#223).
-            const now = browser.selected === node.id ? browser.details : node
-            if (!browser.edit(node.id, name.text === (node.name || "") ? now.name : name.text,
-                              summary.text === (node.summary || "") ? now.summary || "" : summary.text)) {
-                problem = qsTr("Something else of this kind is already called that. Merge the two instead.")
-                return
-            }
+            if (!edit()) return
         } else if (browser.add(kinds[kind.currentIndex], name.text, summary.text, relation.text) === 0) {
             problem = qsTr("That could not be added.")
             return
         }
         close()
+    }
+    // The thing as the graph has it now; null, and said, when it isn't there.
+    function stored() {
+        const now = browser.stored(node.id)
+        gone = now.name === undefined
+        if (!gone) return now
+        clashes = []
+        problem = qsTr("This was removed from the graph meanwhile, so it can't be saved.")
+        return null
+    }
+    // Whether what was changed here is saved.
+    function edit() {
+        const now = stored()
+        if (!now) return false
+        const mine = { name: name.text, summary: summary.text }
+        // Changed on both sides, to different things: said first, and saved
+        // over theirs only when asked again (#249).
+        const both = Object.keys(mine).filter(key => mine[key] !== before[key] && now[key] !== before[key] && now[key] !== mine[key])
+        if (both.length > 0) {
+            const seen = Object.assign({}, before)
+            for (const key of both) seen[key] = now[key]
+            before = seen
+            clashes = both
+            const names = { name: qsTr("Name"), summary: qsTr("What is known of it") }
+            problem = qsTr("Changed elsewhere meanwhile: %1. Save again to keep what you entered.")
+                          .arg(both.map(key => names[key]).join(", "))
+            return false
+        }
+        clashes = []
+        // What wasn't changed here stays as it is by now: a build or an
+        // agent may have written it since (#223).
+        const kept = key => mine[key] === before[key] ? now[key] : mine[key]
+        if (browser.edit(node.id, kept("name"), kept("summary"))) return true
+        problem = qsTr("Something else of this kind is already called that. Merge the two instead.")
+        return false
+    }
+    // The other side's words for what was changed on both; the rest stays.
+    function takeTheirs() {
+        const now = stored()
+        if (!now) return
+        for (const key of clashes) {
+            if (key === "name") name.text = now.name
+            else summary.text = now.summary
+            before = Object.assign({}, before, { [key]: now[key] })
+        }
+        clashes = []
+        problem = ""
     }
     function agree() {
         if (what === "remove") browser.remove(node.id)
@@ -141,8 +189,14 @@ AppPopup {
             Layout.fillWidth: true
             visible: text !== ""
             text: sheet.problem
-            color: theme.colors.red
+            color: sheet.gone || sheet.clashes.length > 0 ? theme.colors.orange : theme.colors.red
             wrapMode: Text.Wrap
+        }
+        AppButton {
+            objectName: "graphEditTakeTheirs"
+            visible: sheet.clashes.length > 0
+            text: qsTr("Take the Other Changes")
+            onClicked: sheet.takeTheirs()
         }
 
         DialogActions {
@@ -155,6 +209,7 @@ AppPopup {
                 id: confirm
                 objectName: "graphEditConfirm"
                 primary: true
+                enabled: !sheet.gone
                 text: sheet.what === "merge" ? qsTr("Merge") : sheet.asking ? qsTr("Remove")
                     : sheet.what === "add" ? qsTr("Add") : qsTr("Save")
                 onClicked: sheet.asking ? sheet.agree() : sheet.save()

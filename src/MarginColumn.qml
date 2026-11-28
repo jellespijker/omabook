@@ -140,7 +140,7 @@ Item {
             lines: column.foot < 0 ? 8 : 4
             fontSize: reader.format.noteFontSize
             onImplicitHeightChanged: soon.restart()
-            onFinished: (words, changed) => column.reading.finish(noteId, words, changed)
+            onFinished: (words, changed, opened) => column.reading.finish(noteId, words, changed, opened)
             onRemoveAsked: column.reading.removeNote(noteId)
             onActivated: {
                 column.reading.current = noteId

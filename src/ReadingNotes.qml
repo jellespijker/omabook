@@ -45,7 +45,7 @@ Item {
     // The keyboard is going through the notes on the page.
     property bool going: false
     // While it is, a card is up, or the lost ones are listed, the keys are the notes'.
-    readonly property bool focused: going || card.shown || othersCard.shown || lostList.opened || writing
+    readonly property bool focused: going || card.shown || othersCard.shown || lostList.opened || writing || elsewhere.visible
     readonly property bool writing: !!draft || editing !== 0
     // The note whose words are being changed, 0 for none.
     property var editing: 0
@@ -167,7 +167,7 @@ Item {
         return model.write(draft.chapter.textDocument, draft.start, draft.end, words)
     }
     // Done writing or editing a note: the words kept, or none (removed, never written).
-    function finish(id, words, changed) {
+    function finish(id, words, changed, opened) {
         const entry = id ? model.notes.find(note => note.id === id) : null
         if (entry && entry.ink) {
             // Written by hand: its ink is kept as it goes, and its words are what was read of it.
@@ -185,8 +185,7 @@ Item {
                 backend.say(qsTr("Margin note written"))
             }
         } else if (id && changed) {
-            const removed = words.trim() === ""
-            if (model.change(id, words) && removed) backend.say(qsTr("Margin note removed"))
+            elsewhere.save(id, words, opened)
         }
         editing = 0
         card.close()
@@ -379,11 +378,12 @@ Item {
             lines: 0
             current: layer.going && !editing
             fontSize: Math.max(13, reader.format.noteFontSize)
-            onFinished: (words, changed) => layer.finish(card.noteId, words, changed)
+            onFinished: (words, changed, opened) => layer.finish(card.noteId, words, changed, opened)
             onRemoveAsked: layer.removeNote(card.noteId)
         }
     }
 
+    NoteElsewhere { id: elsewhere; notes: model; onClosed: if (layer.content) layer.content.forceActiveFocus() }
     // Someone else's note on a card beside its passage, where there is no margin column (#124).
     OthersNotePopup {
         id: othersCard

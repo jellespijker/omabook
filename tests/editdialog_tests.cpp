@@ -74,6 +74,59 @@ struct Bench {
     }
 };
 
+// A margin note, "Mine", written on the first words of a book, then opened to
+// be changed again: in the margin column of a wide window, on its card in a
+// narrow one.
+struct NoteBench {
+    Desk desk{"en", {}, false};
+    std::optional<Library> other;
+    qint64 book = 0;
+    Annotation note;
+
+    [[nodiscard]] bool typing() const {
+        const QQuickItem *focused = desk.window->activeFocusItem();
+        return focused && focused->objectName() == "noteField";
+    }
+    void open(const QSize &size) {
+        const QList<qint64> ids = stock(desk);
+        QVERIFY(!ids.isEmpty() && desk.show());
+        desk.quicken();
+        QVERIFY(desk.resize(size));
+        book = ids.first();
+        desk.reader->openBook(book);
+        QTRY_VERIFY(desk.reader->isOpen() && desk.shows("flowText"));
+        desk.settle();
+        QMetaObject::invokeMethod(desk.item("flowText"), "select", Q_ARG(int, 0), Q_ARG(int, 7));
+        QTest::keyClick(desk.window, Qt::Key_N, Qt::ShiftModifier);
+        QTRY_VERIFY(typing());
+        type("Mine");
+        QTest::keyClick(desk.window, Qt::Key_Escape);
+        other.emplace(desk.backend->library()->root());
+        QVERIFY(other->open());
+        QTRY_COMPARE(other->annotations(book, "margin-note").size(), 1);
+        note = other->annotations(book, "margin-note").first();
+        desk.settle();
+        QMetaObject::invokeMethod(desk.find("readingNotes"), "open", Q_ARG(QVariant, note.id),
+                                  Q_ARG(QVariant, QVariant::fromValue(desk.item("flowText"))), Q_ARG(QVariant, 0), Q_ARG(QVariant, 7));
+        QTRY_VERIFY(typing());
+    }
+    void type(const QByteArray &words) const {
+        for (const char letter : words)
+            QTest::keyClick(desk.window, letter);
+    }
+    [[nodiscard]] bool changeElsewhere(const QString &words) {
+        Annotation changed = note;
+        changed.note = words;
+        return other->storeAnnotation(book, changed).has_value();
+    }
+    [[nodiscard]] QString kept() const { return other->annotations(book, "margin-note").value(0).note; }
+    [[nodiscard]] QVariant property(const QString &name, const char *key) const {
+        const QObject *found = desk.find(name);
+        return found ? found->property(key) : QVariant();
+    }
+    void press(const QString &name) const { QMetaObject::invokeMethod(desk.find(name), "clicked"); }
+};
+
 } // namespace
 
 class EditDialogTests : public QObject {
@@ -314,6 +367,182 @@ private slots:
         QTRY_VERIFY(!bench.property("graphEdit", "visible").toBool());
         QCOMPARE(Graph::ofLibrary(own).node(pell)->name, QString("Old Pell"));
         QCOMPARE(Graph::ofLibrary(own).node(pell)->summary, QString("A keeper of lanterns."));
+    }
+
+    // A field changed on both sides of a collection is said first (#249).
+    void aCollectionChangedOnBothSidesIsSaidFirst_data() {
+        QTest::addColumn<bool>("theirs");
+        QTest::newRow("keep what was entered") << false;
+        QTest::newRow("take the other change") << true;
+    }
+
+    void aCollectionChangedOnBothSidesIsSaidFirst() {
+        QFETCH(const bool, theirs);
+        Bench bench;
+        QVERIFY(bench.open());
+        const auto made = bench.desk.backend->library()->addCollection("Harbours", "tag:harbour");
+        QVERIFY(made.has_value());
+        bench.desk.backend->reload();
+        QObject *dialog = bench.desk.find("collectionDialog");
+        QVERIFY(dialog);
+        QMetaObject::invokeMethod(dialog, "change", Q_ARG(QVariant, *made));
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        // Before the window has heard of it.
+        QVERIFY(bench.other->renameCollection(*made, "Ports"));
+        bench.set("collectionName", "text", "Quays");
+        bench.set("collectionRule", "text", "tag:salt");
+        bench.call("collectionDialog", "save");
+        QVERIFY(dialog->property("opened").toBool());
+        QTRY_VERIFY(bench.inSight("collectionChanged"));
+        const QString said = bench.property("collectionChanged", "text").toString();
+        QVERIFY2(said.contains("elsewhere") && said.contains("Name") && !said.contains("Books it holds"), qPrintable(said));
+        QCOMPARE(bench.other->collection(*made)->name, QString("Ports"));
+        QCOMPARE(bench.other->collection(*made)->rule, QString("tag:harbour"));
+        if (theirs) {
+            bench.call("collectionTakeTheirs", "clicked");
+            QCOMPARE(bench.property("collectionName", "text").toString(), QString("Ports"));
+            QCOMPARE(bench.property("collectionRule", "text").toString(), QString("tag:salt"));
+            QVERIFY(!bench.property("collectionChanged", "visible").toBool());
+        }
+        bench.call("collectionDialog", "save");
+        QTRY_VERIFY(!dialog->property("visible").toBool());
+        QCOMPARE(bench.other->collection(*made)->name, QString(theirs ? "Ports" : "Quays"));
+        QCOMPARE(bench.other->collection(*made)->rule, QString("tag:salt"));
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
+    void aCollectionRemovedMeanwhileIsSaid() {
+        Bench bench;
+        QVERIFY(bench.open());
+        const auto made = bench.desk.backend->library()->addCollection("Harbours", "tag:harbour");
+        QVERIFY(made.has_value());
+        bench.desk.backend->reload();
+        QObject *dialog = bench.desk.find("collectionDialog");
+        QVERIFY(dialog);
+        QMetaObject::invokeMethod(dialog, "change", Q_ARG(QVariant, *made));
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        bench.set("collectionName", "text", "Quays");
+        QVERIFY(bench.other->removeCollection(*made));
+        bench.call("collectionDialog", "save");
+        QVERIFY(dialog->property("opened").toBool());
+        QTRY_VERIFY(bench.inSight("collectionChanged"));
+        QVERIFY(bench.property("collectionChanged", "text").toString().contains("removed"));
+        QVERIFY(!bench.property("collectionSave", "enabled").toBool());
+        QCOMPARE(bench.property("collectionName", "text").toString(), QString("Quays"));
+        // The next collection's dialog starts afresh.
+        QMetaObject::invokeMethod(dialog, "create", Q_ARG(QVariant, QVariant()), Q_ARG(QVariant, QVariant()));
+        QVERIFY(!bench.property("collectionChanged", "visible").toBool());
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
+    void aThingOfTheGraphChangedOnBothSidesIsSaidFirst_data() {
+        QTest::addColumn<QString>("then");
+        for (const char *then : {"keep what was entered", "take the other change", "removed"})
+            QTest::newRow(then) << QString(then);
+    }
+
+    void aThingOfTheGraphChangedOnBothSidesIsSaidFirst() {
+        QFETCH(const QString, then);
+        Bench bench;
+        QVERIFY(bench.open());
+        Library &own = *bench.desk.backend->library();
+        QVERIFY(own.setReading(bench.id, "read", 4, {}));
+        const qint64 pell = Graph(own).upsert({}, "character", "Pell", "A keeper.", {}, GraphPlace{bench.id, 0, 0.1});
+        QVERIFY(pell > 0);
+        QTest::keyClick(bench.desk.window, Qt::Key_6);
+        QTRY_VERIFY(bench.desk.find("libraryGraph") && bench.desk.find("graphEdit"));
+        auto *browser = bench.property("graphEdit", "browser").value<QObject *>();
+        QVERIFY(browser);
+        const auto details = [browser] { return browser->property("details").toMap(); };
+        QTRY_VERIFY(browser->setProperty("selected", pell) && details().value("name").toString() == "Pell");
+        QMetaObject::invokeMethod(bench.desk.find("graphEdit"), "show", Q_ARG(QVariant, "edit"), Q_ARG(QVariant, details()),
+                                  Q_ARG(QVariant, QVariant()), Q_ARG(QVariant, QVariant()));
+        QTRY_VERIFY(bench.property("graphEdit", "opened").toBool());
+        bench.set("graphEditSummary", "text", "A lamplighter.");
+        // Before the window has heard of it.
+        if (then == "removed")
+            QVERIFY(Graph::ofLibrary(own).remove(pell));
+        else
+            QVERIFY(Graph::ofLibrary(own).edit(pell, "Pell", "A keeper of lanterns."));
+        bench.call("graphEdit", "save");
+        QVERIFY(bench.property("graphEdit", "opened").toBool());
+        const QString said = bench.property("graphEditProblem", "text").toString();
+        if (then == "removed") {
+            QVERIFY2(said.contains("removed"), qPrintable(said));
+            QVERIFY(!bench.property("graphEditConfirm", "enabled").toBool());
+            QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+            return;
+        }
+        QVERIFY2(said.contains("elsewhere") && said.contains("What is known of it"), qPrintable(said));
+        QCOMPARE(Graph::ofLibrary(own).node(pell)->summary, QString("A keeper of lanterns."));
+        const bool theirs = then == "take the other change";
+        if (theirs) {
+            bench.call("graphEditTakeTheirs", "clicked");
+            QCOMPARE(bench.property("graphEditSummary", "text").toString(), QString("A keeper of lanterns."));
+        }
+        bench.call("graphEdit", "save");
+        QTRY_VERIFY(!bench.property("graphEdit", "visible").toBool());
+        QCOMPARE(Graph::ofLibrary(own).node(pell)->summary, QString(theirs ? "A keeper of lanterns." : "A lamplighter."));
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
+    void aNoteChangedOnBothSidesIsSaidFirst_data() {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<bool>("theirs");
+        QTest::newRow("in the margin column, keep mine") << QSize(1500, 900) << false;
+        QTest::newRow("on a card, take theirs") << QSize(700, 800) << true;
+    }
+
+    void aNoteChangedOnBothSidesIsSaidFirst() {
+        QFETCH(const QSize, size);
+        QFETCH(const bool, theirs);
+        NoteBench bench;
+        bench.open(size);
+        bench.type(" too");
+        QVERIFY(bench.changeElsewhere("Theirs"));
+        bench.desk.backend->reload(); // as the window does once it sees the change
+        bench.desk.settle();
+        QTest::keyClick(bench.desk.window, Qt::Key_Escape);
+        QTRY_VERIFY(bench.property("noteElsewhere", "opened").toBool());
+        QCOMPARE(bench.kept(), QString("Theirs"));
+        QCOMPARE(bench.property("noteElsewhereTheirs", "text").toString(), QString("Theirs"));
+        QCOMPARE(bench.property("noteElsewhereMine", "text").toString(), QString("Mine too"));
+        bench.desk.shot("note-changed-elsewhere");
+        bench.press(theirs ? "noteElsewhereTakeTheirs" : "noteElsewhereSave");
+        QTRY_VERIFY(!bench.property("noteElsewhere", "visible").toBool());
+        QCOMPARE(bench.kept(), QString(theirs ? "Theirs" : "Mine too"));
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
+    void aNoteRemovedMeanwhileIsSaid_data() {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<bool>("heard");
+        QTest::newRow("in the margin column, as the window hears of it") << QSize(1500, 900) << true;
+        QTest::newRow("on a card, as the window hears of it") << QSize(700, 800) << true;
+        QTest::newRow("in the margin column, before it does") << QSize(1500, 900) << false;
+    }
+
+    void aNoteRemovedMeanwhileIsSaid() {
+        QFETCH(const QSize, size);
+        QFETCH(const bool, heard);
+        NoteBench bench;
+        bench.open(size);
+        bench.type(" too");
+        bench.other->removeAnnotation(bench.note.id);
+        if (heard)
+            bench.desk.backend->reload();
+        else
+            QTest::keyClick(bench.desk.window, Qt::Key_Escape);
+        QTRY_VERIFY(bench.property("noteElsewhere", "opened").toBool());
+        const QString said = bench.property("noteElsewhereWhy", "text").toString();
+        QVERIFY2(said.contains("removed"), qPrintable(said));
+        // What was typed is still there to copy; the note stays gone.
+        QCOMPARE(bench.property("noteElsewhereMine", "text").toString(), QString("Mine too"));
+        QVERIFY(!bench.property("noteElsewhereSave", "visible").toBool());
+        bench.desk.settle();
+        QVERIFY(bench.property("noteElsewhere", "opened").toBool());
+        QVERIFY(bench.other->annotations(bench.book, "margin-note").isEmpty());
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
     }
 
     void aNoteLeftAsItWasKeepsWhatWasChangedElsewhere() {

@@ -32,8 +32,9 @@ FocusScope {
     property string opened: ""
     // Done editing, with these words (none: removed, or never written), and
     // whether they were changed here: words left as they were aren't written
-    // back over what a sync or an agent may have made of the note since (#223).
-    signal finished(string words, bool changed)
+    // back over what a sync or an agent may have made of the note since (#223),
+    // and changed ones are compared with what was `opened` (#249).
+    signal finished(string words, bool changed, string opened)
     signal removeAsked()
     // Pressed while not being edited.
     signal activated()
@@ -55,8 +56,14 @@ FocusScope {
     function finish() {
         if (!editing) return
         editing = false
-        if (ink) finished(words, false)
-        else finished(field.text, field.text !== opened)
+        if (ink) finished(words, false, words)
+        else finished(field.text, field.text !== opened, opened)
+    }
+    // Removed elsewhere while it is edited: done at once, so what was typed is
+    // not lost with the card, which goes (#249).
+    Connections {
+        target: card.editing && card.noteId && !card.ink ? card.notes : null
+        function onChanged() { if (!card.notes.notes.concat(card.notes.lost).some(note => note.id === card.noteId)) card.finish() }
     }
     onEditingChanged: if (editing && !ink && !field.activeFocus) field.forceActiveFocus()
 

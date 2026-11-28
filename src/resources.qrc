@@ -110,6 +110,7 @@
         <file alias="OthersNotePopup.qml">OthersNotePopup.qml</file>
         <file alias="OthersAnnotations.qml">OthersAnnotations.qml</file>
         <file alias="NoteCard.qml">NoteCard.qml</file>
+        <file alias="NoteElsewhere.qml">NoteElsewhere.qml</file>
         <file alias="NoteInk.qml">NoteInk.qml</file>
         <file alias="NoteMarks.qml">NoteMarks.qml</file>
         <file alias="ReadingNotes.qml">ReadingNotes.qml</file>
