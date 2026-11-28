@@ -126,6 +126,11 @@ expect "find nothing exits 1" 1 "" "$omabook" find 1 --library "$library" kraken
 expect "export" 0 "Command Book - Cy Shell.epub" "$omabook" export 2 "$work/out" --library "$library"
 [ -f "$work/out/Command Book - Cy Shell.epub" ] || fail "export wrote no file"
 expect "export does not overwrite" 1 "already a file" "$omabook" export 2 "$work/out" --library "$library"
+# A book whose own file is gone: that is what is wrong, not the folder it was to go to (#241).
+printf 'Words to lose.\n' > "$work/Lost Words - Ann Loser.txt"
+"$omabook" add "$work/Lost Words - Ann Loser.txt" --library "$work/Losing" >/dev/null
+find "$work/Losing" -name '*.txt' -delete
+expect "export of a missing file says it is missing" 1 "missing from the library" "$omabook" export 1 "$work/out-lost" --library "$work/Losing"
 
 expect "another format joins a book" 0 '"formats"' "$omabook" add --library "$library" --to 2 "$work/Sea Story - Ann Sailor.txt" --json
 expect "the book now has both formats" 0 "epub, txt" "$omabook" show 2 --library "$library"
@@ -439,6 +444,20 @@ expect "--help before the command is the command's" 0 "List the library's books"
 expect "an option no command takes is named" 1 "Unknown option 'jsn'" "$omabook" --jsn list --library "$library"
 expect "a word that is no command says so" 1 '"lsit" is not a command' "$omabook" --library "$library" lsit --json
 expect "and so does one with no options" 1 '"lsit" is not a command' "$omabook" lsit
+# What is wrong is named as it is (#241): a file asked to be opened that isn't
+# there, and a book's number the library doesn't have, which the window says.
+expect "a file that isn't there is said to be missing" 1 "There is no such file: $work/nonexistent.epub" "$omabook" open "$work/nonexistent.epub"
+expect "and without open" 1 "There is no such file: $work/nonexistent.epub" "$omabook" "$work/nonexistent.epub"
+# In a log of this run's own: the suite's is kept from one run to the next.
+XDG_STATE_HOME="$work/missing" QT_QPA_PLATFORM=offscreen "$omabook" open 99999 --library "$library" --screenshot "$work/missing.png" >/dev/null 2>&1
+expect "the window says there is no such book" 0 "There is no book 99999 in this library." env XDG_STATE_HOME="$work/missing" "$omabook" logs -n 200
+# A command's usage names the command.
+for command in "set" "show" "remove" "add" "export" "hub sync" "snapshot destination"; do
+  # shellcheck disable=SC2086 # the words of a command
+  expect "$command --help names the command" 0 "Usage: omabook $command [options]" "$omabook" $command --help
+done
+expect "a command short of arguments names itself" 1 "Usage: omabook export [options]" "$omabook" export
+
 output="$(bash -c "'$omabook' show 99 --library '$library' && echo went on" 2>&1)"
 [[ "$output" == *"went on"* ]] && fail "a failing command didn't stop the && chain: $output"
 

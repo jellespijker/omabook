@@ -153,10 +153,14 @@ int runExportCli(const QStringList &arguments) {
     if (source.isEmpty())
         return failLine(u"There is no such book or format in the library."_s);
     const QString target = QDir(given.at(1)).absoluteFilePath(QFileInfo(source).fileName());
+    // Said as it is: the destination may be fine and the book's own file gone (#241).
+    if (!QFileInfo::exists(source))
+        return failLine(u"The book's file is missing from the library: there is nothing at %1."_s.arg(source));
     if (QFileInfo::exists(target))
         return failLine("There is already a file at " + target);
-    if (!QDir().mkpath(given.at(1)) || !QFile::copy(source, target))
-        return failLine("The copy can't be written to " + target);
+    QFile copied(source);
+    if (!QDir().mkpath(given.at(1)) || !copied.copy(target))
+        return failLine(u"The copy can't be written to %1: %2"_s.arg(target, copied.errorString()));
     if (parser.isSet("json"))
         printJson(QJsonObject{{"file", target}});
     else

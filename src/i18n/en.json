@@ -2622,6 +2622,7 @@
   "There is no Ollama server to install it on: choose a server for this on the AI page first, or install it there yourself.": "There is no Ollama server to install it on: choose a server for this on the AI page first, or install it there yourself.",
   "There is no annotation %1, of yours or in an annotation layer.": "There is no annotation %1, of yours or in an annotation layer.",
   "There is no book %1 in the library.": "There is no book %1 in the library.",
+  "There is no book %1 in this library.": "There is no book %1 in this library.",
   "There is no collection called %1.": "There is no collection called %1.",
   "There is no e-reader at \"%1\": connect it, and choose the folder it is mounted at in Phones and e-readers.": "There is no e-reader at \"%1\": connect it, and choose the folder it is mounted at in Phones and e-readers.",
   "There is no fallback to try: none is chosen for this, or it is someone else's computer without its own allowance.": "There is no fallback to try: none is chosen for this, or it is someone else's computer without its own allowance.",

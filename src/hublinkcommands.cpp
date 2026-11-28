@@ -142,6 +142,9 @@ int runHubSync(const QStringList &arguments) {
     // `omabook hub sync ...` is `omabook sync ...` with a hub, the one this computer is linked to when it names none.
     QStringList given = arguments;
     given.removeAt(1);
+    // Its help is sync's, linked to a hub or not (#241).
+    if (given.contains(u"--help"_s) || given.contains(u"-h"_s))
+        return runSyncCli(given);
     // Automatic sync's switches (#191), the background service's among them, which names no hub.
     if (isHubAutoCommand(given) && !hubAutoNamesAHub(given))
         return runHubAuto(given);

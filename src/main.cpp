@@ -35,6 +35,7 @@
 #include "customization.h"
 #include "desktopnotice.h"
 #include "devicedesk.h"
+#include "failure.h"
 #include "folio.h"
 #include "hubdesk.h"
 #include "hublinks.h"
@@ -230,8 +231,12 @@ std::optional<QString> refusal(const QStringList &given, bool command) {
     const auto unnamed = [](const QString &option, const QString &value) { return option == "--library" && value.isEmpty(); };
     if (given.contains("--library=") || std::ranges::adjacent_find(given, unnamed) != given.end())
         return "--library needs a folder.";
-    if (const auto word = command ? std::nullopt : unknownWord(given))
+    if (const auto word = command ? std::nullopt : unknownWord(given)) {
+        // Asked to open it, or written as a file is: it is the file that is missing (#241).
+        if (given.value(1) == "open" || word->contains('/') || !QFileInfo(*word).suffix().isEmpty())
+            return Failure(Failure::Code::NoSuchFile, {*word}).english();
         return "\"" + *word + "\" is not a command, a book file, a book's number or a link to one. Run omabook for the commands.";
+    }
     return std::nullopt;
 }
 
@@ -294,9 +299,12 @@ ToOpen bookToOpen(const QString &book, const std::optional<Folio::Found> &known,
     return {.id = added.lastId, .added = std::move(added)};
 }
 
-// The book is opened, and then said what bringing it in said.
+// The book is opened, and then said what bringing it in said. A number the
+// library has no book of is said too, as a link's missing book is (#241).
 void openGiven(const ToOpen &given, Reader &reader, Backend &backend) {
-    if (given.id > 0)
+    if (given.id > 0 && backend.library() && !backend.library()->book(given.id))
+        backend.say(QObject::tr("There is no book %1 in this library.").arg(given.id));
+    else if (given.id > 0)
         reader.openBook(given.id);
     backend.reportOpened(given.added);
 }
@@ -316,6 +324,26 @@ QStringList asGiven(std::span<char *const> arguments) {
     return given;
 }
 
+// A command's help names it: Qt takes the program of a usage line from
+// argv[0], which would leave the command out, "omabook [options] id" (#241).
+void nameForUsage(const QStringList &given, char *&program) {
+    static std::string named; // outlives the application, which reads it
+    const QString command = given.value(1);
+    const QString next = given.value(2);
+    const bool two = (command == "hub" && next == "sync") || (command == "snapshot" && next == "destination");
+    named = ("omabook " + command + (two ? " " + next : QString())).toStdString();
+    program = named.data();
+}
+
+// What is made ready before there is an application: a command or the help
+// draws no window.
+void beforeTheApplication(const QStringList &given, bool command, char *&program) {
+    if (drawsNoWindow(given, command))
+        drawNoWindow();
+    if (command && given.size() > 1)
+        nameForUsage(given, program);
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -330,13 +358,11 @@ int main(int argc, char *argv[]) {
     // `omabook --library ~/Other list` is `omabook list --library ~/Other`.
     const QStringList given = commandFirst(asGiven({argv, static_cast<std::size_t>(argc)}));
     const bool command = argc == 1 || isCliCommand(given.value(1));
-    const bool windowless = drawsNoWindow(given, command);
     if (const auto why = refusal(given, command)) {
         std::println(stderr, "omabook: {}", why->toStdString());
         return 1;
     }
-    if (windowless)
-        drawNoWindow();
+    beforeTheApplication(given, command, *argv);
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("omabook");
