@@ -30,7 +30,7 @@ wrote under its `data/` folder.
    replaced or removed (`omabook.library.remove`); a book a person added,
    or another plugin's, throws.
 4. Know where the reader is: `page.turned`, `book.opened` and `book.closed`
-   all carry `{id, generated, section, sections, fraction, percent}`, and
+   all carry `{id, generated, private, section, sections, fraction, percent}`, and
    `omabook.reader.current()` answers the same, so
    `event.generated === omabook.plugin.id && event.section >= event.sections - 2`
    is "they are near the end of one of mine: write the next chapter".
@@ -49,6 +49,29 @@ wrote under its `data/` folder.
    `omabook.ui.launcher({id: "new", title: "Write a new story", open: start})`
    puts an entry among the books that calls `start` when it is opened,
    and is gone again when the plugin is switched off.
+)guide");
+}
+
+// What the reader's events say, and when the open book's end is heard of (#334).
+QString readerEventsGuide() {
+    return QStringLiteral(R"guide(
+### The reader's events
+
+`book.opened`, `page.turned`, `book.closed` and `reader.selected` carry
+`private`: true when the book is of a kind a plugin keeps private
+(plugin.json's `"private"`), whether or not the person let it into a shared or
+published space. A plugin that tells others what is read (a webhook, say)
+checks it and says nothing of such a book. The other events about books
+(`book.added`, `book.changed`, `book.removed`) and `library.list` don't carry it.
+
+`book.closed` is sent when the reader goes back to the shelf, when another
+book is opened over the open one (`book.closed` for that one first, then
+`book.opened`), when the open book leaves the library, and when Omabook quits
+with a book open. On quitting, the window is gone at once and what the handler
+started (a request, a program) has three seconds to finish. Suspending the
+computer sends nothing, since the book stays open, and neither does a crash,
+a power cut or Omabook being killed: don't count on a `book.closed` for every
+`book.opened`.
 )guide");
 }
 

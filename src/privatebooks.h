@@ -45,6 +45,9 @@ struct Kind {
 // are passed over, as false.
 [[nodiscard]] std::expected<bool, Failure> declare(const Library &library, const Kind &kind);
 
+// Whether the book is of a kind a plugin keeps private, let go into a space or not.
+[[nodiscard]] bool ofPrivateKind(const Library &library, const Book &book);
+
 // Whether the person chose to let the book go into the spaces it is in.
 [[nodiscard]] bool shared(const Library &library, qint64 book);
 // Lets a book a plugin keeps private go into the shared and published

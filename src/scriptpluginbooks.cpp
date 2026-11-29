@@ -5,6 +5,10 @@
 // (#125), and what the scripts are told of books and of where the reader is,
 // with each book's global id (#137).
 
+#include <QDeadlineTimer>
+#include <QEventLoop>
+#include <QPointer>
+#include <QTimer>
 #include <algorithm>
 
 #include "formatprovider.h"
@@ -54,15 +58,39 @@ QJsonObject ScriptPlugins::follow(const QString &event, const QJsonObject &paylo
     return out;
 }
 
+void ScriptPlugins::sayLast(const std::function<void()> &say, std::chrono::milliseconds longest) {
+    QList<std::pair<QPointer<ScriptPlugin>, int>> before;
+    for (const auto &entry : m_plugins)
+        before.append({entry.second.get(), entry.second->underway()});
+    say();
+    const auto done = [&before] {
+        return std::ranges::all_of(before, [](const auto &was) { return !was.first || was.first->underway() <= was.second; });
+    };
+    if (done())
+        return;
+    const QDeadlineTimer deadline(longest);
+    QEventLoop waiting;
+    QTimer look;
+    connect(&look, &QTimer::timeout, &waiting, [&] {
+        if (done() || deadline.hasExpired())
+            waiting.quit();
+    });
+    look.start(20);
+    waiting.exec(QEventLoop::ExcludeUserInputEvents);
+}
+
 void ScriptPlugins::setSelection(const QJsonObject &selection) {
     if (selection == m_selection)
         return;
     m_selection = selection;
     // None, of the book it was in.
-    const QJsonObject said = !selection.isEmpty() ? selection
-                                                  : QJsonObject{{"book", m_reading.value("id")},
-                                                                {"global_id", m_reading.value("global_id")},
-                                                                {"passage", QJsonValue::Null}};
+    QJsonObject said =
+        !selection.isEmpty()
+            ? selection
+            : QJsonObject{{"book", m_reading.value("id")}, {"global_id", m_reading.value("global_id")}, {"passage", QJsonValue::Null}};
+    // As the reader's other events say it (#334).
+    if (!m_reading.isEmpty())
+        said.insert("private", m_reading.value("private"));
     emitEvent("reader.selected", said);
 }
 

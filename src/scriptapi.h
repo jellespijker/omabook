@@ -75,6 +75,8 @@ QString exportsGuide();
 QString pdfGuide();
 // And on writing beside a book being read, and recording beside it (#137, #135).
 QString besideGuide();
+// The reader's events: private books, and when book.closed is sent.
+QString readerEventsGuide();
 // On marking words in a book (#313; scriptapireading.cpp).
 QString marksGuide();
 

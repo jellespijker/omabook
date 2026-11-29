@@ -173,14 +173,6 @@ void Reader::load(const QString &file) {
     }));
 }
 
-// Where the reader is, as script plugins are told of it.
-QJsonObject Reader::whereabouts() const {
-    const auto book = m_backend->library() ? m_backend->library()->book(m_bookId) : std::nullopt;
-    const QJsonObject identifiers = book ? book->identifiers : QJsonObject();
-    return {{"id", m_bookId}, {"generated", identifiers.value("generated").toString()}, {"identifiers", identifiers},
-            {"section", m_section}, {"sections", count()}, {"fraction", m_fraction}, {"percent", percent()}};
-}
-
 // The open book's file changed under the reader: a plugin that writes a
 // book as it is read added to it. The file is read anew, beside the window
 // like any opening, and the reader stays where it is.
@@ -261,6 +253,7 @@ void Reader::loaded() {
         m_backend->scripts()->emitEvent("page.turned", whereabouts());
         return;
     }
+    m_private = keptPrivate(); // asked while the book is there (#334)
     Progress progress = m_backend->library()->progress(m_bookId);
     if (m_wantedSection >= 0) {
         progress.place.section = m_wantedSection;
@@ -325,6 +318,7 @@ void Reader::unload() {
     if (m_provider)
         m_provider->setDocument(nullptr);
     m_bookId = 0;
+    m_private = false;
     m_html.clear();
     m_toc.clear();
 }

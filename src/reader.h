@@ -95,6 +95,9 @@ public:
     // that turns other formats into EPUB, empty when none is installed.
     Reader(Backend *backend, const QString &converter, QObject *parent = nullptr);
     ~Reader() override;
+    // Closes the open book as Omabook quits, so the plugins hear `book.closed`
+    // too (#334), and gives what they start on it a few seconds to finish.
+    void closeToQuit();
     // The converter changes when the Calibre plugin is switched: there is
     // none while it is off, and opening a book that needs one says so.
     void setConverter(const QString &program, bool calibreOff);
@@ -219,6 +222,7 @@ private:
     bool gone(qint64 id) const;
     void putAway(const QString &why);
     QJsonObject whereabouts() const;
+    bool keptPrivate() const;
     QString textFrom(int section, double fraction, bool withFirstPage) const;
     // The title of a section: the contents' entry for it, else the nearest before it.
     QString titleOf(int section) const;
@@ -236,6 +240,8 @@ private:
     qint64 m_bookId = 0;
     qint64 m_pendingId = 0;
     QString m_title, m_authors, m_error, m_html;
+    // The open book is of a kind a plugin keeps private (#334); known on when it can no longer be asked.
+    bool m_private = false;
     QVariantList m_toc;
     bool m_loading = false;
     int m_generation = 0;

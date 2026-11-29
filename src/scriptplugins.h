@@ -88,6 +88,9 @@ public:
 
     // Tells every script that listens. See ScriptApi::events().
     void emitEvent(const QString &event, const QJsonObject &payload = {});
+    // Runs `say`, which tells the scripts something last as Omabook quits, and
+    // waits, at most `longest`, for what they started on hearing it.
+    void sayLast(const std::function<void()> &say, std::chrono::milliseconds longest);
     // The books as they are now: what was added, removed or changed since
     // the last time is told to the scripts, and their importers have their
     // say in the new ones. A book is announced once, whenever it came in.

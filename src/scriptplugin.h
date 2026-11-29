@@ -246,6 +246,8 @@ public:
     // Whether nothing the script started is still under way: no promise
     // unsettled, no timer, request or program running.
     bool idle() const { return m_busy == 0; }
+    // How many such things are under way.
+    int underway() const { return m_busy; }
     // Whether every call into the script has been answered (a promise it
     // returned included) and nothing it asked to be waited for is pending.
     // Timers and requests it merely started don't count: that is when a

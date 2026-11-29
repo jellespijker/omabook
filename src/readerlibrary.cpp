@@ -4,8 +4,39 @@
 
 #include "reader.h"
 
+#include <chrono>
+
 #include "backend.h"
 #include "librarybatch.h"
+#include "privatebooks.h"
+
+void Reader::closeToQuit() {
+    // Long enough to tell a server, short enough that quitting doesn't seem stuck.
+    constexpr std::chrono::seconds longest{3};
+    m_backend->scripts()->sayLast([this] { close(); }, longest);
+}
+
+// Asked while the book is there: put away once it is gone, it is still told
+// of as private (#334).
+bool Reader::keptPrivate() const {
+    const Library *library = m_backend->library();
+    const auto book = library ? library->book(m_bookId) : std::nullopt;
+    return book && PrivateBooks::ofPrivateKind(*library, *book);
+}
+
+// Where the reader is, as script plugins are told of it.
+QJsonObject Reader::whereabouts() const {
+    const auto book = m_backend->library() ? m_backend->library()->book(m_bookId) : std::nullopt;
+    const QJsonObject identifiers = book ? book->identifiers : QJsonObject();
+    return {{"id", m_bookId},
+            {"generated", identifiers.value("generated").toString()},
+            {"identifiers", identifiers},
+            {"private", m_private || keptPrivate()},
+            {"section", m_section},
+            {"sections", count()},
+            {"fraction", m_fraction},
+            {"percent", percent()}};
+}
 
 // A book that left the library: removed by this window, the command line, an
 // agent or a sync. A library that is away says nothing of its books.

@@ -100,6 +100,8 @@ std::expected<bool, Failure> PrivateBooks::declare(const Library &library, const
     return true;
 }
 
+bool PrivateBooks::ofPrivateKind(const Library &library, const Book &book) { return kindOf(kinds(library), book).has_value(); }
+
 bool PrivateBooks::shared(const Library &library, qint64 book) { return sharedIn(said(library), library, book); }
 
 std::expected<void, Failure> PrivateBooks::share(const Library &library, qint64 book, bool shared) {

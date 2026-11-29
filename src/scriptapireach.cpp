@@ -10,9 +10,9 @@ namespace ScriptApi {
 QList<Entry> laterEntries() {
     return {
         {"reader.current", "reader.current()", "",
-         "Where the reader is: `{id, global_id, generated, identifiers, section, sections, fraction, percent}`, or `null` when no "
+         "Where the reader is: `{id, global_id, generated, identifiers, private, section, sections, fraction, percent}`, or `null` when no "
          "book is open. `section` counts from 0 and `sections` is how many there are; `fraction` is how far into the "
-         "section (0 to 1), `percent` how far into the book."},
+         "section (0 to 1), `percent` how far into the book, `private` whether it is of a kind a plugin keeps private."},
         {"reader.open", "reader.open(id, {section, fraction})", "",
          "Opens a book in the reader: where it was last read to, or at the place given (`section` from 0, `fraction` 0 "
          "to 1 into it)."},

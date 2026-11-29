@@ -109,13 +109,19 @@ const QList<Event> &events() {
         {"library.switched", "{path, name}", "Another library was opened."},
         {"book.added", "{book}", "A book came into the library, by any road: the window, the command line, a sync."},
         {"book.removed", "{id, book}", "A book left the library; `book` is what it was."},
-        {"book.changed", "{book, before}", "A book's details, shelf, rating, status or formats changed. Turning its pages is not a change."},
-        {"book.opened", "{book, id, global_id, generated, identifiers, section, sections, fraction, percent}", "A book was opened in the reader."},
-        {"book.closed", "{id, global_id, generated, identifiers, section, sections, fraction, percent}", "The reader went back to the shelf."},
-        {"page.turned", "{id, global_id, generated, identifiers, section, sections, fraction, percent}",
+        {"book.changed", "{book, before}",
+         "A book's details, shelf, rating, status or formats changed. Turning its pages is not a change."},
+        {"book.opened", "{book, id, global_id, generated, identifiers, private, section, sections, fraction, percent}",
+         "A book was opened in the reader. `private` is true for a book of a kind a plugin keeps private (plugin.json's "
+         "`private`), let go into a space or not."},
+        {"book.closed", "{id, global_id, generated, identifiers, private, section, sections, fraction, percent}",
+         "The open book was closed: the reader went back to the shelf, another book was opened over it, it left the "
+         "library, or Omabook quit with it open (what the handler starts then has three seconds to finish). Nothing is "
+         "sent when the computer is suspended, or when Omabook crashes or is killed."},
+        {"page.turned", "{id, global_id, generated, identifiers, private, section, sections, fraction, percent}",
          "The reader moved to another page or chapter (told a moment after they stop), or the open book was read anew "
          "because it changed. The same as `reader.current()`."},
-        {"reader.selected", "{book, global_id, passage, confidence}",
+        {"reader.selected", "{book, global_id, passage, confidence, private}",
          "The words selected in the reader changed (told a moment after they stop): the same as `reader.selection()`, "
          "and `passage` `null` once nothing is selected, or another book is opened."},
         {"lookup.finished", "{id, candidates}", "Every source of a look-up has answered."},
@@ -417,9 +423,9 @@ No permission is needed. `open` and `claims` are stopped after five
 seconds like any call, and a mistake in them is the reason the book can't
 be opened, with its file and line, never a crash. %5
 )guide")
-        .arg(templates().join(", "), markdown(), example("metadata", "main.js", "js"), example("hook", "main.js", "js"),
-             example("format", "main.js", "js"), hostVersion(), testingGuide())
-           + booksGuide() + filesGuide() + pdfGuide() + exportsGuide() + besideGuide() + marksGuide();
+               .arg(templates().join(", "), markdown(), example("metadata", "main.js", "js"), example("hook", "main.js", "js"),
+                    example("format", "main.js", "js"), hostVersion(), testingGuide())
+           + booksGuide() + filesGuide() + pdfGuide() + exportsGuide() + readerEventsGuide() + besideGuide() + marksGuide();
 }
 
 } // namespace ScriptApi

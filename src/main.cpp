@@ -322,6 +322,16 @@ void nameForUsage(const QStringList &given, char *&program) {
     program = named.data();
 }
 
+// Runs the window until it is quit. A book open then is closed first, so the
+// plugins hear of it (#334).
+int untilQuit(const Interface &interface, Reader &reader) {
+    const int result = QGuiApplication::exec();
+    if (interface.window())
+        interface.window()->hide();
+    reader.closeToQuit();
+    return result;
+}
+
 [[nodiscard]] bool touchscreen() {
     const auto devices = QInputDevice::devices();
     return std::ranges::contains(devices, QInputDevice::DeviceType::TouchScreen, &QInputDevice::type);
@@ -476,5 +486,5 @@ int main(int argc, char *argv[]) {
     // For the product page's pictures and for looking at a change without a desktop.
     ScreenshotView::take(app, [&interface] { return interface.window(); }, arguments, opening.id);
 
-    return app.exec();
+    return untilQuit(interface, reader);
 }
