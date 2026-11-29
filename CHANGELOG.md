@@ -12,6 +12,16 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
+Omabook can now report its crashes and serious errors, in a build that was given an address to send them to. This release was given none, so it sends nothing, sets nothing up and asks nothing: the settings and `omabook reports` say so. When a later build can send reports, it says what one holds and waits for your answer first; a report never holds book text, titles, file names, notes, names or paths, and `docs/privacy.md` lists everything it does hold. There is nothing to set up, your library stays in the same format, and this computer and a hub still on 0.6.0 keep syncing as before.
+
+### Added
+
+- Crash and error reports of the window, the commands and the MCP server, in a build given an address in Sentry's EU region to send them to; any other build sends nothing and sets nothing up. Reports hold versions, where it crashed and the program's own technical words, never book text, titles, file names, notes, questions, names, paths or addresses (#16, #17).
+- `omabook reports` says whether reports are sent, turns them on and off, shows exactly what the last one held (`--show-last`) and renews the install's random id (`--reset-id`); `OMABOOK_NO_REPORTS=1`, `DO_NOT_TRACK=1` and `"reports": false` turn them off too (#16).
+- Where a build can send crash reports, the first window says what one holds and asks, with Send Reports and Don't Send as equal buttons, and nothing is sent before the answer; the settings have the switch, the last report and a new install id. `omabook help reports`, the README and docs/privacy.md say what is sent and what never is (#18).
+
 ## [0.6.0] - 2026-11-28
 
 Omabook now shows how a book is written: a book's details, and an author's page in the knowledge graph, tell of sentences, dialogue, point of view and reading level, counted on your computer without AI and only as far as you have read, with the AI adding tone and tension when you ask. Plugins can show and draw the pages of a PDF, `--screenshot-view` takes a picture of one view of the window, and a relation you wrote by hand in a collection's knowledge graph reaches your other computers in that collection, with its note. There is nothing to set up, and your library stays in the same format. Update your computers and your hubs together: relations written and synced before arrive right at the next sync after both ends are updated. No hub image was published for 0.5.4, so a hub goes from 0.5.3 to 0.6.0. An update of a plugin that newly asks for the `files` permission, to read PDFs, waits for your yes.
