@@ -204,6 +204,14 @@ _Avoid_: Daemon (the hub's), server, system service
 An Omabook without a window that is always on and belongs to one person: it keeps their libraries for their computers to sync with, serves them to phones and e-readers, does their background work (the knowledge graph, the meaning index, writing out recordings) and backs them up. Managed only from that person's own computers.
 _Avoid_: Server (an own server is an AI's), headless Omabook, NAS, cloud
 
+**Observer**:
+Something the owner lets read a hub's report and nothing else, such as a home automation system. It is not one of their computers: it neither syncs nor manages the hub.
+_Avoid_: Linked computer (for this), client, viewer, subscriber
+
+**Hub report**:
+What a hub tells an observer: how the hub and its work and backups stand, and what the owner has been reading in one library, private books left out and titles only if the owner allowed them.
+_Avoid_: Status (that is what the owner's computers are told), feed, statistics
+
 **Automatic sync**:
 A computer syncing its library with a hub by itself, off until switched on for that hub: a little after a change once the window is left alone, on a timer, and when the hub is back in reach; never on battery or a metered connection, nor while another sync runs. A sync that is refused stops it, said once, until the person sees to it (`HubAutoSync`).
 _Avoid_: Background sync, live sync, continuous sync
