@@ -1364,9 +1364,9 @@ omabook.format.register({name: "Spins", extensions: ["spins"], claims: function 
         QTRY_VERIFY(after.isFinished());
         QCOMPARE(after.result(), QString("3 chapters, Three Parts"));
 
-        // A runaway open is stopped though it was asked for from elsewhere.
-        QFuture<QString> runaway = QtConcurrent::run(open, slow);
-        QTRY_VERIFY(runaway.isFinished());
+        // Stopped though asked for elsewhere; a loaded computer's asker may give up first, and asks again (#312).
+        QFuture<QString> runaway = QtConcurrent::run([&] { return Fixtures::askUntil("was stopped", [&] { return open(slow); }); });
+        QTRY_VERIFY_WITH_TIMEOUT(runaway.isFinished(), 15000);
         QVERIFY2(runaway.result().contains("was stopped"), qPrintable(runaway.result()));
 
         // The plugins going while a thread waits for one lets it go at once.

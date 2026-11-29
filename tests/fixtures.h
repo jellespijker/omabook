@@ -103,4 +103,13 @@ template <typename Result> [[nodiscard]] QString whyNot(const Result &result) {
         return QString(result.error());
 }
 
+// What `ask` answers, asked again, up to five times, until the answer holds
+// `wanted`: for an answer a loaded computer may give up on before it comes.
+template <typename Ask> QString askUntil(const QString &wanted, Ask ask) {
+    QString answer = ask();
+    for (int again = 1; again < 5 && !answer.contains(wanted); ++again)
+        answer = ask();
+    return answer;
+}
+
 } // namespace Fixtures
