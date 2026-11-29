@@ -117,6 +117,7 @@
         <file alias="MarginFold.qml">MarginFold.qml</file>
         <file alias="OthersNoteCard.qml">OthersNoteCard.qml</file>
         <file alias="OthersNotePopup.qml">OthersNotePopup.qml</file>
+        <file alias="PopupTap.qml">PopupTap.qml</file>
         <file alias="OthersAnnotations.qml">OthersAnnotations.qml</file>
         <file alias="NoteCard.qml">NoteCard.qml</file>
         <file alias="NoteElsewhere.qml">NoteElsewhere.qml</file>

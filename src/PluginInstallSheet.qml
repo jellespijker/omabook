@@ -219,7 +219,7 @@ AppPopup {
                         wrapMode: Text.Wrap
                     }
                 }
-                TapHandler { onDoubleTapped: sheet.take(result.modelData) }
+                PopupTap { onDoubleTapped: sheet.take(result.modelData) }
             }
         }
         Label {

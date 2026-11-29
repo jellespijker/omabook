@@ -278,7 +278,7 @@ AppPopup {
                             font.pixelSize: 22
                             color: star.index < stars.value ? theme.accent : theme.colors.muted
                         }
-                        TapHandler { onTapped: stars.value = stars.value === star.index + 1 ? 0 : star.index + 1 }
+                        PopupTap { onTapped: stars.value = stars.value === star.index + 1 ? 0 : star.index + 1 }
                     }
                 }
             }

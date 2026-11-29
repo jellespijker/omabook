@@ -136,7 +136,7 @@ AppPopup {
                         size: 14
                     }
                 }
-                TapHandler { onTapped: chooser.take(entry.modelData) }
+                PopupTap { onTapped: chooser.take(entry.modelData) }
             }
         }
         Label {

@@ -350,7 +350,7 @@ AppPopup {
                         font.bold: entry.ListView.isCurrentItem
                     }
                     HoverHandler { id: pageHover }
-                    TapHandler { onTapped: popup.goTo(entry.modelData.id) }
+                    PopupTap { onTapped: popup.goTo(entry.modelData.id) }
                 }
             }
 
@@ -502,10 +502,10 @@ AppPopup {
                                                 font.pixelSize: 12
                                             }
                                             HoverHandler { id: runHover }
-                                            TapHandler { onTapped: popup.take(row.index) }
+                                            PopupTap { onTapped: popup.take(row.index) }
                                         }
                                     }
-                                    TapHandler {
+                                    PopupTap {
                                         onTapped: {
                                             popup.note = ""
                                             popup.current = row.index
@@ -545,7 +545,7 @@ AppPopup {
                                         }
                                     }
                                     HoverHandler { id: linkHover }
-                                    TapHandler { onTapped: popup.take(row.index) }
+                                    PopupTap { onTapped: popup.take(row.index) }
                                 }
                             }
                         }

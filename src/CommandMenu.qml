@@ -203,7 +203,7 @@ AppPopup {
                     id: hover
                     onHoveredChanged: if (hovered) list.currentIndex = entry.index
                 }
-                TapHandler { onTapped: menu.take(entry.modelData) }
+                PopupTap { onTapped: menu.take(entry.modelData) }
             }
         }
         Label {

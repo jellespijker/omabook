@@ -11,6 +11,8 @@ import QtQuick.Controls.Material
 // the same limit. What it holds goes in a DialogBody, which scrolls the
 // content and keeps the buttons in view when the dialog is lower than its
 // content: see DialogBody.qml.
+//
+// What is tapped in a popup takes a PopupTap, not a TapHandler.
 Popup {
     // The size it would like, where what it holds doesn't say; 0 for that.
     property real widest: 0

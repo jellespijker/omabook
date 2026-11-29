@@ -129,7 +129,7 @@ AppPopup {
                         }
                     }
                 }
-                TapHandler { onTapped: popup.pick(row.modelData) }
+                PopupTap { onTapped: popup.pick(row.modelData) }
             }
         }
         // Calibre's libraries found on this computer, each of which can be

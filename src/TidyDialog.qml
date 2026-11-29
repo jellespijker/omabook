@@ -180,7 +180,7 @@ AppPopup {
                         }
                     }
                 }
-                TapHandler { onTapped: list.currentIndex = row.index }
+                PopupTap { onTapped: list.currentIndex = row.index }
             }
         }
         DialogActions {

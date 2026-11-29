@@ -176,7 +176,7 @@ AppPopup {
                     }
                 }
                 HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
+                PopupTap {
                     onTapped: {
                         found.currentIndex = row.index
                         dialog.openBook(row.modelData)

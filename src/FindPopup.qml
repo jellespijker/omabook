@@ -284,7 +284,7 @@ AppPopup {
                         elide: Text.ElideRight
                     }
                 }
-                TapHandler { onTapped: popup.go(row.modelData) }
+                PopupTap { onTapped: popup.go(row.modelData) }
             }
         }
     }

@@ -121,7 +121,7 @@ Item {
                             size: 14
                         }
                     }
-                    TapHandler { onTapped: choice.take(entry.modelData) }
+                    PopupTap { onTapped: choice.take(entry.modelData) }
                 }
             }
             Label {

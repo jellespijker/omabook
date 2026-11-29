@@ -210,7 +210,7 @@ AppPopup {
                         font.pixelSize: 12
                     }
                 }
-                TapHandler {
+                PopupTap {
                     onTapped: list.currentIndex = row.index
                     onDoubleTapped: dialog.apply(row.index)
                 }

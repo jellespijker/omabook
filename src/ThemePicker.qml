@@ -187,7 +187,7 @@ AppPopup {
                         color: theme.accent
                     }
                 }
-                TapHandler {
+                PopupTap {
                     onTapped: list.currentIndex = row.index
                     onDoubleTapped: picker.keep(row.index)
                 }

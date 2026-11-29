@@ -390,7 +390,7 @@ AppPopup {
                         Accessible.name: (row.plugin.name || "") + ", " + (dialog.stateNames[row.plugin.state] || "")
 
                         HoverHandler { id: rowHover }
-                        TapHandler {
+                        PopupTap {
                             onTapped: {
                                 dialog.select(row.index)
                                 keyboard.forceActiveFocus()
@@ -414,7 +414,7 @@ AppPopup {
                                     anchors.centerIn: parent
                                     condition: row.plugin.state || "on"
                                 }
-                                TapHandler {
+                                PopupTap {
                                     enabled: row.plugin.switchable === true
                                     onTapped: {
                                         dialog.select(row.index)
@@ -558,7 +558,7 @@ AppPopup {
                 elide: Text.ElideRight
                 // A click shows every key, as ? does; the help (?) lists them too.
                 HoverHandler { enabled: !win.touch; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
+                PopupTap {
                     enabled: !win.touch
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onTapped: dialog.keysShown = !dialog.keysShown

@@ -123,7 +123,7 @@ AppPopup {
                                 wrapMode: Text.Wrap
                             }
                         }
-                        TapHandler { onTapped: sheet.chosen = choice.index }
+                        PopupTap { onTapped: sheet.chosen = choice.index }
                     }
                 }
             }
