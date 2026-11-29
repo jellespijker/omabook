@@ -28,6 +28,7 @@ struct Sink {
     QString program;
     bool debug = false;
     QtMessageHandler before = nullptr;
+    Log::Observer observer;
 };
 Sink &sink() {
     static Sink sink;
@@ -51,16 +52,6 @@ int rank(const QString &level) {
     return at < 0 ? 0 : int(at);
 }
 
-// "omabook.ai" is "ai"; Qt's own and the QML engine's keep a short name.
-QString partOf(const char *category) {
-    const QString name = QString::fromLatin1(category ? category : "default");
-    if (name.startsWith("omabook."))
-        return name.mid(8);
-    if (name.startsWith("qt.qml") || name == "qml" || name == "js")
-        return "qml";
-    return name == "default" ? QString("app") : name;
-}
-
 // The oldest goes, the others move up a place, and a new file is begun.
 void rotate(const QString &file) {
     QFile::remove(file + "." + QString::number(keptOld));
@@ -75,7 +66,7 @@ void append(Sink &to, QtMsgType type, const char *category, const QString &messa
     text.replace('\n', " | ").replace('\r', ' ');
     const QString line = QString("%1 %2 %3 %4 %5\n")
                              .arg(QDateTime::currentDateTime().toString(Qt::ISODateWithMs), levelName(type), to.program,
-                                  partOf(category), text);
+                                  Log::partOf(category), text);
     const std::scoped_lock locked(to.lock);
     if (QFileInfo(to.file).size() > maximumSize)
         rotate(to.file);
@@ -84,10 +75,22 @@ void append(Sink &to, QtMsgType type, const char *category, const QString &messa
         file.write(line.toUtf8());
 }
 
+// Outside the lock: whoever listens may say something of its own.
+void tell(Sink &to, QtMsgType type, const QMessageLogContext &context, const QString &message) {
+    Log::Observer observer;
+    {
+        const std::scoped_lock locked(to.lock);
+        observer = to.observer;
+    }
+    if (observer)
+        observer(type, context, message);
+}
+
 void handle(QtMsgType type, const QMessageLogContext &context, const QString &message) {
     Sink &to = sink();
     if (type != QtDebugMsg || to.debug)
         append(to, type, context.category, message);
+    tell(to, type, context, message);
     if (to.before)
         to.before(type, context, message);
 }
@@ -125,8 +128,26 @@ void Log::install(const QString &program, const QString &folder) {
 }
 
 void Log::keep(const QLoggingCategory &category, const QString &message) {
-    if (Sink &to = sink(); !to.file.isEmpty())
+    if (Sink &to = sink(); !to.file.isEmpty()) {
         append(to, QtWarningMsg, category.categoryName(), message);
+        tell(to, QtWarningMsg, QMessageLogContext(nullptr, 0, nullptr, category.categoryName()), message);
+    }
+}
+
+// "omabook.ai" is "ai"; Qt's own and the QML engine's keep a short name.
+QString Log::partOf(const char *category) {
+    const QString name = QString::fromLatin1(category ? category : "default");
+    if (name.startsWith("omabook."))
+        return name.mid(8);
+    if (name.startsWith("qt.qml") || name == "qml" || name == "js")
+        return "qml";
+    return name == "default" ? QString("app") : name;
+}
+
+void Log::observe(Observer observer) {
+    Sink &to = sink();
+    const std::scoped_lock locked(to.lock);
+    to.observer = std::move(observer);
 }
 
 QJsonObject Log::Entry::toJson() const {

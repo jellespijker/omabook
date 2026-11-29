@@ -16,6 +16,11 @@ endforeach()
 
 if(OMABOOK_REPORTS)
   add_compile_definitions(OMABOOK_REPORTS)
+  # A report of a logged error says which line of the program said it, which Qt
+  # leaves out of a release build unless asked.
+  add_compile_definitions(QT_MESSAGELOGCONTEXT)
+  # Every part of the program has the build id a crash's stack is read by.
+  add_link_options(-Wl,--build-id=sha1)
   # One file reads them, so a new address builds no more than it.
   foreach(name DSN ENVIRONMENT RELEASE)
     set_property(SOURCE src/reportconfig.cpp APPEND PROPERTY COMPILE_DEFINITIONS
@@ -23,6 +28,8 @@ if(OMABOOK_REPORTS)
   endforeach()
 else()
   list(FILTER omabook_sources EXCLUDE REGEX "/src/(report|crash)[a-z]*\\.(cpp|h)$")
+  # But for what main() calls, which then does nothing.
+  list(APPEND omabook_sources ${CMAKE_SOURCE_DIR}/src/reportsetup.cpp ${CMAKE_SOURCE_DIR}/src/reportsetup.h)
 endif()
 
 # The suites of what a build without reports doesn't have are left out of it.

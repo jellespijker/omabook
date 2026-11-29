@@ -720,6 +720,7 @@ omabook sync <computer[:folder]>        Bring this library and another computer'
 omabook manifest                        Print the whole library as JSON, as sync reads it
 omabook identity [--export]             Print your id and its fingerprint, to share spaces with others
 omabook spaces [create|invite|join|sync|remove]  The spaces you are in; shared ones several people write
+omabook reports [on|off|--show-last]    Crash reports: whether any are sent, and exactly what the last one held
 omabook help [topic]                    Print the help the window shows: getting started, reading, keys, ...
 omabook skill [part|install] [--all]    Print the skill for coding agents (parts: library, graph, plugins), or install it
 omabook mcp [install [agent]]           Run as an MCP server for agents, or register it with one

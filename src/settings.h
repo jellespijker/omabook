@@ -44,6 +44,9 @@ class Settings : public QObject {
     Q_PROPERTY(bool writeDetails READ writeDetails WRITE setWriteDetails NOTIFY changed)
     // Whether the margin column of a book's notes is folded away (#167).
     Q_PROPERTY(bool marginFolded READ marginFolded WRITE setMarginFolded NOTIFY changed)
+    // Whether crash reports are sent (#13), and whether it was said what they hold.
+    Q_PROPERTY(bool reports READ reports WRITE setReports NOTIFY changed)
+    Q_PROPERTY(bool reportsTold READ reportsTold WRITE setReportsTold NOTIFY changed)
     Q_PROPERTY(int pages READ pages WRITE setPages NOTIFY changed)
     Q_PROPERTY(QVariantMap paneWidths READ paneWidths NOTIFY changed)
     Q_PROPERTY(QVariantMap highlightNames READ highlightNames NOTIFY changed)
@@ -132,6 +135,14 @@ public:
     // page takes its room, and a dot beside a line opens the notes on it.
     bool marginFolded() const { return m_values.value("margin_folded").toBool(false); }
     void setMarginFolded(bool on) { set("margin_folded", on); }
+    // Whether crash reports are sent (#13, "reports"): on unless turned off,
+    // and read before anything is set up by reportconfig.h, which takes
+    // anything but true for off. Nothing is sent before it was said what they
+    // hold ("reports_told").
+    bool reports() const { return !m_standingIn && m_values.value("reports").toBool(!m_values.contains("reports")); }
+    void setReports(bool on) { set("reports", on); }
+    bool reportsTold() const { return m_values.value("reports_told").toBool(false); }
+    void setReportsTold(bool told) { set("reports_told", told); }
     // How many pages of a flowing book stand side by side: 0 for as many as
     // the window has room for (see PageLayout::columns), else 1, 2 or 3.
     // In config.json, "pages": "auto", 1, 2 or 3.

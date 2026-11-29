@@ -6,6 +6,7 @@
 #include <QLoggingCategory>
 #include <QString>
 #include <QStringList>
+#include <functional>
 #include <optional>
 
 // What Omabook did and what went wrong, kept in one file a person or an
@@ -42,6 +43,14 @@ QString path(const QString &folder = {});
 // Writes a warning to the log file alone: for what the program says itself,
 // so it isn't said twice on the terminal. Nothing before install().
 void keep(const QLoggingCategory &category, const QString &message);
+
+// The part of Omabook a Qt logging category names: "omabook.ai" is "ai".
+[[nodiscard]] QString partOf(const char *category);
+
+// Told of every message the log is given, after it is written; nothing for an
+// empty one. Crash reports listen here (reports.h).
+using Observer = std::function<void(QtMsgType, const QMessageLogContext &, const QString &)>;
+void observe(Observer observer);
 
 struct Entry {
     QDateTime when;

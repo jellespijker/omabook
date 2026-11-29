@@ -53,12 +53,14 @@
 #include "portalfilepicker.h"
 #include "reader.h"
 #include "readingpassages.h"
+#include "reportsetup.h"
 #include "screenshotview.h"
 #include "secretstore.h"
 #include "serveservice.h"
 #include "settings.h"
 #include "snapshotdesk.h"
 #include "snapshotdestinations.h"
+#include "startrefusal.h"
 #include "syncwait.h"
 #include "theme.h"
 #include "themechoice.h"
@@ -198,46 +200,18 @@ void followLinks(LinkInbox &links, const QString &first, Backend &backend, Reade
         openLink(first, backend, reader, interface.window());
 }
 
+// The book --look-up named has its look-up opened.
+void lookUpGiven(qint64 id, const Interface &interface) {
+    if (id > 0 && interface.window())
+        QMetaObject::invokeMethod(interface.window(), "lookUpBook", Q_ARG(QVariant, id));
+}
+
 // The desktop entry hands over a file as a file:// address, and a link to a
 // book as itself: the file is left as its path, a link taken out.
 QString takeLink(QString &book) {
     if (QUrl(book).isLocalFile())
         book = QUrl(book).toLocalFile();
     return BookLink::parse(book) ? std::exchange(book, QString()) : QString();
-}
-
-// What isn't a command is the window's, whose one word is a book: the word
-// that is none (no file, no book's number, no link to one), if there is one.
-std::optional<QString> unknownWord(const QStringList &given) {
-    static const QStringList valued{"--library", "--screenshot", "--screenshot-view", "--look-up", "--model"};
-    qsizetype at = given.value(1) == "open" ? 2 : 1;
-    while (at < given.size() && given.at(at).startsWith('-'))
-        at += valued.contains(given.at(at)) ? 2 : 1;
-    QString word = given.value(at);
-    bool number = false;
-    word.toLongLong(&number);
-    const bool link = BookLink::parse(word) || QUrl(word).isLocalFile();
-    if (word.isEmpty() || number || link || QFileInfo::exists(word))
-        return std::nullopt;
-    return word;
-}
-
-// What is said, before anything is set up, of arguments that can't be meant;
-// nothing when they can. `--library "$UNSET"` is a mistake, not the folder
-// omabook runs in (#234). What isn't a command is the window's, whose one word
-// is a book: a word that is neither is said to be that, before any window,
-// rather than leaving the window to complain about an option a command would take.
-std::optional<QString> refusal(const QStringList &given, bool command) {
-    const auto unnamed = [](const QString &option, const QString &value) { return option == "--library" && value.isEmpty(); };
-    if (given.contains("--library=") || std::ranges::adjacent_find(given, unnamed) != given.end())
-        return "--library needs a folder.";
-    if (const auto word = command ? std::nullopt : unknownWord(given)) {
-        // Asked to open it, or written as a file is: it is the file that is missing (#241).
-        if (given.value(1) == "open" || word->contains('/') || !QFileInfo(*word).suffix().isEmpty())
-            return Failure(Failure::Code::NoSuchFile, {*word}).english();
-        return "\"" + *word + "\" is not a command, a book file, a book's number or a link to one. Run omabook for the commands.";
-    }
-    return std::nullopt;
 }
 
 // The window's command line, read into `arguments`; false, and said, when it
@@ -335,6 +309,11 @@ void nameForUsage(const QStringList &given, char *&program) {
     program = named.data();
 }
 
+[[nodiscard]] bool touchscreen() {
+    const auto devices = QInputDevice::devices();
+    return std::ranges::contains(devices, QInputDevice::DeviceType::TouchScreen, &QInputDevice::type);
+}
+
 // What is made ready before there is an application: a command or the help
 // draws no window.
 void beforeTheApplication(const QStringList &given, bool command, char *&program) {
@@ -358,15 +337,18 @@ int main(int argc, char *argv[]) {
     // `omabook --library ~/Other list` is `omabook list --library ~/Other`.
     const QStringList given = commandFirst(asGiven({argv, static_cast<std::size_t>(argc)}));
     const bool command = argc == 1 || isCliCommand(given.value(1));
-    if (const auto why = refusal(given, command)) {
+    if (const auto why = startRefusal(given, command)) {
         std::println(stderr, "omabook: {}", why->toStdString());
         return 1;
     }
+    // Crashes are caught from here on, where reports are on (#16).
+    ReportSetup::arm(given, command);
     beforeTheApplication(given, command, *argv);
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("omabook");
     app.setApplicationVersion(OMABOOK_VERSION);
+    const ReportSetup::Session reporting(command);
     startUp(command);
     // A library --library names is made only when --create asks for it too (#248).
     const auto admitted = LibraryRequest::admit(commandFirst(QCoreApplication::arguments()));
@@ -470,9 +452,7 @@ int main(int argc, char *argv[]) {
                     {"librarian", &librarian},   {"manual", &manual},       {"devices", &deviceDesk},
                     {"snapshotDesk", &snapshotDesk}, {"hubsDesk", &hubDesk}});
     // Where there is a touchscreen, what the keys do is also on screen.
-    const auto devices = QInputDevice::devices();
-    const bool touchscreen = std::ranges::contains(devices, QInputDevice::DeviceType::TouchScreen, &QInputDevice::type);
-    engine.rootContext()->setContextProperty("touchscreen", touchscreen);
+    engine.rootContext()->setContextProperty("touchscreen", touchscreen());
     // Pages are still being drawn on worker threads when the window closes;
     // let them finish while the application they draw with still exists.
     QObject::connect(&app, &QCoreApplication::aboutToQuit, [] { QThreadPool::globalInstance()->waitForDone(); });
@@ -482,8 +462,7 @@ int main(int argc, char *argv[]) {
     openGiven(opening, reader, backend);
     LinkInbox links;
     followLinks(links, link, backend, reader, interface);
-    if (const qint64 id = arguments.value(lookUp).toLongLong(); id > 0 && interface.window())
-        QMetaObject::invokeMethod(interface.window(), "lookUpBook", Q_ARG(QVariant, id));
+    lookUpGiven(arguments.value(lookUp).toLongLong(), interface);
     // For the product page's pictures and for looking at a change without a desktop.
     ScreenshotView::take(app, [&interface] { return interface.window(); }, arguments, opening.id);
 
