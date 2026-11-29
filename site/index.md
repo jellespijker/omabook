@@ -14,7 +14,7 @@ Omabook is the ebook library and reader for Omarchy. Its knowledge graph links t
 
 Omabook is a free ebook reader and library for Linux. It runs on Arch and Omarchy, reads EPUB, PDF, FictionBook, Markdown and comics, imports a Calibre library, and keeps a knowledge graph of what you read.
 
-MIT licence · Arch and Omarchy, x86_64 · Qt 6 · version 0.5.0 · [Install](docs/getting-started.html) · [What’s new](whats-new.html)
+MIT licence · Arch and Omarchy, x86_64 · Qt 6 · version 0.7.1 · [Install](docs/getting-started.html) · [What’s new](whats-new.html)
 
 [Get started](docs/getting-started.html)[Releases](https://github.com/jellespijker/omabook/releases)
 
@@ -150,7 +150,7 @@ Search by meaning across the library.
 
 ## Plugins
 
-Storyteller writes books. Notebooks holds pages and ink.
+Storyteller writes books. Notebooks holds pages and ink. Barbarian Units shows old measures in metric.
 
 ### Storyteller 1.5
 
@@ -159,6 +159,10 @@ Writes you a book. Say what you are in the mood for: it builds a world, invents 
 ### Notebooks 1.0
 
 Notebooks of pages on paper: lined, squared, dotted, music staves or Cornell. Write with a pen, type, add pictures and recordings. Handwriting is read, recordings are transcribed, and a page links to the passage you were reading. Export as PDF or Markdown. [Notebooks docs](docs/notebooks.html)
+
+### Barbarian Units 1.0
+
+Marks old and imperial measures in the book you are reading and shows them in metric in a tooltip. The text is never changed. It needs Omabook 0.8.0. [Barbarian Units docs](docs/barbarian-units.html)
 
 [All plugins, found automatically](plugins.html)`O`
 

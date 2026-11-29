@@ -20,6 +20,10 @@ Writes you a book. Say what you are in the mood for: it builds a world, invents 
 
 Notebooks of pages on paper: lined, squared, dotted, music staves or Cornell. Write with a pen, type, add pictures and recordings. Handwriting is read, recordings are transcribed, and a page links to the passage you were reading. Export as PDF or Markdown. Notebooks are private books: they stay in your own collections and on your own computers unless you let one go. See [Notebooks](notebooks.html).
 
+## Barbarian Units
+
+Marks old and imperial measures in the book you are reading and shows them in metric in a tooltip: *a hundred feet* shows *about 30 metres*. Idioms, money and names are left alone, the text is never changed, and it asks for no permissions. It needs Omabook 0.8.0. See [Barbarian Units](barbarian-units.html).
+
 ## Write your own
 
 `N` in the plugin manager starts one from a template. A source of book details is a folder with a `plugin.json` and a program in any language; Storyteller is a worked example of a full script plugin.

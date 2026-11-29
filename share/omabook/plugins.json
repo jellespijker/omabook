@@ -26,6 +26,18 @@
             "kinds": ["format", "launcher", "hook"],
             "formats": [{"extension": "omanotebook", "name": "Notebook"}],
             "reviewed": true
+        },
+        {
+            "name": "barbarian-units",
+            "title": "Barbarian Units",
+            "description": "Marks old and imperial measures in what you are reading and shows them in metric in a tooltip. The text is never changed.",
+            "repository": "jellespijker/omabook-barbarian-units",
+            "author": "Jelle Spijker",
+            "license": "MIT",
+            "permissions": [],
+            "omabook": "0.8.0",
+            "kinds": ["command", "hook"],
+            "reviewed": false
         }
     ]
 }

@@ -9,6 +9,7 @@
 #include "pluginfinder.h"
 #include "pluginsources.h"
 #include "plugintools.h"
+#include "scriptapi.h"
 #include "scripttools.h"
 #include "settings.h"
 
@@ -66,6 +67,24 @@ private slots:
         QVERIFY2(!ScriptTools::failed(added), qPrintable(added.value("error").toString()));
         QCOMPARE(added.value("repository").toString(), QString("jellespijker/omabook-notebooks"));
         QVERIFY(QFile::exists(dir.filePath("plugins/notebooks/main.js")));
+    }
+
+    // Barbarian Units (#319): listed before anyone reviewed it, with no permissions, for 0.8.0 on.
+    void barbarianUnitsIsOfferedAsNotReviewed() {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath("config.json"));
+        PluginFinder finder(PluginTools::Context{dir.filePath("plugins"), &settings, {}});
+        finder.setDiscovery(false);
+        QCOMPARE(PluginFinder::problem(PluginFinder::shipped()), QString());
+        const QJsonObject found = PluginSources::wait([&](PluginSources::Done done) { finder.search("barbarian", done); }, 10000);
+        QCOMPARE(found.value("results").toArray().size(), 1);
+        const QJsonObject offered = found.value("results").toArray().first().toObject();
+        QCOMPARE(offered.value("name").toString(), QString("barbarian-units"));
+        QCOMPARE(offered.value("address").toString(), QString("jellespijker/omabook-barbarian-units"));
+        QVERIFY(offered.value("listed").toBool() && !offered.value("reviewed").toBool());
+        QCOMPARE(offered.value("permissions").toArray(), QJsonArray());
+        QCOMPARE(offered.value("omabook").toString(), QString("0.8.0"));
+        QCOMPARE(offered.value("installable").toBool(), ScriptApi::needsNewer(offered.value("omabook")).isEmpty());
     }
 };
 

@@ -38,6 +38,7 @@ DOCS = [
     ("plugins", "Plugins"),
     ("storyteller", "Storyteller"),
     ("notebooks", "Notebooks"),
+    ("barbarian-units", "Barbarian Units"),
     ("calibre", "Calibre"),
     ("phones-and-e-readers", "Phones and e-readers"),
     ("sync", "Sync and sharing"),
@@ -66,6 +67,9 @@ DESCS = {
     ),
     "docs/notebooks.html": (
         "Notebooks plugin for Omabook: paper notebooks beside your books with pen ink, recordings, transcription and passage links."
+    ),
+    "docs/barbarian-units.html": (
+        "Barbarian Units plugin for Omabook: marks old and imperial measures in the book you read and shows them in metric."
     ),
     "docs/calibre.html": "Import a Calibre library into Omabook with your stars, reading places, highlights and metadata plugins.",
     "docs/phones-and-e-readers.html": "Serve your Omabook library to phones and e-readers over OPDS, and "

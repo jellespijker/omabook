@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barbarian Units: Omabook docs</title>
+<meta name="description" content="Barbarian Units plugin for Omabook: marks old and imperial measures in the book you read and shows them in metric.">
+<link rel="canonical" href="https://jellespijker.github.io/omabook/docs/barbarian-units.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Omabook">
+<meta property="og:title" content="Barbarian Units: Omabook docs"><meta property="og:description" content="Barbarian Units plugin for Omabook: marks old and imperial measures in the book you read and shows them in metric.">
+<meta property="og:url" content="https://jellespijker.github.io/omabook/docs/barbarian-units.html"><meta property="og:image" content="https://jellespijker.github.io/omabook/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Omabook releases" href="../releases.xml">
+<link rel="alternate" type="text/markdown" href="../docs/barbarian-units.md">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Omabook", "item": "https://jellespijker.github.io/omabook/"}, {"@type": "ListItem", "position": 2, "name": "Documentation", "item": "https://jellespijker.github.io/omabook/docs/"}, {"@type": "ListItem", "position": 3, "name": "Barbarian Units", "item": "https://jellespijker.github.io/omabook/docs/barbarian-units.html"}]}</script>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../assets/omabook.svg" type="image/svg+xml">
+<script src="../theme.js" defer></script>
+</head>
+<body class="dir-b">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Omabook</a>
+<nav aria-label="Main"><a href="../">Product</a><a href="../docs/" aria-current=page>Docs</a><a href="../help/">Help</a><a href="../plugins.html">Plugins</a><a class="gh" href="https://github.com/jellespijker/omabook">GitHub</a></nav>
+<form class="themes" aria-label="Preview a theme"><fieldset><legend>Theme</legend><label><input type="radio" name="t" value="auto" checked><span>System</span></label><label><input type="radio" name="t" value="tokyo"><span>Tokyo Night</span></label><label><input type="radio" name="t" value="gruvbox"><span>Gruvbox</span></label><label><input type="radio" name="t" value="latte"><span>Catppuccin Latte</span></label><label><input type="radio" name="t" value="forest"><span>Everforest</span></label></fieldset></form></header>
+<main id="main"><div class="docs"><nav class="toc" aria-label="Documentation"><p class="toc-h">Documentation</p><ol><li><a href="getting-started.html">Getting started</a></li><li><a href="library.html">The library</a></li><li><a href="knowledge-graph.html">The knowledge graph</a></li><li><a href="ai.html">AI setup, per capability</a></li><li><a href="plugins.html">Plugins</a></li><li><a href="storyteller.html">Storyteller</a></li><li><a href="notebooks.html">Notebooks</a></li><li><a href="barbarian-units.html" aria-current=page>Barbarian Units</a></li><li><a href="calibre.html">Calibre</a></li><li><a href="phones-and-e-readers.html">Phones and e-readers</a></li><li><a href="sync.html">Sync and sharing</a></li><li><a href="agents.html">For agents</a></li><li><a href="omabook-vs-calibre.html">Omabook and Calibre</a></li></ol></nav><article class="prose"><p class="crumb"><a href="./">Documentation</a> / Barbarian Units</p><h1>Barbarian Units</h1>
+<p><strong>Barbarian Units</strong> marks the measures in old and imperial units in the book you are reading and shows them in metric in a tooltip: <em>a hundred feet</em> shows <em>about 30 metres</em>. The book’s text is never changed.</p>
+<h2>Install</h2>
+<p>Install it from <em>Find plugins</em> (<kbd>I</kbd> in the plugin manager), or in a terminal with <code>omabook plugin add barbarian-units</code>. It comes from <a href="https://github.com/jellespijker/omabook-barbarian-units">jellespijker/omabook-barbarian-units</a> (MIT), asks for no permissions, and needs Omabook 0.8.0 or newer.</p>
+<h2>What it marks</h2>
+<p>Length, distance and speed, area, volume, weight and temperature in Fahrenheit, written in figures or in words: inches to leagues, acres, pints and bushels, ounces to tons. A round phrase gets a round answer, told with <em>about</em>; a precise figure keeps its precision. Gallons, pints and tons are imperial unless you choose US.</p>
+<p>When the words around a phrase don’t settle that it is a measure, nothing is marked, so idioms (<em>cold feet</em>), money (<em>five hundred pounds a year</em>), names and things (<em>a stone wall</em>) are left alone. It reads English; PDFs and comics are not marked.</p>
+<h2>While you read</h2>
+<p>The chapter on the page and the next one are marked as you go. Point at a mark, or tap it, to see the metric measure. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> switches the plugin off or on for the open book, and <kbd>Shift</kbd>+<kbd>U</kbd> hides the marks of all plugins. The command <em>Metric measures: settings</em> chooses the kinds of measure.</p>
+<h2>The AI is optional</h2>
+<p>Everything above works with no AI. Switched on in its settings, which it is not to start with, a model is asked about unclear phrases only, with the words around each, and on your own computers unless you also allow a hosted one. It never writes a tooltip: the conversion is the plugin’s own code. See <a href="plugins.html">Plugins</a> for managing plugins.</p>
+<div class="pager"><a href="notebooks.html">← Notebooks</a><a href="calibre.html">Calibre →</a></div></article></div></main>
+<footer class="foot"><p>Omabook is free software. This site is static: no cookies, no analytics, no scripts from elsewhere.</p>
+<p><a href="https://github.com/jellespijker/omabook">Source</a> · <a href="../docs/">Docs</a> ·
+<a href="../help/">Help</a> · <a href="../whats-new.html">What's new</a> ·
+<a href="https://github.com/jellespijker/omabook/blob/main/CHANGELOG.md">Changelog</a></p>
+<p>Pictures marked demo are Omabook's own library of made-up books. The others are a copy of a real library
+with nothing private shown.</p></footer>
+</body></html>
