@@ -12,6 +12,25 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-29
+
+A plugin with a panel or a view of its own, written by hand or newly installed, now waits for your approval before it runs: what it shows in the window can do all the window can, using the network and approving plugins included. Plugins that already ran under 0.8.0, Storyteller and Notebooks among them, are allowed without a question and keep working. This closes the way a plugin nobody approved could approve itself or another from its panel, but approval is still no sandbox: a plugin whose interface you approved can do all the window can, an update from where it came from keeps what it was given, your own mods ask nothing, and whoever can run a shell or write your files can approve too. Besides that, asking for help or the version now writes nothing, and plugins hear whether a book is private and that it was closed when you quit. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 to 0.8.0 keep syncing as before.
+
+### Added
+
+- A plugin hears whether the book being read is of a kind a plugin keeps private: `book.opened`, `page.turned`, `book.closed`, `reader.selected` and `reader.current()` carry `private`.
+- A book still open when Omabook quits is closed first, so plugins get its `book.closed`, with a few seconds to pass it on.
+
+### Fixed
+
+- Asking for help or the version writes nothing: `omabook plugin enable --help` no longer approves what the plugins in the folder ask for, and no help, `--version` or `omabook help` writes config.json, the log, reports, a library (with `--create`), a snapshot or the file manager's view.
+- `omabook folio --help` prints what it takes instead of doing it.
+
+### Security
+
+- A plugin with QML files of its own (a panel or a view) now waits for your approval too, as asking for its own interface: what runs in the window can do all the window can, such as using the network and approving plugins, so a plugin asking for no permission could approve another from its panel. Panels and views are `.qml` files of the plugin's folder, outside `data/` and not hidden. Plugins that already ran keep working, Storyteller and Notebooks among them, and `plugin_write` (also over MCP) takes a plugin's approval of its interface away again (#331).
+- Still not covered: a plugin whose interface you approved can do all the window can, approving included; plugins with QML files that ran before this release were allowed their interface without asking; an update from where a plugin came from keeps what it was given; your own mods (`~/.config/omabook/mods`) run in the window without asking; `plugin_write` leaves a plugin its other permissions, so the script it writes may use them; and whoever can run a shell or write your files can approve too (#331).
+
 ## [0.8.0] - 2026-11-29
 
 Plugins can do more: mark words in the book you are reading and say something on them, ask which language Omabook speaks, and be tried on a throwaway library and tested by their own examples. Barbarian Units, which shows old measures in metric, is listed to try. A plugin written into the plugin folder now waits for your approval before it gets the permissions it asks for; this guards against mistakes more than against intent, since a plugin's own panel can still approve from inside the window (#331). Reports change too: in a build given an address to send them to, they are now on unless you turn them off, and each run is counted, not only faults. You are told first, the run that tells you sends nothing, and if you said Don't Send they stay off. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 to 0.7.1 keep syncing as before.

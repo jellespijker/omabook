@@ -2,7 +2,7 @@
 
 // The 0.8.0 release's entries: words a plugin marks in a book (#313), approval before a plugin gets what it
 // asks for (#316), Barbarian Units among the plugins (#319), and reports on unless turned off (#326), which
-// only a build with reports has to announce.
+// only a build with reports has to announce. And the 0.8.1 release's: approval for a plugin's own interface (#331).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -24,5 +24,9 @@ QList<Manual::Step> pluginWordsRelease() {
                     "off` turn them off."),
          "", "global.settings", "", ""},
 #endif
+        {"plugin-interface", "0.8.1", Manual::tr("Plugin panels need approval too"),
+         Manual::tr("A new plugin with a panel or view of its own stays off until you approve its interface in "
+                    "{library.plugins}: it can do all the window can. Plugins that already ran keep working."),
+         "", "library.plugins", "library", ""},
     };
 }
