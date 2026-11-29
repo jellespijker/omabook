@@ -132,7 +132,7 @@ AppPopup {
         }
         // Off, each collection at the top of the library is a tenant of the
         // graph, its books' knowledge apart from the others' (ADR 0003).
-        CheckBox {
+        WrapCheckBox {
             objectName: "graphOneTenant"
             Layout.fillWidth: true
             text: qsTr("Knowledge graph: one for the whole library, not one per top-level collection")
@@ -167,7 +167,7 @@ AppPopup {
         }
         // Folio, the file manager, shows each library in its sidebar as a
         // folder of its books, and offers "Add to Library".
-        CheckBox {
+        WrapCheckBox {
             objectName: "folioShown"
             Layout.fillWidth: true
             text: qsTr("Show my libraries in the file manager")
@@ -176,7 +176,7 @@ AppPopup {
         }
         // What is edited here goes into the book's own EPUB too (#74): the
         // library's copy, never the file it was added from.
-        CheckBox {
+        WrapCheckBox {
             objectName: "writeDetails"
             Layout.fillWidth: true
             text: qsTr("Write a book's details into its EPUB whenever they are edited")

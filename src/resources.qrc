@@ -3,6 +3,7 @@
         <file alias="Main.qml">Main.qml</file>
         <file alias="Upgrading.qml">Upgrading.qml</file>
         <file alias="AppButton.qml">AppButton.qml</file>
+        <file alias="WrapCheckBox.qml">WrapCheckBox.qml</file>
         <file alias="AppPopup.qml">AppPopup.qml</file>
         <file alias="BackButton.qml">BackButton.qml</file>
         <file alias="DialogActions.qml">DialogActions.qml</file>
