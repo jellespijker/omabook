@@ -35,6 +35,14 @@ else()
   list(APPEND omabook_sources ${CMAKE_SOURCE_DIR}/src/reportsetup.cpp ${CMAKE_SOURCE_DIR}/src/reportsetup.h)
 endif()
 
+# A release's debug symbols (#19): line information in what is compiled, which
+# packaging/release/split-symbols keeps aside before the package is stripped.
+# The suites are linked without it, or two hundred of them would take gigabytes.
+if(OMABOOK_REPORTS AND "$ENV{OMABOOK_DEBUG_SYMBOLS}" STREQUAL "1")
+  add_compile_options(-g1)
+  add_link_options("$<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,omabook>>:-Wl,--strip-debug>")
+endif()
+
 # The suites of what a build without reports doesn't have are left out of it.
 function(omabook_reports_suites suites)
   if(NOT OMABOOK_REPORTS)

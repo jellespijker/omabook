@@ -90,6 +90,10 @@ set_tests_properties(cli_tests PROPERTIES ENVIRONMENT "${omabook_test_environmen
 # log's fragments, the merge drivers, the suites found by name.
 add_test(NAME workflow_tests COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/workflow_tests.py)
 set_tests_properties(workflow_tests PROPERTIES ENVIRONMENT "${omabook_test_environment};CMAKE_COMMAND=${CMAKE_COMMAND}")
+# The release's tools: debug symbols (#19) and signing (#21), on made-up files.
+add_test(NAME release_tests COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/release_tests.py)
+set_tests_properties(release_tests PROPERTIES ENVIRONMENT "${omabook_test_environment}")
+
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
 include(GNUInstallDirs)

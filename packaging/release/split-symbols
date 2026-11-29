@@ -1,0 +1,21 @@
+#!/bin/bash
+# The debug symbols of a built program, split off into a file of their own
+# before the package is stripped (#19): what Sentry names a crash's stack by.
+#
+#   packaging/release/split-symbols <program> <folder>
+#
+# writes <folder>/<name>.debug. Fails where the program has no build id or no
+# line information, as such symbols would name nothing.
+set -euo pipefail
+
+(( $# == 2 )) || { echo "usage: split-symbols <program> <folder>" >&2; exit 2; }
+program=$1
+folder=$2
+debug="$folder/$(basename "$program").debug"
+
+readelf -n "$program" | grep -q 'Build ID:' || { echo "split-symbols: $program has no build id" >&2; exit 1; }
+mkdir -p "$folder"
+objcopy --only-keep-debug "$program" "$debug"
+readelf -S --wide "$debug" | grep -q '\.debug_line' \
+  || { echo "split-symbols: $program has no debug information (build it with OMABOOK_DEBUG_SYMBOLS=1)" >&2; rm -f "$debug"; exit 1; }
+echo "split-symbols: $debug ($(readelf -n "$debug" | awk '/Build ID:/ { print $3 }'))"

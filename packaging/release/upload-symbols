@@ -1,0 +1,42 @@
+#!/bin/bash
+# Gives Sentry a release's debug symbols, so that its crash stacks can be read,
+# and tells it of the release (#19).
+#
+#   packaging/release/upload-symbols <folder of .debug files> <release>
+#
+# Needs SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT. Without one of them
+# (a fork, a build of one's own) it says so and does nothing. With them,
+# anything that goes wrong fails. sentry-cli is the one on the PATH, or the
+# version below, downloaded and checked against its sum.
+set -euo pipefail
+
+version=3.8.2
+sum=c958865f9d4000183509ea21b1f04925d5390de6d8d87386b9e69f2b305070c3
+
+(( $# == 2 )) || { echo "usage: upload-symbols <folder> <release>" >&2; exit 2; }
+folder=$1
+release=$2
+
+if [[ -z ${SENTRY_AUTH_TOKEN:-} || -z ${SENTRY_ORG:-} || -z ${SENTRY_PROJECT:-} ]]; then
+  echo "upload-symbols: no Sentry token, organisation and project given: no debug symbols are uploaded."
+  exit 0
+fi
+compgen -G "$folder/*.debug" >/dev/null || { echo "upload-symbols: no .debug file in $folder" >&2; exit 1; }
+
+if ! command -v sentry-cli >/dev/null; then
+  tools=$(mktemp -d)
+  trap 'rm -rf "$tools"' EXIT
+  curl -fsSL -o "$tools/sentry-cli" \
+    "https://github.com/getsentry/sentry-cli/releases/download/$version/sentry-cli-Linux-$(uname -m)"
+  # The sum is the x86_64 program's, which is what releases are built on.
+  echo "$sum  $tools/sentry-cli" | sha256sum --check --quiet
+  chmod +x "$tools/sentry-cli"
+  PATH="$tools:$PATH"
+fi
+
+# Sentry's EU region, where the reports go.
+export SENTRY_URL=https://de.sentry.io/
+sentry-cli releases new "$release"
+sentry-cli debug-files upload --include-sources "$folder"
+sentry-cli releases finalize "$release"
+echo "upload-symbols: the symbols of $release are uploaded."
