@@ -253,26 +253,11 @@ $EDITOR ~/.config/omabook/plugins/gutenberg/main.js
 omabook plugin check gutenberg --json              # loads it with no window: errors with file and line, and what it registered
 omabook plugin run gutenberg candidate '[{"title": "Moby Dick"}]'   # call a top-level function with JSON arguments
 omabook plugin run gutenberg metadata:Gutenberg '{"title": "Moby Dick", "authors": ["Herman Melville"]}'
+omabook plugin test gutenberg                      # run the examples in its tests.json
 omabook plugin list --json                         # every script plugin, what it registered, its problem if it has one
 omabook plugin disable gutenberg                   # and enable
 omabook plugin api                                 # this reference; --json for the table
 ```
-
-`plugin run <name> <what> [json]` runs one thing and prints what it answered,
-waiting for a promise: a top-level function (the JSON is its list of
-arguments), `metadata:<source>` (a book), `command:<id>` (a context),
-`catalog:<format>` (nothing: the library's books), `importer:<name>` (a
-book), `format:<name>` (the path of a book, as a JSON string), or
-`event:<name>` (the payload). It ends when that one thing has answered:
-a timer the script set, or a request it started and didn't return, is not
-waited for (hand it to `omabook.wait` if it should be). It waits ten
-minutes at most, or `--wait <minutes>`; a command's plugin ends with the
-command, so what was unfinished then is dropped and what was already kept
-(settings, `data/` files, books) stays. `--library <folder>` points it at
-another library (`--create` starts a new one there), and `--folder <folder>` at plugins kept somewhere else
-than `~/.config/omabook/plugins`: the plugin's own book formats are
-registered for the run either way. The same six are MCP tools (`omabook mcp`): `plugin_api`,
-`plugin_list`, `plugin_write`, `plugin_check`, `plugin_run`, `plugin_enable`.
 
 The running window follows the folder: save a file and the plugin is loaded
 again within a moment, with no restart. A script that doesn't load, or that
@@ -282,6 +267,7 @@ running. So after every edit: `omabook plugin check <name>`, and look for
 the `.error` file. A script that runs for more than five seconds without
 finishing is stopped.
 
+%7
 ### What the language is, and isn't
 
 ECMAScript 2016, as Qt's engine has it: `let`, `const`, arrow functions,
@@ -432,7 +418,7 @@ seconds like any call, and a mistake in them is the reason the book can't
 be opened, with its file and line, never a crash. %5
 )guide")
         .arg(templates().join(", "), markdown(), example("metadata", "main.js", "js"), example("hook", "main.js", "js"),
-             example("format", "main.js", "js"), hostVersion())
+             example("format", "main.js", "js"), hostVersion(), testingGuide())
            + booksGuide() + filesGuide() + pdfGuide() + exportsGuide() + besideGuide() + marksGuide();
 }
 

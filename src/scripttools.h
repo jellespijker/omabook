@@ -13,7 +13,7 @@ class Settings;
 // What an agent does with script plugins, each as one function that answers
 // in JSON: the `omabook plugin` commands print these, and the MCP tools
 // (plugin_api, plugin_list, plugin_write, plugin_check, plugin_run,
-// plugin_enable) are the same functions. None needs the window; a plugin is
+// plugin_test, plugin_enable) are the same functions. None needs the window; a plugin is
 // loaded into an engine of its own for the length of the call.
 //
 // Every answer is an object. When something went wrong it has an "error"
@@ -30,6 +30,12 @@ struct Context {
     // test's; and a yes to recording given beforehand (#135, ScriptSession::scratch).
     AudioDevices *audio = nullptr;
     bool microphoneGranted = false;
+    // Asked: `check` and `run` happen in a throwaway place made for the call
+    // (ScriptScratch, #315), not on the folder, library and settings above.
+    bool throwaway = false;
+    // Set by that place: the script starts no programs, asks no AI and fetches
+    // nothing from the person's other computers.
+    bool contained = false;
 };
 
 // The host API: ScriptApi::json(), with the Markdown beside it.
@@ -49,9 +55,15 @@ QJsonObject check(const Context &context, const QString &name);
 // function, or "metadata:<source>", "command:<id>", "catalog:<format>",
 // "importer:<name>", "event:<name>". {"result", "said", "log"}.
 QJsonObject run(const Context &context, const QString &name, const QString &what, const QJsonValue &arguments = {});
+// Runs the examples in the plugin's tests.json (scriptexamples.h), each in a
+// throwaway place of its own: {"ok", "passed", "failed", "cases": [{name, run,
+// ok, expected, actual, error}]}, with an "error" when any failed or none ran.
+QJsonObject test(const Context &context, const QString &name);
 QJsonObject enable(const Context &context, const QString &name, bool enabled);
 
 bool failed(const QJsonObject &answer);
+// The answer of a call that failed: {"error": why}.
+[[nodiscard]] QJsonObject problem(const QString &why);
 // Whether a name can be a plugin's folder: lower-case letters, digits, - and _.
 bool validName(const QString &name);
 // "main.js:12: TypeError: ..." as {file, line, message}.

@@ -66,6 +66,8 @@ QString guide();
 // Its parts on what a plugin makes and keeps (scriptapiguide.cpp): books of
 // its own, and files, the person's and the clipboard among them, and what
 // travels to their other computers (#131).
+// Trying a plugin on a throwaway library, and the examples it must pass (#314, #315).
+QString testingGuide();
 QString booksGuide();
 QString filesGuide();
 QString exportsGuide();

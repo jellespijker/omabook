@@ -365,6 +365,13 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::PluginFileMissing, tr("There is no file \"%1\".")},
     {Failure::Code::PluginFileNotHeld, tr("That is no file the person picked that is still held.")},
     {Failure::Code::PluginPdfOnlyOwnQml, tr("Only the QML of a script plugin that is switched on reads a PDF.")},
+    {Failure::Code::PluginNotThere, tr("There is no plugin %1 in %2.")},
+    {Failure::Code::ScratchUnmade, tr("A throwaway place to try the plugin in can't be made: %1")},
+    {Failure::Code::ExamplesUnreadable, tr("There are no examples to run: %1 can't be read.")},
+    {Failure::Code::ExamplesNotAList, tr("tests.json should be a list of at least one case, each with a name, a run and an expect.")},
+    {Failure::Code::ExampleIncomplete, tr("Case %1 of tests.json is no object with a name, a run and an expect.")},
+    {Failure::Code::ExampleUnknownKey, tr("Case %1 of tests.json has \"%2\"; a case has a name, a run, arguments and an expect.")},
+    {Failure::Code::ExampleNameTwice, tr("tests.json has two cases called \"%1\".")},
 });
 
 // The pattern with %1, %2... replaced by the arguments in one pass, so an

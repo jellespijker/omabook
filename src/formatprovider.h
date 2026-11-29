@@ -71,7 +71,8 @@ QList<FormatProvider> providers();
 // whoever keeps them can bring them up to date first: a command has no
 // window to load plugins for it, and loads them only once a format Omabook
 // doesn't read itself is asked about. Empty to have nothing called.
-void setProviderLoader(std::function<void()> loader);
+// The one there was before is handed back.
+std::function<void()> setProviderLoader(std::function<void()> loader);
 // The provider for a file by its extension, or for a folder or plain archive
 // by what is in it; nothing when no provider wants it.
 std::optional<FormatProvider> providerFor(const QString &path);

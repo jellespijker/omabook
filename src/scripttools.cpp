@@ -3,136 +3,35 @@
 #include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
-#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QNetworkAccessManager>
 #include <QRegularExpression>
 #include <QSaveFile>
-#include <QTimer>
 #include <cstdio>
 #include <memory>
 #include <optional>
 
 #include "ai.h"
-#include "formatprovider.h"
 #include "library.h"
 #include "mcp.h"
-#include "pluginargument.h"
 #include "pluginfinder.h"
 #include "pluginsources.h"
 #include "plugintools.h"
-#include "secretstore.h"
 #include "scriptapi.h"
+#include "scriptplugincli.h"
 #include "scriptplugins.h"
 #include "scriptsession.h"
+#include "secretstore.h"
 #include "settings.h"
 
 namespace {
 
-QJsonObject problem(const QString &why) { return {{"error", why}}; }
-
 constexpr auto nameRule = "A plugin's name is its folder's: lower-case letters, digits, - and _, such as \"reading-log\".";
 
-QJsonObject registered(const ScriptPlugin &plugin) {
-    QJsonArray sources, catalogs, importers, commands, panels;
-    for (const ScriptPlugin::Source &source : plugin.sources())
-        sources << QJsonObject{{"name", source.name}, {"fields", QJsonArray::fromStringList(source.fields)}};
-    for (const ScriptPlugin::Catalog &catalog : plugin.catalogs())
-        catalogs << QJsonObject{{"format", catalog.format}, {"description", catalog.description}};
-    for (const ScriptPlugin::Importer &importer : plugin.importers())
-        importers << importer.name;
-    for (const ScriptPlugin::Command &command : plugin.commands())
-        commands << QJsonObject{{"id", command.id}, {"title", command.title}, {"place", command.place}, {"key", command.key}};
-    for (const ScriptPlugin::Panel &panel : plugin.panels())
-        panels << QJsonObject{{"place", panel.place}, {"title", panel.title}, {"source", QFileInfo(panel.source).fileName()}};
-    QJsonArray launchers;
-    for (const ScriptPlugin::Launcher &launcher : plugin.launchers())
-        launchers << QJsonObject{{"id", launcher.id}, {"title", launcher.title}, {"author", launcher.author},
-                                 {"cover", launcher.cover.isEmpty() ? QString() : QFileInfo(launcher.cover).fileName()}};
-    QJsonArray formats;
-    for (const ScriptPlugin::Format &format : plugin.formats())
-        formats << QJsonObject{{"name", format.name}, {"extensions", QJsonArray::fromStringList(format.extensions)},
-                               {"claims", format.claims.isCallable()}};
-    return {{"metadata", sources}, {"catalogs", catalogs}, {"importers", importers}, {"commands", commands},
-            {"events", QJsonArray::fromStringList(plugin.events())}, {"panels", panels}, {"formats", formats},
-            {"launchers", launchers}};
-}
-
-// One plugin loaded for the length of a call, with what it said and what
-// went wrong in it gathered up.
-struct Loaded {
-    std::unique_ptr<ScriptPlugin> plugin;
-    QStringList said, failures;
-    QString error; // why it didn't load
-
-    Loaded(ScriptSession &session, const QString &name) {
-        const ScriptManifest manifest = ScriptManifest::read(session.folder() + "/" + name);
-        if (!ScriptTools::validName(name) || !QFileInfo(manifest.folder).isDir()) {
-            error = "There is no plugin " + name + " in " + session.folder() + ".";
-            return;
-        }
-        if (manifest.problem.isEmpty() && !manifest.isScript()) {
-            error = name + " is not a script plugin: its plugin.json names no \"script\".";
-            return;
-        }
-        plugin = std::make_unique<ScriptPlugin>(manifest, session.services());
-        QObject::connect(plugin.get(), &ScriptPlugin::said, plugin.get(), [this](const QString &text) { said << text; });
-        QObject::connect(plugin.get(), &ScriptPlugin::failed, plugin.get(), [this](const QString &why) { failures << why; });
-        if (!plugin->load(&error))
-            return;
-        settle(10000);
-        // The book formats it registers are Omabook's for as long as it is
-        // loaded here, wherever its folder is and whether or not it is
-        // switched on: what it makes or opens in this run is in a format
-        // of its own. What had those names before has them again after.
-        const QList<FormatProvider> before = Formats::providers();
-        for (const ScriptPlugin::Format &format : plugin->formats()) {
-            const FormatProvider provider = plugin->provider(format);
-            for (const FormatProvider &known : before)
-                if (known.id == provider.id)
-                    replaced << known;
-            formats << provider.id;
-            Formats::addProvider(provider);
-        }
-    }
-
-    ~Loaded() {
-        for (const QString &id : std::as_const(formats))
-            Formats::removeProvider(id);
-        for (const FormatProvider &provider : std::as_const(replaced))
-            Formats::addProvider(provider);
-    }
-    Loaded(const Loaded &) = delete;
-    Loaded &operator=(const Loaded &) = delete;
-
-    // Lets what the script was asked, and what it asked to be waited for,
-    // finish. A timer it set or a request it merely started is not waited
-    // for: a command that ran one thing is done when that thing is.
-    bool settle(int milliseconds) {
-        return ScriptPlugins::waitFor([this] { return plugin->answered(); }, milliseconds);
-    }
-
-    QStringList formats;
-    QList<FormatProvider> replaced;
-};
-
-void print(FILE *stream, const QString &text) {
-    fprintf(stream, "%s\n", qPrintable(text));
-    fflush(stream);
-}
-
-QString pretty(const QJsonValue &value) {
-    if (value.isString())
-        return value.toString();
-    if (value.isObject() || value.isArray()) {
-        const QJsonDocument document = value.isArray() ? QJsonDocument(value.toArray()) : QJsonDocument(value.toObject());
-        return QString::fromUtf8(document.toJson(QJsonDocument::Indented)).trimmed();
-    }
-    return value.isNull() || value.isUndefined() ? QString() : value.toVariant().toString();
-}
+using ScriptCli::pretty;
+using ScriptCli::print;
 
 } // namespace
 
@@ -219,104 +118,6 @@ QJsonObject ScriptTools::write(const Context &context, const QString &name, cons
     return answer;
 }
 
-QJsonObject ScriptTools::check(const Context &context, const QString &name) {
-    ScriptSession session(context);
-    Loaded loaded(session, name);
-    if (!loaded.plugin)
-        return problem(loaded.error);
-    QStringList errors = loaded.failures;
-    if (!loaded.error.isEmpty())
-        errors.prepend(loaded.error);
-    QJsonArray list;
-    for (const QString &error : std::as_const(errors))
-        list << located(error);
-    const ScriptManifest &manifest = loaded.plugin->manifest();
-    QJsonObject answer{{"name", name},
-                       {"ok", errors.isEmpty()},
-                       {"errors", list},
-                       {"permissions", QJsonArray::fromStringList(manifest.permissions)},
-                       {"registered", registered(*loaded.plugin)},
-                       {"said", QJsonArray::fromStringList(loaded.said)},
-                       {"log", QJsonArray::fromStringList(loaded.plugin->takeLog())}};
-    if (!errors.isEmpty())
-        answer.insert("error", errors.first());
-    return answer;
-}
-
-QJsonObject ScriptTools::run(const Context &context, const QString &name, const QString &what, const QJsonValue &arguments) {
-    ScriptSession session(context);
-    Loaded loaded(session, name);
-    if (!loaded.plugin || !loaded.error.isEmpty())
-        return problem(loaded.error);
-    ScriptPlugin &plugin = *loaded.plugin;
-
-    bool answered = false;
-    QJsonValue result;
-    QString error;
-    const ScriptPlugin::Done done = [&](const QJsonValue &value, const QString &why) {
-        answered = true;
-        result = value;
-        error = why;
-    };
-    const QString kind = what.section(':', 0, 0), target = what.section(':', 1);
-    const QJsonObject object = arguments.toObject();
-    if (!what.contains(':')) {
-        // The arguments as a list; one that isn't a list is the only one.
-        plugin.callFunction(what, arguments.isArray() ? arguments.toArray()
-                                  : arguments.isNull() || arguments.isUndefined() ? QJsonArray() : QJsonArray{arguments}, done);
-    } else if (kind == "metadata") {
-        plugin.search(target, object, done);
-    } else if (kind == "command") {
-        QJsonObject where{{"book", 0}, {"place", "library"}};
-        for (auto it = object.begin(); it != object.end(); ++it)
-            where.insert(it.key(), it.value());
-        plugin.runCommand(target, where, done);
-    } else if (kind == "importer") {
-        plugin.imported(target, object, done);
-    } else if (kind == "launcher") {
-        // Opening it, as the shelf does: there is no window to put a form
-        // in, so a form it shows is answered null.
-        plugin.launch(target, done);
-    } else if (kind == "catalog") {
-        QJsonArray books = arguments.toArray();
-        if (!arguments.isArray())
-            if (const Library *library = session.library())
-                for (const Book &book : library->books())
-                    books << book.toJson();
-        plugin.makeCatalog(target, books, done);
-    } else if (kind == "format") {
-        // The book at a path (a file, a folder or an archive), as the
-        // script's open answers it.
-        const BookSource source(arguments.isString() ? arguments.toString() : object.value("path").toString());
-        QString why;
-        const QJsonObject book = plugin.openBook(target, source, &why);
-        done(book, why);
-    } else if (kind == "event") {
-        if (!ScriptApi::eventNames().contains(target))
-            return problem("There is no event " + target + "; there are: " + ScriptApi::eventNames().join(", ") + ".");
-        plugin.emitEvent(target, object);
-        answered = true;
-    } else {
-        return problem("\"" + what + "\" is not something to run: name a top-level function, or metadata:<source>, "
-                       "command:<id>, catalog:<format>, importer:<name>, launcher:<id> or event:<name>.");
-    }
-    const double minutes = qBound(0.001, context.waitMinutes, 24.0 * 60);
-    const bool finished = ScriptPlugins::waitFor([&] { return answered && plugin.answered(); }, int(minutes * 60000));
-    if (error.isEmpty() && !loaded.failures.isEmpty())
-        error = loaded.failures.first();
-    if (error.isEmpty() && !finished)
-        error = QString("It was still running after %1 minutes and this command has stopped waiting. A command's plugin ends with "
-                        "the command, so what it had not finished is dropped; what it already kept (omabook.settings, files "
-                        "under data/, books in the library) stays. Run it again to go on from there, with --wait <minutes> "
-                        "to allow longer; in the window (omabook open) a plugin runs for as long as the window does.")
-                    .arg(minutes);
-    QJsonObject answer{{"name", name}, {"ran", what}, {"result", result}, {"said", QJsonArray::fromStringList(loaded.said)},
-                       {"log", QJsonArray::fromStringList(plugin.takeLog())}};
-    if (!error.isEmpty())
-        answer.insert("error", error);
-    return answer;
-}
-
 int runPluginCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(
@@ -326,7 +127,9 @@ int runPluginCli(const QStringList &arguments) {
         "  plugin check <name>                Load it with no window; errors come with file and line\n"
         "  plugin run <name> <what> [json|-]  Run a top-level function, or metadata:<source>, command:<id>,\n"
         "                                     catalog:<format>, importer:<name>, launcher:<id>, event:<name>, and\n"
-        "                                     print the answer; - reads the JSON from standard input\n"
+        "                                     print the answer; - reads the JSON from standard input; --scratch runs\n"
+        "                                     it on a throwaway library, touching nothing of yours\n"
+        "  plugin test <name>                 Run the examples in its tests.json, each on a throwaway library\n"
         "  plugin list                        Every script plugin, what it registered and what is wrong with it\n"
         "  plugin enable|disable <name>       Switch one on or off\n"
         "  plugin install <folder|zip>        Install a plugin someone else wrote, checked first; it stays off until\n"
@@ -353,6 +156,8 @@ int runPluginCli(const QStringList &arguments) {
     parser.addOption({"json", "Print the result as JSON."});
     parser.addOption({"template", "What `new` starts from; hook when not given.", "template", "hook"});
     parser.addOption({"library", "Use the library in this folder instead of the current one.", "folder"});
+    parser.addOption({"scratch", "check, run: on a throwaway library with made-up books, with the plugin's data/ folder empty and "
+                                 "settings at their defaults; nothing of yours is written."});
     parser.addOption({"folder", "Use this plugin folder instead of ~/.config/omabook/plugins.", "folder"});
     parser.addOption({"wait", "How many minutes `run` waits for an answer before giving up; 10 when not given.", "minutes", "10"});
     parser.addOption({"test-microphone", "run, in a scratch library (--library): the microphone hears this: tone, silence, or a WAV "
@@ -367,7 +172,7 @@ int runPluginCli(const QStringList &arguments) {
     parser.addOption({"yes", "update: also install an update that asks for a permission the installed version doesn't have."});
     parser.addOption({"updates", "sources: what is done about updates: auto, tell or never.", "mode"});
     parser.addOption({"forget", "token: take the token out of the keyring."});
-    parser.addPositionalArgument("action", "new, check, run, list, enable, disable, install, remove, search, add, sources, update, pin, "
+    parser.addPositionalArgument("action", "new, check, run, test, list, enable, disable, install, remove, search, add, sources, update, pin, "
                                            "follow, rollback, forget-source, token or api.");
     QStringList rest = arguments;
     rest.removeAt(1);
@@ -391,15 +196,7 @@ int runPluginCli(const QStringList &arguments) {
     std::optional<AudioDevices> testRoom;
     if (!ScriptSession::asAsked(parser, context, library, testRoom))
         return 1;
-    auto finish = [&](const QJsonObject &answer, const QString &text) {
-        if (json)
-            print(stdout, pretty(answer));
-        else if (!text.isEmpty())
-            print(stdout, text);
-        if (ScriptTools::failed(answer) && !json)
-            print(stderr, answer.value("error").toString());
-        return ScriptTools::failed(answer) ? 1 : 0;
-    };
+    const auto finish = [&](const QJsonObject &answer, const QString &text) { return ScriptCli::finish(answer, text, json); };
     auto wants = [&](int count, const QString &usage) {
         if (words.size() - 1 >= count)
             return true;
@@ -437,52 +234,8 @@ int runPluginCli(const QStringList &arguments) {
         return finish(answer, ScriptTools::failed(answer) ? QString()
                                   : "Made " + answer.value("folder").toString() + "\n" + answer.value("next").toString());
     }
-    if (action == "check") {
-        if (!wants(1, "check <name>"))
-            return 1;
-        const QJsonObject answer = ScriptTools::check(context, words.at(1));
-        QStringList lines;
-        if (!ScriptTools::failed(answer)) {
-            QStringList has;
-            const QJsonObject registered = answer.value("registered").toObject();
-            for (auto it = registered.begin(); it != registered.end(); ++it)
-                if (const qsizetype count = it.value().toArray().size())
-                    has << QString("%1 %2").arg(count).arg(it.key());
-            lines << words.at(1) + " loads" + (has.isEmpty() ? QString(", and registers nothing") : ": " + has.join(", ")) + ".";
-            const QStringList permissions = answer.value("permissions").toVariant().toStringList();
-            if (!permissions.isEmpty())
-                lines << "It may: " + permissions.join(", ") + ".";
-        } else if (!json) {
-            // Every error, not only the first.
-            const QJsonArray errors = answer.value("errors").toArray();
-            for (qsizetype i = 1; i < errors.size(); ++i) {
-                const QJsonObject where = errors.at(i).toObject();
-                print(stderr, where.value("file").toString().isEmpty() ? where.value("message").toString()
-                              : QString("%1:%2: %3").arg(where.value("file").toString()).arg(where.value("line").toInt()).arg(where.value("message").toString()));
-            }
-        }
-        for (const QJsonValue &line : answer.value("log").toArray())
-            if (!json)
-                print(stderr, line.toString());
-        return finish(answer, lines.join('\n'));
-    }
-    if (action == "run") {
-        if (!wants(2, "run <name> <function | metadata:<source> | command:<id> | catalog:<format> | importer:<name> | event:<name>> [json | -]"))
-            return 1;
-        const auto given = PluginArgument::parse(words.mid(3));
-        if (!given) {
-            print(stderr, "The arguments aren't valid JSON: " + given.error());
-            return 1;
-        }
-        const QJsonObject answer = ScriptTools::run(context, words.at(1), words.at(2), *given);
-        if (!json) {
-            for (const QJsonValue &line : answer.value("log").toArray())
-                print(stderr, line.toString());
-            for (const QJsonValue &line : answer.value("said").toArray())
-                print(stdout, line.toString());
-        }
-        return finish(answer, pretty(answer.value("result")));
-    }
+    if (const auto code = ScriptCli::tryOut(parser, context))
+        return *code;
     if (action == "enable" || action == "disable") {
         if (!wants(1, action + " <name>"))
             return 1;
@@ -755,6 +508,73 @@ ScriptTools::Context serverContext() {
     return context;
 }
 
+// The same, in a throwaway place made for each call: what a plugin an agent
+// is writing does there reaches nothing of the person's (#315).
+ScriptTools::Context scratchContext() {
+    ScriptTools::Context context = serverContext();
+    context.throwaway = true;
+    return context;
+}
+
+// What tries a plugin out: checked, run and tested.
+[[nodiscard]] bool registerTryingTools() {
+    const QString nameIs = "The plugin's name, which is its folder's: lower-case letters, digits, - and _.";
+    bool ok = Mcp::registerTool({
+        "plugin_check", "Check a plugin",
+        "Loads a script plugin with no window, on a throwaway library, and says whether it works: errors with file and "
+        "line, what it registered, what it logged. Run it after every "
+        "plugin_write.",
+        Mcp::schema({{"name", Mcp::string(nameIs)}}, {"name"}), Mcp::ReadOnly,
+        // A check that finds errors still answers: the errors are the answer.
+        [](const QJsonObject &arguments) {
+            QJsonObject answer = ScriptTools::check(scratchContext(), arguments.value("name").toString());
+            if (answer.contains("errors"))
+                answer.remove("error");
+            return Mcp::Result::of(answer);
+        },
+    });
+    Mcp::Tool run{
+        "plugin_run", "Run part of a plugin",
+        "Runs one thing of a script plugin and answers what it returned, waiting for a promise: a top-level "
+        "function (`arguments` is its list of arguments), or `metadata:<source>` (a book), `command:<id>` (a "
+        "context), `catalog:<format>`, `importer:<name>` (a book), `launcher:<id>` (as if opened on the shelf), `event:<name>` "
+        "(the payload). The script runs with the permissions its plugin.json asks for, on a throwaway library with a few "
+        "made-up books (ids 1 to 3), with an empty data/ folder and default settings, no AI and no programs; all of it is "
+        "gone after the call. Set `real_library` only when the person asked for it to run on their own library.",
+        Mcp::schema({{"name", Mcp::string(nameIs)},
+                     {"what", Mcp::string("A top-level function's name, or metadata:<source>, command:<id>, catalog:<format>, "
+                                          "importer:<name>, event:<name>.")},
+                     {"arguments", QJsonObject{{"description", "A list of arguments for a function; an object for the others."}}},
+                     {"real_library", Mcp::boolean("Run on the person's own library, plugin data and settings, and keep what "
+                                                   "it writes there. Only when the person asked for that.")}},
+                    {"name", "what"}),
+        Mcp::Changes,
+        [](const QJsonObject &arguments) {
+            const auto context = arguments.value("real_library").toBool() ? serverContext() : scratchContext();
+            return Mcp::Result::of(ScriptTools::run(context, arguments.value("name").toString(), arguments.value("what").toString(),
+                                                    arguments.value("arguments")));
+        },
+    };
+    run.openWorld = true;
+    ok = Mcp::registerTool(run) && ok;
+    Mcp::Tool test{
+        "plugin_test", "Test a plugin",
+        "Runs the examples in a script plugin's tests.json, each as plugin_run would on a throwaway library of its own, "
+        "and answers every one with what was expected and what came back. A plugin is not done until it has examples, "
+        "of what it should change and of what it should leave alone, and they all pass.",
+        Mcp::schema({{"name", Mcp::string(nameIs)}}, {"name"}), Mcp::ReadOnly,
+        // Examples that fail still answer: which ones is the answer.
+        [](const QJsonObject &arguments) {
+            QJsonObject answer = ScriptTools::test(serverContext(), arguments.value("name").toString());
+            if (answer.contains("cases"))
+                answer.remove("error");
+            return Mcp::Result::of(answer);
+        },
+    };
+    test.openWorld = true;
+    return Mcp::registerTool(test) && ok;
+}
+
 const bool toolsRegistered = [] {
     const QString nameIs = "The plugin's name, which is its folder's: lower-case letters, digits, - and _.";
     bool ok = Mcp::registerTool({
@@ -775,56 +595,23 @@ const bool toolsRegistered = [] {
     ok = Mcp::registerTool({
         "plugin_write", "Write a plugin's file",
         "Writes one file of a script plugin (plugin.json, main.js, a panel's .qml), creating the plugin when it is "
-        "new, and checks the plugin once it has both a plugin.json and its script. With `template` and no `file`, "
-        "starts the plugin from a template instead. A running Omabook loads the plugin again by itself.",
+        "new, and checks the plugin (as plugin_check does) once it has both a plugin.json and its script. With `template` "
+        "and no `file`, starts the plugin from a template instead. A running Omabook loads the plugin again by itself.",
         Mcp::schema({{"name", Mcp::string(nameIs)},
                      {"file", Mcp::string("The file inside the plugin's folder, such as plugin.json or main.js.")},
                      {"contents", Mcp::string("The whole text of the file.")},
-                     {"template", Mcp::string("Start a new plugin from this template instead of writing a file: metadata, command, "
-                                              "hook, catalog or panel.")}},
+                     {"template", Mcp::string("Start a new plugin from this template instead of writing a file: "
+                                              + ScriptApi::templates().join(", ") + ".")}},
                     {"name"}),
         Mcp::Changes,
         [](const QJsonObject &arguments) {
             const QString name = arguments.value("name").toString();
             if (arguments.contains("template") && !arguments.contains("file"))
                 return Mcp::Result::of(ScriptTools::create(serverContext(), name, arguments.value("template").toString()));
-            return Mcp::Result::of(ScriptTools::write(serverContext(), name, arguments.value("file").toString(),
-                                               arguments.value("contents").toString()));
+            return Mcp::Result::of(ScriptTools::write(scratchContext(), name, arguments.value("file").toString(),
+                                                      arguments.value("contents").toString()));
         },
     }) && ok;
-    ok = Mcp::registerTool({
-        "plugin_check", "Check a plugin",
-        "Loads a script plugin with no window and says whether it works: errors with file and line, what it "
-        "registered, what it logged. Run it after every plugin_write.",
-        Mcp::schema({{"name", Mcp::string(nameIs)}}, {"name"}), Mcp::ReadOnly,
-        // A check that finds errors still answers: the errors are the answer.
-        [](const QJsonObject &arguments) {
-            QJsonObject answer = ScriptTools::check(serverContext(), arguments.value("name").toString());
-            if (answer.contains("errors"))
-                answer.remove("error");
-            return Mcp::Result::of(answer);
-        },
-    }) && ok;
-    Mcp::Tool run{
-        "plugin_run", "Run part of a plugin",
-        "Runs one thing of a script plugin and answers what it returned, waiting for a promise: a top-level "
-        "function (`arguments` is its list of arguments), or `metadata:<source>` (a book), `command:<id>` (a "
-        "context), `catalog:<format>`, `importer:<name>` (a book), `launcher:<id>` (as if opened on the shelf), `event:<name>` "
-        "(the payload). The script runs "
-        "with the permissions its plugin.json asks for, on the real library.",
-        Mcp::schema({{"name", Mcp::string(nameIs)},
-                     {"what", Mcp::string("A top-level function's name, or metadata:<source>, command:<id>, catalog:<format>, "
-                                          "importer:<name>, event:<name>.")},
-                     {"arguments", QJsonObject{{"description", "A list of arguments for a function; an object for the others."}}}},
-                    {"name", "what"}),
-        Mcp::Changes,
-        [](const QJsonObject &arguments) {
-            return Mcp::Result::of(ScriptTools::run(serverContext(), arguments.value("name").toString(), arguments.value("what").toString(),
-                                             arguments.value("arguments")));
-        },
-    };
-    run.openWorld = true;
-    ok = Mcp::registerTool(run) && ok;
     ok = Mcp::registerTool({
         "plugin_enable", "Turn a script plugin on or off",
         "Switches a script plugin on or off; a running Omabook follows at once.",
@@ -835,7 +622,7 @@ const bool toolsRegistered = [] {
             return Mcp::Result::of(ScriptTools::enable(serverContext(), arguments.value("name").toString(), arguments.value("enabled").toBool()));
         },
     }) && ok;
-    return ok;
+    return registerTryingTools() && ok;
 }();
 
 } // namespace

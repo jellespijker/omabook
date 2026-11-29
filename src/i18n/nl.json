@@ -3297,5 +3297,12 @@
   "A plugin reads files only with the files permission.": "Een plugin leest bestanden alleen met de toestemming ‘files’.",
   "Only the QML of a script plugin that is switched on reads a PDF.": "Alleen de QML van een ingeschakelde scriptplugin leest een PDF.",
   "That is no file the person picked that is still held.": "Dat is geen door de gebruiker gekozen bestand dat nog wordt vastgehouden.",
-  "There is no file \"%1\".": "Er is geen bestand ‘%1’."
+  "There is no file \"%1\".": "Er is geen bestand ‘%1’.",
+  "There is no plugin %1 in %2.": "Er is geen plugin %1 in %2.",
+  "A throwaway place to try the plugin in can't be made: %1": "Er kan geen wegwerpplek worden gemaakt om de plugin in te proberen: %1",
+  "There are no examples to run: %1 can't be read.": "Er zijn geen voorbeelden om uit te voeren: %1 kan niet worden gelezen.",
+  "tests.json should be a list of at least one case, each with a name, a run and an expect.": "tests.json hoort een lijst te zijn met ten minste één geval, elk met name, run en expect.",
+  "Case %1 of tests.json is no object with a name, a run and an expect.": "Geval %1 in tests.json is geen object met name, run en expect.",
+  "Case %1 of tests.json has \"%2\"; a case has a name, a run, arguments and an expect.": "Geval %1 in tests.json heeft \"%2\"; een geval heeft name, run, arguments en expect.",
+  "tests.json has two cases called \"%1\".": "tests.json heeft twee gevallen die \"%1\" heten."
 }

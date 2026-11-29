@@ -568,8 +568,8 @@ public:
 
     Q_INVOKABLE void run(const QString &program, const QString &arguments, const QString &options, const QJSValue &resolve,
                          const QJSValue &reject) {
-        if (!allowed("run")) {
-            reject.call({QString("This plugin may not start programs.")});
+        if (!allowed("run") || p->m_services.contained) {
+            reject.call({QString(p->m_services.contained ? "A scratch run starts no programs." : "This plugin may not start programs.")});
             return;
         }
         const QJsonObject given = parsed(options).toObject();

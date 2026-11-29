@@ -416,6 +416,14 @@ public:
         PluginFileMissing,     // {path}
         PluginFileNotHeld,     // {}: a picked file's handle that is gone
         PluginPdfOnlyOwnQml,   // {}
+        // Trying a plugin out (#314, #315): a throwaway place for it, and the examples in its tests.json.
+        PluginNotThere,     // {the plugin, the plugin folder}
+        ScratchUnmade,      // {why}
+        ExamplesUnreadable, // {the file}
+        ExamplesNotAList,   // {}
+        ExampleIncomplete,  // {which case, from 1}
+        ExampleUnknownKey,  // {which case, the key}
+        ExampleNameTwice,   // {the name}
     };
 
     // An empty one says nothing; it is only there for Qt's containers and signals.

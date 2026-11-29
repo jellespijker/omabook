@@ -206,9 +206,9 @@ std::optional<PluginFormat> Formats::neededPlugin(const QStringList &extensions)
     return std::nullopt;
 }
 
-void Formats::setProviderLoader(std::function<void()> loader) {
+std::function<void()> Formats::setProviderLoader(std::function<void()> loader) {
     const QWriteLocker locker(&registry().lock);
-    registry().loader = std::move(loader);
+    return std::exchange(registry().loader, std::move(loader));
 }
 
 QList<FormatProvider> Formats::providers() {

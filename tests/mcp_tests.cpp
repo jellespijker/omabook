@@ -108,7 +108,7 @@ private slots:
             {"catalog_export", "catalog"}, {"sync_status", "sync"}, {"sync_run", "sync"}, {"plugins_list", "plugins"},
             {"plugin_set_enabled", "plugins"}, {"customize_get", "customize"}, {"customize_set", "change"},
             {"customize_undo", "change"}, {"plugin_api", "plugin"}, {"plugin_list", "plugin"},
-            {"plugin_write", "plugin"}, {"plugin_check", "plugin"}, {"plugin_run", "plugin"},
+            {"plugin_write", "plugin"}, {"plugin_check", "plugin"}, {"plugin_run", "plugin"}, {"plugin_test", "plugin"},
             {"plugin_enable", "plugin"}, {"plugin_install", "plugin"}, {"plugin_remove", "plugin"},
             {"plugin_sources", "plugin"}, {"plugin_add", "plugin"}, {"plugin_update", "plugin"},
             {"plugin_forget_source", "plugin"}, {"plugin_search", "plugin"},

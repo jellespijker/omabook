@@ -136,7 +136,7 @@ QJSValue ScriptAi::build(QJSEngine &engine) {
 bool ScriptAi::available() { return m_plugin->m_services.ai && m_plugin->m_services.ai(nullptr) != nullptr; }
 
 QVariantMap ScriptAi::statusOf(Capability capability, const QJsonObject &options, std::unique_ptr<AiProvider> *provider) {
-    const Settings *settings = m_plugin->m_services.settings;
+    const Settings *settings = m_plugin->m_services.aiSettings();
     const QString named = Capabilities::name(capability);
     QVariantMap status;
     if (settings) {
@@ -196,8 +196,8 @@ QVariantMap ScriptAi::status(const QString &options) {
 }
 
 ScriptRemedy *ScriptAi::remedies() {
-    if (!m_remedy && m_plugin->m_services.settings)
-        m_remedy = std::make_unique<ScriptRemedy>(m_plugin->m_services.settings);
+    if (!m_remedy && m_plugin->m_services.aiSettings())
+        m_remedy = std::make_unique<ScriptRemedy>(m_plugin->m_services.aiSettings());
     return m_remedy.get();
 }
 
@@ -272,7 +272,7 @@ QVariantMap ScriptAi::recognition(const QString &kind, bool hosted) {
     if (!named)
         return unavailable({}, u"unknown-kind"_s, tr("Only ink and audio are recognised, not %1.").arg(kind));
     const Capability capability = *named == Recognition::Kind::Ink ? Capability::Handwriting : Capability::SpeechToText;
-    if (m_plugin->m_services.settings == nullptr)
+    if (m_plugin->m_services.aiSettings() == nullptr)
         return unavailable(Capabilities::name(capability), u"no-settings"_s,
                            tr("Nothing can be recognised here: Omabook's settings aren't open."));
     QVariantMap status = statusOf(capability, {{u"hosted"_s, hosted}});
@@ -379,8 +379,8 @@ bool ScriptAi::stopTranscript(int job) {
 Transcriber *ScriptAi::transcriber() {
     if (Transcriber *shared = m_plugin->m_services.transcriber)
         return shared;
-    if (!m_transcriber && m_plugin->m_services.settings != nullptr)
-        m_transcriber = std::make_unique<Transcriber>(RecognitionQueue::routeFor(*m_plugin->m_services.settings));
+    if (!m_transcriber && m_plugin->m_services.aiSettings() != nullptr)
+        m_transcriber = std::make_unique<Transcriber>(RecognitionQueue::routeFor(*m_plugin->m_services.aiSettings()));
     return m_transcriber.get();
 }
 
@@ -394,14 +394,14 @@ void ScriptAi::told(const QJSValue &callback, const QJSValueList &arguments) {
 }
 
 RecognitionQueue *ScriptAi::queue() {
-    if (!m_queue && m_plugin->m_services.settings != nullptr)
-        m_queue =
-            std::make_unique<RecognitionQueue>(RecognitionQueue::routeFor(*m_plugin->m_services.settings), m_plugin->m_services.library);
+    if (!m_queue && m_plugin->m_services.aiSettings() != nullptr)
+        m_queue = std::make_unique<RecognitionQueue>(RecognitionQueue::routeFor(*m_plugin->m_services.aiSettings()),
+                                                     m_plugin->m_services.library);
     return m_queue.get();
 }
 
 void ScriptAi::speak(const QString &text, const QString &options, const QJSValue &resolve, const QJSValue &reject) {
-    const Settings *settings = m_plugin->m_services.settings;
+    const Settings *settings = m_plugin->m_services.aiSettings();
     if (settings == nullptr) {
         reject.call({tr("Nothing can be read aloud here: Omabook's settings aren't open.")});
         return;
@@ -449,7 +449,7 @@ void ScriptAi::settleSpeech(const QString &why) {
 }
 
 void ScriptAi::embed(const QString &texts, const QString &options, const QJSValue &resolve, const QJSValue &reject) {
-    const Settings *settings = m_plugin->m_services.settings;
+    const Settings *settings = m_plugin->m_services.aiSettings();
     if (settings == nullptr) {
         reject.call({tr("Nothing can be embedded here: Omabook's settings aren't open.")});
         return;

@@ -39,7 +39,7 @@
     "src/readingsite.cpp": 817,
     "src/scriptplugin.cpp": 1245,
     "src/scriptplugins.cpp": 757,
-    "src/scripttools.cpp": 841,
+    "src/scripttools.cpp": 628,
     "src/sitedesk.cpp": 585,
     "src/themechoice.cpp": 601,
     "tests/graph_tests.cpp": 1736,

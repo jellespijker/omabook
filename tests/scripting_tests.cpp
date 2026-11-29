@@ -981,7 +981,7 @@ private slots:
         const QStringList at{"--folder", bench.folder};
         auto omabook = [&](QStringList words) { return runCli(QStringList{"omabook", "plugin"} + words + at); };
         QVERIFY(isCliCommand("plugin"));
-        QVERIFY(cliSummary().contains("plugin new|check|run|list|api"));
+        QVERIFY(cliSummary().contains("plugin new|check|run|test|list|api"));
 
         QCOMPARE(omabook({"new", "streak", "--template", "command"}), 0);
         QVERIFY(QFileInfo::exists(bench.folder + "/streak/main.js"));

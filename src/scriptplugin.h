@@ -59,6 +59,11 @@ struct ScriptServices {
     // What writes recordings out (#151), one at a time for the window and every
     // plugin; none, and a plugin makes one of its own.
     Transcriber *transcriber = nullptr;
+    // A throwaway place (ScriptScratch, #315): no programs are started and no
+    // AI is asked, since either reaches beyond it.
+    bool contained = false;
+    // The settings the AI is chosen by; none where none is to be asked.
+    [[nodiscard]] Settings *aiSettings() const noexcept { return contained ? nullptr : settings; }
 };
 
 // plugin.json of a script plugin (read in scriptmanifest.cpp):

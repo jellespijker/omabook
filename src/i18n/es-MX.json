@@ -3422,5 +3422,12 @@
   "A plugin reads files only with the files permission.": "Un complemento lee archivos solo con el permiso «files».",
   "Only the QML of a script plugin that is switched on reads a PDF.": "Solo el QML de un complemento de script activado lee un PDF.",
   "That is no file the person picked that is still held.": "Ese no es un archivo elegido por la persona que aún se conserve.",
-  "There is no file \"%1\".": "No hay ningún archivo «%1»."
+  "There is no file \"%1\".": "No hay ningún archivo «%1».",
+  "There is no plugin %1 in %2.": "No hay ningún complemento %1 en %2.",
+  "A throwaway place to try the plugin in can't be made: %1": "No se puede crear un espacio desechable para probar el complemento: %1",
+  "There are no examples to run: %1 can't be read.": "No hay ejemplos que ejecutar: no se puede leer %1.",
+  "tests.json should be a list of at least one case, each with a name, a run and an expect.": "tests.json debe ser una lista de al menos un caso, cada uno con name, run y expect.",
+  "Case %1 of tests.json is no object with a name, a run and an expect.": "El caso %1 de tests.json no es un objeto con name, run y expect.",
+  "Case %1 of tests.json has \"%2\"; a case has a name, a run, arguments and an expect.": "El caso %1 de tests.json tiene \"%2\"; un caso tiene name, run, arguments y expect.",
+  "tests.json has two cases called \"%1\".": "tests.json tiene dos casos llamados \"%1\"."
 }

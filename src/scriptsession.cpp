@@ -44,17 +44,20 @@ ScriptServices ScriptSession::services() {
     ScriptServices services;
     services.settings = m_context.settings;
     services.library = [this] { return library(); };
-    services.ai = AiRegistry::answerer(*m_context.settings);
+    services.contained = m_context.contained;
+    if (!services.contained)
+        services.ai = AiRegistry::answerer(*m_context.settings);
     services.network = &m_network;
     services.audio = m_context.audio;
     services.microphoneGranted = m_context.microphoneGranted;
     // A command fetches a file that travels on demand while it waits (#135).
-    services.fetchFile = [this](const QString &plugin, const QString &path, const std::function<void(bool)> &done) {
-        const Library *library = this->library();
-        const auto fetched = library ? PluginFileSync::fetch(*library, folder(), plugin, path, m_context.settings->syncTarget())
-                                     : PluginFileSync::Fetched::Failed;
-        done(fetched == PluginFileSync::Fetched::Here || fetched == PluginFileSync::Fetched::Fetched);
-    };
+    if (!services.contained)
+        services.fetchFile = [this](const QString &plugin, const QString &path, const std::function<void(bool)> &done) {
+            const Library *library = this->library();
+            const auto fetched = library ? PluginFileSync::fetch(*library, folder(), plugin, path, m_context.settings->syncTarget())
+                                         : PluginFileSync::Fetched::Failed;
+            done(fetched == PluginFileSync::Fetched::Here || fetched == PluginFileSync::Fetched::Fetched);
+        };
     return services;
 }
 
@@ -76,6 +79,11 @@ bool ScriptSession::asAsked(const QCommandLineParser &parser, ScriptTools::Conte
         say(*why);
         return false;
     }
+    context.throwaway = parser.isSet("scratch");
+    if (context.throwaway && parser.isSet("library")) {
+        say("--scratch makes a library of its own, so give it no --library.");
+        return false;
+    }
     if (parser.isSet("library")) {
         library = std::make_unique<Library>(parser.value("library"));
         QString error;
@@ -88,9 +96,9 @@ bool ScriptSession::asAsked(const QCommandLineParser &parser, ScriptTools::Conte
     const bool testing = parser.isSet("test-microphone");
     if (!testing && !parser.isSet("allow-microphone"))
         return true;
-    if (!parser.isSet("library") || !ScriptSession::scratch(Settings(), parser.value("library"))) {
-        say("--test-microphone and --allow-microphone are for a scratch library: name one with --library that is "
-            "none of your own libraries, such as a new folder (add --create).");
+    if (!context.throwaway && (!parser.isSet("library") || !ScriptSession::scratch(Settings(), parser.value("library")))) {
+        say("--test-microphone and --allow-microphone are for a scratch library: give --scratch, or name one with --library that "
+            "is none of your own libraries, such as a new folder (add --create).");
         return false;
     }
     const auto hears = testing ? TestAudio::microphone(parser.value("test-microphone")) : std::nullopt;
