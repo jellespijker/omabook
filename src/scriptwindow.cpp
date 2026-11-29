@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include "scriptplugin.h"
+#include "translator.h"
 
 using namespace Qt::StringLiterals;
 
@@ -40,6 +41,8 @@ void ScriptWindow::registerPanel(const QString &place, const QString &title, int
     m_plugin->m_panels.append({place, title, path, std::clamp(width, 120, 900), when, true, {}});
     emit m_plugin->registered();
 }
+
+QString ScriptWindow::language() { return Translator::readLanguage(Translator::defaultFile()); }
 
 void ScriptWindow::setPanelVisible(const QString &source, bool visible) {
     bool found = false;

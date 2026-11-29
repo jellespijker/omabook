@@ -33,6 +33,8 @@ public:
     // `args` is JSON; `toggle` puts away a view that is shown already (its key does).
     Q_INVOKABLE void showView(const QString &id, const QString &args, bool toggle);
     Q_INVOKABLE void closeView(const QString &id);
+    // The language Omabook's own words are in, as "en" or "pt-BR".
+    Q_INVOKABLE static QString language();
     // `launcher` is JSON: {id, title, author, description, cover}.
     Q_INVOKABLE void registerLauncher(const QString &launcher, const QJSValue &open, const QJSValue &removed);
     Q_INVOKABLE void removeLauncher(const QString &id);

@@ -11,9 +11,7 @@
 #include <QRegularExpression>
 
 Translator::Translator(const QString &languageFile, const QString &catalogDirectory, QObject *parent)
-    : QTranslator(parent),
-      m_languageFile(languageFile.isEmpty() ? QDir::homePath() + "/.config/omarchy/language" : languageFile),
-      m_catalogDirectory(catalogDirectory) {
+    : QTranslator(parent), m_languageFile(languageFile.isEmpty() ? defaultFile() : languageFile), m_catalogDirectory(catalogDirectory) {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
@@ -39,6 +37,8 @@ Translator::~Translator() {
     if (QCoreApplication::instance())
         QCoreApplication::removeTranslator(this);
 }
+
+QString Translator::defaultFile() { return QDir::homePath() + "/.config/omarchy/language"; }
 
 // One registry code on the first line; anything else, or no file, is English.
 QString Translator::readLanguage(const QString &path) {

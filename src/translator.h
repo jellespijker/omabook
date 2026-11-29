@@ -28,6 +28,8 @@ public:
     QString translate(const char *context, const char *sourceText, const char *disambiguation = nullptr,
                       int n = -1) const override;
 
+    // Omarchy's choice of language, the file read when none is named.
+    static QString defaultFile();
     static QString readLanguage(const QString &path);
     static QString pluralCategory(const QString &language, long long count);
     // The English catalog's form of a counted text for this count, its %n

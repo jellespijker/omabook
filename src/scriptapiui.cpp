@@ -6,51 +6,15 @@
 
 namespace ScriptApi {
 
-QList<Entry> uiEntries() {
+namespace {
+
+// What a plugin asks the person, and in which language.
+QList<Entry> askingEntries() {
     return {
-        {"ui.panel", "ui.panel({place, title, width, source, when})", "",
-         "Puts a QML file of the plugin's folder in the window: `place` is `library.side` or `reader.side`. With `when: "
-         "\"generated\"` it is only there, and only takes room, while a book this plugin made is open or selected. "
-         "The panel sees what a view sees (`backend`, `reader`, `theme`, ...) and what the script set as "
-         "`backend.scripts.data[\"<plugin>\"]`. It calls the script three ways: "
-         "`backend.scripts.call(\"<plugin>\", \"fn\", [args])` answers at once what `fn` returned; "
-         "`backend.scripts.request(\"<plugin>\", \"fn\", [args])` answers a number, and the signal "
-         "`answered(number, result, error)` comes when `fn`, or the promise it returned, is done; "
-         "`backend.scripts.run(\"<plugin>:<command id>\", bookId)` runs a command."},
-        {"ui.setVisible", "ui.setVisible(source, visible)", "",
-         "Hides one of the plugin's panels, by the file it was given as, or shows it again. A hidden panel takes no room."},
-        {"ui.view", "ui.view({id, title, source, key, width})", "",
-         "Gives the plugin a view of its own (#77): a QML file of its folder, as a panel's is, shown in place of the "
-         "shelf, or beside the page while a book is open, where it is a pane as wide as the reader drags it (`width`, "
-         "480 when not given, is the width it comes with). Omabook puts it under a header with the way back, its "
-         "`title` and a ⋯ of what can be done in it, for a pointer and a finger, in the theme. It comes with two "
-         "commands of its `id`, `library.<plugin>:<id>` and `reader.<plugin>:<id>`, with `key` as their key, which open "
-         "the view and put it away again: in the help, keys.json and the shelf's and the page's ⋯. In it, Backspace "
-         "goes back (`view.back`) and Escape closes it (`view.close`), and commands of `place: \"view\"` work while it "
-         "has the keyboard. The view sees what a panel sees, and `import Omabook` gives it `InkSurface`, the pen's page "
-         "(#78), and `PdfPage`, a page of a PDF (#304, the guide's \"A PDF's pages\"). InkSurface's `bounds()` says where each stroke is "
-         "(`{id: rect}`, in item pixels; `boundsOf(id)` one), and its "
-         "lasso's `selection` the strokes selected (`ids`, `box`, `strokes()` as `{id: base64}` for "
-         "`omabook.recognize.ink`, `select(ids)`), so a plugin never reads the strokes' bytes itself; `hiddenStrokes` and "
-         "`emphasizedStrokes` (ids) hide strokes or draw them in `emphasisColor` (#135), and each `inked` batch is one "
-         "the change log takes. `DictationButton { target: editor; plugin: \"Notes\" }` (#148) is a microphone for a "
-         "TextArea or TextField: held or pressed, or Ctrl+M in it, it puts what is said at its cursor, through speech to "
-         "text as the person chose it (hosted only with `hosted: true`), shown while it listens, never with the AI Off. "
-         "Omabook sets these on its root item, "
-         "where it declares them: `beside` (true beside the page), `args` "
-         "(what `ui.showView` was given; `{}` from a key). It calls `back()` on it, where there is one, before the view "
-         "is closed: answering true means it went back within itself; and `takeFocus()` when the view gets the keyboard. "
-         "The same `id` again replaces the view."},
-        {"ui.showView", "ui.showView(id, args)", "",
-         "Shows one of the plugin's views: beside the page while a book is open, in place of the shelf otherwise, as "
-         "`ui.showGraph` does. `args` is any JSON, set as the view's `args`. From a launcher's `open`, a plugin's own "
-         "item on the shelf opens in its view. Nothing happens where there is no window."},
-        {"ui.closeView", "ui.closeView(id)", "", "Puts one of the plugin's views away, wherever it is shown."},
-        {"ui.showGraph", "ui.showGraph({scope, book})", "",
-         "Opens the knowledge graph in the window: of `book` (a number) when given, else of `scope` (a scope of "
-         "`omabook.graph`, a world of the plugin's own say; `\"\"` is the library's). Beside the page while a book is "
-         "open, in place of the shelf otherwise. Nothing happens where there is no window."},
-        {"ui.set", "ui.set(key, value)", "", "Sets a value the plugin's panels and views are bound to, and that others can read."},
+        {"ui.language", "ui.language()", "",
+         "The language Omabook's own words are in, as a code such as `\"en\"`, `\"nl\"` or `\"es-MX\"`, for a plugin "
+         "that says its forms, questions and views in the person's language. Ask when you build what you show, as it can "
+         "change while Omabook runs; fall back to English for one you don't have."},
         {"ui.ask", "ui.ask({title, placeholder, text})", "",
          "Asks the reader for words in a small dialog: `title` is the question, `text` what is filled in to start with. "
          "A promise of what they typed, or of `null` when they left it (Escape) or there is no window to ask in (a "
@@ -68,21 +32,73 @@ QList<Entry> uiEntries() {
          "`{}` for yes. A form that can't be drawn (no title, two fields with one id, a choice with nothing to choose) "
          "throws at once. Forms and questions are put "
          "one at a time."},
-        {"ui.launcher", "ui.launcher({id, title, author, description, cover, open(context), removed(context)})", "",
-         "Puts an entry on the shelf that is not a book: it is shown in every view of the library and found by a search "
-         "like a book, and opening it (Space, Enter, a double click or a tap, as for any book) calls `open({launcher})` "
-         "instead of the reader. `cover` is a picture in the plugin's folder; without one Omabook draws a cover from the "
-         "theme, marked as something to start rather than to read. It is in the window only: not in the library, so "
-         "never in the counts, the reading statistics, suggestions, the knowledge graph, tidying, sync, catalogs, the "
-         "exports or the file manager, and it goes when the plugin is switched off or removed. When the reader takes it "
-         "off the shelf (Remove), `removed({launcher})` is called and it stays off until the script puts it back; keep "
-         "that choice in `settings` and offer the way back. The same `id` again replaces it; at most three a plugin."},
-        {"ui.removeLauncher", "ui.removeLauncher(id)", "", "Takes one of the plugin's launchers off the shelf."},
-        {"ui.notify", "ui.notify(text, {action, run})", "",
-         "Says something briefly at the bottom of the window, as Omabook says what it just did: gone at a click or the "
-         "next thing said. With `action` (the words of a button, such as `\"Open\"`) and `run`, a function, the button "
-         "calls `run` once when pressed. Where there is no window (`omabook plugin run`) it is said as `say` says it."},
     };
+}
+
+} // namespace
+
+QList<Entry> uiEntries() {
+    return QList<Entry>{
+               {"ui.panel", "ui.panel({place, title, width, source, when})", "",
+                "Puts a QML file of the plugin's folder in the window: `place` is `library.side` or `reader.side`. With `when: "
+                "\"generated\"` it is only there, and only takes room, while a book this plugin made is open or selected. "
+                "The panel sees what a view sees (`backend`, `reader`, `theme`, ...) and what the script set as "
+                "`backend.scripts.data[\"<plugin>\"]`. It calls the script three ways: "
+                "`backend.scripts.call(\"<plugin>\", \"fn\", [args])` answers at once what `fn` returned; "
+                "`backend.scripts.request(\"<plugin>\", \"fn\", [args])` answers a number, and the signal "
+                "`answered(number, result, error)` comes when `fn`, or the promise it returned, is done; "
+                "`backend.scripts.run(\"<plugin>:<command id>\", bookId)` runs a command."},
+               {"ui.setVisible", "ui.setVisible(source, visible)", "",
+                "Hides one of the plugin's panels, by the file it was given as, or shows it again. A hidden panel takes no room."},
+               {"ui.view", "ui.view({id, title, source, key, width})", "",
+                "Gives the plugin a view of its own (#77): a QML file of its folder, as a panel's is, shown in place of the "
+                "shelf, or beside the page while a book is open, where it is a pane as wide as the reader drags it (`width`, "
+                "480 when not given, is the width it comes with). Omabook puts it under a header with the way back, its "
+                "`title` and a ⋯ of what can be done in it, for a pointer and a finger, in the theme. It comes with two "
+                "commands of its `id`, `library.<plugin>:<id>` and `reader.<plugin>:<id>`, with `key` as their key, which open "
+                "the view and put it away again: in the help, keys.json and the shelf's and the page's ⋯. In it, Backspace "
+                "goes back (`view.back`) and Escape closes it (`view.close`), and commands of `place: \"view\"` work while it "
+                "has the keyboard. The view sees what a panel sees, and `import Omabook` gives it `InkSurface`, the pen's page "
+                "(#78), and `PdfPage`, a page of a PDF (#304, the guide's \"A PDF's pages\"). InkSurface's `bounds()` says where each "
+                "stroke is "
+                "(`{id: rect}`, in item pixels; `boundsOf(id)` one), and its "
+                "lasso's `selection` the strokes selected (`ids`, `box`, `strokes()` as `{id: base64}` for "
+                "`omabook.recognize.ink`, `select(ids)`), so a plugin never reads the strokes' bytes itself; `hiddenStrokes` and "
+                "`emphasizedStrokes` (ids) hide strokes or draw them in `emphasisColor` (#135), and each `inked` batch is one "
+                "the change log takes. `DictationButton { target: editor; plugin: \"Notes\" }` (#148) is a microphone for a "
+                "TextArea or TextField: held or pressed, or Ctrl+M in it, it puts what is said at its cursor, through speech to "
+                "text as the person chose it (hosted only with `hosted: true`), shown while it listens, never with the AI Off. "
+                "Omabook sets these on its root item, "
+                "where it declares them: `beside` (true beside the page), `args` "
+                "(what `ui.showView` was given; `{}` from a key). It calls `back()` on it, where there is one, before the view "
+                "is closed: answering true means it went back within itself; and `takeFocus()` when the view gets the keyboard. "
+                "The same `id` again replaces the view."},
+               {"ui.showView", "ui.showView(id, args)", "",
+                "Shows one of the plugin's views: beside the page while a book is open, in place of the shelf otherwise, as "
+                "`ui.showGraph` does. `args` is any JSON, set as the view's `args`. From a launcher's `open`, a plugin's own "
+                "item on the shelf opens in its view. Nothing happens where there is no window."},
+               {"ui.closeView", "ui.closeView(id)", "", "Puts one of the plugin's views away, wherever it is shown."},
+               {"ui.showGraph", "ui.showGraph({scope, book})", "",
+                "Opens the knowledge graph in the window: of `book` (a number) when given, else of `scope` (a scope of "
+                "`omabook.graph`, a world of the plugin's own say; `\"\"` is the library's). Beside the page while a book is "
+                "open, in place of the shelf otherwise. Nothing happens where there is no window."},
+               {"ui.set", "ui.set(key, value)", "", "Sets a value the plugin's panels and views are bound to, and that others can read."},
+               {"ui.launcher", "ui.launcher({id, title, author, description, cover, open(context), removed(context)})", "",
+                "Puts an entry on the shelf that is not a book: it is shown in every view of the library and found by a search "
+                "like a book, and opening it (Space, Enter, a double click or a tap, as for any book) calls `open({launcher})` "
+                "instead of the reader. `cover` is a picture in the plugin's folder; without one Omabook draws a cover from the "
+                "theme, marked as something to start rather than to read. It is in the window only: not in the library, so "
+                "never in the counts, the reading statistics, suggestions, the knowledge graph, tidying, sync, catalogs, the "
+                "exports or the file manager, and it goes when the plugin is switched off or removed. When the reader takes it "
+                "off the shelf (Remove), `removed({launcher})` is called and it stays off until the script puts it back; keep "
+                "that choice in `settings` and offer the way back. The same `id` again replaces it; at most three a plugin."},
+               {"ui.removeLauncher", "ui.removeLauncher(id)", "", "Takes one of the plugin's launchers off the shelf."},
+               {"ui.notify", "ui.notify(text, {action, run})", "",
+                "Says something briefly at the bottom of the window, as Omabook says what it just did: gone at a click or the "
+                "next thing said. With `action` (the words of a button, such as `\"Open\"`) and `run`, a function, the button "
+                "calls `run` once when pressed. Where there is no window (`omabook plugin run`) it is said as `say` says it."},
+           }
+           + askingEntries();
 }
 
 // The person's files and clipboard (#131), and what a plugin exports for them (#138).

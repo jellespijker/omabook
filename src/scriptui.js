@@ -8,9 +8,9 @@
 
     var named = /^[a-z0-9_-]+$/;
 
-    return function (host, info, need, oneOf, parse) {
+    return function(host, info, need, oneOf, parse) {
         return {
-            panel: function (panel) {
+            panel : function(panel) {
                 need(panel, "object", "A panel");
                 need(panel.source, "string", "The panel's source");
                 oneOf(panel.place || "library.side", info.panelPlaces, "The panel's place");
@@ -18,11 +18,11 @@
                 window.registerPanel(panel.place || "library.side", String(panel.title || info.plugin.name),
                                      Number(panel.width) || 280, panel.source, panel.when || "always");
             },
-            setVisible: function (source, visible) { window.setPanelVisible(String(source), !!visible); },
+            setVisible : function(source, visible) { window.setPanelVisible(String(source), !!visible); },
             // A view of the plugin's own (#77): in place of the shelf, or beside
             // the page. It comes with a command for the shelf and one for the
             // page, by its id, which open it and put it away again; with its key.
-            view: function (view) {
+            view : function(view) {
                 need(view, "object", "A view");
                 need(view.id, "string", "The view's id");
                 need(view.source, "string", "The view's source");
@@ -35,17 +35,18 @@
                                          function () { window.showView(view.id, "{}", true); });
                 });
             },
-            showView: function (id, args) {
+            showView : function(id, args) {
                 need(id, "string", "The view's id");
                 window.showView(id, JSON.stringify(args === undefined || args === null ? {} : args), false);
             },
-            closeView: function (id) { window.closeView(String(id)); },
-            showGraph: function (what) {
+            closeView : function(id) { window.closeView(String(id)); },
+            language : function() { return window.language(); },
+            showGraph : function(what) {
                 what = what || {};
                 host.showGraph(String(what.scope || ""), Number(what.book) || 0);
             },
-            set: function (key, value) { host.uiSet(String(key), JSON.stringify(value === undefined ? null : value)); },
-            ask: function (question) {
+            set : function(key, value) { host.uiSet(String(key), JSON.stringify(value === undefined ? null : value)); },
+            ask : function(question) {
                 question = typeof question === "string" ? {title: question} : question;
                 need(question, "object", "The question");
                 need(question.title, "string", "The question's title");
@@ -53,7 +54,7 @@
                     host.uiAsk(question.title, String(question.placeholder || ""), String(question.text || ""), resolve);
                 });
             },
-            form: function (form) {
+            form : function(form) {
                 need(form, "object", "The form");
                 // Functions and the like don't cross; what does is checked
                 // now, so a form that can't be drawn is a mistake said at once.
@@ -65,7 +66,7 @@
                     host.uiForm(json, function (answer) { resolve(answer === null ? null : parse(answer)); });
                 });
             },
-            launcher: function (launcher) {
+            launcher : function(launcher) {
                 need(launcher, "object", "A launcher");
                 need(launcher.id, "string", "The launcher's id");
                 need(launcher.title, "string", "The launcher's title");
@@ -79,9 +80,9 @@
                                         function (context) { return launcher.open(context); },
                                         launcher.removed ? function (context) { return launcher.removed(context); } : null);
             },
-            removeLauncher: function (id) { window.removeLauncher(String(id)); },
+            removeLauncher : function(id) { window.removeLauncher(String(id)); },
             // Said briefly in the window, with a button that acts on it (#135).
-            notify: function (text, options) {
+            notify : function(text, options) {
                 need(text, "string", "What to say");
                 options = options || {};
                 if (options.run !== undefined && options.run !== null)
