@@ -14,7 +14,10 @@ foreach(name DSN ENVIRONMENT RELEASE)
   set(OMABOOK_SENTRY_${name} "${given}" CACHE STRING "Crash reports: SENTRY_${name}, built in")
 endforeach()
 
+# The reports' views, compiled in with the others where there are reports.
+set(omabook_reports_resources "")
 if(OMABOOK_REPORTS)
+  set(omabook_reports_resources ${CMAKE_SOURCE_DIR}/src/reports.qrc)
   add_compile_definitions(OMABOOK_REPORTS)
   # A report of a logged error says which line of the program said it, which Qt
   # leaves out of a release build unless asked.

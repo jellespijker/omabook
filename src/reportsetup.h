@@ -2,6 +2,9 @@
 
 #include <QStringList>
 
+class QQmlEngine;
+class Settings;
+
 // How the program reports (#16): armed first of all, before there is an
 // application to crash, and only where reports are on (reportconfig.h). The
 // hub reports nothing (ADR 0017).
@@ -25,5 +28,9 @@ public:
 private:
     bool m_command;
 };
+
+// The window's: what its settings and its note at the first start show
+// ("reportsDesk" to the views), following the choice made there or elsewhere.
+void window(QQmlEngine &engine, Settings &settings);
 
 } // namespace ReportSetup

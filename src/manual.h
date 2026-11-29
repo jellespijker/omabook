@@ -13,7 +13,7 @@ class Settings;
 // what is new in a release. All of it is data, written once and used by the
 // window (?) and the command line (`omabook help`) alike:
 //
-//   helptopics.cpp   the pages of the help, as text
+//   helptopics.cpp   the pages of the help, as text (the longer ones in files of their own)
 //   tour.cpp         the first-use tour, a step at a time
 //   whatsnew.cpp     the features of each release; a new one is one entry
 //
@@ -144,6 +144,8 @@ private:
     static Topic aiTopic();
     // The help's page on the hub and the snapshots (hubtopic.cpp).
     static Topic hubTopic();
+    // The help's page on crash reports (reporttopic.cpp).
+    static Topic reportTopic();
 
     Settings *m_settings;
     Customization *m_custom;

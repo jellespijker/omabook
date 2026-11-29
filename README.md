@@ -774,6 +774,19 @@ Other parts of Omabook add their own (script plugins, Calibre, reading sites); `
 
 The server speaks protocol revision `2026-07-28` (no handshake: every request carries its version, and `server/discover` says what is spoken) and, for clients that open with `initialize`, `2025-11-25` back to `2024-11-05`. Requests are answered one at a time, in order.
 
+## Privacy
+
+Omabook keeps your library on your computer. It reaches other computers only for what you set up or ask for: an AI provider you chose, book details and reading sites, plugins, sync with your own computers, and the shared spaces you join.
+
+**Crash and error reports** are built in but silent unless a build was given an address to send them to; `omabook reports` and the settings say whether yours was. A build you make yourself has none. Where there is one, the first window says what a report holds and asks before anything is sent:
+
+- **Sent:** the versions of Omabook, the system and Qt; where on the stack it crashed; the part of Omabook and its message, with only the program's own technical words left in; what its log said just before, treated the same; the name of a plugin from the shipped registry; and a random id of the install. To Sentry, in the EU only.
+- **Never sent:** book text, titles, authors, file names, notes, highlights, questions, AI prompts and answers, the graph, plugin data, your name or your computer's, paths, network and e-mail addresses, keys, tokens or reading-site accounts.
+- **Off:** in the settings, with `omabook reports off`, `"reports": false` in `config.json`, `OMABOOK_NO_REPORTS=1` or `DO_NOT_TRACK=1`. Off means none of the reporting runs. The hub never reports.
+- **Check it:** `omabook reports --show-last` prints exactly what the last report held; `--reset-id` gives the install a new id.
+
+The details are in [docs/privacy.md](docs/privacy.md); to build without any of it, `cmake -DOMABOOK_REPORTS=OFF`.
+
 ## Install
 
 Each release has a ready-built package for Arch and Omarchy (x86_64), built and tested in a clean container:

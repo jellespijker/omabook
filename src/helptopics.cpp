@@ -342,6 +342,24 @@ Manual::Topic agentsTopic() {
             }};
 }
 
+Manual::Topic pluginsTopic() {
+    return {"plugins", Manual::tr("Plugins"), Manual::tr("What Omabook is made of, and how to add to it."),
+     {
+         {Manual::tr("What is there"),
+          Manual::tr("{library.plugins} lists what Omabook is made of and what was added to it: sources of book details, "
+             "formats, importers, and your own. Each can be switched off.")},
+         {Manual::tr("Sources of details"),
+          Manual::tr("Open Library, Google Books, Apple Books, Crossref and Goodreads are built in. With Calibre installed, "
+             "its metadata plugins are asked as well.")},
+         {Manual::tr("Your own"),
+          Manual::tr("A plugin is a folder in `~/.config/omabook/plugins/`. A script plugin, written in JavaScript, can add "
+             "sources of details, commands with keys of their own, panels in the window, and hooks on what happens "
+             "to a book; its commands appear in this help under its name, and in the lists the window's ⋯ opens. "
+             "`omabook plugin new <name>` starts one and "
+             "`omabook plugin check <name>` tests it.")},
+     }};
+}
+
 Manual::Topic readingTopic() {
     Manual::Topic topic = readingBasics();
     topic.sections << pageNoteSections() << readAloudSections();
@@ -429,21 +447,7 @@ QList<Manual::Topic> Manual::topicList() {
                  "to the trash, where Undo brings it back. The settings ({global.settings}) switch this off, and can "
                  "make Omabook the app that opens ebooks.")},
          }},
-        {"plugins", tr("Plugins"), tr("What Omabook is made of, and how to add to it."),
-         {
-             {tr("What is there"),
-              tr("{library.plugins} lists what Omabook is made of and what was added to it: sources of book details, "
-                 "formats, importers, and your own. Each can be switched off.")},
-             {tr("Sources of details"),
-              tr("Open Library, Google Books, Apple Books, Crossref and Goodreads are built in. With Calibre installed, "
-                 "its metadata plugins are asked as well.")},
-             {tr("Your own"),
-              tr("A plugin is a folder in `~/.config/omabook/plugins/`. A script plugin, written in JavaScript, can add "
-                 "sources of details, commands with keys of their own, panels in the window, and hooks on what happens "
-                 "to a book; its commands appear in this help under its name, and in the lists the window's ⋯ opens. "
-                 "`omabook plugin new <name>` starts one and "
-                 "`omabook plugin check <name>` tests it.")},
-         }},
+        pluginsTopic(),
         {"calibre", tr("Calibre and Goodreads"), tr("Bring in what you already have, and keep it in step."),
          {
              {tr("Importing from Calibre"),
@@ -480,6 +484,9 @@ QList<Manual::Topic> Manual::topicList() {
         hubTopic(),
         sharingTopic(),
         themesTopic(),
+#ifdef OMABOOK_REPORTS // a build without them has no page on them (ADR 0017)
+        reportTopic(),
+#endif
         agentsTopic(),
     };
 }

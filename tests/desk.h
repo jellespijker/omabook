@@ -19,6 +19,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
+#include <functional>
 #include <optional>
 
 #include "aisearch.h"
@@ -123,6 +124,8 @@ struct Desk {
     QQuickWindow *window = nullptr;
     QByteArray language;
     bool touch = false;
+    // What a test adds to what the views read, before they are loaded.
+    std::function<void(QQmlContext &)> alsoExpose;
 
     Desk(const QByteArray &language, const QByteArray &colors, bool touch) : language(language), touch(touch) {
         qputenv("XDG_CACHE_HOME", dir.filePath("cache").toUtf8());
@@ -193,6 +196,8 @@ struct Desk {
         engine->rootContext()->setContextProperty("assistant", &*assistant);
         engine->rootContext()->setContextProperty("aiAgent", &*aiAgent);
         engine->rootContext()->setContextProperty("touchscreen", touch);
+        if (alsoExpose)
+            alsoExpose(*engine->rootContext());
         interface.emplace(&*engine, &*custom);
         if (!interface->load())
             return false;

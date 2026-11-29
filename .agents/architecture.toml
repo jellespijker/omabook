@@ -89,7 +89,7 @@ modules = [
   "serverreach", "aifallback",
   "modeldiscovery", "modelsearch",
   "ollamaprovider",
-  "aitopic", "hubtopic",
+  "aitopic", "hubtopic", "reporttopic",
   "restic", "snapshotretention", "snapshots", "snapshotrestore", "snapshotdestinations",
   "snapshotwarnings", "snapshothealth", "desktopnotice", "momentsnapshot",
   "syncwait",
@@ -133,6 +133,7 @@ modules = [
   "readaloud", "linkinbox", "installterminal", "speechinstall", "dictationkeys", "transcriptdesk", "heldkeys",
   "hubdesk",
   "screenshotview", "styledesk",
+  "reportdesk",
 ]
 
 [layers.app]

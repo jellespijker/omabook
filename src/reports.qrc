@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="ReportsNote.qml">ReportsNote.qml</file>
+        <file alias="ReportsSettings.qml">ReportsSettings.qml</file>
+        <file alias="ReportPopup.qml">ReportPopup.qml</file>
+    </qresource>
+</RCC>

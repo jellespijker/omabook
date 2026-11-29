@@ -250,6 +250,12 @@ AppPopup {
             }
         }
 
+        // Crash reports (#18, ReportsSettings.qml); not in a build without them.
+        Loader {
+            Layout.fillWidth: true
+            source: typeof reportsDesk !== "undefined" ? "ReportsSettings.qml" : ""
+        }
+
         DialogActions {
             AppButton {
                 objectName: "openPlugins"

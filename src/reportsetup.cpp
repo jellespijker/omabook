@@ -7,8 +7,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QTimer>
 #include <chrono>
 
+#include "reportdesk.h"
 #include "reports.h"
 #include "settings.h"
 
@@ -88,9 +92,31 @@ ReportSetup::Session::~Session() {
     Reports::end();
 }
 
+void ReportSetup::window(QQmlEngine &engine, Settings &settings) {
+    const auto apply = [](bool on) {
+        if (!on) {
+            Reports::stop();
+            return;
+        }
+        start();
+        Reports::deliver();
+    };
+    auto *desk = new ReportDesk(&settings,
+                                {.build = Reports::thisBuild(),
+                                 .configFile = settings.file(),
+                                 .environment = Reports::asStarted(),
+                                 .folder = Reports::Store::usualFolder(),
+                                 .apply = apply},
+                                &engine);
+    engine.rootContext()->setContextProperty(u"reportsDesk"_s, desk);
+    // Once the window is up, what waits from before is sent.
+    QTimer::singleShot(2s, desk, [] { Reports::deliver(); });
+}
+
 #else // a build without reports (ADR 0017): nothing to set up
 
 void ReportSetup::arm(const QStringList &, bool) {}
 ReportSetup::Session::~Session() = default;
+void ReportSetup::window(QQmlEngine &, Settings &) {}
 
 #endif

@@ -200,6 +200,14 @@ void followLinks(LinkInbox &links, const QString &first, Backend &backend, Reade
         openLink(first, backend, reader, interface.window());
 }
 
+// What script plugins add to the keyboard and the window joins the
+// interface's own, and follows the plugins as they are edited.
+void followScriptPlugins(Customization &custom, Backend &backend) {
+    const auto follow = [&custom, &backend] { custom.setPlugins(backend.scripts()->commands(), backend.scripts()->panels()); };
+    QObject::connect(backend.scripts(), &ScriptPlugins::changed, &custom, follow);
+    follow();
+}
+
 // The book --look-up named has its look-up opened.
 void lookUpGiven(qint64 id, const Interface &interface) {
     if (id > 0 && interface.window())
@@ -435,11 +443,7 @@ int main(int argc, char *argv[]) {
     // The hubs this computer is linked to (#189), through their sessions, synced with by themselves where switched on (#191).
     HubDesk hubDesk(HubDesk::linkedHere([&backend] { return backend.libraryPath(); }), automaticSync());
     followHubs(hubDesk, backend, app);
-    // What script plugins add to the keyboard and the window joins the
-    // interface's own, and follows the plugins as they are edited.
-    const auto followPlugins = [&custom, &backend] { custom.setPlugins(backend.scripts()->commands(), backend.scripts()->panels()); };
-    QObject::connect(backend.scripts(), &ScriptPlugins::changed, &custom, followPlugins);
-    followPlugins();
+    followScriptPlugins(custom, backend);
 
     const ToOpen opening = bookToOpen(book, known, backend);
 
@@ -456,6 +460,7 @@ int main(int argc, char *argv[]) {
     // Pages are still being drawn on worker threads when the window closes;
     // let them finish while the application they draw with still exists.
     QObject::connect(&app, &QCoreApplication::aboutToQuit, [] { QThreadPool::globalInstance()->waitForDone(); });
+    ReportSetup::window(engine, settings);
     Interface interface(&engine, &custom);
     if (!interface.load())
         return 1;

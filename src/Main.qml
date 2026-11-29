@@ -407,9 +407,16 @@ ApplicationWindow {
             anchors.bottomMargin: toast.visible ? 12 : 24
         }
 
+        // Crash reports, said once in a build that can send them (#18, ReportsNote.qml).
+        Loader {
+            id: reportsNote
+            readonly property Item below: calibreOffer.visible ? calibreOffer : toast.visible ? toast : null
+            source: typeof reportsDesk !== "undefined" && reportsDesk.noticeOffered && !win.inReader ? "ReportsNote.qml" : ""
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: below ? below.top : parent.bottom; bottomMargin: below ? 12 : 24 }
+        }
         // The tour, offered once, above whatever else is being said.
         TourNote {
-            readonly property Item below: calibreOffer.visible ? calibreOffer : toast.visible ? toast : null
+            readonly property Item below: reportsNote.item ? reportsNote : reportsNote.below
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: below ? below.top : parent.bottom
             anchors.bottomMargin: below ? 12 : 24

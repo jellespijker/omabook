@@ -51,7 +51,7 @@ target_compile_definitions(omabook_core PRIVATE OMABOOK_BRIDGE_SOURCE="${CMAKE_S
 
 # Omarchy's theme palettes, compiled in (share/omabook/themes/README).
 set(omabook_themes ${CMAKE_SOURCE_DIR}/share/omabook/themes/themes.qrc)
-add_executable(omabook src/main.cpp src/resources.qrc ${omabook_themes})
+add_executable(omabook src/main.cpp src/resources.qrc ${omabook_themes} ${omabook_reports_resources})
 # Whole: files that only register something when the program starts (the MCP
 # tools in mcpcommands.cpp) are referenced by nothing, and the linker would
 # leave them out of a plain static link. Needs CMake 3.24.
@@ -73,7 +73,8 @@ include(tests/suites.cmake)
 omabook_test_suites(omabook_suites "${CMAKE_SOURCE_DIR}/tests")
 omabook_reports_suites(omabook_suites)
 foreach(suite IN LISTS omabook_suites)
-  add_executable(${suite} tests/${suite}.cpp tests/fixtures.cpp src/resources.qrc ${omabook_themes})
+  add_executable(${suite} tests/${suite}.cpp tests/fixtures.cpp src/resources.qrc ${omabook_themes}
+    ${omabook_reports_resources})
   target_link_libraries(${suite} PRIVATE omabook_core Qt6::Test)
   add_test(NAME ${suite} COMMAND ${suite})
   set_tests_properties(${suite} PROPERTIES ENVIRONMENT "${omabook_test_environment}")
@@ -89,7 +90,6 @@ set_tests_properties(cli_tests PROPERTIES ENVIRONMENT "${omabook_test_environmen
 # log's fragments, the merge drivers, the suites found by name.
 add_test(NAME workflow_tests COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/workflow_tests.py)
 set_tests_properties(workflow_tests PROPERTIES ENVIRONMENT "${omabook_test_environment};CMAKE_COMMAND=${CMAKE_COMMAND}")
-
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
 include(GNUInstallDirs)
