@@ -61,9 +61,14 @@ FocusScope {
     }
     // Removed elsewhere while it is edited: done at once, so what was typed is
     // not lost with the card, which goes (#249).
+    // Connected all along and asked what applies when the notes change: a
+    // target set only while editing was not always heard from (#324).
     Connections {
-        target: card.editing && card.noteId && !card.ink ? card.notes : null
-        function onChanged() { if (!card.notes.notes.concat(card.notes.lost).some(note => note.id === card.noteId)) card.finish() }
+        target: card.notes
+        function onChanged() {
+            if (!card.editing || !card.noteId || card.ink) return
+            if (!card.notes.notes.concat(card.notes.lost).some(note => note.id === card.noteId)) card.finish()
+        }
     }
     onEditingChanged: if (editing && !ink && !field.activeFocus) field.forceActiveFocus()
 
