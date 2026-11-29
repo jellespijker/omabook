@@ -15,6 +15,7 @@
 #include "scriptplugins.h"
 #include "scriptscratch.h"
 #include "scriptsession.h"
+#include "scriptwarnings.h"
 
 namespace {
 
@@ -126,9 +127,14 @@ QJsonObject checked(const ScriptTools::Context &context, const QString &name) {
     for (const QString &error : std::as_const(errors))
         list << ScriptTools::located(error);
     const ScriptManifest &manifest = loaded.plugin->manifest();
+    // What loads and yet won't do what it says (#317): said, and no error.
+    QJsonArray warnings;
+    for (const ScriptWarnings::Warning &warning : ScriptWarnings::inFolder(manifest.folder))
+        warnings << QJsonObject{{"file", warning.file}, {"line", warning.line}, {"message", warning.message}};
     QJsonObject answer{{"name", name},
                        {"ok", errors.isEmpty()},
                        {"errors", list},
+                       {"warnings", warnings},
                        {"permissions", QJsonArray::fromStringList(manifest.permissions)},
                        {"registered", registered(*loaded.plugin)},
                        {"said", QJsonArray::fromStringList(loaded.said)},

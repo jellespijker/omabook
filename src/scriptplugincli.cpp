@@ -12,10 +12,10 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// "main.js:3: ..." of an error, or its words alone.
-[[nodiscard]] QString placed(const QJsonObject &where) {
+// "main.js:3: ..." of an error or a warning, or its words alone.
+[[nodiscard]] QString placed(const QJsonObject &where, const QString &kind = {}) {
     const QString file = where.value("file"_L1).toString();
-    const QString message = where.value("message"_L1).toString();
+    const QString message = kind + where.value("message"_L1).toString();
     return file.isEmpty() ? message : u"%1:%2: %3"_s.arg(file).arg(where.value("line"_L1).toInt()).arg(message);
 }
 
@@ -44,6 +44,8 @@ int check(const ScriptTools::Context &context, const QString &name, bool json) {
         for (qsizetype i = 1; i < errors.size(); ++i)
             ScriptCli::print(stderr, placed(errors.at(i).toObject()));
         printLines(stderr, answer.value("log"_L1));
+        for (const auto &warning : answer.value("warnings"_L1).toArray())
+            ScriptCli::print(stderr, placed(warning.toObject(), u"warning: "_s));
     }
     return ScriptCli::finish(answer, lines.join(u'\n'), json);
 }

@@ -124,7 +124,7 @@ int runPluginCli(const QStringList &arguments) {
         "Script plugins: JavaScript in ~/.config/omabook/plugins/<name>/ that adds sources of book details, catalog "
         "formats, commands, panels and hooks.\n\n"
         "  plugin new <name> [--template t]   Start a plugin from a template: " + ScriptApi::templates().join(", ") + "\n"
-        "  plugin check <name>                Load it with no window; errors come with file and line\n"
+        "  plugin check <name>                Load it with no window; errors and warnings come with file and line\n"
         "  plugin run <name> <what> [json|-]  Run a top-level function, or metadata:<source>, command:<id>,\n"
         "                                     catalog:<format>, importer:<name>, launcher:<id>, event:<name>, and\n"
         "                                     print the answer; - reads the JSON from standard input; --scratch runs\n"
@@ -522,7 +522,7 @@ ScriptTools::Context scratchContext() {
     bool ok = Mcp::registerTool({
         "plugin_check", "Check a plugin",
         "Loads a script plugin with no window, on a throwaway library, and says whether it works: errors with file and "
-        "line, what it registered, what it logged. Run it after every "
+        "line, warnings (regular expressions that never match), what it registered, what it logged. Run it after every "
         "plugin_write.",
         Mcp::schema({{"name", Mcp::string(nameIs)}}, {"name"}), Mcp::ReadOnly,
         // A check that finds errors still answers: the errors are the answer.

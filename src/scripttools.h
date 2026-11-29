@@ -49,7 +49,7 @@ QJsonObject create(const Context &context, const QString &name, const QString &t
 // plugin's folder if need be, and checks the plugin when it is whole.
 QJsonObject write(const Context &context, const QString &name, const QString &file, const QString &contents);
 // Loads the plugin with no window: {"ok", "errors": [{file, line, message}],
-// "registered": {...}, "permissions", "log"}.
+// "warnings": [{file, line, message}], "registered": {...}, "permissions", "log"}.
 QJsonObject check(const Context &context, const QString &name);
 // Runs one thing of a plugin's and waits for its answer: a top-level
 // function, or "metadata:<source>", "command:<id>", "catalog:<format>",

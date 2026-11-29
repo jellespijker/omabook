@@ -287,7 +287,7 @@ with its line, unless it says otherwise):
   binding (`catch {`; write `catch (error) {`); `??=`, `||=`, `&&=`;
   `import`/`export`/`require` (use `omabook.include`).
 - **Regular expressions:** `\p{...}` and lookbehind (`(?<=...)`, `(?<!...)`)
-  parse but **never match**, silently; named groups parse but
+  parse but **never match** (`plugin check` warns); named groups parse but
   `match.groups` is undefined (use numbered groups); the `s` flag is a
   syntax error (use `[\s\S]`). Lookahead, `u`, `y` and `i` work.
   `String.prototype.matchAll` is missing (loop over `regex.exec`).
