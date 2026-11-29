@@ -30,6 +30,16 @@ AppPopup {
     property var initial: ({})
     readonly property string missing: shown < 0 ? "" : backend.scripts.formMissing(form, values)
 
+    // The accent where it reads on the background as small words do (4.5:1),
+    // else the foreground: what a focused field's label and frame are drawn in.
+    readonly property color fieldAccent: contrast(theme.accent, theme.background) >= 4.5 ? theme.accent : theme.foreground
+    function contrast(one, other) {
+        const light = color => [color.r, color.g, color.b].reduce((sum, part, at) =>
+            sum + [0.2126, 0.7152, 0.0722][at] * (part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4)), 0.05)
+        const a = light(Qt.color(one)), b = light(Qt.color(other))
+        return Math.max(a, b) / Math.min(a, b)
+    }
+
     widest: 600
     closePolicy: Popup.CloseOnEscape
 
@@ -186,15 +196,25 @@ AppPopup {
                 }
             }
         }
-        Label {
-            objectName: "pluginFormMissing"
+        RowLayout {
             visible: dialog.missing !== ""
             Layout.fillWidth: true
-            // "Fill in “What should it be?” first."
-            text: qsTr("Fill in “%1” first.").arg(dialog.missing)
-            textFormat: Text.PlainText
-            color: theme.colors.orange
-            wrapMode: Text.Wrap
+            spacing: 8
+            // The warning's colour is a bar beside it: the words are in the
+            // foreground's, which reads in every theme.
+            Rectangle {
+                Layout.fillHeight: true
+                implicitWidth: 3
+                color: theme.colors.orange
+            }
+            Label {
+                objectName: "pluginFormMissing"
+                Layout.fillWidth: true
+                // "Fill in “What should it be?” first."
+                text: qsTr("Fill in “%1” first.").arg(dialog.missing)
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+            }
         }
 
         actions: [
@@ -223,6 +243,7 @@ AppPopup {
             Accessible.name: field.label
             Accessible.description: field.help || ""
             selectByMouse: true
+            Material.accent: dialog.fieldAccent
             Material.roundedScale: theme.radius
             onTextEdited: dialog.set(field.id, text)
             onAccepted: dialog.accept()
@@ -250,6 +271,7 @@ AppPopup {
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
                 selectByMouse: true
+                Material.accent: dialog.fieldAccent
                 Material.roundedScale: theme.radius
                 onTextChanged: if (activeFocus) dialog.set(scroller.field.id, text)
             }
@@ -257,54 +279,10 @@ AppPopup {
     }
     Component {
         id: radios
-        ColumnLayout {
-            id: group
-            readonly property var field: parent.field
-            readonly property var value: parent.value
-            spacing: 0
-            function takeFocus() {
-                for (let i = 0; i < options.count; ++i)
-                    if (options.itemAt(i).checked) { options.itemAt(i).forceActiveFocus(); return }
-            }
-            ButtonGroup { id: exclusive }
-            Repeater {
-                id: options
-                model: group.field.choices
-                delegate: RadioButton {
-                    id: option
-                    required property var modelData
-                    objectName: "pluginFormChoice_" + group.field.id + "_" + modelData.value
-                    Layout.fillWidth: true
-                    ButtonGroup.group: exclusive
-                    // Not drawn (the content below is), but it is what places
-                    // the circle beside the words and what names the choice.
-                    text: modelData.label
-                    Accessible.description: modelData.help || ""
-                    checked: group.value === modelData.value
-                    implicitHeight: Math.max(win.touch ? 48 : 36, implicitContentHeight + topPadding + bottomPadding)
-                    onToggled: if (checked) dialog.set(group.field.id, modelData.value)
-                    contentItem: Column {
-                        leftPadding: option.indicator && !option.mirrored ? option.indicator.width + option.spacing : 0
-                        rightPadding: option.indicator && option.mirrored ? option.indicator.width + option.spacing : 0
-                        spacing: 2
-                        Label {
-                            width: option.availableWidth - parent.leftPadding - parent.rightPadding
-                            text: option.modelData.label
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap
-                        }
-                        Label {
-                            visible: text !== ""
-                            width: option.availableWidth - parent.leftPadding - parent.rightPadding
-                            text: option.modelData.help || ""
-                            textFormat: Text.PlainText
-                            color: theme.colors.muted
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                        }
-                    }
-                }
-            }
+        PluginFormRadios {
+            field: parent.field
+            value: parent.value
+            onChanged: value => dialog.set(field.id, value)
         }
     }
     Component {

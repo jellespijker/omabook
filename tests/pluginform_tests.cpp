@@ -115,6 +115,37 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    void arrowsMoveAmongTheRadiosWhichAreOneTabStop() {
+        Desk desk("en", {}, false);
+        QVERIFY(start(desk));
+        QVERIFY(open(desk));
+        QTest::keyClick(desk.window, Qt::Key_Tab);
+        QVERIFY(focused(desk, "pluginFormChoice_where_new"));
+        QTest::keyClick(desk.window, Qt::Key_Down);
+        QVERIFY(focused(desk, "pluginFormChoice_where_world"));
+        QVERIFY(desk.item("pluginFormChoice_where_world")->property("checked").toBool());
+        // One stop: Tab goes past the others, and comes back to the one chosen.
+        QTest::keyClick(desk.window, Qt::Key_Tab);
+        QVERIFY(focused(desk, "pluginFormTick_skills_wry"));
+        QTest::keyClick(desk.window, Qt::Key_Backtab, Qt::ShiftModifier);
+        QVERIFY(focused(desk, "pluginFormChoice_where_world"));
+        QTest::keyClick(desk.window, Qt::Key_Up);
+        QVERIFY(focused(desk, "pluginFormChoice_where_new"));
+        QVERIFY(desk.item("pluginFormChoice_where_new")->property("checked").toBool());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // A theme whose accent is too faint for small words: the fields are drawn
+    // in the foreground instead.
+    void aFaintAccentIsNotWhatAFieldsLabelIsDrawnIn() {
+        const QByteArray faint = "mode = \"light\"\naccent = \"#7aa2f7\"\nbackground = \"#fafafa\"\nforeground = \"#202020\"\n";
+        Desk desk("en", faint, false);
+        QVERIFY(start(desk));
+        QVERIFY(open(desk));
+        QCOMPARE(desk.find("pluginForm")->property("fieldAccent").value<QColor>(), QColor("#202020"));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     void ticksStandInGroupsAndSayWhatTheyAreAbout() {
         Desk desk("en", {}, false);
         QVERIFY(start(desk));
