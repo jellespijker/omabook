@@ -43,7 +43,8 @@ wrote under its `data/` folder.
    key: a promise of their words, or `null` when they would rather not say.
    For more than one answer, `omabook.ui.form({title, fields: [...]})`
    puts a whole form: choices, numbers, switches, and fields shown only
-   when another field says so.
+   when another field says so. Of choices to tick several of, each may name a
+   `group` to stand under.
 7. Let a book be started from the shelf:
    `omabook.ui.launcher({id: "new", title: "Write a new story", open: start})`
    puts an entry among the books that calls `start` when it is opened,

@@ -10,7 +10,7 @@
 // shape it asked for, whatever the window (or a test) sent:
 //
 //   {title, intro, accept,
-//    fields: [{id, label, type, choices: [{value, label, help}], value,
+//    fields: [{id, label, type, choices: [{value, label, help, group}], value,
 //              min, max, step, help, placeholder, required, when}]}
 //
 // `type` is "text", "textarea", "choice" (one of the choices), "multi" (any

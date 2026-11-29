@@ -84,6 +84,37 @@ QJsonValue fit(const QJsonObject &field, const QJsonValue &given, bool *fits) {
     return {};
 }
 
+// A choice or multi field's choices in full: {value, label, help, group} for
+// each; `why` says what is wrong with them.
+QJsonArray tidied(const QJsonArray &choices, const QString &id, const QString &type, QString *why) {
+    if (choices.isEmpty())
+        *why = "The field \"" + id + "\" is a " + type + " and has no choices to offer.";
+    else if (choices.size() > mostChoices)
+        *why = QString("The field \"%1\" offers %2 choices; a field offers at most %3.").arg(id).arg(choices.size()).arg(mostChoices);
+    if (!why->isEmpty())
+        return {};
+    QJsonArray tidy;
+    QSet<QString> values;
+    for (const auto &choice : choices) {
+        const QJsonObject object = choice.isObject() ? choice.toObject() : QJsonObject{{"value", choice}};
+        const QString of = word(object.value("value"));
+        if (of.isEmpty()) {
+            *why = "A choice of \"" + id + "\" has no value; a choice is a string, or {value, label, help}.";
+            return {};
+        }
+        if (values.contains(of)) {
+            *why = "The field \"" + id + "\" offers \"" + of + "\" twice.";
+            return {};
+        }
+        values.insert(of);
+        tidy << QJsonObject{{"value", of},
+                            {"label", object.value("label").toString(of).simplified()},
+                            {"help", object.value("help").toString().simplified()},
+                            {"group", object.value("group").toString().simplified()}};
+    }
+    return tidy;
+}
+
 } // namespace
 
 QJsonObject checked(const QJsonObject &form, QString *error) {
@@ -123,25 +154,11 @@ QJsonObject checked(const QJsonObject &form, QString *error) {
                           {"placeholder", given.value("placeholder").toString().simplified()},
                           {"required", given.value("required").toBool(false)}};
         if (chooses(type)) {
-            const QJsonArray choices = given.value("choices").toArray();
-            if (choices.isEmpty())
-                return fail("The field \"" + id + "\" is a " + type + " and has no choices to offer.");
-            if (choices.size() > mostChoices)
-                return fail(QString("The field \"%1\" offers %2 choices; a field offers at most %3.").arg(id).arg(choices.size()).arg(mostChoices));
-            QJsonArray tidy;
-            QSet<QString> values;
-            for (const QJsonValue &choice : choices) {
-                const QJsonObject object = choice.isObject() ? choice.toObject() : QJsonObject{{"value", choice}};
-                const QString of = word(object.value("value"));
-                if (of.isEmpty())
-                    return fail("A choice of \"" + id + "\" has no value; a choice is a string, or {value, label, help}.");
-                if (values.contains(of))
-                    return fail("The field \"" + id + "\" offers \"" + of + "\" twice.");
-                values.insert(of);
-                tidy << QJsonObject{{"value", of}, {"label", object.value("label").toString(of).simplified()},
-                                    {"help", object.value("help").toString().simplified()}};
-            }
-            field.insert("choices", tidy);
+            QString why;
+            const QJsonArray choices = tidied(given.value("choices").toArray(), id, type, &why);
+            if (!why.isEmpty())
+                return fail(why);
+            field.insert("choices", choices);
         }
         if (type == "number") {
             for (const char *bound : {"min", "max", "step"}) {

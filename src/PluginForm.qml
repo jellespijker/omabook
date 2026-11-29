@@ -6,10 +6,12 @@ import QtQuick.Layouts
 // A plugin asking the reader to fill in a form (omabook.ui.form). The plugin
 // says what is asked; how it looks is Omabook's: the theme's colors and
 // corners, Omabook's own words for its buttons, and the same layout under
-// fingers as under a mouse. Tab goes from field to field, Enter in a line of
-// words sends the form, and Escape leaves it, which the plugin hears of as
-// no answer at all. A field that must be filled in keeps the form from being
-// sent until it is, and says so.
+// fingers as under a mouse. Tab goes from field to field and on to the
+// buttons, Enter in a line of words and Ctrl+Enter anywhere send the form,
+// and Escape leaves it, which the plugin hears of as no answer at all; what
+// was filled in is there when the same form is asked again, until it is sent
+// or cancelled. A field that must be filled in keeps the form from being sent
+// until it is, and says so.
 AppPopup {
     id: dialog
     objectName: "pluginForm"
@@ -20,6 +22,12 @@ AppPopup {
     property int shown: -1
     // What is filled in so far, by field.
     property var values: ({})
+    // What was changed in a form left by Escape, by plugin and form, for as
+    // long as the window is there.
+    property var drafts: ({})
+    property string draft: ""
+    // What the form on show started with, to tell what was changed.
+    property var initial: ({})
     readonly property string missing: shown < 0 ? "" : backend.scripts.formMissing(form, values)
 
     widest: 600
@@ -30,11 +38,23 @@ AppPopup {
         next[id] = value
         values = next
     }
+    function keep() {
+        const changed = ({})
+        for (const id in values)
+            if (JSON.stringify(values[id]) !== JSON.stringify(initial[id])) changed[id] = values[id]
+        drafts[draft] = changed
+    }
+    function cancel() {
+        initial = values
+        close()
+    }
     function accept() {
         if (shown < 0 || missing !== "") return
         const id = shown
-        if (backend.scripts.fill(id, values))
+        if (backend.scripts.fill(id, values)) {
             shown = -1
+            delete drafts[draft]
+        }
     }
 
     onQuestionChanged: {
@@ -45,7 +65,9 @@ AppPopup {
             }
         } else if (question.id !== shown) {
             shown = question.id
-            values = backend.scripts.formValues(question.form, {})
+            draft = JSON.stringify([question.plugin, question.form.title, (question.form.fields || []).map(field => field.id)])
+            initial = backend.scripts.formValues(question.form, {})
+            values = backend.scripts.formValues(question.form, drafts[draft] || {})
             open()
         }
     }
@@ -56,12 +78,19 @@ AppPopup {
         if (shown < 0) return
         const id = shown
         shown = -1
+        keep()
         backend.scripts.dismiss(id)
     }
     Component.onCompleted: backend.scripts.attend(true)
     Component.onDestruction: backend.scripts.attend(false)
 
     DialogBody {
+        id: body
+        Shortcut {
+            sequences: ["Ctrl+Return", "Ctrl+Enter"]
+            enabled: dialog.opened
+            onActivated: dialog.accept()
+        }
         Label {
             objectName: "pluginFormTitle"
             Layout.fillWidth: true
@@ -83,6 +112,7 @@ AppPopup {
             visible: text !== ""
             Layout.fillWidth: true
             text: dialog.form.intro || ""
+            Layout.rightMargin: body.barRoom
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
@@ -91,6 +121,8 @@ AppPopup {
             id: column
             Layout.fillWidth: true
             Layout.topMargin: 4
+            // Clear of the scroll bar, while there is one.
+            Layout.rightMargin: body.barRoom
             spacing: 14
             function focusFirst() {
                 for (let i = 0; i < repeater.count; ++i) {
@@ -166,14 +198,13 @@ AppPopup {
         }
 
         actions: [
-            AppButton { objectName: "pluginFormCancel"; text: qsTr("Cancel"); focusPolicy: Qt.NoFocus; onClicked: dialog.close() },
+            AppButton { objectName: "pluginFormCancel"; text: qsTr("Cancel"); onClicked: dialog.cancel() },
             AppButton {
                 id: done
                 objectName: "pluginFormDone"
                 text: dialog.form.accept || qsTr("Done")
                 primary: true
                 enabled: dialog.missing === ""
-                focusPolicy: Qt.NoFocus
                 onClicked: dialog.accept()
             }
         ]
@@ -188,6 +219,9 @@ AppPopup {
             objectName: "pluginFormText_" + field.id
             text: parent.value || ""
             placeholderText: field.placeholder || ""
+            placeholderTextColor: theme.colors.muted
+            Accessible.name: field.label
+            Accessible.description: field.help || ""
             selectByMouse: true
             Material.roundedScale: theme.radius
             onTextEdited: dialog.set(field.id, text)
@@ -207,6 +241,12 @@ AppPopup {
                 objectName: "pluginFormText_" + scroller.field.id
                 text: scroller.start || ""
                 placeholderText: scroller.field.placeholder || ""
+                placeholderTextColor: theme.colors.muted
+                Accessible.name: scroller.field.label
+                Accessible.description: scroller.field.help || ""
+                // Tab leaves the words, as it does any other field.
+                Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
                 selectByMouse: true
@@ -236,6 +276,10 @@ AppPopup {
                     objectName: "pluginFormChoice_" + group.field.id + "_" + modelData.value
                     Layout.fillWidth: true
                     ButtonGroup.group: exclusive
+                    // Not drawn (the content below is), but it is what places
+                    // the circle beside the words and what names the choice.
+                    text: modelData.label
+                    Accessible.description: modelData.help || ""
                     checked: group.value === modelData.value
                     implicitHeight: Math.max(win.touch ? 48 : 36, implicitContentHeight + topPadding + bottomPadding)
                     onToggled: if (checked) dialog.set(group.field.id, modelData.value)
@@ -271,6 +315,8 @@ AppPopup {
             model: field.choices
             textRole: "label"
             valueRole: "value"
+            Accessible.name: field.label
+            Accessible.description: field.help || ""
             currentIndex: Math.max(0, (field.choices || []).findIndex(choice => choice.value === parent.value))
             implicitHeight: win.touch ? 48 : 40
             Material.roundedScale: theme.radius
@@ -279,31 +325,10 @@ AppPopup {
     }
     Component {
         id: ticks
-        Flow {
-            id: flow
-            readonly property var field: parent.field
-            readonly property var value: parent.value || []
-            spacing: 4
-            function takeFocus() { if (boxes.count > 0) boxes.itemAt(0).forceActiveFocus() }
-            Repeater {
-                id: boxes
-                model: flow.field.choices
-                delegate: CheckBox {
-                    required property var modelData
-                    objectName: "pluginFormTick_" + flow.field.id + "_" + modelData.value
-                    text: modelData.label
-                    checked: flow.value.indexOf(modelData.value) >= 0
-                    implicitHeight: win.touch ? 48 : 36
-                    ToolTip.visible: hovered && (modelData.help || "") !== ""
-                    ToolTip.text: modelData.help || ""
-                    ToolTip.delay: 600
-                    onToggled: {
-                        const now = flow.value.filter(value => value !== modelData.value)
-                        if (checked) now.push(modelData.value)
-                        dialog.set(flow.field.id, now)
-                    }
-                }
-            }
+        PluginFormTicks {
+            field: parent.field
+            value: parent.value || []
+            onChanged: values => dialog.set(field.id, values)
         }
     }
     Component {
@@ -316,6 +341,8 @@ AppPopup {
             stepSize: Math.max(1, Math.round(field.step || 1))
             value: Number(parent.value) || 0
             editable: true
+            Accessible.name: field.label
+            Accessible.description: field.help || ""
             implicitHeight: win.touch ? 48 : 40
             Material.roundedScale: theme.radius
             onValueModified: dialog.set(field.id, value)
