@@ -1,4 +1,4 @@
-# Releases: secrets and debug symbols
+# Releases: secrets, debug symbols and the signing key
 
 What a release needs beyond a version tag. The workflow is
 [`.github/workflows/release.yml`](../.github/workflows/release.yml). Everything here is optional: without a
@@ -27,3 +27,96 @@ a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs bui
 
 After the first release with reports, check in Sentry that a report's stack shows names and lines, and that
 the project keeps no IP addresses and scrubs data on its side too (#15).
+
+## The signing key
+
+Packages and the pacman repository are signed when the `OMABOOK_REPO_KEY` secret holds a key. Then a release
+**fails** when signing fails, when pacman in a clean container doesn't take the packages as signed
+([`packaging/release/verify`](../packaging/release/verify), a signature required of every file), or when the
+published package or repository can't be installed.
+
+### Making it
+
+A key used for nothing else, on a computer you trust, in a keyring of its own:
+
+```bash
+export GNUPGHOME=~/omabook-release-key   # not your own keyring; back it up offline
+mkdir -m 700 "$GNUPGHOME"
+gpg --quick-generate-key 'Omabook releases <your address>' ed25519 cert 3y
+fpr=$(gpg --list-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+gpg --quick-add-key "$fpr" ed25519 sign 1y
+```
+
+- The **primary key** only certifies. It stays offline, with a passphrase, and with the revocation certificate
+  gpg wrote to `$GNUPGHOME/openpgp-revocs.d/<fingerprint>.rev`. Keep a copy of that certificate apart from the
+  key: it is what you use if the key itself is lost.
+- The **signing subkey** is what the workflow gets. The secret must be usable without a passphrase, as the
+  workflow can't type one: export it from a copy of the keyring where the passphrase has been removed
+  (`gpg --edit-key "$fpr" passwd`), and remove that copy afterwards.
+
+```bash
+gpg --armor --export-secret-subkeys "$fpr" | gh secret set OMABOOK_REPO_KEY -R jellespijker/omabook
+```
+
+### Publishing the public key
+
+```bash
+gpg --armor --export "$fpr" > share/omabook/omabook-repo.asc   # commit it
+gpg --keyserver keys.openpgp.org --send-keys "$fpr"
+```
+
+Once `share/omabook/omabook-repo.asc` is in the repository, the workflow verifies every release against it: a
+release signed by any other key fails. Try it with a run by hand first, which signs and verifies and
+publishes nothing. After the first signed release, put the fingerprint and the two ways to install (the
+package's link with `pacman -U`, and the `[omabook]` repository) in the README, and sign the tags too
+(`git tag -s`). Not before: the README must not promise signatures that aren't there.
+
+People then trust the key once:
+
+```bash
+sudo pacman-key --recv-keys <fingerprint>
+sudo pacman-key --lsign-key <fingerprint>
+```
+
+### Rotating
+
+**The signing subkey** (every year, before it expires, or when the secret may have leaked). With the primary
+key:
+
+```bash
+gpg --quick-add-key "$fpr" ed25519 sign 1y
+gpg --edit-key "$fpr"     # key <the old subkey>, revkey if it may have leaked, save
+gpg --armor --export "$fpr" > share/omabook/omabook-repo.asc
+gpg --keyserver keys.openpgp.org --send-keys "$fpr"
+gpg --armor --export-secret-subkeys '<the new subkey id>!' | gh secret set OMABOOK_REPO_KEY -R jellespijker/omabook
+```
+
+The fingerprint people trust stays the same. They need the new public key
+(`sudo pacman-key --refresh-keys <fingerprint>`, or `--recv-keys` again): say so in the release notes of the
+first release signed with it. An old subkey that merely expired leaves earlier packages valid; one revoked
+as compromised makes them invalid, which is what it is for: sign and upload them again if they should stay
+installable.
+
+**Extending the primary key's expiry:** `gpg --quick-set-expire "$fpr" 3y`, then export and publish as above.
+
+**A new primary key** (the old one is old or lost): make it as above, certify it with the old one if you can
+(`gpg --default-key <old> --sign-key <new>`), commit the new public key, replace the secret, and say in the
+release notes and the README that the fingerprint changed and how to check it. The first release signed with
+it needs every user to trust the new key.
+
+### Revoking
+
+When the primary key, or a copy of it, may be in someone else's hands:
+
+1. Delete the secret: `gh secret delete OMABOOK_REPO_KEY -R jellespijker/omabook`. Releases are unsigned until
+   there is a new one.
+2. Import the revocation certificate (remove the colon gpg put before its first line, which keeps it from
+   being used by accident), and publish: `gpg --import <fingerprint>.rev`, then
+   `gpg --keyserver keys.openpgp.org --send-keys "$fpr"` and the exported public key on the `repo` release.
+3. Remove the signatures and the repository database from the `repo` release.
+4. Say it in the README and the release notes: the revoked fingerprint, and that people remove it with
+   `sudo pacman-key --delete <fingerprint>`.
+5. Make a new key, as above.
+
+When only the signing subkey may have leaked, revoke that subkey and rotate it as above; the primary key and
+its fingerprint stay.

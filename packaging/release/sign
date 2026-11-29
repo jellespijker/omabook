@@ -1,0 +1,45 @@
+#!/bin/bash
+# Signs a release's packages and brings the pacman repository's database up to
+# date, signed too (#21). Anything that goes wrong fails the release.
+#
+#   OMABOOK_REPO_KEY=<armoured secret key> packaging/release/sign <folder>
+#
+# The folder holds the packages (*.pkg.tar.zst) and, where there is one, the
+# repository's database so far (omabook.db.tar.gz, omabook.files.tar.gz). It
+# gets a .sig beside each package, the database and its signatures, and the
+# public key as omabook-repo.asc. The key is kept in a keyring made for this
+# run alone and removed after it. See docs/release.md.
+set -euo pipefail
+
+(( $# == 1 )) || { echo "usage: sign <folder>" >&2; exit 2; }
+[[ -n ${OMABOOK_REPO_KEY:-} ]] || { echo "sign: OMABOOK_REPO_KEY holds no key" >&2; exit 1; }
+cd "$1"
+
+shopt -s nullglob
+packages=(*.pkg.tar.zst)
+(( ${#packages[@]} )) || { echo "sign: no package in $1" >&2; exit 1; }
+
+GNUPGHOME=$(mktemp -d)
+export GNUPGHOME
+trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+
+printf '%s\n' "$OMABOOK_REPO_KEY" | gpg --batch --quiet --import
+# The primary key's fingerprint, which is what people trust; gpg signs with its signing subkey.
+key=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+[[ -n $key ]] || { echo "sign: OMABOOK_REPO_KEY holds no secret key" >&2; exit 1; }
+
+for package in "${packages[@]}"; do
+  gpg --batch --yes --local-user "$key" --detach-sign --no-armor "$package"
+  gpg --batch --quiet --verify "$package.sig" "$package"
+done
+
+repo-add --sign --key "$key" omabook.db.tar.gz "${packages[@]}"
+# pacman asks for the names without .tar.gz; GitHub keeps no links, so those are copies.
+for name in db files; do
+  gpg --batch --quiet --verify "omabook.$name.tar.gz.sig" "omabook.$name.tar.gz"
+  rm -f "omabook.$name" "omabook.$name.sig"
+  cp "omabook.$name.tar.gz" "omabook.$name"
+  cp "omabook.$name.tar.gz.sig" "omabook.$name.sig"
+done
+gpg --batch --armor --export "$key" > omabook-repo.asc
+echo "sign: ${packages[*]} and the repository are signed by $key"

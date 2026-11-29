@@ -2,7 +2,9 @@
 """The release's own tools (packaging/release/, docs/release.md), each on made-up files.
 
 - split-symbols keeps a program's debug symbols aside, under the id the stripped program has (#19);
-- upload-symbols says nothing is uploaded where a Sentry secret is missing, and fails where an upload does (#19).
+- upload-symbols says nothing is uploaded where a Sentry secret is missing, and fails where an upload does (#19);
+- sign and verify: pacman takes what was signed, and nothing tampered with or signed by another key (#21),
+  with keys made for the test in a folder that goes with it.
 
 Nothing here reaches the network: sentry-cli is a stand-in. A test whose tools aren't installed is skipped.
 Run: python3 tests/release_tests.py
@@ -131,6 +133,99 @@ class Upload(Scratch):
         done = self.upload(**self.secrets)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("no .debug file", done.stderr)
+
+
+SIGNING = ("gpg", "gpgconf", "repo-add", "pacman", "pacman-key", "bsdtar", "fakeroot")
+
+
+@unittest.skipIf(missing(*SIGNING), missing(*SIGNING))
+class Signing(Scratch):
+    """With keys made here, never kept: a primary key that only certifies, and a subkey that signs."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.keyrings: list[Path] = []
+        content = self.root / "content" / "usr" / "share" / "omabook-test"
+        content.mkdir(parents=True)
+        (content / "file").write_text("made up\n", encoding="utf-8")
+        (self.root / "content" / ".PKGINFO").write_text(
+            "pkgname = omabook-test\npkgver = 1-1\npkgdesc = made up\narch = any\nsize = 8\n", encoding="utf-8"
+        )
+        self.release = self.root / "release"
+        self.release.mkdir()
+        self.package = self.release / "omabook-test-1-1-any.pkg.tar.zst"
+        self.passes("bsdtar", "--zstd", "-cf", self.package, "-C", self.root / "content", ".PKGINFO", "usr")
+
+    def tearDown(self) -> None:
+        for keyring in self.keyrings:
+            subprocess.run(["gpgconf", "--homedir", str(keyring), "--kill", "all"], capture_output=True)
+        super().tearDown()
+
+    def key(self, name: str, expires: str = "1d", made_at: str = "") -> tuple[str, Path]:
+        """The secret subkey as the release's secret holds it, and the public key's file."""
+        keyring = self.root / f"keys-{name}"
+        keyring.mkdir(mode=0o700)
+        self.keyrings.append(keyring)
+        gpg = ["gpg", "--homedir", keyring, "--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase", ""]
+        if made_at:
+            gpg += ["--faked-system-time", made_at]
+        user = f"{name} <{name}@example.invalid>"
+        self.passes(*gpg, "--quick-generate-key", user, "ed25519", "cert", expires)
+        listed = self.passes(*gpg, "--list-keys", "--with-colons")
+        primary = next(line.split(":")[9] for line in listed.splitlines() if line.startswith("fpr:"))
+        self.passes(*gpg, "--quick-add-key", primary, "ed25519", "sign", expires)
+        secret = self.passes(*gpg, "--armor", "--export-secret-subkeys", primary)
+        public = self.root / f"{name}.asc"
+        public.write_text(self.passes(*gpg, "--armor", "--export", primary), encoding="utf-8")
+        return secret, public
+
+    def sign(self, secret: str) -> subprocess.CompletedProcess:
+        return self.run_tool(TOOLS / "sign", self.release, OMABOOK_REPO_KEY=secret)
+
+    def verify(self, public: Path, package: Path) -> subprocess.CompletedProcess:
+        return self.run_tool("fakeroot", TOOLS / "verify", public, package)
+
+    def test_pacman_takes_what_was_signed(self) -> None:
+        secret, public = self.key("release")
+        done = self.sign(secret)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for name in (
+            self.package.name + ".sig",
+            "omabook.db",
+            "omabook.db.sig",
+            "omabook.db.tar.gz.sig",
+            "omabook.files",
+            "omabook.files.sig",
+            "omabook-repo.asc",
+        ):
+            self.assertTrue((self.release / name).is_file(), name)
+        self.assertNotIn("PRIVATE", (self.release / "omabook-repo.asc").read_text(encoding="utf-8"))
+        # By the exported key, and by the one a repository would hold.
+        for trusted in (self.release / "omabook-repo.asc", public):
+            done = self.verify(trusted, self.package)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_pacman_refuses_what_was_changed_or_unsigned(self) -> None:
+        secret, public = self.key("release")
+        self.assertNotEqual(self.verify(public, self.package).returncode, 0, "an unsigned package was taken")
+        self.assertEqual(self.sign(secret).returncode, 0)
+        with self.package.open("ab") as package:
+            package.write(b"changed")
+        self.assertNotEqual(self.verify(public, self.package).returncode, 0, "a changed package was taken")
+
+    def test_pacman_refuses_another_keys_signature(self) -> None:
+        secret, _ = self.key("another")
+        _, public = self.key("release")
+        self.assertEqual(self.sign(secret).returncode, 0)
+        self.assertNotEqual(self.verify(public, self.package).returncode, 0)
+
+    def test_signing_fails_without_a_usable_key(self) -> None:
+        _, public = self.key("release")
+        expired, _ = self.key("expired", expires="1d", made_at="20200101T000000!")
+        for secret in ("", "not a key", public.read_text(encoding="utf-8"), expired):
+            done = self.sign(secret)
+            self.assertNotEqual(done.returncode, 0, f"signed with {secret[:40]!r}: {done.stdout}")
+            self.assertFalse((self.release / (self.package.name + ".sig")).exists())
 
 
 if __name__ == "__main__":

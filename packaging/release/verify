@@ -1,0 +1,66 @@
+#!/bin/bash
+# Checks that pacman takes a release's packages as signed by its key (#21):
+# `pacman -U` with a signature required of every file, trusting that key.
+#
+#   packaging/release/verify <public key> <package>...
+#     into a throwaway root with a keyring of its own, without dependencies:
+#     the signatures alone are looked at. Needs root, or fakeroot.
+#
+#   packaging/release/verify --install <public key> <package or address>...
+#     in a clean container, as a person would: the key added to pacman's own
+#     keyring and signed locally, then the package installed with all it needs,
+#     from a file or a link. --repository <address> then asks the repository
+#     there for omabook too, its database's signature required.
+set -euo pipefail
+
+install=0
+repository=
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --install) install=1 ;;
+    --repository) repository=$2; shift ;;
+    *) echo "verify: no option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+(( $# >= 2 )) || { echo "usage: verify [--install [--repository <address>]] <public key> <package>..." >&2; exit 2; }
+key=$(realpath "$1")
+shift
+
+work=$(mktemp -d)
+trap 'gpgconf --homedir "$work/gnupg" --kill all >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+fingerprint=$(gpg --homedir "$work" --batch --quiet --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" { print $10; exit }')
+[[ -n $fingerprint ]] || { echo "verify: $key holds no public key" >&2; exit 1; }
+
+# A signature required of every file and database, whoever's configuration it is.
+levels=$'SigLevel = Required TrustedOnly\nLocalFileSigLevel = Required TrustedOnly\nRemoteFileSigLevel = Required TrustedOnly'
+
+if (( install )); then
+  keyring=(pacman-key)
+  pacman-key --init
+  pacman-key --populate archlinux
+  # The system's own configuration, with signatures required; downloads as root, as a container can't set up pacman's sandbox.
+  grep -vE '^[[:space:]]*(LocalFileSigLevel|RemoteFileSigLevel|DownloadUser)' /etc/pacman.conf \
+    | awk -v levels="$levels" '/^\[options\]/ { print; print levels; next } /^SigLevel/ && !repo { next } /^\[/ { repo = 1 } { print }' \
+    > "$work/pacman.conf"
+  pacman=(pacman --config "$work/pacman.conf")
+else
+  mkdir -p "$work/root/var/lib/pacman" "$work/cache" "$work/hooks"
+  keyring=(pacman-key --gpgdir "$work/gnupg")
+  "${keyring[@]}" --init
+  printf '[options]\nArchitecture = auto\n%s\n' "$levels" > "$work/pacman.conf"
+  pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/root/var/lib/pacman" --cachedir "$work/cache"
+          --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --hookdir "$work/hooks" --noscriptlet --nodeps --nodeps)
+fi
+
+"${keyring[@]}" --add "$key"
+"${keyring[@]}" --lsign-key "$fingerprint"
+if (( install )); then
+  "${pacman[@]}" -Syu --noconfirm
+fi
+"${pacman[@]}" --noconfirm -U "$@"
+if [[ -n $repository ]]; then
+  printf '[omabook]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$repository" >> "$work/pacman.conf"
+  "${pacman[@]}" -Sy --noconfirm omabook
+fi
+echo "verify: pacman took ${*} as signed by $fingerprint"
