@@ -12,6 +12,7 @@
 #include <tuple>
 
 #include "desktopnotice.h"
+#include "helprequest.h"
 #include "hubautorun.h"
 #include "hubautosync.h"
 #include "hublinks.h"
@@ -126,6 +127,10 @@ int runHubAuto(const QStringList &given) {
     words[0] = u"omabook hub sync"_s;
     if (!parser.parse(words))
         return failLine(parser.errorText());
+    if (HelpRequest::asked(given)) { // parse() leaves the help to be shown (#337)
+        printLine(stdout, parser.helpText().trimmed());
+        return 0;
+    }
     if (parser.isSet(u"service"_s))
         return service();
     if (parser.isSet(u"background"_s)) {

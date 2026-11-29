@@ -1330,9 +1330,7 @@ int Folio::run(const QStringList &arguments) {
              synced = sync(rest.first()))
             QThread::msleep(settleMs);
     } else {
-        fputs("omabook folio is run by Omabook's plugin for the Folio file manager: libraries, details <file>, "
-              "add <files>, open <file|id>, lookup <file>, mark read|reading <files>, remove <files>, sync <library>.\n",
-              stderr);
+        fputs(usage, stderr);
         return 1;
     }
     return 0;

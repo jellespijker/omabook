@@ -121,6 +121,10 @@ QStringList ebookTypes();
 
 // `omabook folio <libraries|details|add|open|lookup|mark|remove|sync|open-library> …`
 int run(const QStringList &arguments);
+// What `omabook folio` takes, for whoever asks.
+inline constexpr const char *usage =
+    "omabook folio is run by Omabook's plugin for the Folio file manager: libraries, details <file>, "
+    "add <files>, open <file|id>, lookup <file>, mark read|reading <files>, remove <files>, sync <library>.\n";
 
 // The window's part: the current library's view follows the library as the
 // window sees it change, and the view is watched, so a book copied into it is

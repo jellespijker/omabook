@@ -148,6 +148,8 @@ QByteArray ScriptPlugins::stamp(const QString &folder, bool enabled) const {
 
 void ScriptPlugins::report(const QString &id, const QString &problem, bool stillRunning) {
     const QString path = m_folder + "/" + id + ".error";
+    if (Settings::writesNothing()) // asked for help, which lists the plugins' keys (#337)
+        return;
     if (problem.isEmpty()) {
         m_problems.remove(id);
         QFile::remove(path);
@@ -542,30 +544,6 @@ QVariantMap ScriptPlugins::data() const {
     for (const auto &entry : m_plugins)
         data.insert(entry.first, entry.second->data().toVariantMap());
     return data;
-}
-
-bool ScriptPlugins::applies(const QString &plugin, const QString &when, bool on) const {
-    return on && (when != "generated" || m_maker == plugin);
-}
-
-void ScriptPlugins::setSelectedBook(qint64 id) {
-    if (id == m_selectedBook)
-        return;
-    m_selectedBook = id;
-    emit selectedBookChanged();
-    lookAtTheBook();
-}
-
-// Whose book is in front of the reader: the open one, else the selected.
-void ScriptPlugins::lookAtTheBook() {
-    const qint64 id = m_reading.isEmpty() ? m_selectedBook : m_reading.value("id").toInteger();
-    const Library *library = m_services.library ? m_services.library() : nullptr;
-    const auto book = library && id > 0 ? library->book(id) : std::nullopt;
-    const QString maker = book ? book->identifiers.value("generated").toString() : QString();
-    if (maker == m_maker)
-        return;
-    m_maker = maker;
-    emit changed();
 }
 
 void ScriptPlugins::run(const QString &command, qint64 book) {

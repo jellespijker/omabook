@@ -15,6 +15,7 @@
 
 #include "ai.h"
 #include "failure.h"
+#include "helprequest.h"
 #include "library.h"
 #include "mcp.h"
 #include "pluginapproval.h"
@@ -32,7 +33,6 @@ namespace {
 
 using ScriptCli::pretty;
 using ScriptCli::print;
-
 } // namespace
 
 bool ScriptTools::failed(const QJsonObject &answer) { return !answer.value("error").toString().isEmpty(); }
@@ -133,9 +133,9 @@ int runPluginCli(const QStringList &arguments) {
     const QStringList words = parser.positionalArguments();
     const QString action = words.value(0);
     const bool json = parser.isSet("json");
-    if (parser.isSet("help") || action.isEmpty()) {
-        print(action.isEmpty() && !parser.isSet("help") ? stderr : stdout, parser.helpText().trimmed());
-        return parser.isSet("help") ? 0 : 1;
+    if (const bool help = HelpRequest::asked(arguments); help || action.isEmpty()) { // --help-all too (#337)
+        print(help ? stdout : stderr, parser.helpText().trimmed());
+        return help ? 0 : 1;
     }
 
     ScriptTools::Context context;

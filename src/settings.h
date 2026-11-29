@@ -84,6 +84,10 @@ public:
     // What such a command says last, with "omabook: " before it, by which the
     // MCP server knows that a command it ran saved nothing (#275).
     [[nodiscard]] static QString unsavedNote();
+    // For the rest of this process nothing is written, by any Settings: what
+    // changes is kept in memory alone. For a start that only asks for help (#337).
+    static void writeNothing();
+    [[nodiscard]] static bool writesNothing();
 
     // The library in use, and every library that has been. Setting it makes
     // it the one in use from now on, for the window, the command line and

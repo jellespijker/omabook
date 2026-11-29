@@ -36,6 +36,7 @@
 #include "devicedesk.h"
 #include "failure.h"
 #include "folio.h"
+#include "helprequest.h"
 #include "hubdesk.h"
 #include "hublinks.h"
 #include "hubstorebridge.h"
@@ -56,9 +57,9 @@
 #include "readingpassages.h"
 #include "reportsetup.h"
 #include "screenshotview.h"
+#include "scriptplugins.h"
 #include "secretstore.h"
 #include "serveservice.h"
-#include "scriptplugins.h"
 #include "settings.h"
 #include "snapshotdesk.h"
 #include "snapshotdestinations.h"
@@ -237,7 +238,7 @@ QString takeLink(QString &book) {
                      arguments.errorText().toStdString());
         return false;
     }
-    if (arguments.isSet("help"))
+    if (arguments.isSet("help") || arguments.isSet("help-all"))
         arguments.showHelp();
     if (arguments.isSet("version"))
         arguments.showVersion();
@@ -250,11 +251,13 @@ void expose(const QQmlEngine &engine, std::initializer_list<std::pair<const char
         engine.rootContext()->setContextProperty(name, object);
 }
 
-// What the window and every command set up first.
-void startUp(bool command) {
+// What the window and every command set up first; `telling` when only help or
+// the version is asked for, which writes nothing.
+void startUp(bool command, bool telling) {
     // What happens is written to the log (omabook logs), from the window and
     // from every command alike.
-    Log::install(command ? "cli" : "window");
+    if (!telling)
+        Log::install(command ? "cli" : "window");
     // A book in the format of a plugin that isn't installed here is kept, and
     // says which plugin reads it.
     PluginFormats::know();
@@ -262,7 +265,7 @@ void startUp(bool command) {
     LibraryMigrations::beforeUpgrading(MomentSnapshot::beforeUpgradeHere);
     // A destination of the snapshots on another of the person's hubs is reached over the session with it (#196).
     SnapshotDestinations::reachHubsBy(HubStoreBridge::linked());
-    if (!command)
+    if (!command && !telling)
         qCInfo(lcApp).noquote() << "Omabook" << OMABOOK_VERSION << "started";
 }
 
@@ -294,13 +297,6 @@ void openGiven(const ToOpen &given, Reader &reader, Backend &backend) {
     else if (given.id > 0)
         reader.openBook(given.id);
     backend.reportOpened(given.added);
-}
-
-// Whether what was asked draws no window: a command, or the help or the version.
-bool drawsNoWindow(const QStringList &given, bool command) {
-    return command || std::ranges::any_of(given.mid(1), [](const QString &argument) {
-               return argument == "--help" || argument == "-h" || argument == "--version" || argument == "-v";
-           });
 }
 
 // The arguments as the program was given them, before there is an application to ask.
@@ -338,10 +334,14 @@ int untilQuit(const Interface &interface, Reader &reader) {
 }
 
 // What is made ready before there is an application: a command or the help
-// draws no window.
-void beforeTheApplication(const QStringList &given, bool command, char *&program) {
-    if (drawsNoWindow(given, command))
+// draws no window, and the help or the version writes nothing (#337).
+void beforeTheApplication(const QStringList &given, bool command, bool telling, char *&program) {
+    if (command || telling)
         drawNoWindow();
+    if (telling)
+        Settings::writeNothing();
+    else
+        ReportSetup::arm(given, command); // crashes are caught from here on, where reports are on (#16)
     if (command && given.size() > 1)
         nameForUsage(given, program);
 }
@@ -364,15 +364,14 @@ int main(int argc, char *argv[]) {
         std::println(stderr, "omabook: {}", why->toStdString());
         return 1;
     }
-    // Crashes are caught from here on, where reports are on (#16).
-    ReportSetup::arm(given, command);
-    beforeTheApplication(given, command, *argv);
+    const bool telling = HelpRequest::asked(given);
+    beforeTheApplication(given, command, telling, *argv);
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("omabook");
     app.setApplicationVersion(OMABOOK_VERSION);
     const ReportSetup::Session reporting(command);
-    startUp(command);
+    startUp(command, telling);
     // A library --library names is made only when --create asks for it too (#248).
     const auto admitted = LibraryRequest::admit(commandFirst(QCoreApplication::arguments()));
     if (!admitted) {

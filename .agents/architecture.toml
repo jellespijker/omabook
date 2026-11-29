@@ -19,7 +19,7 @@ modules = [
   "translator", "failure", "failuresnapshots", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
   "inkpicture", "scriptapiassist", "scriptapireading",
   "oggpages", "opuswriter", "opusreader", "scriptapireach", "scriptapiguide", "scriptapitesting", "untrustedtext", "httpserver",
-  "deviceoptions", "qrcode", "portholder", "threadclock", "pdfsketch", "aicapability", "inklines", "voicegrammar",
+  "deviceoptions", "helprequest", "qrcode", "portholder", "threadclock", "pdfsketch", "aicapability", "inklines", "voicegrammar",
   "hubplace",
   "scriptwarnings",
   "sshkey", "hubowner", "hubcomputers",

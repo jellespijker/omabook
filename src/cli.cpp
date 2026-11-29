@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <expected>
 #include <memory>
-#include <termios.h>
 #include <unistd.h>
 
 #include "aicommands.h"
@@ -42,6 +41,7 @@
 #include "graph.h"
 #include "graphcontext.h"
 #include "graphtools.h"
+#include "helprequest.h"
 #include "hubcommands.h"
 #include "identitycommands.h"
 #include "importer.h"
@@ -1196,26 +1196,6 @@ int readingSite(const QStringList &arguments) {
     return summary.problems.isEmpty() ? 0 : 1;
 }
 
-// Reads a line nobody should see typed: the terminal stops echoing for it.
-QString readSecretLine() {
-    termios before{};
-    const bool terminal = isatty(STDIN_FILENO) && tcgetattr(STDIN_FILENO, &before) == 0;
-    if (terminal) {
-        termios quiet = before;
-        quiet.c_lflag &= ~tcflag_t(ECHO);
-        tcsetattr(STDIN_FILENO, TCSANOW, &quiet);
-    }
-    QFile input;
-    QString line;
-    if (input.open(stdin, QIODevice::ReadOnly))
-        line = QString::fromUtf8(input.readAll()).trimmed();
-    if (terminal) {
-        tcsetattr(STDIN_FILENO, TCSANOW, &before);
-        fputs("\n", stderr);
-    }
-    return line;
-}
-
 // `omabook sites`: the reading sites as one is connected to them.
 int sites(const QStringList &arguments) {
     Command command("sites", "The reading sites (Goodreads, Open Library, Hardcover) and how you are connected to each. "
@@ -1304,7 +1284,7 @@ int sites(const QStringList &arguments) {
         } else if (command.parser.isSet("token-stdin")) {
             if (isatty(STDIN_FILENO))
                 print(stderr, "Paste the token and press Enter, then Ctrl+D (it is not shown):");
-            secret = readSecretLine();
+            secret = CliOutput::readSecretLine();
         }
         if (!secret.isEmpty()) {
             // Said before anything is kept: a token that would be gone when
@@ -1718,6 +1698,14 @@ int help(const QStringList &arguments) {
     return 0;
 }
 
+// Asked what it takes, Folio's command does nothing (#337).
+int folio(const QStringList &arguments) {
+    if (!HelpRequest::asked(arguments))
+        return Folio::run(arguments);
+    fputs(Folio::usage, stdout);
+    return 0;
+}
+
 // Every command by its name. What is run and what counts as a command are
 // both read from here, so the two can't come apart.
 struct CliCommand {
@@ -1730,7 +1718,7 @@ constexpr std::array cliCommands{
     CliCommand{"search"_L1, search},
     CliCommand{"show"_L1, show},
     CliCommand{"add"_L1, add},
-    CliCommand{"folio"_L1, Folio::run},
+    CliCommand{"folio"_L1, folio},
     CliCommand{"bookmarks"_L1, runBookmarksCli},
     CliCommand{"annotations"_L1, runAnnotationsCli},
     CliCommand{"logs"_L1, runLogsCli},
@@ -1794,6 +1782,13 @@ constexpr std::array cliCommands{
 
 bool isCliCommand(const QString &word) { return cliCommand(word) != cliCommands.end(); }
 
+QStringList cliCommandNames() {
+    QStringList names;
+    for (const CliCommand &command : cliCommands)
+        names << command.name;
+    return names;
+}
+
 QStringList commandFirst(const QStringList &arguments) {
     static const QStringList valued{"--library", "--model"};
     qsizetype at = 1;
@@ -1830,11 +1825,13 @@ int runCli(const QStringList &given) {
     ScriptFormats::loadOnDemand();
     const auto unloadScripts = qScopeGuard([] { ScriptFormats::unload(); });
     if (const auto command = cliCommand(arguments.value(1)); command != cliCommands.end()) {
-        snapshotBeforeRisky(arguments); // a moment snapshot first, of a sync, an import, a tidy (#181)
+        const bool telling = HelpRequest::asked(arguments); // writes nothing (#337)
+        if (!telling)
+            snapshotBeforeRisky(arguments); // a moment snapshot first, of a sync, an import, a tidy (#181)
         const int code = command->run(arguments);
         // What a command changed in a library shows in its view in the file manager at once; a library nothing
         // changed in costs a look at its change counter. Folio's own commands keep the views themselves.
-        if (command->name != "folio"_L1)
+        if (!telling && command->name != "folio"_L1)
             Folio::follow(Settings());
         return code;
     }

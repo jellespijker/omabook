@@ -1,9 +1,8 @@
 #include "libraryrequest.h"
 
 #include <QDir>
-#include <algorithm>
-#include <array>
 
+#include "helprequest.h"
 #include "library.h"
 #include "librarypresence.h"
 
@@ -44,9 +43,7 @@ std::expected<QStringList, Failure> LibraryRequest::admit(QStringList arguments)
         LibraryPresence::named(folder);
         return arguments;
     }
-    static constexpr std::array help{"--help"_L1, "--help-all"_L1, "-h"_L1};
-    const bool helping = std::ranges::any_of(help, [&options](QLatin1StringView word) { return options.contains(word); });
-    if (!helping && !LibraryPresence::there(folder))
+    if (!HelpRequest::asked(arguments) && !LibraryPresence::there(folder))
         if (const auto made = make(folder); !made)
             return std::unexpected(made.error());
     // sync takes it too: for the folder named on the other computer.

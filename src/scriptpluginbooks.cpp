@@ -58,6 +58,30 @@ QJsonObject ScriptPlugins::follow(const QString &event, const QJsonObject &paylo
     return out;
 }
 
+bool ScriptPlugins::applies(const QString &plugin, const QString &when, bool on) const {
+    return on && (when != "generated" || m_maker == plugin);
+}
+
+void ScriptPlugins::setSelectedBook(qint64 id) {
+    if (id == m_selectedBook)
+        return;
+    m_selectedBook = id;
+    emit selectedBookChanged();
+    lookAtTheBook();
+}
+
+// Whose book is in front of the reader: the open one, else the selected.
+void ScriptPlugins::lookAtTheBook() {
+    const qint64 id = m_reading.isEmpty() ? m_selectedBook : m_reading.value("id").toInteger();
+    const Library *library = m_services.library ? m_services.library() : nullptr;
+    const auto book = library && id > 0 ? library->book(id) : std::nullopt;
+    const QString maker = book ? book->identifiers.value("generated").toString() : QString();
+    if (maker == m_maker)
+        return;
+    m_maker = maker;
+    emit changed();
+}
+
 void ScriptPlugins::sayLast(const std::function<void()> &say, std::chrono::milliseconds longest) {
     QList<std::pair<QPointer<ScriptPlugin>, int>> before;
     for (const auto &entry : m_plugins)

@@ -21,6 +21,11 @@ namespace {
     return count;
 }
 
+std::atomic_bool &nothingWritten() {
+    static std::atomic_bool nothing = false;
+    return nothing;
+}
+
 // What stands in for a config.json that can't be read from the start. Nothing
 // is known of what the person chose, so nothing is asked of any model, no
 // capability is allowed hosted, and no plugin's repository is asked by itself.
@@ -31,6 +36,8 @@ namespace {
 // What is wrong is also written to config.error beside the file, as keys.json's
 // and style.json's mistakes are (AGENTS.md there); gone once there is none.
 void keepError(const QString &settingsFile, const std::optional<Failure> &mistake) {
+    if (nothingWritten())
+        return;
     const QFileInfo settings(settingsFile);
     QFile file(settings.absolutePath() + '/' + settings.completeBaseName() + ".error");
     if (!mistake) {
@@ -49,6 +56,10 @@ void keepError(const QString &settingsFile, const std::optional<Failure> &mistak
 } // namespace
 
 int Settings::unsaved() { return unsavedChanges(); }
+
+void Settings::writeNothing() { nothingWritten() = true; }
+
+bool Settings::writesNothing() { return nothingWritten(); }
 
 QString Settings::unsavedNote() { return tr("The change was not saved."); }
 
@@ -99,6 +110,8 @@ void Settings::watch() {
 }
 
 void Settings::save() {
+    if (writesNothing())
+        return;
     // Never over a file that can't be read, whether or not the change to it was
     // seen yet. One fixed meanwhile is read, and this change gives way to it.
     if (m_mistake || !JsonFile::read(m_file)) {
