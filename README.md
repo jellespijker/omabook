@@ -721,7 +721,7 @@ omabook sync <computer[:folder]>        Bring this library and another computer'
 omabook manifest                        Print the whole library as JSON, as sync reads it
 omabook identity [--export]             Print your id and its fingerprint, to share spaces with others
 omabook spaces [create|invite|join|sync|remove]  The spaces you are in; shared ones several people write
-omabook reports [on|off|--show-last]    Crash reports: whether any are sent, and exactly what the last one held
+omabook reports [on|off|--show-last]    Reports of crashes and starts: on or off, and what the last one held
 omabook help [topic]                    Print the help the window shows: getting started, reading, keys, ...
 omabook skill [part|install] [--all]    Print the skill for coding agents (parts: library, graph, plugins), or install it
 omabook mcp [install [agent]]           Run as an MCP server for agents, or register it with one
@@ -779,11 +779,12 @@ The server speaks protocol revision `2026-07-28` (no handshake: every request ca
 
 Omabook keeps your library on your computer. It reaches other computers only for what you set up or ask for: an AI provider you chose, book details and reading sites, plugins, sync with your own computers, and the shared spaces you join.
 
-**Crash and error reports** are built in but silent unless a build was given an address to send them to; `omabook reports` and the settings say whether yours was. A build you make yourself has none. Where there is one, the first window says what a report holds and asks before anything is sent:
+**Reports of crashes, errors and starts** are built in but silent unless a build was given an address to send them to; `omabook reports` and the settings say whether yours was. A build you make yourself has none. Where there is one, they are **on unless you turn them off**, and a start is reported too, not only faults. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing:
 
 - **Sent:** the versions of Omabook, the system and Qt; where on the stack it crashed; the part of Omabook and its message, with only the program's own technical words left in; what its log said just before, treated the same; the name of a plugin from the shipped registry; and a random id of the install. To Sentry, in the EU only.
+- **Each start:** the release, `release` or `dev`, when the run started, how long it lasted, whether it ended well, crashed or logged an error, and that random id; of commands at most one a day. This shows how many people use Omabook and how soon a release reaches them. No commands used, no library size, no content.
 - **Never sent:** book text, titles, authors, file names, notes, highlights, questions, AI prompts and answers, the graph, plugin data, your name or your computer's, paths, network and e-mail addresses, keys, tokens or reading-site accounts.
-- **Off:** in the settings, with `omabook reports off`, `"reports": false` in `config.json`, `OMABOOK_NO_REPORTS=1` or `DO_NOT_TRACK=1`. Off means none of the reporting runs. The hub never reports.
+- **Off:** in the settings, with `omabook reports off`, `"reports": false` in `config.json`, `OMABOOK_NO_REPORTS=1` or `DO_NOT_TRACK=1`. Off means none of the reporting runs: nothing is counted and no id is sent. The hub, test runs and CI never report.
 - **Check it:** `omabook reports --show-last` prints exactly what the last report held; `--reset-id` gives the install a new id.
 
 The details are in [docs/privacy.md](docs/privacy.md); to build without any of it, `cmake -DOMABOOK_REPORTS=OFF`.

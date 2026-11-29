@@ -1,6 +1,6 @@
 # 17. Crash reports by a small reporter of our own, silent without an address
 
-- Status: accepted (#14, for #13)
+- Status: accepted (#14, for #13); amended by #326 and #325: opt-out, and a count of runs
 - Date: 2026-11-29
 
 ## Context
@@ -49,11 +49,37 @@ How it is built:
 - Only an address in Sentry's EU region (`*.ingest.de.sentry.io`, over https) is taken; any other is
   refused.
 
+Whether, and after what (#326):
+
+- **Opt-out.** Where a build has an address, reports are on unless turned off. No confirmation holds sending
+  back.
+- **Told first, and nothing in that run.** A note in the window, or once on standard error by a command in a
+  terminal. Whether someone was told is read when a run starts (`reports_told_starts` in `config.json`): a run
+  that began without it sends and counts nothing, even once they answer. It is written when they answer, when
+  the window that showed the note closes, or when the command that printed it ends. A new key, so that someone
+  asked only about crash reports is told about starts too; their "no" still holds.
+
+What is counted (#326):
+
+- Sentry's release health **sessions**, in the same envelope format as the events: release, environment, status
+  (`ok`, `exited`, `crashed`; "errored" is a session with errors), start, duration, the random install id as
+  the distinct id and a random id of the run. This is what Sentry's adoption, user counts and crash-free rates
+  are made of. No `ip_address` attribute is sent.
+- One for each run of the window and the MCP server; of the commands one a day for each install and release.
+- A run waits in a file owned by its process, which alone sends it, so that two programs don't count one run
+  twice. A later start takes over what a process that is gone left: crashed where it left a crash file.
+- At most thirty wait, none longer than the five days Sentry accepts.
+
+The sender's place (#325): Sentry derives `user.geo` from the connection's address even with `infer_ip: never`
+unless the event holds a place already, so an event carries one that names none (`region: withheld`). The
+project's scrubbing rule removing `$user.geo.**` stays required (docs/release.md): it does not depend on how
+Sentry's ingestion behaves.
+
 Who reports:
 
 - The window, the commands and the MCP server (#13).
 - **Not the hub** (`omabook hub run` and `omabook hub session`). It has no window to say first what is
-  sent and to offer "Don't send", its owner may not be the one reading its terminal, and its image carries
+  sent and to offer to turn it off, its owner may not be the one reading its terminal, and its image carries
   no address. Its journal and `omabook logs` stay what they are.
 - Never under a test runner (ctest, `QT_QPA_PLATFORM=offscreen` or `minimal` as the program was started,
   CI), never when turned off (`"reports": false`, `omabook reports off`, `OMABOOK_NO_REPORTS`,

@@ -2,6 +2,7 @@
 
 #ifdef OMABOOK_REPORTS
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -11,8 +12,12 @@
 #include <QQmlEngine>
 #include <QTimer>
 #include <chrono>
+#include <memory>
+#include <print>
+#include <unistd.h>
 
 #include "reportdesk.h"
+#include "reportlaunch.h"
 #include "reports.h"
 #include "settings.h"
 
@@ -43,53 +48,34 @@ namespace {
     return names;
 }
 
-// "window", "cli" or "mcp"; empty for what reports nothing: the hub, and the
-// command about the reports itself.
-[[nodiscard]] QString program(const QStringList &given, bool command) {
-    if (!command)
-        return u"window"_s;
-    const QString first = given.value(1);
-    const QString second = given.value(2);
-    if (first == "reports"_L1 || (first == "hub"_L1 && (second == "run"_L1 || second == "session"_L1)))
-        return {};
-    return first == "mcp"_L1 && second != "install"_L1 ? u"mcp"_s : u"cli"_s;
-}
-
-// Kept for the window's desk, which may turn them on again while it runs.
-[[nodiscard]] QString &running() {
-    static QString program;
-    return program;
-}
-
-// Starts them where nothing says no.
-void start() {
-    const QString configFile = Settings::defaultFile();
-    const Reports::Build build = Reports::thisBuild();
-    const QProcessEnvironment environment = Reports::asStarted();
-    if (running().isEmpty() || Reports::decide(build, configFile, environment) != Reports::Why::On)
-        return;
-    const auto allowed = [build, configFile, environment] {
-        return Reports::decide(build, configFile, environment) == Reports::Why::On && Reports::told(configFile);
-    };
-    Reports::start({.build = build,
-                    .program = running(),
-                    .folder = Reports::Store::usualFolder(),
-                    .place = ReportScrub::here(libraries(configFile), shippedPlugins()),
-                    .allowed = allowed,
-                    .transport = {}});
+// This start of the program, from when it is armed; there for the window's
+// desk too, which may turn the reports on again while it runs.
+[[nodiscard]] std::unique_ptr<Reports::Launch> &launch() {
+    static std::unique_ptr<Reports::Launch> launch;
+    return launch;
 }
 
 } // namespace
 
 void ReportSetup::arm(const QStringList &given, bool command) {
-    running() = program(given, command);
-    start();
+    const QString configFile = Settings::defaultFile();
+    launch() = std::make_unique<Reports::Launch>(
+        Reports::Ground{.build = Reports::thisBuild(),
+                        .configFile = configFile,
+                        .environment = Reports::asStarted(),
+                        .folder = Reports::Store::usualFolder(),
+                        .place = [configFile] { return ReportScrub::here(libraries(configFile), shippedPlugins()); },
+                        .transport = {}},
+        Reports::programOf(given, command));
+    launch()->start();
 }
 
 ReportSetup::Session::~Session() {
-    if (m_command)
-        Reports::flush(2s);
-    Reports::end();
+    if (!launch())
+        return;
+    // What is told is told on standard error, and only to someone at a terminal.
+    if (const QString note = launch()->end(m_command && ::isatty(STDERR_FILENO) == 1); !note.isEmpty())
+        std::println(stderr, "{}", note.toStdString());
 }
 
 void ReportSetup::window(QQmlEngine &engine, Settings &settings) {
@@ -98,7 +84,8 @@ void ReportSetup::window(QQmlEngine &engine, Settings &settings) {
             Reports::stop();
             return;
         }
-        start();
+        if (launch())
+            launch()->start();
         Reports::deliver();
     };
     auto *desk = new ReportDesk(&settings,
@@ -109,6 +96,8 @@ void ReportSetup::window(QQmlEngine &engine, Settings &settings) {
                                  .apply = apply},
                                 &engine);
     engine.rootContext()->setContextProperty(u"reportsDesk"_s, desk);
+    // A note shown and left unanswered counts as told once the window closes.
+    QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, desk, &ReportDesk::ending);
     // Once the window is up, what waits from before is sent.
     QTimer::singleShot(2s, desk, [] { Reports::deliver(); });
 }

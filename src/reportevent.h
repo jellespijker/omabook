@@ -8,10 +8,11 @@
 #include <QtTypes>
 
 #include "reportconfig.h"
+#include "reportrun.h"
 #include "reportscrub.h"
 
-// Everything a report can hold (#17): a field for each thing that may be sent,
-// and no field for anything else. What is made here is all that leaves, and
+// Everything a report can hold (#17), and a count of a run (#326): a field for
+// each thing that may be sent, and no field for anything else. What is made here is all that leaves, and
 // every word of it is judged on its way into the JSON that is sent.
 namespace Reports {
 
@@ -79,6 +80,10 @@ struct Event {
 // The request's body for that event: Sentry's envelope, with the install's own
 // random id, and Sentry told to keep no address of the sender.
 [[nodiscard]] QByteArray envelope(QJsonObject event, const QString &installId, const QDateTime &sentAt);
+
+// The request's body for a run as it stands: Sentry's envelope with one session
+// update, which names no user but by the install's id and carries no address.
+[[nodiscard]] QByteArray sessionEnvelope(const Run &run, const QDateTime &sentAt);
 
 // Sentry's name for the debug file of a part with this build id.
 [[nodiscard]] QString debugId(const QString &buildId);

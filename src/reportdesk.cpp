@@ -34,9 +34,14 @@ void ReportDesk::answer(bool send) {
         Reports::Store(m_ground.folder).forget();
     m_settings->setReports(send);
     m_settings->setReportsTold(true);
-    // Sent from now on, also what waited for this answer.
+    // Sent from now on, where this run may send at all.
     if (send && why() == Reports::Why::On)
         m_ground.apply(true);
+}
+
+void ReportDesk::ending() {
+    if (m_shown && !m_settings->reportsTold())
+        m_settings->setReportsTold(true);
 }
 
 QString ReportDesk::lastReport() const { return QString::fromUtf8(Reports::Store(m_ground.folder).last()); }

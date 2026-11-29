@@ -4,12 +4,12 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUuid>
 #include <algorithm>
 
 #include "log.h"
+#include "reportrun.h"
 
 using namespace Qt::StringLiterals;
 
@@ -22,15 +22,6 @@ constexpr qint64 aDayInSeconds = qint64{24} * 60 * 60;
 [[nodiscard]] QByteArray contentsOf(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
-}
-
-// Whole or not at all, and for this person alone.
-bool writeWhole(const QString &path, const QByteArray &contents) {
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(contents) != contents.size())
-        return false;
-    file.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
-    return file.commit();
 }
 
 [[nodiscard]] QStringList filesIn(const QString &folder, const QString &pattern) {
@@ -60,6 +51,7 @@ QString Reports::Store::installId() const {
 
 QString Reports::Store::resetId() const {
     const QString id = QUuid::createUuid().toString(QUuid::Id128);
+    Runs(m_folder).forget();
     // Where it can't be written, this one is used once.
     if (make())
         writeWhole(m_folder + u"/install-id"_s, id.toLatin1() + '\n');
@@ -121,4 +113,5 @@ qint64 Reports::Store::processOf(const QString &crashFile) { return QFileInfo(cr
 void Reports::Store::forget() const {
     for (const QString &file : waiting() + crashFiles())
         drop(file);
+    Runs(m_folder).forget();
 }

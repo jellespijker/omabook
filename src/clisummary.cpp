@@ -58,7 +58,7 @@ QString cliSummary() {
            "  hub add|remove|computers <host> Link this computer to your hub, over ssh, by a key that opens only Omabook\n"
            "  hub sync [<host>] [--dry-run]   Sync this library with your hub, as with another computer\n"
 #ifdef OMABOOK_REPORTS
-           "  reports [on|off|--show-last]    Crash reports: whether any are sent, and exactly what the last one held\n"
+           "  reports [on|off|--show-last]    Reports of crashes and starts: on or off, and what the last one held\n"
 #endif
            "  help [topic]                    Print the help the window shows: getting started, reading, keys, ...\n"
            "  skill [install]                 Print the skill for coding agents, or install it\n"

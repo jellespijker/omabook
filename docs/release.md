@@ -25,8 +25,28 @@ missing, the upload is skipped; with all set, a failed upload fails the run.
 The build reads `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` only when `OMABOOK_RELEASE=1`, so that
 a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs builds without any of them.
 
-After the first release with reports, check in Sentry that a report's stack shows names and lines, and that
-the project keeps no IP addresses and scrubs data on its side too (#15).
+After the first release with reports, check in Sentry that a report's stack shows names and lines (#15), and
+that its Releases page shows the release with adoption, users and crash-free sessions (#326).
+
+### Required settings of the Sentry project
+
+These are part of what [docs/privacy.md](privacy.md) promises, and are set before any build is given the
+project's address.
+
+| Setting | Value |
+|---|---|
+| Security & Privacy, "Prevent Storing of IP Addresses" | on |
+| Security & Privacy, "Data Scrubber" | on |
+| Security & Privacy, "Advanced Data Scrubbing" | a rule `[Remove] [Anything] from [$user.geo.**]` |
+
+The last one is needed because Sentry derives a country, region and city from the address a report arrives
+from, although the report carries `ip_address: null` and `infer_ip: never` and the project stores no IP
+addresses (#325).
+
+To check it, send a report from a test build given the project's address, open the event in Sentry and look at
+its JSON: there is no `user.geo`. A `user.geo` holding a real place means the rule is missing or wrong. One
+holding only `"region": "withheld"`, which Omabook sends so that Sentry looks nothing up, means the rule is
+missing: add it. Check again after changing any of these settings.
 
 ## The signing key
 

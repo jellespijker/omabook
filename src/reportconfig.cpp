@@ -98,5 +98,5 @@ std::optional<QJsonObject> Reports::config(const QString &configFile) {
 
 bool Reports::told(const QString &configFile) {
     const auto held = config(configFile);
-    return held && held->value("reports_told"_L1).toBool(false);
+    return held && held->value("reports_told_starts"_L1).toBool(false);
 }

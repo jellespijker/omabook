@@ -1,8 +1,12 @@
-# Privacy: crash and error reports
+# Privacy: reports of crashes, errors and starts
 
 Omabook can report its crashes and serious errors, so that faults seen on other people's computers can be
-found and fixed (#13, [ADR 0017](adr/0017-crash-reports-by-a-reporter-of-our-own.md)). This page says exactly
-what that is. The rest of Omabook sends only what you set up or ask for.
+found and fixed (#13), and each start of the program, so that the maintainer sees how many people use it and
+how soon a release reaches them (#326, [ADR 0017](adr/0017-crash-reports-by-a-reporter-of-our-own.md)). This
+page says exactly what that is. The rest of Omabook sends only what you set up or ask for.
+
+**Where a build can send reports, they are on unless you turn them off.** A start is reported too, not only a
+fault.
 
 ## Which builds send reports
 
@@ -12,16 +16,51 @@ this build sends none. A build you make yourself, the recipe in omarchy-pkgs and
 such builds. `omabook reports` says which yours is. Only an address in Sentry's EU region
 (`*.ingest.de.sentry.io`, over HTTPS) is accepted.
 
-## When
+## Told first
 
-- Where a build can send reports, they are on, but **nothing is sent before you have been told what they
-  hold**: the window says it at the first start, with **Send Reports** and **Don't Send** as two equal
-  buttons; in a terminal, `omabook reports on` says it. Until then, what would be sent waits on your computer.
+You are told before anything leaves your computer:
+
+- the window shows a note at the first start, saying that reports are on and what is sent, with **Keep On** and
+  **Turn Off** as two equal buttons;
+- a command run in a terminal prints a short note once, on standard error, when it ends;
+- `omabook reports on` says it too.
+
+**The run that first tells you sends nothing and counts nothing**, whatever you answer, so you can turn
+reports off before anything leaves. A note you leave unanswered counts as told once its window closes, and
+reports are on from the next run. Until someone was told, as where only scripts or an agent ever run
+Omabook, nothing is sent. If you were asked about crash reports by an earlier version and said **Don't
+Send**, reports stay off; if you said yes, you are told once more, because starts are new.
+
+## When a crash or error is reported
+
 - A report is made when the window, a command or the MCP server **crashes** (a signal such as SIGSEGV, an
   exception nothing caught, Qt's fatal error), logs a **critical error**, or a view of Omabook's own fails
   with a script error. A crash is written to a file by the crashing program and sent by the next start.
 - At most five logged errors a session and twenty reports a day, and the same fault once a day.
 - Never: the hub (`omabook hub run` and its sessions), test runs, and CI.
+- A report that can't be sent waits on your computer; at most twenty wait, the oldest going first.
+
+## When a start is reported
+
+Sentry calls this a session (release health). Each run of the window and of the MCP server is one; of the
+commands, at most one a day (UTC) for each install and release, so that scripts don't send thousands.
+
+- It is sent when the window has been up for a moment, and again when the run ends; the MCP server and the
+  commands send it as they end. A first logged error is said as it happens, where the program can send then.
+- A run that crashed is said so by the next start. A run that was killed without a trace is only a start.
+- What can't be sent waits on your computer: at most thirty runs, none longer than five days.
+
+### What a session holds
+
+| Field | What it is |
+|---|---|
+| Release and environment | `omabook@<version>`, `release` or `dev` |
+| Status | still running, ended well (`exited`) or `crashed`; with how many errors it logged, one or more being what Sentry calls errored |
+| Start and duration | when the run started, and how long it ran |
+| Install id | the same random id as in a report; Sentry counts users by it, and stores it hashed |
+| Run id | a random id of this one run, which ties its start to its end |
+
+And nothing else: no commands used, no library size, no content, no address field.
 
 ## What a report holds
 
@@ -38,8 +77,21 @@ An allow-list: the program builds a report from these fields, and there is no fi
 | Plugin | the name of a plugin from the shipped registry; any other is `other`. A plugin's own messages are never sent |
 | Install id | a random id made on your computer, naming nobody; `omabook reports --reset-id` makes a new one |
 
-Sentry is told to keep no IP address of the sender. The request itself, like any, reaches Sentry from your
-network address.
+## Your address, and the place Sentry would work out from it
+
+The request, like any, reaches Sentry from your network address. Left to itself Sentry keeps that address and
+works out from it a **country, region and city** to file a report under, which it does even where the report
+says to keep no address. Omabook's project at Sentry prevents both:
+
+- IP addresses are not stored (a project setting), and a report says `ip_address: null` and asks Sentry to
+  infer none;
+- an advanced data scrubbing rule of the project removes the location (`user.geo`) from every event, a
+  required setting ([release.md](release.md#required-settings-of-the-sentry-project));
+- a report also carries a place that names none (`"region": "withheld"`), so that Sentry has no reason to look
+  one up.
+
+A session carries no address and no place, and Sentry's session protocol says that it stores no address
+with a session.
 
 ## Scrubbing
 
@@ -66,16 +118,17 @@ reading-site accounts. No memory dump, no screenshot, no list of your books or p
 
 Any one of these is enough, and then nothing of the reporting is started:
 
-- the switch in the settings, or **Don't Send** on the first start's note;
+- the switch in the settings, or **Turn Off** on the first start's note;
 - `omabook reports off`;
 - `"reports": false` in `~/.config/omabook/config.json`;
 - `OMABOOK_NO_REPORTS=1` or `DO_NOT_TRACK=1` in the environment;
 - a `config.json` that can't be read counts as off until it is fixed.
 
-Turning them off throws away what was waiting to be sent. A build without any reporting code:
+Off means no report, no session and no id are sent. Turning them off throws away what was waiting to be sent. A build without any reporting code:
 `cmake -DOMABOOK_REPORTS=OFF`.
 
 ## Seeing for yourself
 
 `omabook reports --show-last` (or **Show the Last Report** in the settings) prints exactly the bytes of the last
-report sent. What is waiting is in `~/.local/state/omabook/reports/outbox/`, as JSON.
+crash or error report sent. What is waiting is in `~/.local/state/omabook/reports/`: reports in `outbox/`,
+runs in `runs/`, as JSON.

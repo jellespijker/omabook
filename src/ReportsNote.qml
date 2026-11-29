@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Crash reports, said once in a build that can send them (#18): what is sent
-// and what never is, with sending and not sending as two buttons of equal
-// weight. Nothing is sent before one of them is pressed. Like the other
-// offers at the bottom of the window it takes no focus of its own.
+// Reports, said once in a build that can send them (#18, #326): that they are
+// on, what is sent and what never is, with keeping them on and turning them off
+// as two buttons of equal weight. The run that shows this sends nothing. Like
+// the other offers at the bottom of the window it takes no focus of its own.
 Rectangle {
     id: note
     objectName: "reportsNote"
@@ -17,6 +17,7 @@ Rectangle {
     border.color: theme.colors.muted
     LayoutMirroring.enabled: win.rightToLeft
     LayoutMirroring.childrenInherit: true
+    Component.onCompleted: reportsDesk.shown()
 
     ColumnLayout {
         id: words
@@ -27,12 +28,12 @@ Rectangle {
         Label {
             objectName: "reportsNoteText"
             Layout.fillWidth: true
-            text: qsTr("Send crash reports? They help find what breaks Omabook, and go to Sentry, in the EU.")
+            text: qsTr("Reports are on: crashes, errors and each start of Omabook go to Sentry, in the EU. You can turn this off.")
             wrapMode: Text.Wrap
         }
         Label {
             Layout.fillWidth: true
-            text: qsTr("Sent: versions, where it crashed and the program's own words about it. Never your books, their titles, your notes or questions, file names, your name or your computer's. Nothing is sent until you answer.")
+            text: qsTr("Sent: versions, crashes in the program's own words, how long each run lasted and a random id. Never your books, notes, file names or names. Nothing is sent this time.")
             color: theme.colors.muted
             font.pixelSize: 12
             wrapMode: Text.Wrap
@@ -49,13 +50,13 @@ Rectangle {
             }
             AppButton {
                 objectName: "reportsNoteDecline"
-                text: qsTr("Don't Send")
+                text: qsTr("Turn Off")
                 focusPolicy: Qt.TabFocus
                 onClicked: reportsDesk.answer(false)
             }
             AppButton {
                 objectName: "reportsNoteSend"
-                text: qsTr("Send Reports")
+                text: qsTr("Keep On")
                 focusPolicy: Qt.TabFocus
                 onClicked: reportsDesk.answer(true)
             }

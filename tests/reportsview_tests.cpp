@@ -1,5 +1,5 @@
-// Saying what is sent, in the window (#18): the note at the first start, with
-// sending and not sending as two buttons of one weight, the settings' section
+// Saying what is sent, in the window (#18, #326): the note at the first start,
+// with keeping reports on and turning them off as two buttons of one weight, the settings' section
 // with the switch, the last report and the install's id, and a build that
 // can send nothing, which offers nothing to switch. Looked at as the layout
 // tests look at the window (desk.h): at several sizes, in German, right to
@@ -151,7 +151,38 @@ private slots:
         QCOMPARE(shown.desk.find("reportsNoteDecline")->property("primary"), QVariant(false));
     }
 
-    void dontSendTurnsThemOffByTheKeyboard() {
+    // The run that shows the note sends nothing; once its window closes, the person was told.
+    void aNoteLeftUnansweredCountsAsToldWhenTheWindowCloses() {
+        Shown shown("en", false, address);
+        QVERIFY(shown.desk.show());
+        QTRY_VERIFY(shown.desk.shows("reportsNote"));
+        QVERIFY(!shown.desk.settings->reportsTold());
+        shown.reports->ending();
+        QVERIFY(shown.desk.settings->reportsTold());
+        QVERIFY(shown.desk.settings->reports());
+        QVERIFY(shown.applied.isEmpty());
+    }
+
+    void aNoteNobodySawTellsNobody() {
+        QProcessEnvironment environment;
+        environment.insert(u"DO_NOT_TRACK"_s, u"1"_s);
+        Shown shown("en", false, address, environment);
+        QVERIFY(shown.desk.show());
+        shown.desk.settle(3);
+        shown.reports->ending();
+        QVERIFY(!shown.desk.settings->reportsTold());
+    }
+
+    // On unless turned off: the switch says so before anyone answered.
+    void theSwitchIsOnBeforeAnyAnswer() {
+        Shown shown("en", false, address);
+        QVERIFY(shown.desk.show());
+        shown.desk.call("showSettings");
+        QVERIFY(shown.desk.waitForPopup());
+        QCOMPARE(shown.desk.find("reportsSwitch")->property("checked"), QVariant(true));
+    }
+
+    void turnOffTurnsThemOffByTheKeyboard() {
         Shown shown("en", false, address);
         QVERIFY(shown.desk.show());
         QTRY_VERIFY(shown.desk.shows("reportsNoteDecline"));

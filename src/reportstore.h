@@ -21,7 +21,7 @@ public:
 
     // This install's id: random, made at the first asking, and naming nobody.
     [[nodiscard]] QString installId() const;
-    // A new one, unrelated to the old.
+    // A new one, unrelated to the old: the runs waiting under the old are thrown away.
     QString resetId() const;
 
     // Keeps an event to be sent, unless the same fault (`fingerprint`) was kept
@@ -41,7 +41,7 @@ public:
     [[nodiscard]] QStringList crashFiles() const;
     [[nodiscard]] static qint64 processOf(const QString &crashFile);
 
-    // Turned off: nothing waiting is ever sent. The last report stays, to be read.
+    // Turned off: nothing waiting is ever sent, a run's count neither. The last report stays, to be read.
     void forget() const;
     // Makes the folder, for this person alone.
     bool make() const;

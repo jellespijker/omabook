@@ -36,6 +36,8 @@ namespace {
 [[nodiscard]] QString plain(const QString &value) { return as(u"[A-Za-z0-9._ +-]{0,60}"_s, value); }
 [[nodiscard]] QString imageName(const QString &value) { return as(u"[A-Za-z0-9._+-]{1,80}"_s, value); }
 [[nodiscard]] QString buildIdOf(const QString &value) { return as(u"[0-9a-f]{8,64}"_s, value); }
+[[nodiscard]] QString releaseOf(const QString &value) { return as(u"[A-Za-z0-9._@+-]{1,80}"_s, value); }
+[[nodiscard]] QString environmentOf(const QString &value) { return as(u"[A-Za-z0-9._-]{1,40}"_s, value); }
 [[nodiscard]] QString address(quint64 value) { return u"0x"_s + QString::number(value, 16); }
 [[nodiscard]] QString stamp(const QDateTime &when) { return when.toUTC().toString(Qt::ISODateWithMs); }
 
@@ -163,8 +165,8 @@ QJsonObject Reports::toJson(const Event &event, const ReportScrub::Place &place)
                      {"timestamp"_L1, stamp(event.when)},
                      {"platform"_L1, "native"_L1},
                      {"level"_L1, level(event.level)},
-                     {"release"_L1, as(u"[A-Za-z0-9._@+-]{1,80}"_s, event.system.release)},
-                     {"environment"_L1, as(u"[A-Za-z0-9._-]{1,40}"_s, event.system.environment)},
+                     {"release"_L1, releaseOf(event.system.release)},
+                     {"environment"_L1, environmentOf(event.system.environment)},
                      {"tags"_L1, tags},
                      {"contexts"_L1, contexts(event.system)}};
     put(json, "logger"_L1, category);
@@ -184,7 +186,10 @@ QJsonObject Reports::toJson(const Event &event, const ReportScrub::Place &place)
 
 QByteArray Reports::envelope(QJsonObject event, const QString &installId, const QDateTime &sentAt) {
     const QString id = as(u"[0-9a-f]{32}"_s, installId);
-    QJsonObject user{{"ip_address"_L1, QJsonValue::Null}};
+    // Sentry looks up where a sender is by their address, whatever ip_address
+    // and infer_ip say, unless the event has a place already (#325): this one
+    // names none. The project removes the field besides (docs/release.md).
+    QJsonObject user{{"ip_address"_L1, QJsonValue::Null}, {"geo"_L1, QJsonObject{{"region"_L1, "withheld"_L1}}}};
     put(user, "id"_L1, id);
     event.insert("user"_L1, user);
     event.insert("sdk"_L1, QJsonObject{{"name"_L1, "omabook.reports"_L1},
@@ -193,6 +198,27 @@ QByteArray Reports::envelope(QJsonObject event, const QString &installId, const 
     const QByteArray body = QJsonDocument(event).toJson(QJsonDocument::Compact);
     const QJsonObject header{{"event_id"_L1, event.value("event_id"_L1)}, {"sent_at"_L1, stamp(sentAt)}};
     const QJsonObject item{{"type"_L1, "event"_L1}, {"content_type"_L1, "application/json"_L1}, {"length"_L1, body.size()}};
+    return QJsonDocument(header).toJson(QJsonDocument::Compact) + '\n' + QJsonDocument(item).toJson(QJsonDocument::Compact) + '\n' + body
+           + '\n';
+}
+
+QByteArray Reports::sessionEnvelope(const Run &run, const QDateTime &sentAt) {
+    static constexpr std::array statuses{"ok"_L1, "exited"_L1, "crashed"_L1};
+    QJsonObject update{
+        {"sid"_L1, as(u"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"_s, run.id)},
+        {"started"_L1, stamp(run.started)},
+        {"status"_L1, statuses.at(static_cast<std::size_t>(run.status))},
+        {"errors"_L1, run.errors},
+        {"attrs"_L1, QJsonObject{{"release"_L1, releaseOf(run.release)}, {"environment"_L1, environmentOf(run.environment)}}}};
+    put(update, "did"_L1, as(u"[0-9a-f]{32}"_s, run.installId));
+    // The first update of a run says so; a run still going has no duration yet.
+    if (!run.announced)
+        update.insert("init"_L1, true);
+    if (run.status != Run::Status::Ok)
+        update.insert("duration"_L1, static_cast<double>(run.milliseconds) / 1000);
+    const QByteArray body = QJsonDocument(update).toJson(QJsonDocument::Compact);
+    const QJsonObject header{{"sent_at"_L1, stamp(sentAt)}};
+    const QJsonObject item{{"type"_L1, "session"_L1}, {"length"_L1, body.size()}};
     return QJsonDocument(header).toJson(QJsonDocument::Compact) + '\n' + QJsonDocument(item).toJson(QJsonDocument::Compact) + '\n' + body
            + '\n';
 }

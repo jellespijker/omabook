@@ -481,7 +481,7 @@ private slots:
         int code = 0;
         QByteArray said = person.says({}, code);
         QCOMPARE(code, 0);
-        QVERIFY2(said.contains("Crash reports are on in the settings."), said.constData());
+        QVERIFY2(said.contains("Reports are on in the settings."), said.constData());
         QVERIFY2(canSend || said.contains("This build of Omabook sends none"), said.constData());
         QCOMPARE(person.status().value("build_can_send"_L1).toBool(), canSend);
         QVERIFY(!person.status().value("sending"_L1).toBool());
@@ -490,7 +490,7 @@ private slots:
         QVERIFY(Reports::Store(person.reports()).keep({{u"event_id"_s, u"a"_s}}, u"a"_s, QDateTime::currentDateTimeUtc()));
         said = person.says({u"off"_s}, code);
         QCOMPARE(code, 0);
-        QVERIFY2(said.contains("Crash reports are off."), said.constData());
+        QVERIFY2(said.contains("Reports are off."), said.constData());
         QCOMPARE(person.chosen().value("reports"_L1), QJsonValue(false));
         QVERIFY(Reports::Store(person.reports()).waiting().isEmpty());
         QCOMPARE(person.status().value("why_off"_L1).toString(), u"turned-off"_s);
@@ -502,7 +502,7 @@ private slots:
         QVERIFY(Reports::Store(person.reports()).waiting().isEmpty());
         QCOMPARE(person.chosen().value("reports"_L1), QJsonValue(true));
         // A build that sends nothing has told nothing yet.
-        QCOMPARE(person.chosen().value("reports_told"_L1).toBool(), canSend);
+        QCOMPARE(person.chosen().value("reports_told_starts"_L1).toBool(), canSend);
     }
 
     void theEnvironmentTurnsThemOff() {

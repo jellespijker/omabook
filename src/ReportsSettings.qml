@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Crash reports in the settings (#18): the switch, the last report as it was
+// Reports in the settings (#18, #326): the switch, the last report as it was
 // sent, and a new id for this install. A build with no address to send to
 // says so, and offers nothing to switch.
 ColumnLayout {
@@ -10,22 +10,22 @@ ColumnLayout {
     objectName: "reportsSettings"
     spacing: 8
 
-    Label { text: qsTr("Crash reports"); font.pixelSize: 16; font.bold: true; Layout.topMargin: 8 }
+    Label { text: qsTr("Reports"); font.pixelSize: 16; font.bold: true; Layout.topMargin: 8 }
     Label {
         objectName: "reportsNone"
         visible: !reportsDesk.available
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: theme.colors.muted
-        text: qsTr("This build of Omabook has no address to send crash reports to, so it sends none.")
+        text: qsTr("This build of Omabook has no address to send reports to, so it sends none.")
     }
-    CheckBox {
+    WrapCheckBox {
         objectName: "reportsSwitch"
         visible: reportsDesk.available
         Layout.fillWidth: true
-        text: qsTr("Send crash reports")
-        // Off until it has been said what is sent: nothing goes before.
-        checked: settings.reports && settings.reportsTold
+        text: qsTr("Send crash reports and count each start")
+        // On unless turned off.
+        checked: settings.reports
         onToggled: reportsDesk.answer(checked)
     }
     Label {
@@ -41,7 +41,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: theme.colors.muted
-        text: qsTr("Sent: versions, where it crashed and the program's own words about it. Never your books, their titles, your notes or questions, file names, your name or your computer's.")
+        text: qsTr("On unless you turn it off. Sent: versions, crashes in the program's own words, when each run started, how long it lasted and how it ended, and a random id of this install. Never your books, their titles, your notes or questions, file names, your name or your computer's.")
     }
     DialogActions {
         visible: reportsDesk.available

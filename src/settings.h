@@ -138,12 +138,12 @@ public:
     void setMarginFolded(bool on) { set("margin_folded", on); }
     // Whether crash reports are sent (#13, "reports"): on unless turned off,
     // and read before anything is set up by reportconfig.h, which takes
-    // anything but true for off. Nothing is sent before it was said what they
-    // hold ("reports_told").
+    // anything but true for off. The run that first says what they hold sends
+    // nothing ("reports_told_starts").
     bool reports() const { return !m_standingIn && m_values.value("reports").toBool(!m_values.contains("reports")); }
     void setReports(bool on) { set("reports", on); }
-    bool reportsTold() const { return m_values.value("reports_told").toBool(false); }
-    void setReportsTold(bool told) { set("reports_told", told); }
+    bool reportsTold() const { return m_values.value("reports_told_starts").toBool(false); }
+    void setReportsTold(bool told) { set("reports_told_starts", told); }
     // How many pages of a flowing book stand side by side: 0 for as many as
     // the window has room for (see PageLayout::columns), else 1, 2 or 3.
     // In config.json, "pages": "auto", 1, 2 or 3.

@@ -1,6 +1,7 @@
 #include "reports.h"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QRegularExpression>
@@ -20,6 +21,7 @@
 #include "crashhandler.h"
 #include "log.h"
 #include "reportevent.h"
+#include "reportrun.h"
 
 using namespace Qt::StringLiterals;
 
@@ -35,6 +37,10 @@ struct Session {
     QSet<QString> said; // the faults reported
     std::unique_ptr<Reports::Courier> courier;
     std::terminate_handler before = nullptr;
+    // This run as it is counted; no file where it isn't.
+    QString run;
+    QElapsedTimer ran;
+    int errors = 0;
 };
 
 // One for the process, as the signal handlers and Qt's message handler are:
@@ -62,17 +68,32 @@ Held &held() {
     return parts.join(u'|');
 }
 
-void keep(const Session &session, const Reports::Event &event) {
-    const Reports::Store store(session.setup.folder);
-    if (!store.keep(Reports::toJson(event, session.setup.place), fingerprint(event, session.setup.place), QDateTime::currentDateTimeUtc()))
-        return;
-    // From whatever thread said it, to the courier's own.
+// From whatever thread has something to send, to the courier's own.
+void wake(const Session &session) {
     if (session.courier)
         QMetaObject::invokeMethod(session.courier.get(), &Reports::Courier::send, Qt::QueuedConnection);
 }
 
+void keep(const Session &session, const Reports::Event &event) {
+    const Reports::Store store(session.setup.folder);
+    if (!store.keep(Reports::toJson(event, session.setup.place), fingerprint(event, session.setup.place), QDateTime::currentDateTimeUtc()))
+        return;
+    wake(session);
+}
+
+// An error the run logged: the first is said at once, how many when it ends.
+void countError(Session &session) {
+    if (session.run.isEmpty() || ++session.errors > 1)
+        return;
+    if (Reports::Runs(session.setup.folder).change(session.run, [](Reports::Run &run) { run.errors = 1; }))
+        wake(session);
+}
+
 // One of this session's own reports, if it may have more and hasn't had this one.
 void report(Session &session, const Reports::Event &event) {
+    // A warning of the views is a report, but no error of the run.
+    if (event.level != "warning"_L1)
+        countError(session);
     const QString fault = fingerprint(event, session.setup.place);
     if (session.said.size() >= Reports::aSession || session.said.contains(fault))
         return;
@@ -183,6 +204,58 @@ void onMessage(QtMsgType type, const QMessageLogContext &context, const QString 
 
 [[nodiscard]] bool runs(qint64 process) { return ::kill(static_cast<pid_t>(process), 0) == 0 || errno == EPERM; }
 
+// The run of a process that crashed at `when` ended so.
+void crashed(const Reports::Runs &runs, qint64 process, const QDateTime &when) {
+    for (const QString &file : runs.files()) {
+        if (Reports::Runs::ownerOf(file) != process)
+            continue;
+        if (const QString mine = runs.take(file, ::getpid()); !mine.isEmpty())
+            runs.change(mine, [&when](Reports::Run &run) {
+                run.status = Reports::Run::Status::Crashed;
+                ++run.errors;
+                run.milliseconds = std::max<qint64>(run.started.msecsTo(when), 0);
+                run.over = true;
+            });
+    }
+}
+
+// What processes that are gone, and left no crash, never sent: theirs to send
+// from here on, as much as was known of them.
+void takeUpRuns(const Session &session) {
+    const Reports::Store store(session.setup.folder);
+    const Reports::Runs left(session.setup.folder);
+    QSet<qint64> unread;
+    for (const QString &path : store.crashFiles())
+        unread.insert(Reports::Store::processOf(path));
+    for (const QString &file : left.files()) {
+        const qint64 process = Reports::Runs::ownerOf(file);
+        if (process == ::getpid() || unread.contains(process) || runs(process))
+            continue;
+        const QString mine = left.take(file, ::getpid());
+        const auto run = Reports::Runs::read(mine);
+        if (!run)
+            continue;
+        if (run->announced && !run->due)
+            Reports::Runs::drop(mine);
+        else
+            left.change(mine, [](Reports::Run &gone) { gone.over = true; });
+    }
+}
+
+// This run, counted from here on where it may be.
+void count(Session &session) {
+    if (!session.setup.counted || !session.setup.allowed())
+        return;
+    const Reports::Store store(session.setup.folder);
+    const Reports::Runs counted(session.setup.folder);
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const QString id = store.installId();
+    if (session.setup.program == "cli"_L1 && !counted.claimDay(session.setup.build.release, id, now.date()))
+        return;
+    session.run = counted.keep(Reports::newRun(id, session.setup.build.release, session.setup.build.environment, now), ::getpid());
+    session.ran.start();
+}
+
 // What crashes before this start left, each made a report and its file removed.
 void takeUpCrashes(const Session &session) {
     const Reports::Store store(session.setup.folder);
@@ -197,8 +270,10 @@ void takeUpCrashes(const Session &session) {
         // One still being written is left for the next time.
         if ((!read || !read->whole) && runs(process))
             continue;
-        if (read)
+        if (read) {
             keep(session, read->event);
+            crashed(Reports::Runs(session.setup.folder), process, read->event.when);
+        }
         Reports::Store::drop(path);
     }
 }
@@ -221,6 +296,8 @@ bool Reports::start(Setup setup) {
         session->address = *address;
         session->system = thisSystem(session->setup.build, session->setup.program);
         takeUpCrashes(*session);
+        takeUpRuns(*session);
+        count(*session);
         if (CrashHandler::install(QFile::encodeName(store.crashFile(::getpid())), CrashFile::header(session->system)))
             session->before = std::set_terminate(onTerminate);
         held().session = std::move(session);
@@ -264,6 +341,25 @@ void Reports::flush(std::chrono::milliseconds longest) {
     QObject::connect(courier, &Courier::idle, &waiting, &QEventLoop::quit);
     QTimer::singleShot(longest, &waiting, &QEventLoop::quit);
     waiting.exec(QEventLoop::ExcludeUserInputEvents);
+}
+
+void Reports::finish() {
+    const std::scoped_lock locked(held().lock);
+    Session *session = held().session.get();
+    if (!session || session->run.isEmpty())
+        return;
+    // Turned off elsewhere meanwhile: nothing of it stays to be sent.
+    if (!session->setup.allowed()) {
+        Store(session->setup.folder).forget();
+        return;
+    }
+    Runs(session->setup.folder).change(session->run, [session](Run &run) {
+        run.status = Run::Status::Exited;
+        run.errors = session->errors;
+        run.milliseconds = session->ran.elapsed();
+        run.over = true;
+    });
+    session->run.clear();
 }
 
 void Reports::end() {

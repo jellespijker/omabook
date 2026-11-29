@@ -9,9 +9,10 @@
 #include <utility>
 
 #include "reportconfig.h"
+#include "reportrun.h"
 #include "reportstore.h"
 
-// What carries the reports that wait to where they go, one at a time.
+// What carries the reports and runs that wait to where they go, one at a time.
 namespace Reports {
 
 struct Request {
@@ -42,6 +43,7 @@ class Courier : public QObject {
 
 public:
     // `allowed` is asked before each report: a no said meanwhile is a no.
+    // The runs sent are this process's own (reportrun.h).
     Courier(Store store, Address address, std::unique_ptr<Transport> transport, std::function<bool()> allowed, QObject *parent = nullptr);
     // Sends what waits, the oldest first, unless it is at it already.
     void send();
@@ -53,10 +55,15 @@ signals:
 
 private:
     void next();
+    // False where nothing of a run is to be sent.
+    bool nextRun();
+    void post(const QByteArray &body, std::function<void(int status)> done);
     void answered(const QString &file, const QByteArray &body, int status);
+    void answeredRun(const Runs::Waiting &waiting, int status);
     void rest();
 
     Store m_store;
+    Runs m_runs;
     Address m_address;
     std::unique_ptr<Transport> m_transport;
     std::function<bool()> m_allowed;

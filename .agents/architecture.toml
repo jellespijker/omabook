@@ -30,6 +30,7 @@ modules = [
   "languagecode",
   "reportconfig", "reportwords", "reportscrub", "reportevent",
   "crashhandler", "crashfile", "reportstore", "reportsender", "reports",
+  "reportrun", "reportlaunch",
 ]
 
 [layers.formats]

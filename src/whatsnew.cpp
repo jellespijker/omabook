@@ -387,13 +387,13 @@ QList<Manual::Step> styleRelease() {
     };
 }
 
-// The 0.7.0 release's entry: crash reports (#13), which only a build given an address sends.
+// The 0.7.0 release's entry: crash reports (#13), which only a build given an address sends; on unless turned off since #326.
 QList<Manual::Step> reportsRelease() {
 #ifdef OMABOOK_REPORTS
     return {
         {"reports", "0.7.0", Manual::tr("Crash reports, with your say"),
-         Manual::tr("A build of Omabook that can send crash reports asks first, and never sends your books, notes or names. "
-                    "{global.settings} and `omabook reports` say whether yours can, and turn them off."),
+         Manual::tr("A build of Omabook that can send reports of crashes and of each start tells you first, and never sends your "
+                    "books, notes or names. {global.settings} and `omabook reports` say whether yours can, and turn them off."),
          "", "global.settings", "", ""},
     };
 #else // a build without them has nothing to announce (ADR 0017)

@@ -47,8 +47,8 @@ enum class Why { On, NoReportsVariable, DoNotTrack, ConfigUnreadable, Config, No
 // of a mistake, which Settings does once the log can keep it.
 [[nodiscard]] std::optional<QJsonObject> config(const QString &configFile);
 
-// Whether it was said what reports hold ("reports_told" in config.json):
-// nothing is sent before.
+// Whether the person was told what reports hold, starts among it
+// ("reports_told_starts" in config.json): the run that tells sends nothing.
 [[nodiscard]] bool told(const QString &configFile);
 
 } // namespace Reports

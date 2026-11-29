@@ -125,8 +125,10 @@ private slots:
 
     void saidOnlyWhenConfigSaysSo() {
         QVERIFY(!Reports::told(config({})));
-        QVERIFY(!Reports::told(config(R"({"reports_told": )")));
-        QVERIFY(Reports::told(config(R"({"reports_told": true})")));
+        QVERIFY(!Reports::told(config(R"({"reports_told_starts": )")));
+        // Asked about crash reports alone, before starts were reported too.
+        QVERIFY(!Reports::told(config(R"({"reports_told": true})")));
+        QVERIFY(Reports::told(config(R"({"reports_told_starts": true})")));
     }
 
     void aBuildNamesItsReleaseAndEnvironment() {

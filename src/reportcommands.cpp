@@ -51,9 +51,10 @@ void say(const QString &text) { std::println("{}", text.toStdString()); }
 
 constexpr auto holds = "A report holds Omabook's, the system's and Qt's versions, the crash's stack, the part of Omabook and a "
                        "message with only its own technical words left in, what the log said just before in the same way, a "
-                       "plugin's name where it is one of the registry's, and a random id of this install. Never book text, titles, "
-                       "authors, file names, notes, questions or answers, plugin data, your or the computer's name, paths, "
-                       "addresses or keys. omabook help reports says more.";
+                       "plugin's name where it is one of the registry's, and a random id of this install. Each start is reported "
+                       "too, of commands at most one a day: the release, when it started, how long it ran, whether it ended well, "
+                       "crashed or logged an error, and that id. Never book text, titles, authors, file names, notes, questions or "
+                       "answers, plugin data, your or the computer's name, paths, addresses or keys. omabook help reports says more.";
 
 int status(const Settings &settings, bool json) {
     const Reports::Build build = Reports::thisBuild();
@@ -70,13 +71,13 @@ int status(const Settings &settings, bool json) {
         say(QString::fromUtf8(QJsonDocument(result).toJson()).trimmed());
         return 0;
     }
-    say(u"Crash reports are %1 in the settings."_s.arg(settings.reports() ? u"on"_s : u"off"_s));
+    say(u"Reports are %1 in the settings."_s.arg(settings.reports() ? u"on"_s : u"off"_s));
     if (!canSend)
         say(u"This build of Omabook sends none: it has no address to send them to."_s);
     else if (why != Reports::Why::On)
         say(u"None are sent: %1."_s.arg(because(why)));
     else if (!sending)
-        say(u"Nothing is sent yet, until you have been told what is: omabook reports on says you have."_s);
+        say(u"Nothing is sent yet: sending begins after the run that first tells you what is sent, or once you say omabook reports on."_s);
     else
         say(u"They are sent to Sentry, in the EU."_s);
     say(QString::fromLatin1(holds));
@@ -96,10 +97,10 @@ int choose(Settings &settings, bool on) {
     if (Settings::unsaved() != unsaved)
         return 1; // said by what ran the command
     if (!on) {
-        say(u"Crash reports are off."_s);
+        say(u"Reports are off."_s);
         return 0;
     }
-    say(u"Crash reports are on."_s);
+    say(u"Reports are on."_s);
     if (!canSend)
         say(u"This build of Omabook sends none: it has no address to send them to."_s);
     else
@@ -123,7 +124,7 @@ int showLast(bool json) {
 int runReportsCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        "Crash and error reports: whether they are sent, on or off, what the last one held, and a new id for this install. "
+        "Reports of crashes, errors and starts: whether they are sent, on or off, what the last one held, and a new id for this install. "
         "OMABOOK_NO_REPORTS=1 and DO_NOT_TRACK=1 turn them off too.");
     parser.addHelpOption();
     parser.addOption({"show-last", "Print exactly what the last report held."});

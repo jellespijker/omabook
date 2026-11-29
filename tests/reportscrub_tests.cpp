@@ -207,7 +207,9 @@ private slots:
         QCOMPARE(event.keys(), allowed);
         // No address, no name of a person or a computer; the install's random id alone.
         const QJsonObject user = event.value("user"_L1).toObject();
-        QCOMPARE(user.keys(), (QStringList{u"id"_s, u"ip_address"_s}));
+        QCOMPARE(user.keys(), (QStringList{u"geo"_s, u"id"_s, u"ip_address"_s}));
+        // A place that names none, so that Sentry looks none up from the sender (#325).
+        QCOMPARE(user.value("geo"_L1).toObject(), (QJsonObject{{u"region"_s, u"withheld"_s}}));
         QVERIFY(user.value("ip_address"_L1).isNull());
         QCOMPARE(event.value("sdk"_L1)["settings"_L1]["infer_ip"_L1].toString(), u"never"_s);
         QCOMPARE(event.value("tags"_L1)["plugin"_L1].toString(), u"other"_s);
