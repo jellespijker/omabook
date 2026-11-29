@@ -256,12 +256,12 @@ GraphKeep GraphBuild::startOver(Library &library, qint64 bookId) {
     return {library, bookId, GraphKeep::Mode::Again};
 }
 
-AiRequest GraphBuild::request(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly) {
+AiRequest GraphBuild::request(const Library &library, qint64 bookId, const QList<Passage> &passages) {
     QString text;
     for (const GraphBuild::Passage &passage : passages)
         text += QString("<section number=\"%1\">\n").arg(passage.section) + passage.text.trimmed() + "\n</section>\n";
     const auto book = library.book(bookId);
-    return Prompts::graphExtraction(book ? book->meta : BookMeta(), known(library, bookId, passages, readerOnly), text,
+    return Prompts::graphExtraction(book ? book->meta : BookMeta(), known(library, bookId, passages), text,
                                     elsewhere(library, bookId, passages));
 }
 

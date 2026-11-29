@@ -104,7 +104,7 @@ void readAgain(Run &run, const Span &span, const std::optional<Span> &chronology
     };
     GraphKeep keep(run.library, book, GraphKeep::Mode::Additions);
     for (const auto &chunk : GraphBuild::chunks(GraphBuild::passages(document, span.after(book), span.cap(book)))) {
-        const auto answer = ask(run, GraphBuild::request(run.library, book, chunk, true));
+        const auto answer = ask(run, GraphBuild::request(run.library, book, chunk));
         if (!answer)
             return;
         keep.look();

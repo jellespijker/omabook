@@ -50,6 +50,15 @@ std::optional<GraphPlace> spoilersAfter(const Library &library, qint64 bookId);
 GraphKnown readerKnows(const Library &library);
 GraphKnown unspoiled(const Library &library);
 
+// A view as a model may be told it (#332): of each book only what its reader
+// has reached (readerKnows), except of `bookId` up to `upTo`, the place asked
+// about, when one is given. Things met only further on and relations learned
+// there are left out, and each thing has the summary and the other names it
+// had by then. What is of no book stays. Whatever of the graph goes into a
+// request is cut here: a view up to a place in one book (Graph::ofBook) still
+// holds what every other book said.
+GraphView asTold(const Graph &graph, GraphView view, qint64 bookId = 0, const std::optional<GraphPlace> &upTo = std::nullopt);
+
 // The graphs of the spaces this library subscribes to, as its reader knows
 // them (#5): the one cut every surface shows or tells a layer by. Of each
 // book, what was met or learned no further than its reader's own place in it
@@ -61,8 +70,8 @@ GraphKnown unspoiled(const Library &library);
 // of the graph's tenant.
 QList<GraphLayers::Layer> layers(const Graph &graph, const std::optional<GraphPlace> &upTo = std::nullopt);
 
-// A book's graph up to a place without what isn't of the story: the
-// questions asked there, and the book itself.
+// A book's graph up to a place, as told (asTold), without what isn't of the
+// story: the questions asked there, and the book itself.
 GraphView story(const Graph &graph, qint64 bookId, const std::optional<GraphPlace> &upTo = std::nullopt);
 
 // The part of a book's graph a question touches, up to a place and no
@@ -99,7 +108,8 @@ qint64 noteQuestion(const Graph &graph, qint64 bookId, const std::optional<Graph
 
 // What the parts of the context write alike: a thing on one line, with its
 // kind, other names and summary; a text cut at the end of a sentence; and
-// the book a thing was met in, other than `notBook`, of the graph's tenant.
+// the book a thing was met in, as far as that book was read, other than
+// `notBook`, of the graph's tenant.
 QString line(const GraphNode &node);
 QString brief(const QString &text, qsizetype room);
 QString bookOf(const Graph &graph, qint64 node, qint64 notBook);

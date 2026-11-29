@@ -45,8 +45,8 @@ void setBuiltTo(Library &library, qint64 bookId, const GraphPlace &place);
 [[nodiscard]] GraphKeep startOver(Library &library, qint64 bookId);
 
 // What a request of these passages asks: with what the graph knows that they
-// could touch (graphscene.h), cut at the reader's place with `readerOnly`.
-AiRequest request(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly = false);
+// could touch (graphscene.h), cut at the reader's place.
+AiRequest request(const Library &library, qint64 bookId, const QList<Passage> &passages);
 
 struct Applied {
     bool understood = false; // the answer held the JSON asked for

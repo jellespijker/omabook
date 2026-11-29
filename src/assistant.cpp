@@ -149,7 +149,15 @@ void Assistant::suggestMore(const QString &key, qint64 thing, const QString &sel
         return;
     const QVariantMap known = marks->thing(thing);
     // Only the selection, its paragraph and the one line the graph holds of it.
-    const QString line = known.isEmpty() ? QString() : known.value("name").toString() + ": " + known.value("summary").toString();
+    QString line = known.isEmpty() ? QString() : known.value("name").toString() + ": " + known.value("summary").toString();
+    // The card goes by this page alone; of what other books say, only as far as they were read goes along.
+    if (const Library *library = m_reader->library()) {
+        const Graph graph = Graph::ofReader(*library, m_reader->bookId());
+        if (const auto own = graph.node(thing))
+            for (const GraphNode &told :
+                 GraphContext::asTold(graph, {.nodes = {*own}, .edges = {}}, m_reader->bookId(), m_reader->place()).nodes)
+                line = told.name + ": " + told.summary;
+    }
     m_suggesting = std::make_unique<AiCall>(std::move(provider));
     // A failed call keeps nothing, so asking again tries again.
     const auto done = [this, key](const std::optional<QStringList> &questions) {

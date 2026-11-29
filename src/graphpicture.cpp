@@ -23,10 +23,11 @@ struct Drawn {
     Graph graph;
     QHash<qint64, Book> books;
 
-    // How many books a thing was met in, and the titles of the first few.
+    // How many books a thing was met in, as far as each was read, and the titles of the first few.
     [[nodiscard]] QPair<int, QString> metIn(const GraphNode &node, int most) const {
         QStringList titles;
-        const QList<GraphPlace> places = graph.seen(node.id);
+        QList<GraphPlace> places = graph.seen(node.id);
+        places.removeIf([knows = GraphContext::readerKnows(graph.library())](const GraphPlace &at) { return !knows(at); });
         for (const GraphPlace &place : places)
             if (books.contains(place.bookId) && titles.size() < most)
                 titles << books.value(place.bookId).meta.title;
@@ -90,7 +91,7 @@ QString mostMet(const Drawn &drawn, const QString &kind, const QString &title, i
 // The connections noticed between books, the latest first: what the
 // reader's books have to say to one another.
 QString connections(const Drawn &drawn) {
-    const GraphView across = drawn.graph.acrossBooks(40);
+    const GraphView across = GraphContext::asTold(drawn.graph, drawn.graph.acrossBooks(40));
     QHash<qint64, GraphNode> ends;
     for (const GraphNode &node : across.nodes)
         ends.insert(node.id, node);
@@ -132,21 +133,20 @@ void sharedTouched(const Graph &graph, const QStringList &words, const GraphKnow
 QString touchedBy(const Drawn &drawn, const QString &question) {
     QStringList touched;
     QSet<qint64> shown;
-    const GraphKnown knows = GraphContext::readerKnows(drawn.graph.library());
     const QStringList words = question.toLower().split(QRegularExpression("[^\\p{L}\\p{N}]+"), Qt::SkipEmptyParts);
     for (const QString &word : words) {
         if (word.size() < 4 || touched.size() >= mostTouched)
             continue;
-        for (const GraphNode &node : drawn.graph.find(word, {}, QString(), 8)) {
+        const GraphView found{.nodes = drawn.graph.find(word, {}, QString(), 8), .edges = {}};
+        for (const GraphNode &node : GraphContext::asTold(drawn.graph, found).nodes) {
             if (shown.contains(node.id) || !GraphNode::storyKinds().contains(node.kind) || touched.size() >= mostTouched)
                 continue;
             shown << node.id;
             const QString in = drawn.metIn(node, 3).second;
-            touched << GraphContext::line(Graph::asKnown(node, drawn.graph.facts(node.id), 0, knows))
-                           + (in.isEmpty() ? QString() : " [in: " + in + "]");
+            touched << GraphContext::line(node) + (in.isEmpty() ? QString() : " [in: " + in + "]");
         }
     }
-    sharedTouched(drawn.graph, words, knows, touched, shown);
+    sharedTouched(drawn.graph, words, GraphContext::readerKnows(drawn.graph.library()), touched, shown);
     return touched.isEmpty() ? QString() : "In the graph for the words of the question:\n" + touched.join('\n');
 }
 

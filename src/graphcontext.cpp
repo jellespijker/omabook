@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
-
+#include <ranges>
 
 namespace {
 
@@ -195,6 +195,22 @@ GraphKnown GraphContext::unspoiled(const Library &library) {
     };
 }
 
+GraphView GraphContext::asTold(const Graph &graph, GraphView view, qint64 bookId, const std::optional<GraphPlace> &upTo) {
+    const GraphKnown reader = readerKnows(graph.library());
+    const GraphKnown knows = [&](const GraphPlace &at) { return upTo && at.bookId == bookId ? at.notAfter(*upTo) : reader(at); };
+    view.nodes.removeIf([&](const GraphNode &node) {
+        const QList<GraphPlace> met = graph.seen(node.id);
+        return !met.isEmpty() && std::ranges::none_of(met, knows);
+    });
+    const auto facts = graph.factsOf(view.nodes | std::views::transform(&GraphNode::id) | std::ranges::to<QList<qint64>>());
+    for (GraphNode &node : view.nodes) {
+        const qint64 id = node.id;
+        node = Graph::asKnown(std::move(node), facts.value(id), bookId, knows);
+    }
+    view.edges.removeIf([&](const GraphEdge &edge) { return edge.learned.bookId > 0 && !knows(edge.learned); });
+    return view;
+}
+
 QList<GraphLayers::Layer> GraphContext::layers(const Graph &graph, const std::optional<GraphPlace> &upTo) {
     const Library &library = graph.library();
     const GraphKnown knows = readerKnows(library);
@@ -206,7 +222,7 @@ QList<GraphLayers::Layer> GraphContext::layers(const Graph &graph, const std::op
 }
 
 GraphView GraphContext::story(const Graph &graph, qint64 bookId, const std::optional<GraphPlace> &upTo) {
-    GraphView view = graph.ofBook(bookId, upTo);
+    GraphView view = asTold(graph, graph.ofBook(bookId, upTo), bookId, upTo);
     view.nodes.removeIf([](const GraphNode &node) { return !GraphNode::storyKinds().contains(node.kind); });
     QSet<qint64> kept;
     for (const GraphNode &node : std::as_const(view.nodes))
@@ -216,8 +232,9 @@ GraphView GraphContext::story(const Graph &graph, qint64 bookId, const std::opti
 }
 
 QString GraphContext::bookOf(const Graph &graph, qint64 node, qint64 notBook) {
+    const GraphKnown knows = readerKnows(graph.library());
     for (const GraphPlace &place : graph.seen(node))
-        if (place.bookId != notBook)
+        if (place.bookId != notBook && knows(place))
             if (const auto book = graph.library().book(place.bookId))
                 return book->meta.title;
     return {};
@@ -253,7 +270,7 @@ QString GraphContext::forQuestion(const Graph &graph, qint64 bookId, const Graph
     // And what those things connect to in the other books read: a few
     // lines, each naming the book, so the answer can say "you met a
     // similar idea in ...".
-    const GraphView beyond = graph.beyond(bookId, upTo);
+    const GraphView beyond = asTold(graph, graph.beyond(bookId, upTo), bookId, upTo);
     QHash<qint64, GraphNode> ends;
     for (const GraphNode &node : chosen + beyond.nodes)
         ends.insert(node.id, node);

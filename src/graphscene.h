@@ -40,20 +40,19 @@ struct Scene {
     }
 };
 
-// The things known of a book and of the earlier books of its series. With
-// `upTo`, the book's own things as its reader knows them there. With
-// `readerOnly` the earlier books' too only as far as their reader got, each
-// told as known there: a re-read finds the graph further on than the page it
-// is at, and none of that goes with the page.
-[[nodiscard]] Scene sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo = std::nullopt,
-                            bool readerOnly = false);
+// The things known of a book and of the earlier books of its series, whole,
+// for matching an answer to them. With `upTo`, the book's own things as its
+// reader knows them there. What goes into a request is cut further (known()).
+[[nodiscard]] Scene sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo = std::nullopt);
 
 // What the graph knows that these passages could touch, as the model is
 // shown it: things of this book and the earlier books of its series whose
 // names occur in the text and the threads still open, with their summaries;
 // then the most recently met of the rest by name only. Bounded whatever the
-// size of the graph. `readerOnly` as sceneOf's.
-QString known(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly = false);
+// size of the graph, and of other books only what their reader has reached
+// (GraphContext::asTold): a re-read finds the graph further on than the page
+// it is at, and none of that goes with the page.
+QString known(const Library &library, qint64 bookId, const QList<Passage> &passages);
 // What the general graph holds from the reader's OTHER books that these
 // passages could be about too, as the model is shown it, each with the book
 // it is from: the themes, real-world topics and ideas that the text's words

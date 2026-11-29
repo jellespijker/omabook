@@ -26,22 +26,6 @@ QString line(const GraphNode &node, bool detailed) {
     return text;
 }
 
-// The nodes of a view cut to what their reader knows: each as told by then,
-// and a book's only when it was met by then.
-[[nodiscard]] GraphView readerOnlyView(const Library &library, const Graph &graph, GraphView view, qint64 bookId,
-                                       const std::optional<GraphPlace> &upTo) {
-    const GraphContext::Reach reach = GraphContext::reachOf(library, bookId);
-    const GraphKnown knows = GraphContext::readerKnows(library);
-    const GraphKnown here = [&](const GraphPlace &at) { return upTo && at.bookId == upTo->bookId ? at.notAfter(*upTo) : knows(at); };
-    view.nodes.removeIf([&](const GraphNode &node) {
-        const auto met = graph.firstMet(node.id, bookId);
-        return !met || !(upTo && bookId == upTo->bookId ? met->place.notAfter(*upTo) : reach.covers(met->place));
-    });
-    for (GraphNode &node : view.nodes)
-        node = Graph::asKnown(node, graph.facts(node.id), bookId, here);
-    return view;
-}
-
 // A thing of another book that these passages could be about, weighed by what they say.
 struct Weighed {
     GraphNode node;
@@ -119,7 +103,7 @@ struct Elsewhere {
 } // namespace
 
 // With `upTo`, the book's own things as its reader knows them there.
-GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo, bool readerOnly) {
+GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo) {
     Scene scene;
     const auto book = library.book(bookId);
     if (!book)
@@ -145,8 +129,8 @@ GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, con
     // The earlier books first, so the book's own things are the latest met.
     const QList<Book> earlier = library.earlierInSeries(bookId);
     for (const Book &before : earlier.mid(qMax(0, earlier.size() - mostEarlierBooks)))
-        take(readerOnly ? readerOnlyView(library, graph, graph.ofBook(before.id), before.id, upTo) : graph.ofBook(before.id));
-    take(readerOnly ? readerOnlyView(library, graph, graph.ofBook(bookId, upTo), bookId, upTo) : graph.ofBook(bookId, upTo));
+        take(graph.ofBook(before.id));
+    take(graph.ofBook(bookId, upTo));
 
     const QString suffix = " (" + scene.qualifier.toLower() + ")";
     for (int index = 0; index < scene.nodes.size(); ++index) {
@@ -162,12 +146,15 @@ GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, con
     return scene;
 }
 
-QString GraphBuild::known(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly) {
+QString GraphBuild::known(const Library &library, qint64 bookId, const QList<Passage> &passages) {
     // As things stood where these passages end: what a whole build of the
     // book once found further on is not the model's to know yet.
     const std::optional<GraphPlace> end =
         passages.isEmpty() ? std::nullopt : std::optional(GraphPlace{bookId, passages.last().section, passages.last().to});
-    const Scene scene = sceneOf(library, bookId, end, readerOnly);
+    // The earlier books too only as far as their reader got, each thing as
+    // known there (#332): matching an answer uses the whole scene, a request not.
+    const GraphView scene{.nodes = sceneOf(library, bookId, end).nodes, .edges = {}};
+    const QList<GraphNode> told = GraphContext::asTold(Graph(library), scene, bookId, end).nodes;
     QString text;
     for (const GraphBuild::Passage &passage : passages)
         text += passage.text.toLower() + "\n";
@@ -178,7 +165,7 @@ QString GraphBuild::known(const Library &library, qint64 bookId, const QList<Pas
     QList<const GraphNode *> detailed;
     QList<const GraphNode *> named;
     int threads = 0;
-    for (const GraphNode &node : std::as_const(scene.nodes) | std::views::reverse) {
+    for (const GraphNode &node : told | std::views::reverse) {
         const bool touched = GraphContext::namedIn(node, text, true);
         const bool open = !touched && node.kind == "thread" && threads < mostThreads;
         if (open)

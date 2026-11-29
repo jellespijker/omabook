@@ -642,10 +642,9 @@ private slots:
         // A large library with years of reading and questions: the picture
         // the librarian is given keeps to its room.
         for (int index = 0; index < 150; ++index) {
-            BookMeta meta;
-            meta.title = QString("Book number %1").arg(index);
-            meta.authors = QStringList{"An Author"};
+            const BookMeta meta{.title = QString("Book number %1").arg(index), .authors = {"An Author"}};
             const qint64 id = shelf.library.addEntry(meta, false).id;
+            QVERIFY(shelf.library.setReading(id, "read", 0, {}));
             for (int day = 1; day <= 20; ++day)
                 graph.logReading(id, day * 4, day * 4 + 4, QString("2025-%1-%2").arg(1 + index % 12, 2, 10, QChar('0')).arg(day, 2, 10, QChar('0')));
             for (int theme = 0; theme < 4; ++theme)
@@ -653,6 +652,7 @@ private slots:
             GraphContext::noteQuestion(Graph::ofLibrary(shelf.library), 0, std::nullopt, QString("What is book number %1 about, at length?").arg(index),
                                        QString("It is about a great many things. ").repeated(20));
         }
+        QVERIFY(shelf.library.setReading(shelf.book, "read", 0, {}));
         const QString picture = GraphContext::picture(Graph::ofLibrary(shelf.library), "Which books are about the lighthouse and its keeper?", 6000);
         QVERIFY2(picture.size() <= 6000, qPrintable(QString::number(picture.size())));
         QVERIFY(picture.contains("Reading history"));
