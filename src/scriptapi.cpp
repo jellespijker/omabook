@@ -253,7 +253,7 @@ $EDITOR ~/.config/omabook/plugins/gutenberg/main.js
 omabook plugin check gutenberg --json              # loads it with no window: errors with file and line, and what it registered
 omabook plugin run gutenberg candidate '[{"title": "Moby Dick"}]'   # call a top-level function with JSON arguments
 omabook plugin run gutenberg metadata:Gutenberg '{"title": "Moby Dick", "authors": ["Herman Melville"]}'
-omabook plugin test gutenberg                      # run the examples in its tests.json
+omabook plugin test gutenberg                      # run the examples in its tests.json (below)
 omabook plugin list --json                         # every script plugin, what it registered, its problem if it has one
 omabook plugin disable gutenberg                   # and enable
 omabook plugin api                                 # this reference; --json for the table

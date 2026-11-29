@@ -8,6 +8,7 @@
 #include "cli.h"
 #include "fixtures.h"
 #include "mcp.h"
+#include "scriptapi.h"
 #include "scriptexamples.h"
 #include "scripttools.h"
 
@@ -134,6 +135,19 @@ private slots:
         QVERIFY(ScriptTools::test(context(), "nothing-there").value("error").toString().contains("no plugin"));
         QCOMPARE(runCli({"omabook", "plugin", "test", "units", "--folder", context().folder}), 1);
         QCOMPARE(runCli({"omabook", "plugin", "test", "--folder", context().folder}), 1);
+    }
+
+    // The example in the reference is a file `plugin test` takes.
+    void theReferenceSaysHow() {
+        const QString guide = ScriptApi::guide();
+        QVERIFY(guide.contains("plugin_test"));
+        QVERIFY(guide.contains("not\ndone until"));
+        const QString example = guide.section("### Examples", 1).section("```json\n", 1).section("```", 0, 0);
+        const QString file = m_home.filePath("reference.json");
+        QVERIFY(Fixtures::write(file, example.toUtf8()));
+        const auto read = ScriptExamples::read(file);
+        QVERIFY2(read.has_value(), qPrintable(Fixtures::whyNot(read)));
+        QCOMPARE(read->size(), 3);
     }
 
     void theMcpToolAnswersWithTheCases() {

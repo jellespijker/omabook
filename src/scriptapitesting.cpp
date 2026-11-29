@@ -1,5 +1,5 @@
 // The part of the plugin guide (scriptapi.cpp) on trying a plugin out: running
-// one thing of it, on a throwaway library (#315).
+// one thing of it, on a throwaway library (#315), and its examples (#314).
 
 #include "scriptapi.h"
 
@@ -21,6 +21,33 @@ another library (`--create` starts a new one there), and `--folder <folder>` at 
 than `~/.config/omabook/plugins`: the plugin's own book formats are
 registered for the run either way. The same are MCP tools (`omabook mcp`): `plugin_api`,
 `plugin_list`, `plugin_write`, `plugin_check`, `plugin_run`, `plugin_test`, `plugin_enable`.
+
+### Examples: a plugin is not done without them
+
+A plugin that loads may still do the wrong thing, or nothing. **It is not
+done until its `tests.json` holds examples that pass**: positive ones (what it
+should change, find or make) and negative ones (input it must leave alone, as
+it is, and input that is nearly right). `tests.json` lies beside plugin.json
+and is a list of cases:
+
+```json
+[
+    {"name": "feet become metres", "run": "convert", "arguments": ["a 5 ft pole"], "expect": "a 1.52 m pole"},
+    {"name": "a word ending in ft is left alone", "run": "convert", "arguments": ["a raft"], "expect": "a raft"},
+    {"name": "a command with nothing to do", "run": "command:convert", "arguments": {"book": 3}, "expect": null}
+]
+```
+
+`run` and `arguments` are what `plugin run` takes (`arguments` may be left out),
+and `expect` is the whole answer, compared as JSON: every key and item, numbers
+by their value (round them in the script), `null` for a script that returns
+nothing. A case fails when the answer differs, when the script throws and when
+`run` names nothing. Each name is used once; no other keys are taken.
+
+`omabook plugin test <name>` (the MCP tool `plugin_test`) runs every case, each
+in a throwaway place of its own, says each failure with what was expected and
+what came back, and exits 1 when any fails (`--json` for all of it). So after
+every edit: `plugin check`, then `plugin test`.
 
 ### Trying it without touching anything
 
