@@ -374,6 +374,11 @@ Item {
                 when: !win.inReader && !win.graphShown && !win.chronologyShown && style.describable
                 onActivated: style.describe()
             }
+            AiUpdateSection {
+                objectName: "detailsAiUpdate"
+                Layout.fillWidth: true
+                bookId: pane.hasBook && !pane.launcher ? pane.book.bookId : 0
+            }
             StyleSection {
                 id: style
                 objectName: "detailsStyle"

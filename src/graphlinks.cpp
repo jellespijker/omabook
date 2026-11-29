@@ -10,9 +10,11 @@
 #include <optional>
 #include <utility>
 
+#include "aiversions.h"
 #include "booksides.h"
 #include "graph.h"
 #include "graphcontext.h"
+#include "graphkeep.h"
 #include "prompts.h"
 #include "tenancy.h"
 
@@ -110,6 +112,81 @@ QSet<QPair<qint64, qint64>> connectedIn(const QList<Graph> &graphs, qint64 bookI
     for (const Graph &graph : graphs)
         pairs += connected(graph, bookId);
     return pairs;
+}
+
+// One answer to a comparison being laid in.
+struct Comparing {
+    Graph &graph;                      // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+    const QSet<qint64> &own;           // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+    const QSet<qint64> &others;        // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+    QSet<QPair<qint64, qint64>> pairs; // those connected already
+    GraphPlace place;
+
+    // The two ends as offered, whichever way round the model put them;
+    // anything else it named was not on offer and is not linked.
+    [[nodiscard]] std::optional<std::pair<qint64, qint64>> ends(const QJsonObject &entry) const {
+        qint64 from = numberOf(entry.value("from"));
+        qint64 to = numberOf(entry.value("to"));
+        if (own.contains(to) && others.contains(from))
+            std::swap(from, to);
+        if (!own.contains(from) || !others.contains(to))
+            return std::nullopt;
+        return std::pair{from, to};
+    }
+};
+
+[[nodiscard]] int addLinks(Comparing &comparing, const QJsonArray &links) {
+    int added = 0;
+    for (const auto &offered : links) {
+        if (added >= GraphLinks::mostLinks)
+            break;
+        const QJsonObject link = offered.toObject();
+        const auto linked = comparing.ends(link);
+        if (!linked || comparing.pairs.contains(pairOf(linked->first, linked->second)))
+            continue;
+        const auto [from, to] = *linked;
+        QString relation = link.value("relation").toString().simplified().toLower();
+        if (relation.startsWith(GraphEdge::acrossMark()))
+            relation.remove(0, GraphEdge::acrossMark().size());
+        if (relation.isEmpty())
+            relation = "echoes";
+        if (comparing.graph.link(from, to, GraphEdge::acrossMark() + relation.left(40),
+                                 link.value("note").toString().simplified().left(300), comparing.place)
+            > 0) {
+            comparing.pairs << pairOf(from, to);
+            ++added;
+        }
+    }
+    return added;
+}
+
+[[nodiscard]] int addTopics(Comparing &comparing, const QJsonArray &topics, qint64 bookId) {
+    Graph &graph = comparing.graph;
+    int added = 0;
+    for (const auto &offered : topics) {
+        if (added >= GraphLinks::mostTopics)
+            break;
+        const QJsonObject topic = offered.toObject();
+        const QString name = topic.value("name").toString().simplified();
+        const auto linked = comparing.ends(topic);
+        if (name.isEmpty() || name.size() > 120 || !linked)
+            continue;
+        const auto [from, to] = *linked;
+        // What the work is stays as it was first put, as for any topic.
+        const qint64 before = graph.named({}, "topic", name);
+        const bool keep = before > 0 && !graph.node(before).value_or(GraphNode()).summary.isEmpty();
+        const qint64 id = graph.upsert({}, "topic", name, keep ? QString() : topic.value("summary").toString().simplified().left(600), {},
+                                       comparing.place);
+        if (id == 0 || (comparing.pairs.contains(pairOf(from, id)) && comparing.pairs.contains(pairOf(to, id))))
+            continue;
+        const QString note = topic.value("note").toString().simplified().left(300);
+        graph.link(from, id, GraphEdge::acrossMark() + "refers to", note, comparing.place);
+        graph.link(to, id, GraphEdge::acrossMark() + "refers to", note, comparing.place);
+        graph.link(id, graph.bookNode(bookId), "referred to in", {}, comparing.place);
+        comparing.pairs << pairOf(from, id) << pairOf(to, id);
+        ++added;
+    }
+    return added;
 }
 
 } // namespace
@@ -235,7 +312,8 @@ AiRequest GraphLinks::request(const Library &library, qint64 bookId, const Offer
     return Prompts::graphConnections(book ? book->meta : BookMeta(), own.join('\n'), others.join('\n'), offer.already);
 }
 
-GraphLinks::Applied GraphLinks::apply(Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer, const QString &answer) {
+GraphLinks::Applied GraphLinks::apply(const Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer,
+                                      const QString &answer, GraphKeep *keep) {
     Applied applied;
     const qsizetype start = answer.indexOf('{'), end = answer.lastIndexOf('}');
     if (start < 0 || end <= start || !library.book(bookId))
@@ -247,7 +325,7 @@ GraphLinks::Applied GraphLinks::apply(Library &library, qint64 bookId, const Gra
     applied.understood = true;
 
     const Library::Batch batch(library);
-    Graph graph(library);
+    Graph graph = keep ? Graph(library).keeping(*keep) : Graph(library);
     QSet<qint64> own, others;
     for (const GraphNode &node : offer.own)
         own << node.id;
@@ -255,64 +333,15 @@ GraphLinks::Applied GraphLinks::apply(Library &library, qint64 bookId, const Gra
         others << node.id;
     QSet<QPair<qint64, qint64>> pairs = connected(graph, bookId);
     const GraphPlace place{bookId, at.section, at.fraction};
-    // The two ends as offered, whichever way round the model put them;
-    // anything else it named was not on offer and is not linked.
-    const auto ends = [&own, &others](const QJsonObject &entry) -> std::optional<std::pair<qint64, qint64>> {
-        qint64 from = numberOf(entry.value("from")), to = numberOf(entry.value("to"));
-        if (own.contains(to) && others.contains(from))
-            std::swap(from, to);
-        if (!own.contains(from) || !others.contains(to))
-            return std::nullopt;
-        return std::pair{from, to};
-    };
-
-    const QJsonArray links = object.value("links").toArray();
-    for (const QJsonValue &offered : links) {
-        if (applied.links >= mostLinks)
-            break;
-        const QJsonObject link = offered.toObject();
-        const auto linked = ends(link);
-        if (!linked || pairs.contains(pairOf(linked->first, linked->second)))
-            continue;
-        const auto [from, to] = *linked;
-        QString relation = link.value("relation").toString().simplified().toLower();
-        if (relation.startsWith(GraphEdge::acrossMark()))
-            relation.remove(0, GraphEdge::acrossMark().size());
-        if (relation.isEmpty())
-            relation = "echoes";
-        if (graph.link(from, to, GraphEdge::acrossMark() + relation.left(40), link.value("note").toString().simplified().left(300), place) > 0) {
-            pairs << pairOf(from, to);
-            ++applied.links;
-        }
-    }
-
-    const QJsonArray topics = object.value("topics").toArray();
-    for (const QJsonValue &offered : topics) {
-        if (applied.topics >= mostTopics)
-            break;
-        const QJsonObject topic = offered.toObject();
-        const QString name = topic.value("name").toString().simplified();
-        const auto linked = ends(topic);
-        if (name.isEmpty() || name.size() > 120 || !linked)
-            continue;
-        const auto [from, to] = *linked;
-        // What the work is stays as it was first put, as for any topic.
-        const qint64 before = graph.named({}, "topic", name);
-        const bool keep = before > 0 && !graph.node(before)->summary.isEmpty();
-        const qint64 id = graph.upsert({}, "topic", name, keep ? QString() : topic.value("summary").toString().simplified().left(600), {}, place);
-        if (id == 0 || (pairs.contains(pairOf(from, id)) && pairs.contains(pairOf(to, id))))
-            continue;
-        const QString note = topic.value("note").toString().simplified().left(300);
-        graph.link(from, id, GraphEdge::acrossMark() + "refers to", note, place);
-        graph.link(to, id, GraphEdge::acrossMark() + "refers to", note, place);
-        graph.link(id, graph.bookNode(bookId), "referred to in", {}, place);
-        pairs << pairOf(from, id) << pairOf(to, id);
-        ++applied.topics;
-    }
+    Comparing comparing{graph, own, others, pairs, place};
+    applied.links = addLinks(comparing, object.value("links").toArray());
+    applied.topics = addTopics(comparing, object.value("topics").toArray(), bookId);
     return applied;
 }
 
 void GraphLinks::setConnected(Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer) {
+    AiVersions::write(library, bookId, AiVersions::Feature::Connections,
+                      {.version = AiVersions::current(AiVersions::Feature::Connections), .to = {}, .older = {}});
     library.setNotes(bookId, linksNote, {at.section, at.fraction, offer.mark(), 0});
 }
 
@@ -333,9 +362,9 @@ bool GraphLinks::company(const Library &library, qint64 bookId) {
     return false;
 }
 
-GraphLinks::Connected GraphLinks::connect(Library &library, qint64 bookId, const GraphBuild::Asker &ask, bool again) {
+GraphLinks::Connected GraphLinks::connect(Library &library, qint64 bookId, const GraphBuild::Asker &ask, bool again, const Bound &bound) {
     Connected connected;
-    const auto at = GraphBuild::builtTo(library, bookId);
+    const auto at = bound.at ? bound.at : GraphBuild::builtTo(library, bookId);
     if (!library.book(bookId) || !at) {
         connected.skipped = "This book has no graph yet to connect; build it first.";
         return connected;
@@ -356,7 +385,9 @@ GraphLinks::Connected GraphLinks::connect(Library &library, qint64 bookId, const
     if (!ask(request(library, bookId, made), &answer, &connected.problem))
         return connected;
     connected.asked = true;
-    const Applied applied = apply(library, bookId, *at, made, answer);
+    if (bound.keep)
+        bound.keep->look();
+    const Applied applied = apply(library, bookId, *at, made, answer, bound.keep);
     if (!applied.understood)
         connected.problem = "The model's answer was not the JSON asked for, so no connections were made.";
     connected.links = applied.links;

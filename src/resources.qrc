@@ -153,6 +153,9 @@
         <file alias="ApiKey.qml">ApiKey.qml</file>
         <file alias="AiAnswersSetup.qml">AiAnswersSetup.qml</file>
         <file alias="GraphBuildDialog.qml">GraphBuildDialog.qml</file>
+        <file alias="AiUpdateDialog.qml">AiUpdateDialog.qml</file>
+        <file alias="AiUpdateLayer.qml">AiUpdateLayer.qml</file>
+        <file alias="AiUpdateSection.qml">AiUpdateSection.qml</file>
         <file alias="Thinking.qml">Thinking.qml</file>
         <file alias="IntoView.qml">IntoView.qml</file>
         <file alias="SettingsDialog.qml">SettingsDialog.qml</file>

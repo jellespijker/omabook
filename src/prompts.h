@@ -68,6 +68,9 @@ QString cast(const QString &notes, const QString &since, const QList<SeriesNotes
 // The knowledge graph. The kinds of thing the model is asked to find in a
 // book: character, place, group, concept, item, event, thread, theme, topic.
 QStringList graphKinds();
+// How a model is to say when events happen (graphtimes.h): the same in every
+// request that asks for it.
+QString timeRules();
 // Asks what a part of a book adds to its knowledge graph. `known` is what
 // the graph already holds that this part could touch, one thing to a line,
 // and `text` is only the part read since the graph was last brought up to

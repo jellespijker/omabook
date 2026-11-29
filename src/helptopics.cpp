@@ -165,8 +165,8 @@ Manual::Topic chronologyTopic() {
                             "<timeline> --at <event>`.")},
                 {Manual::tr("Where the times come from"),
                  Manual::tr("As the AI builds a book's graph, it notes when events happen, as far as the book says, and "
-                            "what comes before what; it never guesses a date. `omabook graph build <book> --again` does "
-                            "it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and "
+                            "what comes before what; it never guesses a date. {library.ai_update} does it for a book built "
+                            "before. By hand, `omabook chronology set-when`, `order`, `place` and "
                             "`timeline add`, which win over what the books say.")},
                 {Manual::tr("Unplaced, and contradictions"),
                  Manual::tr("{chronology.unplaced} shows the events no time or order is known of. An event in a "

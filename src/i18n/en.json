@@ -250,6 +250,10 @@
     "one": "%Ln book added",
     "other": "%Ln books added"
   },
+  "%Ln books are behind.": {
+    "one": "%Ln book is behind.",
+    "other": "%Ln books are behind."
+  },
   "%Ln books are only here: removed on the other computer, but changed or added here since": {
     "one": "%Ln book is only here: removed on the other computer, but changed or added here since",
     "other": "%Ln books are only here: removed on the other computer, but changed or added here since"
@@ -257,6 +261,10 @@
   "%Ln books are only on the other computer: removed here, but changed or added there since": {
     "one": "%Ln book is only on the other computer: removed here, but changed or added there since",
     "other": "%Ln books are only on the other computer: removed here, but changed or added there since"
+  },
+  "%Ln books can gain from newer AI features. Nothing is sent until you say so.": {
+    "one": "%Ln book can gain from newer AI features. Nothing is sent until you say so.",
+    "other": "%Ln books can gain from newer AI features. Nothing is sent until you say so."
   },
   "%Ln books have other details on the other computer, and neither side knows which are newer. omabook sync --details mine or --details theirs settles them.": {
     "one": "%Ln book has other details on the other computer, and neither side knows which are newer. omabook sync --details mine or --details theirs settles them.",
@@ -289,6 +297,10 @@
   "%Ln books wait for their graph.": {
     "one": "%Ln book waits for its graph.",
     "other": "%Ln books wait for their graph."
+  },
+  "%Ln books worked on: %1 events dated, %2 connections, %3 chapters described.": {
+    "one": "%Ln book worked on: %1 events dated, %2 connections, %3 chapters described.",
+    "other": "%Ln books worked on: %1 events dated, %2 connections, %3 chapters described."
   },
   "%Ln books written to %1. Upload the file at goodreads.com/review/import to bring Goodreads in step.": {
     "one": "%Ln book written to %1. Upload the file at goodreads.com/review/import to bring Goodreads in step.",
@@ -706,6 +718,7 @@
   "AI": "AI",
   "AI Page…": "AI Page…",
   "AI Settings": "AI Settings",
+  "AI features learn new things. The model for quick work reads these books again where needed, no further than you have read. What you added, changed, merged or removed by hand stays as it is.": "AI features learn new things. The model for quick work reads these books again where needed, no further than you have read. What you added, changed, merged or removed by hand stays as it is.",
   "AI is turned off in the settings.": "AI is turned off in the settings.",
   "AI, when you ask": "AI, when you ask",
   "Access key (optional)": "Access key (optional)",
@@ -736,6 +749,7 @@
   "Alignment": "Alignment",
   "All %1": "All %1",
   "All books": "All books",
+  "All books that are behind": "All books that are behind",
   "All files": "All files",
   "All highlights": "All highlights",
   "All of %1": "All of %1",
@@ -792,7 +806,7 @@
   "Arranging…": "Arranging…",
   "As far as read here": "As far as read here",
   "As far as you have read.": "As far as you have read.",
-  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. `omabook graph build <book> --again` does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. `omabook graph build <book> --again` does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.",
+  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. {library.ai_update} does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. {library.ai_update} does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.",
   "As the AI notes what you read, it notes when the events happen too, and how they follow each other. They show here as far as you have read.": "As the AI notes what you read, it notes when the events happen too, and how they follow each other. They show here as far as you have read.",
   "As you finish chapters, the AI notes who and what is in the book and how they relate, never past where you are. Your questions, stars and reading days join it. {library.graph} shows it.": "As you finish chapters, the AI notes who and what is in the book and how they relate, never past where you are. Your questions, stars and reading days join it. {library.graph} shows it.",
   "Ask": "Ask",
@@ -867,6 +881,10 @@
   "Book": "Book",
   "Book %1 already has another %2 file, and it was left as it is. To replace it, add the file with --replace (\"replace\": true for an agent): the one there goes to the trash.": "Book %1 already has another %2 file, and it was left as it is. To replace it, add the file with --replace (\"replace\": true for an agent): the one there goes to the trash.",
   "Book %1 of %2: %3. %4 things and %5 relations so far.": "Book %1 of %2: %3. %4 things and %5 relations so far.",
+  "Book %1 of %2: %3. %Ln requests so far.": {
+    "one": "Book %1 of %2: %3. %Ln request so far.",
+    "other": "Book %1 of %2: %3. %Ln requests so far."
+  },
   "Book details": "Book details",
   "Bookmark": "Bookmark",
   "Bookmark this place": "Bookmark this place",
@@ -884,8 +902,11 @@
   "Books synced earlier, set right": "Books synced earlier, set right",
   "Both libraries were already in step.": "Both libraries were already in step.",
   "Bring It In": "Bring It In",
+  "Bring books up to date": "Bring books up to date",
+  "Bring books up to date with newer AI features": "Bring books up to date with newer AI features",
   "Bring in what you already have, and keep it in step.": "Bring in what you already have, and keep it in step.",
   "Bring in what you have read, are reading and want to read. Nothing is ever removed, here or there, and what you changed here since the last sync stays.": "Bring in what you have read, are reading and want to read. Nothing is ever removed, here or there, and what you changed here since the last sync stays.",
+  "Bringing books up to date…": "Bringing books up to date…",
   "Bringing in %Ln books from %1…": {
     "one": "Bringing in %Ln book from %1…",
     "other": "Bringing in %Ln books from %1…"
@@ -1010,6 +1031,7 @@
   "Connect a phone or an e-reader: serve the library to it, by a QR code": "Connect a phone or an e-reader: serve the library to it, by a QR code",
   "Connected": "Connected",
   "Connected as %1": "Connected as %1",
+  "Connections to the other books you have read.": "Connections to the other books you have read.",
   "Contents": "Contents",
   "Copy": "Copy",
   "Copy as Markdown": "Copy as Markdown",
@@ -1298,6 +1320,7 @@
   "Hosted, and not chosen for this": "Hosted, and not chosen for this",
   "How a book is written": "How a book is written",
   "How are %1 and %2 connected?": "How are %1 and %2 connected?",
+  "How each chapter is written.": "How each chapter is written.",
   "How every book is set, unless it has a way of its own: give it one beside the page, with %1.": "How every book is set, unless it has a way of its own: give it one beside the page, with %1.",
   "How far around the selected thing is shown": "How far around the selected thing is shown",
   "How far through the book you are. Your place is kept when you leave, and {reader.bookmark} keeps a bookmark besides.": "How far through the book you are. Your place is kept when you leave, and {reader.bookmark} keeps a bookmark besides.",
@@ -1382,6 +1405,7 @@
   "It failed.": "It failed.",
   "It follows no link.": "It follows no link.",
   "It gave no answer in half a minute.": "It gave no answer in half a minute.",
+  "It has no file to read from.": "It has no file to read from.",
   "It heard “%1” in %2 s.": "It heard “%1” in %2 s.",
   "It holds no text that can be read: the file is damaged, or no text file.": "It holds no text that can be read: the file is damaged, or no text file.",
   "It is a program of its own: it can do whatever you can on this computer.": "It is a program of its own: it can do whatever you can on this computer.",
@@ -1391,6 +1415,7 @@
   "It is not what its name says it is: the file is damaged, or something else.": "It is not what its name says it is: the file is damaged, or something else.",
   "It is off, or can't be used as it is, so there is nothing to ask.": "It is off, or can't be used as it is, so there is nothing to ask.",
   "It is protected by a password, or is an older Word document under a newer name, so it can't be converted.": "It is protected by a password, or is an older Word document under a newer name, so it can't be converted.",
+  "It is up to date.": "It is up to date.",
   "It keeps no library yet. Make one on the hub with omabook list --library <its libraries folder>/Books, then restart the hub.": "It keeps no library yet. Make one on the hub with omabook list --library <its libraries folder>/Books, then restart the hub.",
   "It looks to add: %1": "It looks to add: %1",
   "It made a vector of %1 numbers in %2 s.": "It made a vector of %1 numbers in %2 s.",
@@ -1748,6 +1773,7 @@
   "Nothing on %1 can do this. Omabook can download %2 onto it (%3), a small model that can.": "Nothing on %1 can do this. Omabook can download %2 onto it (%3), a small model that can.",
   "Nothing on this computer reads aloud yet. A terminal opens to install the voice and asks for your password there; once it is closed, Omabook looks for the voice again.": "Nothing on this computer reads aloud yet. A terminal opens to install the voice and asks for your password there; once it is closed, Omabook looks for the voice again.",
   "Nothing on this computer reads aloud: install Piper (piper-tts) and a voice for it (piper-voices-en-us, say), or speech-dispatcher.": "Nothing on this computer reads aloud: install Piper (piper-tts) and a voice for it (piper-voices-en-us, say), or speech-dispatcher.",
+  "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Nothing past the place you read to is sent: read on to bring the rest up to date.",
   "Nothing read in %1 yet. The time is counted while a book is open in the reader.": "Nothing read in %1 yet. The time is counted while a book is open in the reader.",
   "Nothing the book doesn't already have.": "Nothing the book doesn't already have.",
   "Nothing to put back: the book is as the snapshot has it.": "Nothing to put back: the book is as the snapshot has it.",
@@ -2320,6 +2346,7 @@
   "Stop the spoken answer, else close the pane": "Stop the spoken answer, else close the pane",
   "Stopped before it was done, so nothing of it was kept.": "Stopped before it was done, so nothing of it was kept.",
   "Stopped. ": "Stopped. ",
+  "Stopped. Start again to go on where it stopped.": "Stopped. Start again to go on where it stopped.",
   "Stopping the work under way on %1…": "Stopping the work under way on %1…",
   "Story devices: %1": "Story devices: %1",
   "Story time": "Story time",
@@ -2642,6 +2669,7 @@
   "The other copy says something else, which would not be kept: %1. Tick it to fold it in all the same.": "The other copy says something else, which would not be kept: %1. Tick it to fold it in all the same.",
   "The page": "The page",
   "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.": "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.",
+  "The people, places and ideas of the book, and how they relate.": "The people, places and ideas of the book, and how they relate.",
   "The people, places and things the map ({reader.graph}) knows so far are marked in the text in the colors they have there, always, unless you switch it off: {reader.marks} marks them only while the map is beside the page, or never, and the choice is kept. Point at one, or tap it, for what is known of it. Select words (drag, double-click, press and hold, or {reader.select} and the arrow keys) for a menu: ask about them, who or what they are, show them in the map, find them in the book, or a question worth asking.": "The people, places and things the map ({reader.graph}) knows so far are marked in the text in the colors they have there, always, unless you switch it off: {reader.marks} marks them only while the map is beside the page, or never, and the choice is kept. Point at one, or tap it, for what is known of it. Select words (drag, double-click, press and hold, or {reader.select} and the arrow keys) for a menu: ask about them, who or what they are, show them in the map, find them in the book, or a question worth asking.",
   "The plugin manager": "The plugin manager",
   "The plugins' files": "The plugins' files",
@@ -2744,6 +2772,7 @@
   "There is no thing %1 in the book's graph; give a kind to make it.": "There is no thing %1 in the book's graph; give a kind to make it.",
   "There is no thing %1 in the graph.": "There is no thing %1 in the graph.",
   "There is no year %1.": "There is no year %1.",
+  "There is nothing to bring up to date for these books.": "There is nothing to bring up to date for these books.",
   "There is nothing to do for these books.": "There is nothing to do for these books.",
   "There is nothing to play sound on.": "There is nothing to play sound on.",
   "There it installs a key of this computer's own, as %1, signed by your identity. That key opens only the hub's session, never a shell, and the hub takes only your own computers. Unlink takes it off again.": "There it installs a key of this computer's own, as %1, signed by your identity. That key opens only the hub's session, never a shell, and the hub takes only your own computers. Unlink takes it off again.",
@@ -2869,6 +2898,7 @@
   "Update": "Update",
   "Update %1 to version %2?": "Update %1 to version %2?",
   "Update this plugin from where it came from": "Update this plugin from where it came from",
+  "Update with Newer AI…": "Update with Newer AI…",
   "Updated from %1 to %2.": "Updated from %1 to %2.",
   "Use": "Use",
   "Use %1": "Use %1",
@@ -2937,6 +2967,7 @@
   "When it was revealed": "When it was revealed",
   "When one is sent": "When one is sent",
   "When something is wrong": "When something is wrong",
+  "When the book's events happen, on timelines.": "When the book's events happen, on timelines.",
   "When the events of your books happen in their stories.": "When the events of your books happen in their stories.",
   "When {library.tidy} folds two copies of a book, what only one had, such as its description or tags, moves to the one kept. Where the two differ, it names what would be lost and leaves the pair unticked.": "When {library.tidy} folds two copies of a book, what only one had, such as its description or tags, moves to the one kept. Where the two differ, it names what would be lost and leaves the pair unticked.",
   "Where a model isn't on its server, Omabook offers one the server has that can do the work, or downloads a small, well-known one onto Ollama with one press.": "Where a model isn't on its server, Omabook offers one the server has that can do the work, or downloads a small, well-known one onto Ollama with one press.",

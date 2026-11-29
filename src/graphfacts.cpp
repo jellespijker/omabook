@@ -11,6 +11,7 @@
 
 #include "changeloggraph.h"
 #include "graph.h"
+#include "graphkeep.h"
 #include "graphrows.h"
 #include "library.h"
 #include "librarybatch.h"
@@ -89,6 +90,8 @@ qint64 Graph::learn(qint64 id, const QString &kind, const QString &value, const 
         return 0;
     if (kind == "alias" && known->name.compare(said, Qt::CaseInsensitive) == 0)
         return 0; // its own name is no other name
+    if (m_keep && !m_keep->admits(*this, id, kind, said))
+        return 0;
     keepOnNode(*known, kind, said);
     return recordFact(id, kind, said, revealed);
 }
@@ -111,4 +114,8 @@ QStringList Graph::written(qint64 node, const QString &kind, const QString &tena
          query.next();)
         values << query.value(0).toString();
     return values;
+}
+
+bool Graph::anyChapterDescribed() const {
+    return m_library->query(u"SELECT 1 FROM graph_facts WHERE kind = 'style.chapter' LIMIT 1"_s).next();
 }

@@ -12,7 +12,9 @@
 #include "aicall.h"
 #include "document.h"
 #include "graph.h"
+#include "graphkeep.h"
 #include "graphpassages.h"
+#include "graphscene.h"
 #include "graphtimes.h"
 #include "library.h"
 
@@ -38,24 +40,13 @@ QList<QList<Passage>> chunks(const QList<Passage> &passages, qsizetype most = ch
 std::optional<GraphPlace> builtTo(const Library &library, qint64 bookId);
 void setBuiltTo(Library &library, qint64 bookId, const GraphPlace &place);
 // Forgets how far it got, so the next build starts at the first page. What
-// is in the graph stays, and is brought up to date rather than doubled.
-void forgetBuilt(Library &library, qint64 bookId);
+// is in the graph stays, and is brought up to date rather than doubled: what
+// that build keeps to, so nothing done by hand is undone, is the answer.
+[[nodiscard]] GraphKeep startOver(Library &library, qint64 bookId);
 
-// What the graph knows that these passages could touch, as the model is
-// shown it: things of this book and the earlier books of its series whose
-// names occur in the text and the threads still open, with their summaries;
-// then the most recently met of the rest by name only. Bounded whatever the
-// size of the graph.
-QString known(const Library &library, qint64 bookId, const QList<Passage> &passages);
-// What the general graph holds from the reader's OTHER books that these
-// passages could be about too, as the model is shown it, each with the book
-// it is from: the themes, real-world topics and ideas that the text's words
-// point at (and failing that the ones most lately met), and the groups and
-// places whose name the text holds. Only what the reader of those books has
-// reached, by name and one line, and at most forty of them, so two books
-// that share a theme meet in one node.
-QString elsewhere(const Library &library, qint64 bookId, const QList<Passage> &passages);
-AiRequest request(const Library &library, qint64 bookId, const QList<Passage> &passages);
+// What a request of these passages asks: with what the graph knows that they
+// could touch (graphscene.h), cut at the reader's place with `readerOnly`.
+AiRequest request(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly = false);
 
 struct Applied {
     bool understood = false; // the answer held the JSON asked for
@@ -64,8 +55,9 @@ struct Applied {
 };
 // Lays a model's answer into the graph. Every node and edge is placed in
 // the passages it came from, never after their end; an answer that is not
-// the JSON asked for changes nothing.
-Applied apply(Library &library, qint64 bookId, const QList<Passage> &passages, const QString &answer);
+// the JSON asked for changes nothing. With `keep`, text read again, only what
+// it admits is written.
+Applied apply(const Library &library, qint64 bookId, const QList<Passage> &passages, const QString &answer, GraphKeep *keep = nullptr);
 
 // Asks a model one thing and waits; BookOps::ask is one.
 using Asker = std::function<bool(const AiRequest &request, QString *answer, QString *error)>;
@@ -78,12 +70,15 @@ struct Built {
     bool complete = false;    // it got as far as was asked
     GraphPlace upTo;          // how far the graph of the book now goes
 };
+// What a build tells and keeps to.
+struct Hooks {
+    std::function<void(const Built &)> said; // hears of each request as it is answered
+    GraphKeep *keep = nullptr;               // for a build that reads text again
+};
 // Brings the graph of a book up to a place, a request at a time, each
 // starting where the last ended. A call that fails stops it there, to be
 // picked up the next time; an answer that can't be read is passed over.
-// `said` hears of each request as it is answered.
-Built build(Library &library, const Document &document, qint64 bookId, const GraphPlace &upTo, const Asker &ask,
-            const std::function<void(const Built &)> &said = {});
+Built build(Library &library, const Document &document, qint64 bookId, const GraphPlace &upTo, const Asker &ask, const Hooks &hooks = {});
 
 } // namespace GraphBuild
 

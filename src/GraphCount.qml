@@ -23,6 +23,16 @@ Label {
         return backend.graphJobs.builtElsewhere(graph.bookId)
     }
 
+    // A book's graph that newer AI features could add to offers it, under the count.
+    bottomPadding: update.visible ? update.implicitHeight + 4 : 0
+    AiUpdateSection {
+        id: update
+        objectName: "graphAiUpdate"
+        anchors { left: parent.left; bottom: parent.bottom }
+        brief: true
+        bookId: count.browser && !count.compact && count.browser.showing === "book" ? count.browser.bookId : 0
+    }
+
     text: told + (elsewhere === "" || told === "" ? "" : " · " + elsewhere)
     readonly property string told: {
         translator.language

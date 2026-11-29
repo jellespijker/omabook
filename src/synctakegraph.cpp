@@ -10,6 +10,7 @@
 #include <optional>
 #include <tuple>
 
+#include "aiversions.h"
 #include "changelog.h"
 #include "edgenotes.h"
 #include "graph.h"
@@ -408,16 +409,32 @@ void takeDays(Taking &taking) {
 // NOLINTNEXTLINE(misc-const-correctness): it writes the library, through the Graph it makes of it.
 namespace {
 
+// The graph of a book goes this far, if it didn't already.
+void further(Library &library, qint64 book, const BookPlace &to) {
+    if (const auto here = GraphBuild::builtTo(library, book); !here || here->inBook() < to)
+        GraphBuild::setBuiltTo(library, book, {book, to});
+}
+
 // How far a book's graph was built where it was built whole (a hub's, #219),
 // where that is further than here: what came with it is the graph that far, so
 // none of it is sent to this side's model again.
 void takeBuilt(const Taking &taking) {
     for (auto book = taking.books.cbegin(); book != taking.books.cend(); ++book) {
         const auto mark = GraphBuilt::Mark::read(taking.merged.books.value(book.key()).fields.value(u"graph"_s).value);
-        if (!mark || mark->state != GraphBuilt::State::Built || !mark->to)
-            continue;
-        if (const auto here = GraphBuild::builtTo(taking.library, book.value()); !here || here->inBook() < *mark->to)
-            GraphBuild::setBuiltTo(taking.library, book.value(), {book.value(), *mark->to});
+        if (mark && mark->state == GraphBuilt::State::Built && mark->to)
+            further(taking.library, book.value(), *mark->to);
+    }
+}
+
+// How far the graph of a book goes where another computer made or updated it
+// (AiVersions, #318), where that is further than here: what came with it is
+// the graph that far, so none of it is sent to this side's model again.
+void takeMade(const Taking &taking) {
+    const QString field = AiVersions::field(AiVersions::Feature::Graph);
+    for (auto book = taking.books.cbegin(); book != taking.books.cend(); ++book) {
+        const auto record = AiVersions::Record::read(taking.merged.books.value(book.key()).fields.value(field).value);
+        if (record && record->to)
+            further(taking.library, book.value(), *record->to);
     }
 }
 
@@ -444,5 +461,6 @@ int SyncTakeGraph::take(Library &library, const ReducedState &merged, const QHas
     takeDays(taking);
     takeNames(taking);
     takeBuilt(taking);
+    takeMade(taking);
     return taking.changed;
 }

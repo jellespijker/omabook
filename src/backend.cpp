@@ -81,6 +81,7 @@ Backend::Backend(Settings *settings, FilePicker *picker, QObject *parent, AiFact
 
     startScripts(pluginFolder);
     m_graphJobs = new GraphJobs(this);
+    m_aiUpdates = new AiUpdateDesk(this, m_settings);
 }
 
 Backend::~Backend() {

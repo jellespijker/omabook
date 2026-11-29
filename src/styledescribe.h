@@ -51,6 +51,18 @@ struct Done {
     bool nothingRead = false; // the book isn't begun, so there is nothing to send
     [[nodiscard]] QJsonObject toJson() const;
 };
+// What of a book is described again: those of these sections that end at or
+// before `upTo`.
+struct Again {
+    QList<int> sections;
+    GraphPlace upTo;
+};
+// The requests describing them would take.
+[[nodiscard]] std::expected<QList<QList<GraphBuild::Passage>>, Failure> asked(const Library &library, qint64 bookId, const Again &again);
+// Describes them, as describe() does: each answer is kept as it comes.
+[[nodiscard]] std::expected<Done, Failure> redescribe(const Library &library, qint64 bookId, const Again &again, const Asker &ask,
+                                                      const std::function<bool()> &stop = {});
+
 // Describes the chapters of a book not described yet, up to where it was
 // read, or all of it with `whole`; `again` describes them anew. Each answer is
 // kept as it comes; a call that fails, or `stop`, ends it there.

@@ -87,7 +87,7 @@ QJsonObject scopes(const Graph &graph);
 QJsonObject everyScope(const Library &library);
 // A world forked from what the tenant sees.
 QJsonObject copyScope(Graph graph, const QString &from, const QString &to);
-QJsonObject removeScope(Library &library, const QString &scope);
+QJsonObject removeScope(const Library &library, const QString &scope);
 // {"days": [{"book", "title", "day", "from", "to"}]}: what was read when.
 QJsonObject log(const Graph &graph, qint64 bookId = 0);
 // Brings the books' own nodes (status, stars, authors, series, tags) in

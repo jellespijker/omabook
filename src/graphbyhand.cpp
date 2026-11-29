@@ -45,3 +45,17 @@ QJsonObject GraphByHand::link(const Graph &graph, const QCommandLineParser &pars
     return GraphOps::link(graph, words.value(1).toLongLong(), words.value(2).toLongLong(), words.mid(3).join(' '), parser.value("note"),
                           learned);
 }
+
+QJsonObject GraphOps::copyScope(Graph graph, const QString &from, const QString &to) {
+    if (!graph.copyScope(from, to))
+        return {{"error", "A scope is copied to a new name: \"" + to + "\" is taken, empty, or there is nothing in \"" + from + "\"."}};
+    return {{"scope", to}, {"copied_from", from}};
+}
+
+QJsonObject GraphOps::removeScope(const Library &library, const QString &scope) {
+    Graph graph(library);
+    if (scope.isEmpty() || !graph.scopes().contains(scope) || !graph.removeScope(scope))
+        return {
+            {"error", scope.isEmpty() ? QString("The general graph is not a scope to remove.") : "There is no scope \"" + scope + "\"."}};
+    return {{"removed_scope", scope}};
+}

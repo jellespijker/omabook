@@ -38,10 +38,10 @@ AppPopup {
     readonly property var kinds: ({
         "library": ["library.add", "library.add_folder", "library.new", "library.filter", "library.suggest", "library.ask",
                     "library.collections", "library.publish", "library.subscribe", "library.libraries", "library.sync", "library.sites", "library.devices", "library.snapshots", "library.hubs", "library.stats", "library.tidy",
-                    "library.graph", "library.graph_build", "library.group", "library.details", "library.plugins",
+                    "library.graph", "library.graph_build", "library.ai_update", "library.group", "library.details", "library.plugins",
                     "global.settings", "global.change", "global.help", "global.quit"],
         "book": ["library.read", "library.details", "library.edit", "library.lookup", "library.collection_book",
-                 "library.graph_book", "library.chronology_book", "library.transcribe", "library.style_describe", "library.found_graph", "library.found_moment", "library.export", "library.remove"],
+                 "library.graph_book", "library.ai_update", "library.chronology_book", "library.transcribe", "library.style_describe", "library.found_graph", "library.found_moment", "library.export", "library.remove"],
         "reader": ["reader.back", "reader.contents", "reader.annotations", "reader.find", "reader.bookmark", "reader.read_aloud", "reader.voice", "reader.sentence_back",
                    "reader.sentence_next", "reader.read_aloud_stop", "reader.ask", "reader.catch_up",
                    "reader.cast", "reader.graph", "reader.chronology", "reader.marks", "reader.plugin_marks", "reader.select", "reader.note", "reader.notes", "reader.fold_margin", "reader.ink", "reader.show_ink", "reader.format", "reader.pages", "reader.layout",

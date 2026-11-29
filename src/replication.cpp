@@ -58,8 +58,8 @@ constexpr auto kept = "EXISTS (SELECT 1 FROM kept_ops AS k WHERE k.space = o.spa
         fields << u"'"_s + field + u"'"_s;
     // A unary plus keeps SQLite from looking the thing up by its index.
     const QString entity = reading == Reading::RangesOnly ? u"+o.entity"_s : u"o.entity"_s;
-    const QString kinds = u"(("_s + entity + u" = 'book' AND (o.field IN ("_s + fields.join(u", "_s) + u") OR o.field LIKE 'tag:%')) OR "_s
-                          + entity + u" = 'collection' OR ("_s + entity
+    const QString kinds = u"(("_s + entity + u" = 'book' AND (o.field IN ("_s + fields.join(u", "_s)
+                          + u") OR o.field LIKE 'tag:%' OR o.field LIKE 'ai:%')) OR "_s + entity + u" = 'collection' OR ("_s + entity
                           + u" IN ('node', 'fact', 'edge', 'reading_log', 'subscription', 'annotation', 'goal', 'private') "
                             "AND (s.name LIKE 'personal:%' OR s.name LIKE 'world:%')) OR s.name LIKE 'plugin:%')"_s;
     const QString which = use == Use::Sending ? u"("_s + kinds + u" OR "_s + QLatin1StringView(kept) + u")"_s

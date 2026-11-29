@@ -76,7 +76,7 @@ ApplicationWindow {
     readonly property bool touch: touchscreen || touchSeen
     readonly property bool dialogOpen: library.popupOpen || help.opened || edit.opened || lookup.opened || prefs.opened || removal.opened
                                        || libraries.opened || pluginList.opened || pluginAsk.opened || aiSettings.opened
-                                       || tidyUp.opened || readingStats.opened || readingSites.opened || phones.opened || snapshotsPanel.opened || hubs.opened || graphBuild.opened || askLibrary.opened || changeIt.opened
+                                       || aiUpdate.opened || tidyUp.opened || readingStats.opened || readingSites.opened || phones.opened || snapshotsPanel.opened || hubs.opened || graphBuild.opened || askLibrary.opened || changeIt.opened
                                        || collectionEditor.opened || commandMenu.opened || publishing.opened || subscribing.opened
                                        || (!!readerLoader.item && readerLoader.item.popupOpen) || tour.running
                                        || (!!graphLoader.item && graphLoader.item.popupOpen)
@@ -89,7 +89,7 @@ ApplicationWindow {
     // import, the graph.
     readonly property bool working: backend.busy || backend.searching || librarian.busy || librarian.answering
                                     || librarian.changing || assistant.busy || assistant.graphBusy
-                                    || backend.graphJobs.busy || backend.graphJobs.planning
+                                    || backend.graphJobs.busy || backend.graphJobs.planning || backend.aiUpdates.busy
                                     || librarian.sites.working
     // What is at work where it can't be seen, because its dialog or pane is
     // closed; empty when everything at work is in view.
@@ -232,6 +232,7 @@ ApplicationWindow {
     function showHubs() { hubs.open() }
     function showThemes() { if (theme.themes) themePicker.open() }
     function showGraphBuild(id) { graphBuild.show(id) }
+    function showAiUpdate(id) { aiUpdate.show(id) }
     function showAskLibrary() { askLibrary.open() }
     // The AI finds books for a question (a leading "?" is let go of).
     function showAiSearch(question) { aiSearch.ask(question) }
@@ -484,6 +485,7 @@ ApplicationWindow {
     AiSettingsDialog { id: aiSettings }
     ThemePicker { id: themePicker }
     GraphBuildDialog { id: graphBuild }
+    AiUpdateLayer { id: aiUpdate }
     AskLibraryDialog { id: askLibrary }
     AiSearchDialog {
         id: aiSearch

@@ -47,11 +47,17 @@ struct Applied {
     bool understood = false; // the answer held the JSON asked for
     int links = 0, topics = 0;
 };
+// What a comparison keeps to.
+struct Bound {
+    std::optional<GraphPlace> at; // how far the book is compared; as far as its graph goes when empty
+    GraphKeep *keep = nullptr;    // for one made again (graphkeep.h)
+};
 // Lays a model's answer into the graph: only links between a thing that was
 // offered of this book and one that was offered of another, and none
 // between two that are connected already. An answer that is not the JSON
 // asked for changes nothing.
-Applied apply(Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer, const QString &answer);
+Applied apply(const Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer, const QString &answer,
+              GraphKeep *keep = nullptr);
 
 // Whether connecting a book would send a request now: it has a graph, there
 // is something to compare it with, and that comparison was not made before.
@@ -68,7 +74,7 @@ struct Connected {
 };
 // Connects a book to the others, with one request. `again` asks even when
 // the same comparison was made before.
-Connected connect(Library &library, qint64 bookId, const GraphBuild::Asker &ask, bool again = false);
+Connected connect(Library &library, qint64 bookId, const GraphBuild::Asker &ask, bool again = false, const Bound &bound = {});
 // Keeps that a comparison was made, so it is not made again.
 void setConnected(Library &library, qint64 bookId, const GraphPlace &at, const Offer &offer);
 

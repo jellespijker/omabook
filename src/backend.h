@@ -11,16 +11,15 @@
 #include <memory>
 
 #include "ai.h"
+#include "aiupdatedesk.h"
 #include "audiodevices.h"
 #include "booklistmodel.h"
 #include "dictation.h"
-#include "spokenanswer.h"
-#include "voicecommands.h"
 #include "filepicker.h"
 #include "folio.h"
+#include "graphjobs.h"
 #include "library.h"
 #include "metadatasource.h"
-#include "graphjobs.h"
 #include "plugindesk.h"
 #include "pluginmanager.h"
 #include "plugins.h"
@@ -28,8 +27,10 @@
 #include "settings.h"
 #include "spacedesk.h"
 #include "speechinstall.h"
+#include "spokenanswer.h"
 #include "styledesk.h"
 #include "transcriptdesk.h"
+#include "voicecommands.h"
 
 struct SyncSummary;
 
@@ -84,6 +85,7 @@ class Backend : public QObject {
     Q_PROPERTY(PluginManager *pluginManager READ pluginManager CONSTANT)
     // Building the knowledge graph for books after the fact.
     Q_PROPERTY(GraphJobs *graphJobs READ graphJobs CONSTANT)
+    Q_PROPERTY(AiUpdateDesk *aiUpdates READ aiUpdates CONSTANT)
     // Publishing a collection for others, and subscribing to one of theirs.
     Q_PROPERTY(SpaceDesk *spaces READ spaces CONSTANT)
     // The library's view in the file manager, kept in step while the window
@@ -200,6 +202,7 @@ public:
     VoiceCommands *voiceCommands() noexcept { return &m_voiceCommands; }
     PluginManager *pluginManager() noexcept { return m_pluginManager.get(); }
     GraphJobs *graphJobs() noexcept { return m_graphJobs; }
+    AiUpdateDesk *aiUpdates() noexcept { return m_aiUpdates; }
     SpaceDesk *spaces() noexcept { return &m_spaces; }
 
     // For what works on the whole library (the librarian): a model, the
@@ -409,6 +412,7 @@ private:
     std::unique_ptr<ScriptPlugins> m_scripts;
     std::unique_ptr<PluginManager> m_pluginManager;
     GraphJobs *m_graphJobs = nullptr; // a child of this, so it goes with it
+    AiUpdateDesk *m_aiUpdates = nullptr; // likewise
     QFuture<void> m_pluginsLoading;
     QFuture<void> m_calibreLooking;
     bool m_calibreSwitchedOff = false;

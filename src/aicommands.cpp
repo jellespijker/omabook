@@ -11,6 +11,7 @@
 
 #include "ai.h"
 #include "aiendpoint.h"
+#include "aiupdatecommands.h"
 #include "openaiprovider.h"
 #include "secretstore.h"
 #include "settings.h"
@@ -111,13 +112,17 @@ int key(bool forget, bool json) {
 } // namespace
 
 int runAiCli(const QStringList &arguments) {
+    // These work on a library, with options of their own.
+    if (const QString first = arguments.value(2); first == "behind"_L1 || first == "update"_L1)
+        return runAiUpdateCli(arguments);
     QCommandLineParser parser;
     parser.setApplicationDescription(
         u"A server that speaks the OpenAI-compatible API as the AI: Omarchy's local models, Ollama, OpenAI, or any "
         "other (OpenRouter, Groq, LM Studio, llama.cpp, vLLM, ...) by its address.\n\n"
         "  use <preset> [address]   Make it the AI: omarchy-local, ollama, openai or custom\n"
         "  models                   List the models it has; those that run elsewhere are marked\n"
-        "  key [--forget]           Keep its key, read from standard input, in the keyring"_s);
+        "  key [--forget]           Keep its key, read from standard input, in the keyring\n"
+        "  behind, update           Bring books up to date with newer AI features (omabook ai update --help)"_s);
     parser.addHelpOption();
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     parser.addOption({u"forget"_s, u"key: forget the key instead."_s});

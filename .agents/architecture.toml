@@ -70,6 +70,7 @@ modules = [
   "bookfolder",
   "graphstyle", "styleprofile",
   "edgenotes",
+  "aiversions", "graphkeep", "graphexport",
 ]
 
 [layers.services]
@@ -77,7 +78,7 @@ summary = "What talks to the outside or to a model: AI, metadata sources, readin
 uses = ["library", "formats", "foundation"]
 modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
-  "graphbuilder", "graphlinks", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helptopics", "importer", "importsummary", "interfacechange", "manual",
+  "graphbuilder", "graphlinks", "graphscene", "graphtimespass", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helptopics", "importer", "importsummary", "interfacechange", "manual",
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
   "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk", "scriptlaunchers",
@@ -115,6 +116,7 @@ modules = [
   "hubstore", "hubstorebridge",
   "hubdevices",
   "synctakereading",
+  "aiupdate", "aiupdatework",
 ]
 
 # The two front ends are peers: neither includes the other. What both need
@@ -122,7 +124,7 @@ modules = [
 [layers.commands]
 summary = "The command line and the MCP server."
 uses = ["operations", "services", "library", "formats", "foundation"]
-modules = ["aicommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "mcpbulk", "tidytools", "hubautocommands", "stylecommands", "styletools", "reportcommands", "skillcommands"]
+modules = ["aicommands", "aiupdatecommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "mcpbulk", "tidytools", "hubautocommands", "stylecommands", "styletools", "reportcommands", "skillcommands"]
 
 [layers.window]
 summary = "The window: QML-facing models, the reader, the assistant and the dialogs' back ends."
@@ -137,6 +139,7 @@ modules = [
   "hubdesk",
   "screenshotview", "styledesk",
   "reportdesk",
+  "aiupdatedesk",
 ]
 
 [layers.app]

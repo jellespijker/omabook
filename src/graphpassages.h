@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QJsonValue>
 #include <QList>
 #include <QString>
@@ -31,6 +32,10 @@ constexpr int mostNodes = 40, mostEdges = 60;
 // read once the reader is on it, and its facts are placed at its start.
 QList<Passage> passages(const Document &document, const std::optional<GraphPlace> &after, const GraphPlace &upTo);
 qsizetype size(const QList<Passage> &passages);
+
+// The JSON object in a model's answer, wherever it put it: bare, fenced, or
+// after a remark; nothing when there is none.
+[[nodiscard]] std::optional<QJsonObject> answerObject(const QString &answer);
 
 // A section number as a model writes it: a number, or a number in a string;
 // -1 when it is neither.

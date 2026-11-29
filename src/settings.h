@@ -397,6 +397,10 @@ public:
     void setTour(const QString &state) { set("tour", state); }
     QString newsSeen() const { return m_values.value("news_seen").toString(); }
     void setNewsSeen(const QString &version) { set("news_seen", version); }
+    // The versions of the AI features (AiVersions::signature) bringing books
+    // up to date was last offered for, so it is offered once.
+    QString aiUpdatesOffered() const { return m_values.value("ai_updates_offered").toString(); }
+    void setAiUpdatesOffered(const QString &versions) { set("ai_updates_offered", versions); }
 
 signals:
     void changed();

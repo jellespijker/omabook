@@ -135,9 +135,10 @@ QJsonObject GraphOps::build(Library &library, qint64 bookId, const std::optional
     if (!whole && !upTo && read.percent <= 0)
         return problem("This book has not been read yet, and its graph goes no further than its reader. Name a section "
                        "with --upto, or take the whole book with --all.");
+    std::optional<GraphKeep> keep;
     if (again)
-        GraphBuild::forgetBuilt(library, bookId);
-    const GraphBuild::Built built = GraphBuild::build(library, *document, bookId, goal, ask, said);
+        keep = GraphBuild::startOver(library, bookId);
+    const auto built = GraphBuild::build(library, *document, bookId, goal, ask, {.said = said, .keep = keep ? &*keep : nullptr});
     // Nothing at all could be asked: that is a failure, not a thin graph.
     if (!built.complete && built.requests == 0)
         return problem(built.problems.value(0, "The graph could not be built."));
@@ -186,20 +187,6 @@ QJsonObject GraphOps::connect(Library &library, qint64 bookId, const GraphBuild:
     }
     answer.insert("connections", connections);
     return answer;
-}
-
-QJsonObject GraphOps::copyScope(Graph graph, const QString &from, const QString &to) {
-    if (!graph.copyScope(from, to))
-        return problem("A scope is copied to a new name: \"" + to + "\" is taken, empty, or there is nothing in \"" + from + "\".");
-    return {{"scope", to}, {"copied_from", from}};
-}
-
-QJsonObject GraphOps::removeScope(Library &library, const QString &scope) {
-    Graph graph(library);
-    if (scope.isEmpty() || !graph.scopes().contains(scope) || !graph.removeScope(scope))
-        return problem(scope.isEmpty() ? QString("The general graph is not a scope to remove.")
-                                       : "There is no scope \"" + scope + "\".");
-    return {{"removed_scope", scope}};
 }
 
 QJsonObject GraphOps::sync(Library &library) {

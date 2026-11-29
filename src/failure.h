@@ -176,9 +176,13 @@ public:
         MeaningNotIndexed, // {}: no book asked about is indexed by meaning
         StyleNoText,       // {}: the book has no words to measure
         StyleNotKept,      // {}
-        StyleAnswerUnread, // {section}: the model's answer wasn't the JSON asked for
-        MeaningNoText,     // {}: the book has no words to index
-        MeaningCancelled,  // {}
+        AnswerUnread,      // {section}: the model's answer wasn't the JSON asked for
+        // Why a book is left out of bringing it up to date (AiUpdate, #318).
+        AiUpdateUpToDate, // {}
+        AiUpdateAhead,    // {}: what is behind lies past the reader's place
+        AiUpdateNoFile,   // {}
+        MeaningNoText,    // {}: the book has no words to index
+        MeaningCancelled, // {}
         // A book's details written into its EPUB (formats, library; #74).
         ZipUnchangeable,       // {}
         EpubPackageUnwritable, // {}

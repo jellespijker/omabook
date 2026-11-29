@@ -276,7 +276,6 @@
   "Answers come from %1. Handwriting, speech, voices and the meaning index each have a provider of their own.": "Las respuestas vienen de %1. La escritura a mano, el habla, las voces y el índice de significado tienen cada uno su propio proveedor.",
   "Antigravity, with your subscription": "Antigravity, con su suscripción",
   "As far as read here": "Según lo leído aquí",
-  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. `omabook graph build <book> --again` does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "Mientras la IA construye el grafo de un libro, anota cuándo ocurren los acontecimientos, hasta donde el libro lo dice, y qué viene antes de qué; nunca adivina una fecha. `omabook graph build <book> --again` lo hace para un libro construido antes. A mano: `omabook chronology set-when`, `order`, `place` y `timeline add`, que se imponen a lo que dicen los libros.",
   "As the AI notes what you read, it notes when the events happen too, and how they follow each other. They show here as far as you have read.": "Mientras la IA anota lo que lees, anota también cuándo ocurren los eventos y cómo se suceden. Aparecen aquí hasta donde has leído.",
   "As you finish chapters, the AI notes who and what is in the book and how they relate, never past where you are. Your questions, stars and reading days join it. {library.graph} shows it.": "Al terminar capítulos, la IA anota quién y qué aparece en el libro y cómo se relacionan, nunca más allá de donde vas. Tus preguntas, estrellas y días de lectura se suman. {library.graph} lo muestra.",
   "Ask %1": "Preguntar a %1",
@@ -3446,5 +3445,41 @@
   "Old measures, in metric": "Medidas antiguas, en sistema métrico",
   "The Barbarian Units plugin marks old and imperial measures in the book you are reading and shows them in metric: \"a hundred feet\" is about 30 metres. Install it from {library.plugins}.": "El plugin Barbarian Units marca las medidas antiguas e imperiales del libro que lees y las muestra en sistema métrico: «a hundred feet» son unos 30 metros. Instálalo desde {library.plugins}.",
   "Reports are on unless turned off": "Informes activos si no los apagas",
-  "A build that can send reports now has them on unless you turn them off, and counts each run: how long it lasted, how it ended and a random install id. You are told first; {global.settings} and `omabook reports off` turn them off.": "Una compilación que puede enviar informes ahora los tiene activos mientras no los apagues, y cuenta cada ejecución: cuánto duró, cómo terminó y un identificador de instalación aleatorio. Primero se te avisa; {global.settings} y `omabook reports off` los apagan."
+  "A build that can send reports now has them on unless you turn them off, and counts each run: how long it lasted, how it ended and a random install id. You are told first; {global.settings} and `omabook reports off` turn them off.": "Una compilación que puede enviar informes ahora los tiene activos mientras no los apagues, y cuenta cada ejecución: cuánto duró, cómo terminó y un identificador de instalación aleatorio. Primero se te avisa; {global.settings} y `omabook reports off` los apagan.",
+  "%Ln books are behind.": {
+    "one": "%Ln libro está atrasado.",
+    "many": "%Ln libros están atrasados.",
+    "other": "%Ln libros están atrasados."
+  },
+  "%Ln books can gain from newer AI features. Nothing is sent until you say so.": {
+    "one": "%Ln libro puede aprovechar funciones de IA más nuevas. No se envía nada hasta que tú lo digas.",
+    "many": "%Ln libros pueden aprovechar funciones de IA más nuevas. No se envía nada hasta que tú lo digas.",
+    "other": "%Ln libros pueden aprovechar funciones de IA más nuevas. No se envía nada hasta que tú lo digas."
+  },
+  "%Ln books worked on: %1 events dated, %2 connections, %3 chapters described.": {
+    "one": "%Ln libro trabajado: %1 sucesos fechados, %2 conexiones, %3 capítulos descritos.",
+    "many": "%Ln libros trabajados: %1 sucesos fechados, %2 conexiones, %3 capítulos descritos.",
+    "other": "%Ln libros trabajados: %1 sucesos fechados, %2 conexiones, %3 capítulos descritos."
+  },
+  "Book %1 of %2: %3. %Ln requests so far.": {
+    "one": "Libro %1 de %2: %3. %Ln solicitud hasta ahora.",
+    "many": "Libro %1 de %2: %3. %Ln solicitudes hasta ahora.",
+    "other": "Libro %1 de %2: %3. %Ln solicitudes hasta ahora."
+  },
+  "AI features learn new things. The model for quick work reads these books again where needed, no further than you have read. What you added, changed, merged or removed by hand stays as it is.": "Las funciones de IA aprenden cosas nuevas. El modelo para trabajos rápidos vuelve a leer estos libros donde haga falta, sin pasar de donde vas. Lo que agregaste, cambiaste, combinaste o quitaste a mano se queda como está.",
+  "All books that are behind": "Todos los libros atrasados",
+  "Bring books up to date": "Poner los libros al día",
+  "Bring books up to date with newer AI features": "Poner los libros al día con funciones de IA más nuevas",
+  "Bringing books up to date…": "Poniendo los libros al día…",
+  "Connections to the other books you have read.": "Conexiones con los otros libros que has leído.",
+  "How each chapter is written.": "Cómo está escrito cada capítulo.",
+  "Stopped. Start again to go on where it stopped.": "Detenido. Vuelve a empezar para seguir donde se quedó.",
+  "The people, places and ideas of the book, and how they relate.": "Las personas, los lugares y las ideas del libro, y cómo se relacionan.",
+  "There is nothing to bring up to date for these books.": "No hay nada que poner al día en estos libros.",
+  "Update with Newer AI…": "Actualizar con IA más nueva…",
+  "When the book's events happen, on timelines.": "Cuándo suceden los hechos del libro, en líneas de tiempo.",
+  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. {library.ai_update} does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "Mientras la IA construye el grafo de un libro, anota cuándo ocurren los acontecimientos, hasta donde el libro lo dice, y qué viene antes de qué; nunca adivina una fecha. {library.ai_update} lo hace para un libro construido antes. A mano: `omabook chronology set-when`, `order`, `place` y `timeline add`, que se imponen a lo que dicen los libros.",
+  "It is up to date.": "Está al día.",
+  "Nothing past the place you read to is sent: read on to bring the rest up to date.": "No se envía nada más allá de donde vas: sigue leyendo para poner al día el resto.",
+  "It has no file to read from.": "No tiene ningún archivo que leer."
 }

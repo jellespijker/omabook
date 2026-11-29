@@ -247,7 +247,6 @@
   "Answers come from %1. Handwriting, speech, voices and the meaning index each have a provider of their own.": "Antwoorden komen van %1. Handschrift, spraak, stemmen en de betekenisindex hebben elk een eigen aanbieder.",
   "Antigravity, with your subscription": "Antigravity, met je abonnement",
   "As far as read here": "Zo ver als hier gelezen",
-  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. `omabook graph build <book> --again` does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "Terwijl de AI de graaf van een boek bouwt, noteert hij wanneer gebeurtenissen plaatsvinden, voor zover het boek dat zegt, en wat voor wat komt; een datum raadt hij nooit. `omabook graph build <book> --again` doet het voor een boek dat eerder gebouwd is. Met de hand: `omabook chronology set-when`, `order`, `place` en `timeline add`, die het winnen van wat de boeken zeggen.",
   "As the AI notes what you read, it notes when the events happen too, and how they follow each other. They show here as far as you have read.": "Terwijl de AI noteert wat je leest, noteert ze ook wanneer de gebeurtenissen plaatsvinden en hoe ze elkaar opvolgen. Ze staan hier zover je hebt gelezen.",
   "As you finish chapters, the AI notes who and what is in the book and how they relate, never past where you are. Your questions, stars and reading days join it. {library.graph} shows it.": "Terwijl je hoofdstukken uitleest, noteert de AI wie en wat er in het boek voorkomt en hoe ze samenhangen, nooit verder dan waar je bent. Je vragen, sterren en leesdagen komen erbij. {library.graph} toont hem.",
   "Ask %1": "Vraag het aan %1",
@@ -3321,5 +3320,37 @@
   "Old measures, in metric": "Oude maten, metrisch",
   "The Barbarian Units plugin marks old and imperial measures in the book you are reading and shows them in metric: \"a hundred feet\" is about 30 metres. Install it from {library.plugins}.": "De plugin Barbarian Units markeert oude en Engelse maten in het boek dat je leest en toont ze metrisch: ‘a hundred feet’ is ongeveer 30 meter. Installeer hem via {library.plugins}.",
   "Reports are on unless turned off": "Rapporten staan aan, tot je ze uitzet",
-  "A build that can send reports now has them on unless you turn them off, and counts each run: how long it lasted, how it ended and a random install id. You are told first; {global.settings} and `omabook reports off` turn them off.": "Een build die rapporten kan sturen heeft ze nu aan tot je ze uitzet, en telt elke start: hoe lang die duurde, hoe die eindigde en een willekeurige installatie-id. Je hoort het eerst; {global.settings} en `omabook reports off` zetten ze uit."
+  "A build that can send reports now has them on unless you turn them off, and counts each run: how long it lasted, how it ended and a random install id. You are told first; {global.settings} and `omabook reports off` turn them off.": "Een build die rapporten kan sturen heeft ze nu aan tot je ze uitzet, en telt elke start: hoe lang die duurde, hoe die eindigde en een willekeurige installatie-id. Je hoort het eerst; {global.settings} en `omabook reports off` zetten ze uit.",
+  "%Ln books are behind.": {
+    "one": "%Ln boek loopt achter.",
+    "other": "%Ln boeken lopen achter."
+  },
+  "%Ln books can gain from newer AI features. Nothing is sent until you say so.": {
+    "one": "%Ln boek kan baat hebben bij nieuwere AI-functies. Er wordt niets verzonden tot je dat zegt.",
+    "other": "%Ln boeken kunnen baat hebben bij nieuwere AI-functies. Er wordt niets verzonden tot je dat zegt."
+  },
+  "%Ln books worked on: %1 events dated, %2 connections, %3 chapters described.": {
+    "one": "%Ln boek bewerkt: %1 gebeurtenissen gedateerd, %2 verbanden, %3 hoofdstukken beschreven.",
+    "other": "%Ln boeken bewerkt: %1 gebeurtenissen gedateerd, %2 verbanden, %3 hoofdstukken beschreven."
+  },
+  "Book %1 of %2: %3. %Ln requests so far.": {
+    "one": "Boek %1 van %2: %3. Tot nu toe %Ln verzoek.",
+    "other": "Boek %1 van %2: %3. Tot nu toe %Ln verzoeken."
+  },
+  "AI features learn new things. The model for quick work reads these books again where needed, no further than you have read. What you added, changed, merged or removed by hand stays as it is.": "AI-functies leren nieuwe dingen. Het model voor snel werk leest deze boeken waar nodig opnieuw, niet verder dan jij bent. Wat je met de hand hebt toegevoegd, veranderd, samengevoegd of verwijderd, blijft zo.",
+  "All books that are behind": "Alle boeken die achterlopen",
+  "Bring books up to date": "Boeken bijwerken",
+  "Bring books up to date with newer AI features": "Boeken bijwerken met nieuwere AI-functies",
+  "Bringing books up to date…": "Boeken worden bijgewerkt…",
+  "Connections to the other books you have read.": "Verbanden met de andere boeken die je hebt gelezen.",
+  "How each chapter is written.": "Hoe elk hoofdstuk geschreven is.",
+  "Stopped. Start again to go on where it stopped.": "Gestopt. Start opnieuw om verder te gaan waar het stopte.",
+  "The people, places and ideas of the book, and how they relate.": "De personen, plaatsen en ideeën van het boek, en hoe ze samenhangen.",
+  "There is nothing to bring up to date for these books.": "Voor deze boeken valt er niets bij te werken.",
+  "Update with Newer AI…": "Bijwerken met nieuwere AI…",
+  "When the book's events happen, on timelines.": "Wanneer de gebeurtenissen van het boek plaatsvinden, op tijdlijnen.",
+  "As the AI builds a book's graph, it notes when events happen, as far as the book says, and what comes before what; it never guesses a date. {library.ai_update} does it for a book built before. By hand, `omabook chronology set-when`, `order`, `place` and `timeline add`, which win over what the books say.": "Terwijl de AI de graaf van een boek bouwt, noteert hij wanneer gebeurtenissen plaatsvinden, voor zover het boek dat zegt, en wat voor wat komt; een datum raadt hij nooit. {library.ai_update} doet het voor een boek dat eerder gebouwd is. Met de hand: `omabook chronology set-when`, `order`, `place` en `timeline add`, die het winnen van wat de boeken zeggen.",
+  "It is up to date.": "Het is bij.",
+  "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Voorbij de plek waar je bent wordt niets verzonden: lees verder om de rest bij te werken.",
+  "It has no file to read from.": "Er is geen bestand om uit te lezen."
 }

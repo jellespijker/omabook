@@ -71,6 +71,9 @@ std::expected<bool, Failure> keep(const Library &library, qint64 bookId, bool ag
 
 // Keeps what a model said of chapters, in place of what it said of those before.
 void keepChapters(const Library &library, qint64 bookId, const QList<Chapter> &chapters);
+// The chapters described by an older version than this one (AiVersions), each
+// where it ends, whether the reader has reached it or not.
+[[nodiscard]] QList<GraphPlace> olderChapters(const Library &library, qint64 bookId);
 // Every chapter described, whether the reader has reached it or not: what
 // not to send again.
 [[nodiscard]] QList<int> describedSections(const Library &library, qint64 bookId);

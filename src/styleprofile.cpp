@@ -9,6 +9,7 @@
 #include <ranges>
 #include <tuple>
 
+#include "aiversions.h"
 #include "booktext.h"
 #include "formats.h"
 #include "graphcontext.h"
@@ -336,12 +337,30 @@ void StyleProfile::keepChapters(const Library &library, qint64 bookId, const QLi
         // "at" for the same reason a part has it.
         QJsonObject said = chapter.toJson();
         said.insert("at", chapter.end.section);
+        said.insert("v", AiVersions::current(AiVersions::Feature::Style));
         const QString value = compact(said);
         for (const GraphFact &fact : before)
             if (fact.kind == "style.chapter"_L1 && fact.revealed.place.section == chapter.end.section && fact.value != value)
                 graph.forgetFact(fact.id);
         graph.learn(node, u"style.chapter"_s, value, GraphMoment{{bookId, chapter.end}, {}});
     }
+}
+
+QList<GraphPlace> StyleProfile::olderChapters(const Library &library, qint64 bookId) {
+    // A chapter said before versions were kept was said by the first.
+    QMap<int, std::pair<int, GraphPlace>> newest;
+    for (const GraphFact &fact : Graph(library).styleFacts(bookId)) {
+        if (fact.kind != "style.chapter"_L1)
+            continue;
+        auto &[version, place] = newest[fact.revealed.place.section];
+        version = std::max(version, parsed(fact.value).value("v"_L1).toInt(1));
+        place = fact.revealed.place;
+    }
+    QList<GraphPlace> older;
+    for (const auto &[version, place] : std::as_const(newest))
+        if (version < AiVersions::current(AiVersions::Feature::Style))
+            older << place;
+    return older;
 }
 
 QList<int> StyleProfile::describedSections(const Library &library, qint64 bookId) {

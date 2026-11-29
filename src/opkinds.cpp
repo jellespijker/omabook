@@ -54,7 +54,10 @@ template <std::size_t N> [[nodiscard]] bool among(const std::array<QLatin1String
 
 std::span<const QLatin1StringView> OpKinds::travellingBookFields() { return bookFields; }
 
-bool OpKinds::travelsOfABook(const QString &field) { return among(bookFields, field) || field.startsWith("tag:"_L1); }
+bool OpKinds::travelsOfABook(const QString &field) {
+    // A tag of its own, or what an AI product of it was made with (AiVersions, #318).
+    return among(bookFields, field) || field.startsWith("tag:"_L1) || field.startsWith("ai:"_L1);
+}
 
 bool OpKinds::known(const SpaceOperation &op) {
     if (isForgotten(op))

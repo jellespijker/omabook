@@ -22,6 +22,7 @@
 
 #include "edgenotes.h"
 #include "graph.h"
+#include "graphkeep.h"
 #include "graphrows.h"
 #include "library.h"
 #include "spaces.h"
@@ -164,6 +165,8 @@ QString Graph::writtenIn(qint64 node) const {
 
 qint64 Graph::link(qint64 source, qint64 target, const QString &kind, const QString &note, const std::optional<GraphPlace> &learned,
                    const QString &anchor) {
+    if (m_keep)
+        return m_keep->link(unkept(), {source, target, kind, note, learned, anchor});
     const QString relation = kind.simplified().toLower();
     if (source == 0 || target == 0 || source == target || relation.isEmpty() || !node(source) || !node(target))
         return 0;
@@ -319,4 +322,11 @@ bool Graph::editOwn(qint64 id, const QString &called, const QString &said) {
 // A style profile measured or described again (#176).
 bool Graph::forgetFact(qint64 fact) {
     return m_library->exec("DELETE FROM graph_facts WHERE id = ?" + andWithin(&TenantFilter::hasFact, u"graph_facts.id"), {fact});
+}
+
+QList<GraphEdge> Graph::relationsFrom(qint64 node) const {
+    QList<GraphEdge> edges;
+    for (QSqlQuery query = m_library->query(QString("SELECT %1 FROM graph_edges WHERE source = ?").arg(edgeColumns), {node}); query.next();)
+        edges << edgeFrom(query);
+    return edges;
 }

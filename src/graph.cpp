@@ -1,6 +1,7 @@
 #include "graph.h"
 
 #include "booksides.h"
+#include "graphkeep.h"
 #include "graphrows.h"
 #include "spaces.h"
 
@@ -38,12 +39,6 @@ namespace {
     return edge.learned.bookId > 0 ? std::optional(edge.learned) : std::nullopt;
 }
 
-[[nodiscard]] QString xml(const QString &text) { return text.toHtmlEscaped(); }
-// A string literal for Cypher and DOT, which escape alike.
-[[nodiscard]] QString quoted(QString text) {
-    return "\"" + text.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n") + "\"";
-}
-
 } // namespace
 
 QStringList GraphNode::aliases() const {
@@ -51,102 +46,6 @@ QStringList GraphNode::aliases() const {
     for (const QJsonValue &alias : data.value("aliases").toArray())
         names << alias.toString();
     return names;
-}
-
-QJsonObject GraphNode::toJson() const {
-    QJsonObject object{{"id", id}, {"kind", kind}, {"name", name}};
-    if (!scope.isEmpty()) object.insert("scope", scope);
-    if (!summary.isEmpty()) object.insert("summary", summary);
-    if (!data.isEmpty()) object.insert("data", data);
-    if (bookId > 0) object.insert("book", bookId);
-    return object;
-}
-
-namespace {
-QJsonObject momentJson(const GraphMoment &moment) {
-    QJsonObject object{{"book", moment.place.bookId}, {"section", moment.place.section}, {"fraction", moment.place.fraction}};
-    if (!moment.anchor.isEmpty())
-        object.insert("anchor", moment.anchor);
-    return object;
-}
-} // namespace
-
-QJsonObject GraphFact::toJson() const {
-    QJsonObject object{{"id", id}, {"node", node}, {"kind", kind}, {"value", value}};
-    if (revealed.place.bookId > 0)
-        object.insert("revealed", momentJson(revealed));
-    return object;
-}
-
-QJsonObject GraphReveal::toJson() const {
-    QJsonObject object{{"what", what}, {"text", text}};
-    if (revealed.place.bookId > 0)
-        object.insert("revealed", momentJson(revealed));
-    if (what == "relation") {
-        object.insert("edge", edge);
-        object.insert("other", other);
-        object.insert("other_name", otherName);
-        object.insert("outgoing", outgoing);
-    }
-    return object;
-}
-
-QJsonObject GraphEdge::toJson() const {
-    QJsonObject object{{"id", id}, {"source", source}, {"target", target}, {"kind", kind}};
-    if (!note.isEmpty()) object.insert("note", note);
-    if (learned.bookId > 0)
-        object.insert("learned", momentJson({learned, anchor}));
-    if (across())
-        object.insert("across", true);
-    return object;
-}
-
-QJsonObject GraphView::toJson() const {
-    QJsonArray nodeArray, edgeArray;
-    for (const GraphNode &node : nodes)
-        nodeArray << node.toJson();
-    for (const GraphEdge &edge : edges)
-        edgeArray << edge.toJson();
-    return {{"nodes", nodeArray}, {"edges", edgeArray}};
-}
-
-QByteArray GraphView::exported(const QString &format) const {
-    QString out;
-    if (format == "json")
-        return QJsonDocument(toJson()).toJson(QJsonDocument::Indented);
-    if (format == "graphml") {
-        out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<graphml xmlns=\"http://graphml.graphdrawing.org/xmlns\">\n"
-              "  <key id=\"kind\" for=\"all\" attr.name=\"kind\" attr.type=\"string\"/>\n"
-              "  <key id=\"name\" for=\"node\" attr.name=\"name\" attr.type=\"string\"/>\n"
-              "  <key id=\"summary\" for=\"node\" attr.name=\"summary\" attr.type=\"string\"/>\n"
-              "  <graph edgedefault=\"directed\">\n";
-        for (const GraphNode &node : nodes)
-            out += QString("    <node id=\"n%1\"><data key=\"kind\">%2</data><data key=\"name\">%3</data>"
-                           "<data key=\"summary\">%4</data></node>\n")
-                       .arg(node.id).arg(xml(node.kind), xml(node.name), xml(node.summary));
-        for (const GraphEdge &edge : edges)
-            out += QString("    <edge source=\"n%1\" target=\"n%2\"><data key=\"kind\">%3</data></edge>\n")
-                       .arg(edge.source).arg(edge.target).arg(xml(edge.kind));
-        out += "  </graph>\n</graphml>\n";
-    } else if (format == "dot") {
-        out = "digraph omabook {\n";
-        for (const GraphNode &node : nodes)
-            out += QString("  n%1 [label=%2];\n").arg(node.id).arg(quoted(node.name + "\n(" + node.kind + ")"));
-        for (const GraphEdge &edge : edges)
-            out += QString("  n%1 -> n%2 [label=%3];\n").arg(edge.source).arg(edge.target).arg(quoted(edge.kind));
-        out += "}\n";
-    } else if (format == "cypher") {
-        // One statement each, so it can be pasted into Neo4j as it is.
-        for (const GraphNode &node : nodes)
-            out += QString("MERGE (n:Thing {omabook: %1}) SET n.kind = %2, n.name = %3, n.summary = %4;\n")
-                       .arg(node.id).arg(quoted(node.kind), quoted(node.name), quoted(node.summary));
-        for (const GraphEdge &edge : edges)
-            out += QString("MATCH (a:Thing {omabook: %1}), (b:Thing {omabook: %2}) MERGE (a)-[:RELATES {kind: %3}]->(b);\n")
-                       .arg(edge.source).arg(edge.target).arg(quoted(edge.kind));
-    } else {
-        return {};
-    }
-    return out.toUtf8();
 }
 
 Graph::Graph(const Library &library) : m_library(&library) {}
@@ -191,6 +90,8 @@ qint64 Graph::named(const QString &scope, const QString &kind, const QString &na
 qint64 Graph::upsert(const QString &scope, const QString &kind, const QString &name, const QString &summary,
                      const QJsonObject &data, const std::optional<GraphPlace> &seen, const QString &anchor,
                      const std::optional<GraphMoment> &revealed) {
+    if (m_keep)
+        return m_keep->upsert(unkept(), {scope, kind, name, summary, data, seen, anchor, revealed});
     const QString called = name.simplified();
     if (called.isEmpty() || kind.simplified().isEmpty())
         return 0;
@@ -231,16 +132,8 @@ qint64 Graph::upsert(const QString &scope, const QString &kind, const QString &n
         m_library->exec("UPDATE graph_nodes SET summary = ?, data = ?, updated = ? WHERE id = ?",
                         {summary.trimmed().isEmpty() ? known.summary : summary.trimmed(), compact(merged), now, id});
     }
-    if (seen && seen->bookId > 0) {
-        // The earliest place in each book stands.
-        QSqlQuery before = m_library->query("SELECT book_id, section, fraction FROM graph_seen WHERE node_id = ? AND book_id = ?",
-                                            {id, seen->bookId});
-        if (!before.next() || seen->notAfter(placeFrom(before, 0))) {
-            before.finish();
-            m_library->exec("INSERT OR REPLACE INTO graph_seen (node_id, book_id, section, fraction, anchor) VALUES (?, ?, ?, ?, ?)",
-                            {id, seen->bookId, seen->section, seen->fraction, anchorText(anchor)});
-        }
-    }
+    if (seen && seen->bookId > 0)
+        keepSeen(id, *seen, anchorText(anchor));
     if (!summary.trimmed().isEmpty())
         recordFact(id, "summary", summary.trimmed(), moment);
     for (const QString &alias : std::as_const(newNames))
@@ -248,8 +141,21 @@ qint64 Graph::upsert(const QString &scope, const QString &kind, const QString &n
     return id;
 }
 
+void Graph::keepSeen(qint64 id, const GraphPlace &seen, const QString &anchor) {
+    QSqlQuery before =
+        m_library->query("SELECT book_id, section, fraction FROM graph_seen WHERE node_id = ? AND book_id = ?", {id, seen.bookId});
+    if (before.next() && !seen.notAfter(placeFrom(before, 0)))
+        return;
+    before.finish();
+    // The earliest place in each book stands.
+    m_library->exec("INSERT OR REPLACE INTO graph_seen (node_id, book_id, section, fraction, anchor) VALUES (?, ?, ?, ?, ?)",
+                    {id, seen.bookId, seen.section, seen.fraction, anchor});
+}
+
 bool Graph::remove(qint64 id) { return node(id) && m_library->exec("DELETE FROM graph_nodes WHERE id = ?", {id}); }
 bool Graph::unlink(qint64 edge) {
+    if (m_keep)
+        return false;
     // Only a relation the tenant sees is the tenant's to take away.
     return m_library->exec("DELETE FROM graph_edges WHERE id = ?" + andWithin(&TenantFilter::hasEdge, u"graph_edges.id"), {edge});
 }
@@ -482,7 +388,6 @@ void Graph::syncLibrary() {
     m_library->exec("DELETE FROM graph_nodes WHERE scope = '' AND kind IN ('author', 'series', 'tag') AND id NOT IN "
                     "(SELECT source FROM graph_edges UNION SELECT target FROM graph_edges)");
 }
-
 
 bool Graph::copyScope(const QString &from, const QString &to) {
     const Library::Batch batch(*m_library);

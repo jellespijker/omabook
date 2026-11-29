@@ -1,9 +1,9 @@
 #include "graphpassages.h"
 
+#include <QJsonDocument>
 #include <QRegularExpression>
 
 namespace {
-
 
 // Words as the text may hold them: any case, and any run of white space
 // (a line break inside a quote) between them.
@@ -110,4 +110,16 @@ GraphMoment GraphBuild::revealedAt(qint64 bookId, const QList<Passage> &passages
         if (const auto found = momentOf(bookId, passages, section, {said}))
             return *found;
     return fallback;
+}
+
+std::optional<QJsonObject> GraphBuild::answerObject(const QString &answer) {
+    const qsizetype start = answer.indexOf('{');
+    const qsizetype end = answer.lastIndexOf('}');
+    if (start < 0 || end <= start)
+        return std::nullopt;
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(answer.mid(start, end - start + 1).toUtf8(), &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject())
+        return std::nullopt;
+    return document.object();
 }

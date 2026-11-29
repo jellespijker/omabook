@@ -94,10 +94,10 @@ struct Built {
 [[nodiscard]] Built buildWhole(Library &library, const Document &document, qint64 book, const GraphBuild::Asker &ask,
                                const std::function<void(int requests)> &said = {}) {
     const GraphPlace end{book, document.count() - 1, 1.0};
-    const GraphBuild::Built built = GraphBuild::build(library, document, book, end, ask, [&said](const GraphBuild::Built &now) {
-        if (said)
-            said(now.requests);
-    });
+    const GraphBuild::Built built = GraphBuild::build(library, document, book, end, ask, {.said = [&said](const GraphBuild::Built &now) {
+                                                          if (said)
+                                                              said(now.requests);
+                                                      }});
     Built done{.requests = built.requests, .nodes = built.nodes, .edges = built.edges, .complete = built.complete};
     if (!built.complete)
         return done;

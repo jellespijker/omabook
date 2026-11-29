@@ -8,118 +8,19 @@
 #include <algorithm>
 #include <ranges>
 
+#include "aiversions.h"
 #include "chronology.h"
-#include "graphcontext.h"
 #include "graphlinks.h"
 #include "prompts.h"
 
 namespace {
 
-
 // The marker's text: a note with any other text is no marker.
 const QString builtMark = "built";
-
-// How much of the known graph goes with one request.
-constexpr int mostDetailed = 40, mostNamed = 120, mostThreads = 10, mostEarlierBooks = 6;
-constexpr qsizetype summaryRoom = 220;
-// How much of the other books' part of the general graph goes with it.
-constexpr int mostShared = 30, mostNamedElsewhere = 10, mostWeighed = 400;
-constexpr qsizetype elsewhereRoom = 120;
-
-// What a book's graph is drawn from: the things known of it and of the
-// earlier books of its series, findable by any of their names.
-struct Scene {
-    QList<GraphNode> nodes;
-    QMultiHash<QString, int> byName; // a name or alias, lower case, to its nodes
-    QSet<qint64> books;         // this book and the others of its series
-    QString qualifier;          // the series, or the title of a book in none
-
-    const GraphNode *find(const QString &name, const QString &kind = {}) const {
-        const QString key = name.simplified().toLower();
-        // A place and a person can share a name: the one of the kind asked
-        // for is taken where there is one.
-        const GraphNode *any = nullptr;
-        const QList<int> called = byName.values(key);
-        for (const int index : called) {
-            const GraphNode &node = nodes.at(index);
-            if (kind.isEmpty() || node.kind == kind)
-                return &node;
-            any = &node;
-        }
-        return any;
-    }
-};
 
 // Names as the graph keeps a thing that shares its name with a thing of an
 // unrelated book: "Tom (The Other Series)".
 QString qualified(const QString &name, const QString &qualifier) { return name + " (" + qualifier + ")"; }
-
-// With `upTo`, the book's own things as its reader knows them there.
-Scene sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo = std::nullopt) {
-    Scene scene;
-    const auto book = library.book(bookId);
-    if (!book)
-        return scene;
-    const QString series = book->meta.series.trimmed();
-    scene.qualifier = series.isEmpty() ? book->meta.title : series;
-    scene.books << bookId;
-    if (!series.isEmpty())
-        for (const Book &other : library.books())
-            if (other.meta.series.trimmed().compare(series, Qt::CaseInsensitive) == 0)
-                scene.books << other.id;
-
-    const Graph graph(library);
-    QSet<qint64> taken;
-    auto take = [&](const GraphView &view) {
-        for (const GraphNode &node : view.nodes) {
-            if (taken.contains(node.id) || !Prompts::graphKinds().contains(node.kind))
-                continue;
-            taken << node.id;
-            scene.nodes << node;
-        }
-    };
-    // The earlier books first, so the book's own things are the latest met.
-    const QList<Book> earlier = library.earlierInSeries(bookId);
-    for (const Book &before : earlier.mid(qMax(0, earlier.size() - mostEarlierBooks)))
-        take(graph.ofBook(before.id));
-    take(graph.ofBook(bookId, upTo));
-
-    const QString suffix = " (" + scene.qualifier.toLower() + ")";
-    for (int index = 0; index < scene.nodes.size(); ++index) {
-        const GraphNode &node = scene.nodes.at(index);
-        QStringList names = QStringList{node.name} + node.aliases();
-        for (const QString &name : std::as_const(names)) {
-            const QString key = name.simplified().toLower();
-            scene.byName.insert(key, index);
-            if (key.endsWith(suffix))
-                scene.byName.insert(key.left(key.size() - suffix.size()), index);
-        }
-    }
-    return scene;
-}
-
-QString line(const GraphNode &node, bool detailed) {
-    QString text = node.name + " (" + node.kind;
-    if (detailed && !node.aliases().isEmpty())
-        text += "; also " + node.aliases().join(", ");
-    text += ")";
-    if (detailed && !node.summary.isEmpty())
-        text += ": " + node.summary.simplified().left(summaryRoom);
-    return text;
-}
-
-// The JSON object in a model's answer, wherever it put it: bare, fenced, or
-// after a remark.
-std::optional<QJsonObject> objectIn(const QString &answer) {
-    const qsizetype start = answer.indexOf('{'), end = answer.lastIndexOf('}');
-    if (start < 0 || end <= start)
-        return std::nullopt;
-    QJsonParseError error;
-    const QJsonDocument document = QJsonDocument::fromJson(answer.mid(start, end - start + 1).toUtf8(), &error);
-    if (error.error != QJsonParseError::NoError || !document.isObject())
-        return std::nullopt;
-    return document.object();
-}
 
 // The kind a model meant: its own words for a kind are taken for ours, and
 // anything else is an idea of the book's.
@@ -151,7 +52,8 @@ const QStringList shareable{"theme", "topic", "concept", "group", "place"};
 // The thing of another book a model said this one is the same as: by its
 // name as it was listed, of the kind given or another shareable one, and
 // met in a book that is not this one or of its series, on this one's side.
-std::optional<GraphNode> sharedNode(const Graph &graph, const Scene &scene, qint64 bookId, const QString &kind, const QString &name) {
+std::optional<GraphNode> sharedNode(const Graph &graph, const GraphBuild::Scene &scene, qint64 bookId, const QString &kind,
+                                    const QString &name) {
     QStringList kinds{kind};
     for (const QString &other : shareable)
         if (other != kind)
@@ -205,6 +107,100 @@ int linkEdges(Graph &graph, qint64 bookId, const QList<GraphBuild::Passage> &pas
     return linked;
 }
 
+// One answer being laid into one book's graph.
+struct Reading {
+    Graph &graph;                   // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+    const GraphBuild::Scene &scene; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+    qint64 bookId = 0, bookNode = 0;
+    const QList<GraphBuild::Passage> &passages; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
+};
+
+// What a thing of an answer is called in the graph.
+struct Called {
+    QString name, kind;
+    QStringList aliases;
+    bool joined = false; // to a thing of another book
+};
+
+// A thing the book already has keeps its name and kind. A new one whose name
+// a thing of an unrelated book has is another thing, and is told apart by its
+// series or book. And one the model says is the same thing as a thing of
+// another book joins that node, so the two books meet in it.
+Called calledBy(const Reading &reading, Called said, const QString &sameAs) {
+    const QString name = said.name;
+    const GraphNode *existing = reading.scene.find(name, said.kind);
+    for (const QString &alias : std::as_const(said.aliases))
+        if (!existing)
+            existing = reading.scene.find(alias, said.kind);
+    if (existing) {
+        if (existing->name.compare(name, Qt::CaseInsensitive) != 0)
+            said.aliases << name;
+        said.name = existing->name;
+        said.kind = existing->kind;
+    } else if (const auto same =
+                   sameAs.isEmpty() ? std::nullopt : sharedNode(reading.graph, reading.scene, reading.bookId, said.kind, sameAs)) {
+        if (same->name.compare(name, Qt::CaseInsensitive) != 0)
+            said.aliases << name;
+        said.name = same->name;
+        said.kind = same->kind;
+        said.joined = true;
+    } else if (storyBound(said.kind)) {
+        const qint64 other = reading.graph.named({}, said.kind, name);
+        const QList<GraphPlace> met = other > 0 ? reading.graph.seen(other) : QList<GraphPlace>();
+        const bool elsewhere =
+            !met.isEmpty() && std::ranges::none_of(met, [&](const GraphPlace &at) { return reading.scene.books.contains(at.bookId); });
+        if (elsewhere)
+            said.name = qualified(name, reading.scene.qualifier);
+    }
+    said.aliases.removeAll(said.name);
+    return said;
+}
+
+// A thing laid in: its number, the name the model gave it and its other names.
+struct Laid {
+    qint64 id = 0;
+    QString name;
+    QStringList aliases;
+};
+
+std::optional<Laid> layNode(const Reading &reading, const QJsonObject &node) {
+    const QString name = node.value("name").toString().simplified();
+    const QString meant = kindOf(node.value("kind").toString());
+    // A timeline is made from what the answer says of its events (graphtimes.h).
+    if (name.isEmpty() || name.size() > 120 || meant == Chronology::timelineKind())
+        return std::nullopt;
+    const QStringList aliases = stringsOf(node.value("aliases"), 8);
+    const QString summary = node.value("summary").toString().simplified().left(600);
+    const int section = GraphBuild::sectionOf(node.value("section"));
+    // Met where one of its names first shows; what is said of it revealed
+    // where the words the model quoted are, and met there at the latest.
+    GraphMoment met = GraphBuild::placeOf(reading.bookId, reading.passages, section, QStringList{name} + aliases);
+    const GraphMoment revealed = GraphBuild::revealedAt(reading.bookId, reading.passages, section, node.value("quote"), met);
+    if (revealed.place.notAfter(met.place) && revealed.anchor != met.anchor)
+        met = revealed;
+    const GraphPlace place = met.place;
+    const Called called = calledBy(reading, {name, meant, aliases}, node.value("same_as").toString().simplified());
+
+    // What a theme or a topic is, or a thing two books share, stays as it was
+    // first put; what this book makes of it is said on its tie to the book.
+    Graph &graph = reading.graph;
+    const bool shared = called.joined || !storyBound(called.kind);
+    const qint64 before = shared ? graph.named({}, called.kind, called.name) : 0;
+    const bool keepSummary = before > 0 && !graph.node(before).value_or(GraphNode()).summary.isEmpty();
+    const qint64 id = graph.upsert({}, called.kind, called.name, keepSummary ? QString() : summary, {}, place, met.anchor, revealed);
+    if (id == 0)
+        return std::nullopt;
+    // Each other name from where it first shows, which for a true name
+    // revealed late is late: a reader before it doesn't know it yet.
+    for (const QString &alias : called.aliases)
+        graph.learn(id, "alias", alias, GraphBuild::momentOf(reading.bookId, reading.passages, section, {alias}).value_or(revealed));
+    // Tied to its book, so the graph of everything read hangs together:
+    // a book, what is in it, and through that the books that share it.
+    graph.link(id, reading.bookNode, called.kind == "topic" ? "referred to in" : "appears in", shared ? summary : QString(), place,
+               met.anchor);
+    return Laid{id, name, called.aliases};
+}
+
 } // namespace
 
 QList<QList<GraphBuild::Passage>> GraphBuild::chunks(const QList<Passage> &passages, qsizetype most) {
@@ -252,117 +248,25 @@ void GraphBuild::setBuiltTo(Library &library, qint64 bookId, const GraphPlace &p
     library.setNotes(bookId, "graph", {.place = place.inBook(), .text = builtMark, .updated = 0});
 }
 
-void GraphBuild::forgetBuilt(Library &library, qint64 bookId) { library.setNotes(bookId, "graph", {{}, QString(""), 0}); }
-
-QString GraphBuild::known(const Library &library, qint64 bookId, const QList<Passage> &passages) {
-    // As things stood where these passages end: what a whole build of the
-    // book once found further on is not the model's to know yet.
-    const std::optional<GraphPlace> end = passages.isEmpty() ? std::nullopt
-                                                             : std::optional(GraphPlace{bookId, passages.last().section, passages.last().to});
-    const Scene scene = sceneOf(library, bookId, end);
-    QString text;
-    for (const GraphBuild::Passage &passage : passages)
-        text += passage.text.toLower() + "\n";
-    // The things the text names, and the threads still open (the text may
-    // move one on without naming it), go with what is known of them; the
-    // rest by name only, the most recently met first, so the model reuses a
-    // name rather than making the thing anew.
-    QList<const GraphNode *> detailed, named;
-    int threads = 0;
-    for (const GraphNode &node : std::as_const(scene.nodes) | std::views::reverse) {
-        const bool touched = GraphContext::namedIn(node, text, true);
-        const bool open = !touched && node.kind == "thread" && threads < mostThreads;
-        if (open)
-            ++threads;
-        if ((touched || open) && detailed.size() < mostDetailed)
-            detailed << &node;
-        else if (named.size() < mostNamed)
-            named << &node;
-    }
-    QStringList lines;
-    for (const GraphNode *node : std::as_const(detailed))
-        lines << line(*node, true);
-    for (const GraphNode *node : std::as_const(named))
-        lines << line(*node, false);
-    return lines.join('\n');
+GraphKeep GraphBuild::startOver(Library &library, qint64 bookId) {
+    library.setNotes(bookId, "graph", {{}, QString(""), 0});
+    AiVersions::afresh(library, bookId);
+    return {library, bookId, GraphKeep::Mode::Again};
 }
 
-QString GraphBuild::elsewhere(const Library &library, qint64 bookId, const QList<Passage> &passages) {
-    const Scene scene = sceneOf(library, bookId);
-    const Graph graph(library);
-    QSet<qint64> mine;
-    for (const GraphNode &node : scene.nodes)
-        mine << node.id;
-    QString text;
-    for (const GraphBuild::Passage &passage : passages)
-        text += passage.text.toLower() + "\n";
-
-    // Weighed by what the text says: a name that is in it counts most, a
-    // word of a name less. A theme is seldom named by the text it runs
-    // through, so the ones no word points at still stand in line, the most
-    // lately met first, for the model to recognise.
-    struct Weighed {
-        GraphNode node;
-        int weight = 0;
-    };
-    QList<Weighed> ideas, named;
-    for (const QString &kind : {QString("theme"), QString("topic"), QString("concept")})
-        for (const GraphNode &node : graph.find({}, kind, QString(), mostWeighed))
-            if (!mine.contains(node.id))
-                ideas.append({node, GraphContext::namedIn(node, text) ? 10 : GraphContext::namedIn(node, text, true) ? 3 : 0});
-    for (const QString &kind : {QString("group"), QString("place")})
-        for (const GraphNode &node : graph.find({}, kind, QString(), mostWeighed))
-            if (!mine.contains(node.id) && GraphContext::namedIn(node, text))
-                named.append({node, 10});
-    const auto first = [](const Weighed &a, const Weighed &b) {
-        return a.weight != b.weight ? a.weight > b.weight : a.node.updated > b.node.updated;
-    };
-    std::ranges::stable_sort(ideas, first);
-
-    // Only what was met in another book, as far as that book was read, and
-    // as it was known there.
-    QHash<qint64, GraphContext::Reach> reaches;
-    const GraphKnown knows = GraphContext::readerKnows(library);
-    QStringList lines;
-    const auto take = [&](const QList<Weighed> &candidates, int most) {
-        int taken = 0;
-        for (const Weighed &candidate : candidates.mid(0, most * 3)) {
-            if (taken >= most)
-                break;
-            for (const GraphPlace &at : graph.seen(candidate.node.id)) {
-                // Nor of a book on another side of the library.
-                if (scene.books.contains(at.bookId) || !graph.together(bookId, at.bookId))
-                    continue;
-                if (!reaches.contains(at.bookId))
-                    reaches.insert(at.bookId, GraphContext::reachOf(library, at.bookId));
-                const auto from = reaches.value(at.bookId).covers(at) ? library.book(at.bookId) : std::nullopt;
-                if (!from)
-                    continue;
-                const GraphNode known = Graph::asKnown(candidate.node, graph.facts(candidate.node.id), 0, knows);
-                lines << known.name + " (" + known.kind + "; in " + from->meta.title + ")"
-                             + (known.summary.isEmpty() ? QString() : ": " + known.summary.simplified().left(elsewhereRoom));
-                ++taken;
-                break;
-            }
-        }
-    };
-    take(ideas, mostShared);
-    take(named, mostNamedElsewhere);
-    return lines.join('\n');
-}
-
-AiRequest GraphBuild::request(const Library &library, qint64 bookId, const QList<Passage> &passages) {
+AiRequest GraphBuild::request(const Library &library, qint64 bookId, const QList<Passage> &passages, bool readerOnly) {
     QString text;
     for (const GraphBuild::Passage &passage : passages)
         text += QString("<section number=\"%1\">\n").arg(passage.section) + passage.text.trimmed() + "\n</section>\n";
     const auto book = library.book(bookId);
-    return Prompts::graphExtraction(book ? book->meta : BookMeta(), known(library, bookId, passages), text,
+    return Prompts::graphExtraction(book ? book->meta : BookMeta(), known(library, bookId, passages, readerOnly), text,
                                     elsewhere(library, bookId, passages));
 }
 
-GraphBuild::Applied GraphBuild::apply(Library &library, qint64 bookId, const QList<Passage> &passages, const QString &answer) {
+GraphBuild::Applied GraphBuild::apply(const Library &library, qint64 bookId, const QList<Passage> &passages, const QString &answer,
+                                      GraphKeep *keep) {
     Applied applied;
-    const auto object = objectIn(answer);
+    const auto object = answerObject(answer);
     if (!object || passages.isEmpty() || !library.book(bookId)
         || (!object->value("nodes").isArray() && !object->value("edges").isArray()))
         return applied;
@@ -371,88 +275,24 @@ GraphBuild::Applied GraphBuild::apply(Library &library, qint64 bookId, const QLi
     // One answer is one write: much faster than a statement at a time, and
     // a window watching the library sees it change once.
     const Library::Batch batch(library);
-    Graph graph(library);
+    Graph graph = keep ? Graph(library).keeping(*keep) : Graph(library);
     const Scene scene = sceneOf(library, bookId);
     const qint64 bookNode = graph.bookNode(bookId);
     // The things of this answer by the names the model used, for its edges.
     QHash<QString, qint64> named;
     QHash<QString, QStringList> calledAlso;
 
+    const Reading reading{graph, scene, bookId, bookNode, passages};
     const QJsonArray nodes = object->value("nodes").toArray();
     for (qsizetype index = 0; index < nodes.size() && index < mostNodes; ++index) {
-        const QJsonObject node = nodes.at(index).toObject();
-        const QString name = node.value("name").toString().simplified();
-        QString kind = kindOf(node.value("kind").toString());
-        // A timeline is made from what the answer says of its events (graphtimes.h).
-        if (name.isEmpty() || name.size() > 120 || kind == Chronology::timelineKind())
+        const auto laid = layNode(reading, nodes.at(index).toObject());
+        if (!laid)
             continue;
-        QStringList aliases = stringsOf(node.value("aliases"), 8);
-        const QString summary = node.value("summary").toString().simplified().left(600);
-        const int section = sectionOf(node.value("section"));
-        // Met where one of its names first shows; what is said of it
-        // revealed where the words the model quoted are, and met there at
-        // the latest.
-        GraphMoment met = placeOf(bookId, passages, section, QStringList{name} + aliases);
-        const GraphMoment revealed = revealedAt(bookId, passages, section, node.value("quote"), met);
-        if (revealed.place.notAfter(met.place) && revealed.anchor != met.anchor)
-            met = revealed;
-        const GraphPlace place = met.place;
-
-        // A thing the book already has keeps its name and kind. A new one
-        // whose name a thing of an unrelated book has is another thing, and
-        // is told apart by its series or book.
-        // And one the model says is the same thing as a thing of another
-        // book joins that node, so the two books meet in it.
-        QString called = name;
-        bool joined = false;
-        const QString sameAs = node.value("same_as").toString().simplified();
-        const GraphNode *existing = scene.find(name, kind);
-        for (const QString &alias : std::as_const(aliases))
-            if (!existing)
-                existing = scene.find(alias, kind);
-        if (existing) {
-            if (existing->name.compare(name, Qt::CaseInsensitive) != 0)
-                aliases << name;
-            called = existing->name;
-            kind = existing->kind;
-        } else if (const auto same = sameAs.isEmpty() ? std::nullopt : sharedNode(graph, scene, bookId, kind, sameAs)) {
-            if (same->name.compare(name, Qt::CaseInsensitive) != 0)
-                aliases << name;
-            called = same->name;
-            kind = same->kind;
-            joined = true;
-        } else if (storyBound(kind)) {
-            const qint64 other = graph.named({}, kind, name);
-            const QList<GraphPlace> met = other > 0 ? graph.seen(other) : QList<GraphPlace>();
-            const bool elsewhere = !met.isEmpty() && std::ranges::none_of(met, [&](const GraphPlace &at) {
-                return scene.books.contains(at.bookId);
-            });
-            if (elsewhere)
-                called = qualified(name, scene.qualifier);
-        }
-        aliases.removeAll(called);
-
-        // What a theme or a topic is, or a thing two books share, stays as
-        // it was first put; what this book makes of it is said on its tie
-        // to the book.
-        const bool shared = joined || !storyBound(kind);
-        const qint64 before = shared ? graph.named({}, kind, called) : 0;
-        const bool keepSummary = before > 0 && !graph.node(before)->summary.isEmpty();
-        const qint64 id = graph.upsert({}, kind, called, keepSummary ? QString() : summary, {}, place, met.anchor, revealed);
-        if (id == 0)
-            continue;
-        // Each other name from where it first shows, which for a true name
-        // revealed late is late: a reader before it doesn't know it yet.
-        for (const QString &alias : std::as_const(aliases))
-            graph.learn(id, "alias", alias, momentOf(bookId, passages, section, {alias}).value_or(revealed));
         ++applied.nodes;
-        named.insert(name.toLower(), id);
-        calledAlso.insert(name.toLower(), aliases);
-        for (const QString &alias : std::as_const(aliases))
-            named.insert(alias.toLower(), id);
-        // Tied to its book, so the graph of everything read hangs together:
-        // a book, what is in it, and through that the books that share it.
-        graph.link(id, bookNode, kind == "topic" ? "referred to in" : "appears in", shared ? summary : QString(), place, met.anchor);
+        named.insert(laid->name.toLower(), laid->id);
+        calledAlso.insert(laid->name.toLower(), laid->aliases);
+        for (const QString &alias : laid->aliases)
+            named.insert(alias.toLower(), laid->id);
     }
 
     const GraphBuild::NodeOf idOf = [&](const QString &name) {
@@ -466,8 +306,8 @@ GraphBuild::Applied GraphBuild::apply(Library &library, qint64 bookId, const QLi
     return applied;
 }
 
-GraphBuild::Built GraphBuild::build(Library &library, const Document &document, qint64 bookId, const GraphPlace &upTo,
-                                    const Asker &ask, const std::function<void(const Built &)> &said) {
+GraphBuild::Built GraphBuild::build(Library &library, const Document &document, qint64 bookId, const GraphPlace &upTo, const Asker &ask,
+                                    const Hooks &hooks) {
     Built built;
     const bool flows = document.kind() == Document::Flow;
     const GraphPlace goal{bookId, qBound(0, upTo.section, qMax(0, document.count() - 1)), flows ? qBound(0.0, upTo.fraction, 1.0) : 0.0};
@@ -478,7 +318,10 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
         built.complete = true;
         return built;
     }
-    for (const QList<GraphBuild::Passage> &chunk : chunks(passages(document, after, goal))) {
+    const QList<QList<GraphBuild::Passage>> work = chunks(passages(document, after, goal));
+    if (!work.isEmpty())
+        AiVersions::beginning(library, bookId, after.has_value());
+    for (const QList<GraphBuild::Passage> &chunk : work) {
         QString answer, error;
         if (!ask(request(library, bookId, chunk), &answer, &error)) {
             built.problems << error;
@@ -486,7 +329,9 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
         }
         ++built.requests;
         built.sent += size(chunk);
-        const Applied applied = apply(library, bookId, chunk, answer);
+        if (hooks.keep)
+            hooks.keep->look();
+        const Applied applied = apply(library, bookId, chunk, answer, hooks.keep);
         if (!applied.understood)
             built.problems << QString("The model's answer for section %1 was not the JSON asked for, so that part was passed over.")
                                   .arg(chunk.first().section);
@@ -495,11 +340,13 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
         built.times += applied.times;
         built.upTo = {bookId, chunk.last().section, chunk.last().to};
         setBuiltTo(library, bookId, built.upTo);
-        if (said)
-            said(built);
+        AiVersions::reached(library, bookId, built.upTo.inBook());
+        if (hooks.said)
+            hooks.said(built);
     }
     built.upTo = goal;
     setBuiltTo(library, bookId, goal);
+    AiVersions::reached(library, bookId, goal.inBook());
     built.complete = true;
     return built;
 }
@@ -544,8 +391,11 @@ void GraphBuilder::next() {
         if (now && now->root() == m_root && now->book(m_bookId)) {
             // An answer that can't be read is passed over like any other
             // part with nothing in it: asking again would cost the same.
+            AiVersions::beginning(*now, m_bookId, GraphBuild::builtTo(*now, m_bookId).has_value());
             const GraphBuild::Applied applied = GraphBuild::apply(*now, m_bookId, chunk, answer);
-            GraphBuild::setBuiltTo(*now, m_bookId, {m_bookId, chunk.last().section, chunk.last().to});
+            const GraphPlace read{m_bookId, chunk.last().section, chunk.last().to};
+            GraphBuild::setBuiltTo(*now, m_bookId, read);
+            AiVersions::reached(*now, m_bookId, read.inBook());
             emit grown(m_bookId, applied.nodes, applied.edges);
         } else {
             m_chunks.clear();

@@ -80,6 +80,40 @@ constexpr qsizetype fromStart = 2500, fromMiddle = 1500, fromEnd = 2000;
     return nullptr;
 }
 
+// Asks for these chapters a request at a time, and keeps what is said.
+void sendFor(const Library &library, qint64 bookId, const QList<GraphBuild::Passage> &wanted, const StyleDescribe::Asker &ask,
+             const std::function<bool()> &stop, StyleDescribe::Done &done) {
+    for (const QList<GraphBuild::Passage> &asked : StyleDescribe::requests(wanted)) {
+        if (stop && stop())
+            break;
+        const std::expected<QString, Failure> answer = ask(StyleDescribe::request(asked));
+        if (!answer) {
+            done.problems << answer.error().text();
+            break;
+        }
+        ++done.requests;
+        const auto said = StyleDescribe::understood(*answer, asked);
+        if (!said) {
+            done.problems << Failure{Failure::Code::AnswerUnread, {QString::number(asked.first().section + 1)}}.text();
+            continue;
+        }
+        StyleProfile::keepChapters(library, bookId, *said);
+        done.chapters += static_cast<int>(said->size());
+    }
+}
+
+// The chapters of a book to describe again, as they are sent.
+[[nodiscard]] std::expected<QList<GraphBuild::Passage>, Failure> chaptersAgain(const Library &library, qint64 bookId,
+                                                                               const StyleDescribe::Again &again) {
+    Failure why{Failure::Code::StyleNoText, {}};
+    const std::unique_ptr<Document> document = opened(library, bookId, why);
+    if (!document)
+        return std::unexpected(why);
+    QList<GraphBuild::Passage> wanted = StyleDescribe::chapters(*document, again.upTo);
+    wanted.removeIf([&again](const GraphBuild::Passage &chapter) { return !again.sections.contains(chapter.section); });
+    return wanted;
+}
+
 } // namespace
 
 StyleDescribe::Asker StyleDescribe::waiting(AiRegistry::Answerer factory) {
@@ -205,22 +239,20 @@ std::expected<StyleDescribe::Done, Failure> StyleDescribe::describe(const Librar
         const QList<int> described = StyleProfile::describedSections(library, bookId);
         wanted.removeIf([&described](const GraphBuild::Passage &chapter) { return described.contains(chapter.section); });
     }
-    for (const QList<GraphBuild::Passage> &asked : requests(wanted)) {
-        if (stop && stop())
-            break;
-        const std::expected<QString, Failure> answer = ask(request(asked));
-        if (!answer) {
-            done.problems << answer.error().text();
-            break;
-        }
-        ++done.requests;
-        const auto said = understood(*answer, asked);
-        if (!said) {
-            done.problems << Failure{Failure::Code::StyleAnswerUnread, {QString::number(asked.first().section + 1)}}.text();
-            continue;
-        }
-        StyleProfile::keepChapters(library, bookId, *said);
-        done.chapters += static_cast<int>(said->size());
-    }
+    sendFor(library, bookId, wanted, ask, stop, done);
+    return done;
+}
+
+std::expected<QList<QList<GraphBuild::Passage>>, Failure> StyleDescribe::asked(const Library &library, qint64 bookId, const Again &again) {
+    return chaptersAgain(library, bookId, again).transform(requests);
+}
+
+std::expected<StyleDescribe::Done, Failure> StyleDescribe::redescribe(const Library &library, qint64 bookId, const Again &again,
+                                                                      const Asker &ask, const std::function<bool()> &stop) {
+    const auto wanted = chaptersAgain(library, bookId, again);
+    if (!wanted)
+        return std::unexpected(wanted.error());
+    Done done;
+    sendFor(library, bookId, *wanted, ask, stop, done);
     return done;
 }

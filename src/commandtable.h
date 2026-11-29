@@ -98,6 +98,7 @@ inline constexpr auto builtIns = std::to_array<BuiltIn>({
     {"library.graph", {"6"}, tr("Show the library as a graph of what is known: books, people, places, ideas and how they relate")},
     {"library.graph_book", {"U"}, tr("Show what is known of the selected book as a graph")},
     {"library.graph_build", {"Shift+U"}, tr("Build the knowledge graph for books you have already read")},
+    {"library.ai_update", {"Shift+N"}, tr("Bring books up to date with newer AI features")},
     {"library.chronology_book", {"T"}, tr("Show when the selected book's events happen, on their timelines, as far as you have read it")},
     {"reader.back", {"Escape", "Backspace"}, tr("Close a pane, or go back to the library")},
     {"reader.page_down", {"Space", "Right"}, tr("Turn the page, or scroll on a screen, on into the next chapter")},

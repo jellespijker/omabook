@@ -209,9 +209,18 @@ struct ReadingDay {
 
 // The graph of one library. It works on the library's connection, so it
 // lives as long as, and on the thread of, the Library it was made from.
+class GraphKeep;
+
 class Graph {
 public:
     explicit Graph(const Library &library);
+    // The same graph, writing only what `keep` admits: for a model that reads
+    // a book's text again (graphkeep.h). It never takes a relation away.
+    [[nodiscard]] Graph keeping(GraphKeep &keep) const {
+        Graph graph(*this);
+        graph.m_keep = &keep;
+        return graph;
+    }
     // The graph as one tenant sees it (ADR 0003): what its readers keep to,
     // with within(), so that nothing of another tenant is read (#95).
     [[nodiscard]] static Graph forTenant(const Library &library, Tenant tenant) {
@@ -325,6 +334,11 @@ public:
     // The facts of many nodes at once, by node.
     QHash<qint64, QList<GraphFact>> factsOf(const QList<qint64> &nodes) const;
 
+    // Whether a model described a chapter of any book, of whatever tenant.
+    [[nodiscard]] bool anyChapterDescribed() const;
+    // The relations that go from a thing, each by its number, its far end and
+    // its kind, of whatever tenant: what something that writes looks up.
+    [[nodiscard]] QList<GraphEdge> relationsFrom(qint64 node) const;
     // The facts of a book's style profile (isStyle), the oldest first.
     [[nodiscard]] QList<GraphFact> styleFacts(qint64 bookId) const;
     // Whether the graph has the node that stands for a book (bookNode).
@@ -463,7 +477,17 @@ private:
     // those that hold the words as the tenant was told of them.
     [[nodiscard]] QList<GraphNode> holding(QList<GraphNode> page, const QStringList &phrases, const QStringList &words) const;
 
+    // Keeps where a thing was met in a book.
+    void keepSeen(qint64 id, const GraphPlace &seen, const QString &anchor);
+    // This graph without its keep, which is what the keep writes through.
+    [[nodiscard]] Graph unkept() const {
+        Graph graph(*this);
+        graph.m_keep = nullptr;
+        return graph;
+    }
+
     const Library *m_library;
+    GraphKeep *m_keep = nullptr; // what a re-read leaves alone, when this is one's graph
     std::optional<Tenant> m_tenant;
     mutable std::optional<TenantFilter> m_within;
     mutable std::optional<QSet<qint64>> m_books;
