@@ -19,10 +19,20 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
   observer makes its own key and the private half never leaves it; adding it answers the hub's host key
   fingerprint, which the observer pins.
 - **Its key runs one forced command**, `omabook hub observe --key <fingerprint>`, on the port computers already
-  use. A container's login lets that command through beside the session's.
+  use. A container's login lets that command through beside the session's, matched whole, as strictly as the
+  owner's gate matches its own.
+- **A key has one role.** A key already a computer's or the owner's is refused as an observer's, and the reverse:
+  `authorized_keys` gives a key one forced command, and the wrong line would give an observer more. Only a key's
+  type and its Base64 are taken, written with `restrict`.
+- **What an observer sends is not trusted.** The one thing it says, which cover it already has, is a short line on
+  its input, bounded and validated; anything else is refused.
+- **The daemon answers** (ADR 0013): `hub observe` opens no library. The report is cached, and how many are asked
+  at once and how often is limited; with the daemon down, the answer is a report that says so.
+- **Observers aren't computers**: they don't name an owner, aren't listed or forgotten with `hub computers`, and
+  don't sync. Removing one refuses its next connection; a report already being sent finishes.
 - **The hub decides what leaves it.** The report is versioned and built from a list of allowed fields, with
-  failures as codes (ADR 0005), never free text or paths. Private books are left out, totals included, even one
-  let into a shared space. Titles and the current book's cover go only to an observer added with them.
+  failures as codes (ADR 0005), never free text or paths. A private book, one of a kind a plugin keeps private
+  even if let into a shared space, is left out of everything: the current book, today, streaks and totals. Titles and the current book's cover go only to an observer added with them.
 - **Health covers every library; reading covers one**, chosen when the observer is added.
 - **An observer asks; the hub never pushes.**
 
