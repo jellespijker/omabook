@@ -1,5 +1,6 @@
 #include "manual.h"
 #include "whatsnewfixes.h"
+#include "whatsnewplugins.h"
 
 // What each release brought. When the version of Omabook is newer than the
 // one a person last saw, a quiet note at the bottom of the window offers a
@@ -8,7 +9,8 @@
 //
 // TO ANNOUNCE A FEATURE, add one entry at the end of features(), and nothing
 // else (the first release's entries are in firstRelease(), to keep it short;
-// the releases that are mostly fixes, 0.5.3 on, are in whatsnewfixes.cpp):
+// the releases that are mostly fixes, 0.5.3 on, are in whatsnewfixes.cpp,
+// and the releases from 0.8.0 on in whatsnewplugins.cpp):
 //
 //   {"id", "version", tr("Title"), tr("One or two sentences."), "spot", "command", "place", ""},
 //
@@ -481,5 +483,5 @@ QList<Manual::Step> Manual::features() {
          "", "library.chronology_book", "library", ""},
     } + collectionsRelease() + annotationsRelease() + inkRelease() + listeningRelease() + providersRelease()
            + speechRelease() + branchesRelease() + hubRelease() + hubSyncRelease() + hubsRelease()
-           + fixReleases() + styleRelease() + reportsRelease() + laterFixReleases();
+           + fixReleases() + styleRelease() + reportsRelease() + laterFixReleases() + pluginWordsRelease();
 }

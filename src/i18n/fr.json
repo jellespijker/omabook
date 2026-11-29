@@ -3435,5 +3435,13 @@
   "%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: omabook plugin enable %1 --yes": "%1 reste désactivé tant que la personne n’a pas autorisé ce qu’il demande à utiliser : %2. Elle peut l’autoriser dans le gestionnaire d’extensions, ou avec : omabook plugin enable %1 --yes",
   "It doesn't run until you approve what it asks to use: %1": "Il ne s’exécute pas tant que vous n’avez pas autorisé ce qu’il demande à utiliser : %1",
   "Approve and Switch On": "Autoriser et activer",
-  "%1 waits for you to approve what it may use: %2": "%1 attend que vous autorisiez ce qu’il peut utiliser : %2"
+  "%1 waits for you to approve what it may use: %2": "%1 attend que vous autorisiez ce qu’il peut utiliser : %2",
+  "Plugins can mark words": "Les plugins marquent des mots",
+  "A plugin can mark words in the book you are reading and say something on them: point at a dotted line, or tap it. {reader.plugin_marks} hides the marks or shows them; the book is not changed.": "Un plugin peut marquer des mots dans le livre que vous lisez et en dire quelque chose : survolez un trait pointillé ou touchez-le. {reader.plugin_marks} masque ou affiche les marques ; le livre n'est pas modifié.",
+  "Plugins wait for your approval": "Les plugins attendent votre accord",
+  "A plugin written into the plugin folder that asks for a permission, or for more than you approved, stays off until you approve it in {library.plugins}. This guards against mistakes more than against intent.": "Un plugin écrit dans le dossier des plugins qui demande une autorisation, ou plus que ce que vous avez approuvé, reste désactivé jusqu'à votre accord dans {library.plugins}. Cela protège des erreurs plus que de la malveillance.",
+  "Old measures, in metric": "Les anciennes mesures, en métrique",
+  "The Barbarian Units plugin marks old and imperial measures in the book you are reading and shows them in metric: \"a hundred feet\" is about 30 metres. Install it from {library.plugins}.": "Le plugin Barbarian Units marque les mesures anciennes et impériales du livre que vous lisez et les donne en unités métriques : « a hundred feet » fait environ 30 mètres. Installez-le depuis {library.plugins}.",
+  "Reports are on unless turned off": "Rapports activés, sauf refus",
+  "A build that can send reports now has them on unless you turn them off, and counts each run: how long it lasted, how it ended and a random install id. You are told first; {global.settings} and `omabook reports off` turn them off.": "Une version capable d'envoyer des rapports les active désormais tant que vous ne les désactivez pas, et compte chaque lancement : sa durée, sa fin et un identifiant d'installation aléatoire. Vous êtes prévenu d'abord ; {global.settings} et `omabook reports off` les désactivent."
 }

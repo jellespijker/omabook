@@ -81,7 +81,7 @@ modules = [
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
   "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk", "scriptlaunchers",
-  "spacetransport", "thinkingfilter", "tour", "whatsnew", "whatsnewfixes", "scriptpluginbooks", "scriptmanifest",
+  "spacetransport", "thinkingfilter", "tour", "whatsnew", "whatsnewfixes", "whatsnewplugins", "scriptpluginbooks", "scriptmanifest",
   "recognition", "recognizers", "whisperlocal", "voxtypelocal", "localspeech", "recognitionroute", "recognitionstore", "recognitionqueue",
   "scriptai", "bookinkwords", "audioports", "sounddevices", "audiodevices", "audiorecorder", "audioplayer", "scriptaudio",
   "dictation", "dictationclip", "voxtypedictation", "spokenanswer", "voicecommands",

@@ -12,6 +12,37 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+Plugins can do more: mark words in the book you are reading and say something on them, ask which language Omabook speaks, and be tried on a throwaway library and tested by their own examples. Barbarian Units, which shows old measures in metric, is listed to try. A plugin written into the plugin folder now waits for your approval before it gets the permissions it asks for; this guards against mistakes more than against intent, since a plugin's own panel can still approve from inside the window (#331). Reports change too: in a build given an address to send them to, they are now on unless you turn them off, and each run is counted, not only faults. You are told first, the run that tells you sends nothing, and if you said Don't Send they stay off. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 to 0.7.1 keep syncing as before.
+
+### Added
+
+- Plugins can mark words in a book and say something on them (`omabook.marks`, in the plugin scripting reference): the words get a dotted line in the reader, and pointing at them, tapping them or selecting them with the keyboard shows the text with the plugin's name, beside what the knowledge graph knows of them. The book is not changed, the marks stay on this computer, and Shift+U hides them (#313).
+- `omabook plugin test <name>` runs the examples a plugin ships in its `tests.json` (what to run and what it must answer, input it must leave alone included), each on a throwaway library, says each failure with expected and actual, and exits 1 on any; agents have the MCP tool `plugin_test`, and the scripting reference tells them a plugin isn't done without examples that pass (#314).
+- `omabook plugin check` warns, with file and line, of regular expressions that look fine and never match in a script plugin: lookbehind, `\p{...}` and named groups (#317).
+- Barbarian Units is listed among the plugins to try (`omabook plugin add barbarian-units`, not reviewed yet): it marks old and imperial measures in the book you are reading and shows them in metric, asks for no permissions and needs Omabook 0.8.0. It has a page in the documentation (#319).
+- A plugin can ask which language Omabook speaks (`omabook.ui.language()`), to say its forms in it (#323).
+
+### Changed
+
+- Agents try plugins on a throwaway library: the MCP tool `plugin_run` runs on made-up books, with the plugin's data folder and your settings left alone, unless it is asked for your library; `plugin_check` and `plugin_write` check there too, and `omabook plugin run --scratch` does the same from the command line (#315).
+- docs/privacy.md says that Sentry would work out a country, region and city from a sender's address and that Omabook's project removes it; a report now carries a place that names none, so that Sentry has no reason to look one up (#325).
+- Reports are now on unless you turn them off, in a build given an address to send them to, and each start is reported too, not only faults: the release, when the run started, how long it lasted, whether it ended well, crashed or logged an error, and the install's random id, so that the maintainer sees how many people use Omabook and how soon a release reaches them. The window and the MCP server are counted each run, commands at most once a day. A note in the window, or once in a terminal, says so first, and the run that tells you sends nothing. If you said Don't Send, they stay off; every way of turning them off still works, and now stops the counting and the id too (#326).
+- A crash report now carries the names of Omabook's own functions on the stack, so that a crash in a build whose debug symbols were never uploaded can be read too: words of the program's source code, looked up by the next start of the same build, beside the addresses it already sent. The program is somewhat larger for keeping them. The releases also give Sentry the debug symbols of Qt and the system libraries (#327).
+
+### Fixed
+
+- A plugin's form: radio buttons stand beside their words; Tab leaves a text area and reaches the buttons; Ctrl+Enter sends the form; the scroll bar no longer covers fields; a tick's help shows with the keyboard on it and after a long press; what was filled in is kept when Escape leaves the form; screen readers are told what each field is; and choices to tick can stand in named groups (#320).
+- A click on an entry of a menu or list that pops up no longer also reaches what is under it. Picking a command from a book's right-click menu, such as its chronology, details or removing it, could select the book under the menu and run on that one instead (#322).
+- A margin note removed elsewhere while you edit it on its card now always shows what you typed, to copy, instead of sometimes saying nothing (#324).
+- In a plugin's form, the arrow keys move between radio buttons, which are one Tab stop; the rows are tighter under a mouse; and the warning and a focused field's label read in themes with faint colours (#330).
+
+### Security
+
+- A plugin written into the plugin folder no longer starts with whatever its `plugin.json` asks for: one that asks for a permission, or for one more than you approved, stays off until you approve it in the plugin manager or with `omabook plugin enable <name> --yes`. A program plugin counts as asking for one. The MCP tools can't approve, also not by installing or updating a plugin (`plugin_update` no longer takes `approve`), and `omabook plugin install` and `add` switch such a plugin on only with `--yes`. Plugins you already had keep working, and so do those you install in the window (#316).
+- This guards against mistakes more than against intent: a plugin's own panel can still approve from inside the window (#331), and whoever can write your files can approve too (#316).
+
 ## [0.7.1] - 2026-11-29
 
 A small fix: in a narrow window, long captions in the settings are no longer cut off. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 or 0.7.0 keep syncing as before.
