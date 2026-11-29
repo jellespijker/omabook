@@ -25,4 +25,9 @@ fileignoreconfig:
   # under, and the letters a new catalog password is drawn from. No secret.
   - filename: src/deviceoptions.cpp
     checksum: 24702d742630faca6de7b7812f61905d25024c8ee37c78d1369f81cae5a2b47e
+  # The report scrubber's tests (#17): the keys, tokens and passwords of a
+  # made-up person that must come out of a report, and made-up event ids; the
+  # build id is the one in Sentry's documentation. No secret.
+  - filename: tests/reportscrub_tests.cpp
+    checksum: 1d461c62c1cd2512c0298e668e97c04a6cf9b9f1d902e38406aace9774cb9648
 version: "1.0"
