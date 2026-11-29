@@ -27,6 +27,7 @@ modules = [
   "trash",
   "searchfold",
   "languagecode",
+  "reportconfig",
 ]
 
 [layers.formats]

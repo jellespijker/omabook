@@ -1,0 +1,34 @@
+# Crash and error reports (#13, ADR 0017). ON compiles the reporter, which does
+# nothing in a build with no address to send to; OFF compiles none of it.
+option(OMABOOK_REPORTS "Build crash and error reporting, which needs an address to send anything" ON)
+
+# The address and what the reports are filed under are a release's to give:
+# SENTRY_DSN and its kin are read from the environment only when
+# OMABOOK_RELEASE=1 says this is one, so that nobody's own SENTRY_DSN, set for
+# some other project, is built in.
+foreach(name DSN ENVIRONMENT RELEASE)
+  set(given "")
+  if("$ENV{OMABOOK_RELEASE}" STREQUAL "1")
+    set(given "$ENV{SENTRY_${name}}")
+  endif()
+  set(OMABOOK_SENTRY_${name} "${given}" CACHE STRING "Crash reports: SENTRY_${name}, built in")
+endforeach()
+
+if(OMABOOK_REPORTS)
+  add_compile_definitions(OMABOOK_REPORTS)
+  # One file reads them, so a new address builds no more than it.
+  foreach(name DSN ENVIRONMENT RELEASE)
+    set_property(SOURCE src/reportconfig.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+      "OMABOOK_SENTRY_${name}=\"${OMABOOK_SENTRY_${name}}\"")
+  endforeach()
+else()
+  list(FILTER omabook_sources EXCLUDE REGEX "/src/(report|crash)[a-z]*\\.(cpp|h)$")
+endif()
+
+# The suites of what a build without reports doesn't have are left out of it.
+function(omabook_reports_suites suites)
+  if(NOT OMABOOK_REPORTS)
+    list(FILTER ${suites} EXCLUDE REGEX "^(report|crash)")
+    set(${suites} "${${suites}}" PARENT_SCOPE)
+  endif()
+endfunction()

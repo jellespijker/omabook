@@ -1,0 +1,79 @@
+# 17. Crash reports by a small reporter of our own, silent without an address
+
+- Status: accepted (#14, for #13)
+- Date: 2026-11-29
+
+## Context
+
+Crashes and serious errors on other people's computers should reach the maintainer (Sentry, EU region),
+with nothing personal in them: no book text, title, file name, note, question, answer, path, user or host
+name. Omabook is built three ways that matter here: the release workflow's Arch package, omarchy-pkgs'
+builder (the tag's tarball in a clean container, which should need nothing from the network), and the hub's
+container image. A build without reporting at all must be possible.
+
+Two ways to do it:
+
+1. **sentry-native**, the official C SDK (in Arch's `extra`). It brings crash backends (crashpad,
+   breakpad, in-process), stack walking, an offline queue and the envelope format.
+2. **A reporter of our own**: a signal handler that writes the stack down, a handful of types for an
+   event, and one HTTPS POST with Qt Network, which Omabook links already.
+
+## Decision
+
+A reporter of our own (`src/report*.{h,cpp}`, `src/crashhandler.{h,cpp}`, `src/crashfile.{h,cpp}`).
+
+- **What leaves is what we built.** An event is a C++ struct with a field for each thing that may be
+  sent; there is no field for anything else, so the allow-list holds by construction. An SDK gathers on its
+  own (modules with their full paths, contexts, whatever a new release adds) and would have to be stripped
+  after the fact, a deny-list in practice. With crashpad, its hooks don't even see a native crash's report.
+- **No new dependency.** sentry-native would have to be added to the recipe, to three CI workflows, to the
+  hub's image and to the build machines' container, and omarchy-pkgs would have to accept it.
+- **Core dumps stay.** The handler writes a small file and lets the signal kill the process as it would
+  have, so systemd-coredump keeps working. Under a sanitizer, or where a handler is installed already, it
+  installs none.
+- **A crash is sent by the next start**, from the file the handler left; nothing is sent from a signal
+  handler.
+
+How it is built:
+
+- `-DOMABOOK_REPORTS=OFF` compiles no reporting code: none of the files above, no signal handler, no
+  command, no settings section.
+- A report needs an address (a Sentry DSN), compiled in. `-DOMABOOK_SENTRY_DSN=`, `-DOMABOOK_SENTRY_ENVIRONMENT=`
+  and `-DOMABOOK_SENTRY_RELEASE=` set them; a release build (`OMABOOK_RELEASE=1` in the environment) takes
+  them from `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`. Without `OMABOOK_RELEASE` those are
+  ignored, so a developer's own `SENTRY_DSN`, set for some other project, never ends up in a build.
+  There is no address at run time either, for the same reason.
+- **Without an address the program is silent**: no handler, no folder, no notice, and Settings says only
+  that this build sends no reports. omarchy-pkgs' build, the hub's image and every build of one's own are
+  such builds.
+- Only an address in Sentry's EU region (`*.ingest.de.sentry.io`, over https) is taken; any other is
+  refused.
+
+Who reports:
+
+- The window, the commands and the MCP server (#13).
+- **Not the hub** (`omabook hub run` and `omabook hub session`). It has no window to say first what is
+  sent and to offer "Don't send", its owner may not be the one reading its terminal, and its image carries
+  no address. Its journal and `omabook logs` stay what they are.
+- Never under a test runner (ctest, `QT_QPA_PLATFORM=offscreen` or `minimal` as the program was started,
+  CI), never when turned off (`"reports": false`, `omabook reports off`, `OMABOOK_NO_REPORTS`,
+  `DO_NOT_TRACK`), and never while `config.json` can't be read.
+
+## Consequences
+
+- We own the envelope format (small, documented and stable) and the crash handler, which must stay
+  async-signal-safe.
+- Stack traces are addresses with each module's build id; Sentry names them from the debug symbols the
+  release uploads (#19). The handler has no minidump: no memory, no registers, no other threads, which is
+  less to debug with and nothing to leak.
+- The handler covers the main thread's stack overflow only (it has the one alternate stack); another
+  thread's overflow ends in a core dump without a report.
+
+## Alternatives considered
+
+- **sentry-native with the in-process backend and a `before_send` hook**: works, but adds the dependency
+  above and scrubs after gathering.
+- **sentry-native bundled and built with the project**: omarchy-pkgs builds from the source tarball, so the
+  SDK's sources would have to be vendored.
+- **No SDK and no handler, reading systemd-coredump afterwards**: only on systems that have it, with
+  permissions that differ, and a core holds the very memory that must never leave.

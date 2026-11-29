@@ -31,6 +31,8 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opus)
 # compiles once and a new file in src/ needs no line here.
 file(GLOB omabook_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
 list(REMOVE_ITEM omabook_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
+# Crash and error reports (ADR 0017): -DOMABOOK_REPORTS=OFF builds no code of them.
+include(src/reports.cmake)
 add_library(omabook_core STATIC ${omabook_sources})
 target_include_directories(omabook_core PUBLIC src)
 target_link_libraries(omabook_core PUBLIC
@@ -69,6 +71,7 @@ set(omabook_test_environment "QT_QPA_PLATFORM=offscreen;XDG_STATE_HOME=${CMAKE_B
 set(omabook_c_locale_environment "${omabook_test_environment};LANG=C.UTF-8;LC_ALL=C.UTF-8")
 include(tests/suites.cmake)
 omabook_test_suites(omabook_suites "${CMAKE_SOURCE_DIR}/tests")
+omabook_reports_suites(omabook_suites)
 foreach(suite IN LISTS omabook_suites)
   add_executable(${suite} tests/${suite}.cpp tests/fixtures.cpp src/resources.qrc ${omabook_themes})
   target_link_libraries(${suite} PRIVATE omabook_core Qt6::Test)
