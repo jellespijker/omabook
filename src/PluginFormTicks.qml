@@ -19,6 +19,9 @@ ColumnLayout {
         return names.map(name => ({name: name, choices: (field.choices || []).filter(choice => (choice.group || "") === name)}))
                     .filter(group => group.choices.length > 0)
     }
+    // As wide as the widest group name, so a name isn't broken within a word
+    // and the boxes line up.
+    property real nameWidth: 80
     signal changed(var values)
 
     spacing: 0
@@ -40,7 +43,8 @@ ColumnLayout {
             function first() { return boxes.itemAt(0) }
             Label {
                 visible: text !== ""
-                Layout.preferredWidth: 80
+                Layout.preferredWidth: ticks.nameWidth
+                onImplicitWidthChanged: ticks.nameWidth = Math.max(ticks.nameWidth, Math.min(160, Math.ceil(implicitWidth)))
                 Layout.fillWidth: win.compact
                 Layout.alignment: Qt.AlignTop
                 Layout.minimumHeight: win.compact ? 24 : win.touch ? 48 : 36

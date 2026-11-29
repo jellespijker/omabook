@@ -21,7 +21,7 @@ omabook.ui.launcher({id: "new", title: "Start", author: "Teller", open: function
             {value: "world", label: "In the world of another", help: "Shared with it."}]},
         {id: "skills", type: "multi", label: "With", choices: [
             {value: "wry", label: "Wry", help: "Dry wit.", group: "Style"},
-            {value: "heist", label: "Heist", help: "A plan.", group: "Genre"},
+            {value: "heist", label: "Heist", help: "A plan.", group: "Erzählperspektive"},
             {value: "lush", label: "Lush", help: "Rich words.", group: "Style"}]},
         {id: "words", type: "number", label: "Words", min: 1, max: 90, value: 12}]})
         .then(function (values) {
@@ -157,6 +157,8 @@ private slots:
         // The two of one group share a row, above the other group's.
         QCOMPARE(onScreen(lush).top(), onScreen(wry).top());
         QVERIFY(onScreen(heist).top() >= onScreen(wry).bottom());
+        // A long group name stays on one line, and the boxes line up after it.
+        QCOMPARE(onScreen(heist).left(), onScreen(wry).left());
         // What a tick is about is told with the keyboard on it.
         QVERIFY(!heist->property("telling").toBool());
         heist->forceActiveFocus(Qt::TabFocusReason);

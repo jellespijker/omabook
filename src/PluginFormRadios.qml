@@ -42,8 +42,8 @@ ColumnLayout {
             checked: group.value === modelData.value
             focusPolicy: checked ? Qt.StrongFocus : Qt.ClickFocus
             // A finger's height under fingers; tighter under a mouse.
-            topPadding: win.touch ? 8 : 4
-            bottomPadding: win.touch ? 8 : 4
+            topPadding: win.touch ? 8 : 7
+            bottomPadding: win.touch ? 8 : 7
             implicitHeight: Math.max(win.touch ? 48 : 32, implicitContentHeight + topPadding + bottomPadding)
             Keys.onUpPressed: group.choose(index - 1)
             Keys.onDownPressed: group.choose(index + 1)
