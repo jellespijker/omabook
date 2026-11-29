@@ -23,6 +23,7 @@
 #include "readinglineink.h"
 #include "readinglog.h"
 #include "readingmarks.h"
+#include "readingpluginmarks.h"
 #include "readingselection.h"
 
 class Backend;
@@ -74,6 +75,8 @@ class Reader : public QObject {
     Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY bookmarksChanged)
     // The things of the book's knowledge graph, as they are marked on the page.
     Q_PROPERTY(ReadingMarks *marks READ marks CONSTANT)
+    // The words plugins mark in it, as the page shows them (#313).
+    Q_PROPERTY(ReadingPluginMarks *pluginMarks READ pluginMarks CONSTANT)
     // The book's highlights, as the page shows them and the pen makes them (#81).
     Q_PROPERTY(ReadingHighlights *highlights READ highlights CONSTANT)
     // The ink on the pages of a PDF or a comic, as they show it and the pen writes it (#83).
@@ -123,6 +126,7 @@ public:
     double percent() const;
     QVariantList bookmarks() const;
     ReadingMarks *marks() const noexcept { return m_marks; }
+    ReadingPluginMarks *pluginMarks() const noexcept { return m_pluginMarks; }
     ReadingHighlights *highlights() const noexcept { return m_highlights; }
     ReadingInk *ink() const noexcept { return m_ink; }
     ReadingLineInk *lineInk() const noexcept { return m_lineInk; }
@@ -255,6 +259,7 @@ private:
     // Made last, when the backend it follows is known; a child, gone with the reader.
     ReadingHighlights *m_highlights = new ReadingHighlights(this);
     ReadingInk *m_ink = new ReadingInk(this);
+    ReadingPluginMarks *m_pluginMarks = new ReadingPluginMarks(this);
     ReadingLineInk *m_lineInk = new ReadingLineInk(this, m_ink);
     ReadAloud *m_readAloud = new ReadAloud(this);
     ReadingSelection *m_selection = new ReadingSelection(this);

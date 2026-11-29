@@ -60,6 +60,7 @@ class Settings : public QObject {
     Q_PROPERTY(bool meaningAll READ meaningAll WRITE setMeaningAll NOTIFY changed)
     Q_PROPERTY(bool graphOneTenant READ graphOneTenant WRITE setGraphOneTenant NOTIFY changed)
     Q_PROPERTY(QString marks READ marks WRITE setMarks NOTIFY changed)
+    Q_PROPERTY(bool pluginMarks READ pluginMarks WRITE setPluginMarks NOTIFY changed)
     Q_PROPERTY(QString inkFingers READ inkFingers WRITE setInkFingers NOTIFY changed)
     Q_PROPERTY(QString pluginUpdates READ pluginUpdates WRITE setPluginUpdates NOTIFY changed)
     Q_PROPERTY(QString goodreadsUser READ goodreadsUser WRITE setGoodreadsUser NOTIFY changed)
@@ -346,6 +347,10 @@ public:
     // or "never". Kept in config.json, so a choice lasts.
     QString marks() const;
     void setMarks(const QString &mode);
+    // Whether the words plugins mark in a book show in the reader (#313), on
+    // by default ("plugin_marks").
+    bool pluginMarks() const { return m_values.value("plugin_marks").toBool(true); }
+    void setPluginMarks(bool on) { set("plugin_marks", on); }
     // Whether a finger writes on book ink and a margin note by hand (#134):
     // "auto" (the default: until a pen is used, then it scrolls), "on" or
     // "off" (it always scrolls).

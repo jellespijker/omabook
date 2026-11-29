@@ -109,6 +109,8 @@
         <file alias="ReaderView.qml">ReaderView.qml</file>
         <file alias="ReadingMenu.qml">ReadingMenu.qml</file>
         <file alias="PageMarks.qml">PageMarks.qml</file>
+        <file alias="PluginUnderlines.qml">PluginUnderlines.qml</file>
+        <file alias="PluginNotes.qml">PluginNotes.qml</file>
         <file alias="MarginColumn.qml">MarginColumn.qml</file>
         <file alias="MarginDots.qml">MarginDots.qml</file>
         <file alias="MarginFold.qml">MarginFold.qml</file>

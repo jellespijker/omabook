@@ -12,6 +12,10 @@ _Avoid_: Note (alone), markup, comment
 A passage of a book marked in a colour.
 _Avoid_: Underline, mark, selection
 
+**Plugin mark**:
+Words of a book a plugin points out in the reader, with a short text of its own on them: kept on this computer, for that plugin, and no part of the book, its annotations or the graph (`PluginMarks`).
+_Avoid_: Annotation, highlight, tooltip (alone)
+
 **Highlight colour**:
 One of the five colours a highlight is in, known by its own name (yellow, blue, green, orange, purple) and called what the reader chooses ("Important"); each has a line of its own under the words, so it is told apart without its colour (`HighlightColors`).
 _Avoid_: Category, tag, label

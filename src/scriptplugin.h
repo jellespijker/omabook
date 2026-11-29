@@ -279,6 +279,8 @@ signals:
     // The window should show one of the plugin's views (ScriptWindow), or put it away.
     void viewRequested(const QString &view, const QJsonObject &args, bool toggle);
     void viewClosed(const QString &view);
+    // The script marked words in a book, or took marks away (omabook.marks).
+    void marksChanged();
     // Something said briefly in the window (omabook.ui.notify), with the
     // words of a button that acts on it (empty for none) and the number
     // window().act takes for it.

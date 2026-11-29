@@ -15,7 +15,9 @@
 #include <optional>
 
 #include "calibreplugin.h"
+#include "log.h"
 #include "mcp.h"
+#include "pluginmarks.h"
 #include "pluginpackage.h"
 #include "plugins.h"
 #include "pluginsources.h"
@@ -448,6 +450,9 @@ QJsonObject PluginTools::remove(const Context &context, const QString &name) {
     if (gone == Discarded::No)
         return problem("The plugin can't be removed: " + target);
     QFile::remove(target + ".error");
+    // What it marked in books goes with it (#313).
+    if (!PluginMarks::forget(where.folder, name))
+        qCWarning(lcPlugins).noquote() << name + ": what it marked in books can't be deleted";
     // Where it came from is of no use once it is gone.
     PluginSources({where.folder, where.settings, {}}).forget(name);
     return {{"name", name}, {"id", "folder:" + name}, {"folder", target}, {"trashed", gone == Discarded::Trashed}};

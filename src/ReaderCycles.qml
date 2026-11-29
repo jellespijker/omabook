@@ -11,6 +11,12 @@ QtObject {
                   : next === "never" ? qsTr("Nothing is marked in the text")
                   : qsTr("The graph's things are marked in the text while the map is open"))
     }
+    // Shift+U: the words plugins mark (#313), shown or hidden.
+    function pluginMarks() {
+        settings.pluginMarks = !settings.pluginMarks
+        backend.say(settings.pluginMarks ? qsTr("What plugins mark in the text is shown")
+                                         : qsTr("What plugins mark in the text is hidden"))
+    }
     // Shift+P: as many pages as fit, one, two, three, and round again.
     function pages() {
         settings.pages = (settings.pages + 1) % 4

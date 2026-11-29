@@ -357,6 +357,10 @@ Manual::Topic pluginsTopic() {
              "to a book; its commands appear in this help under its name, and in the lists the window's ⋯ opens. "
              "`omabook plugin new <name>` starts one and "
              "`omabook plugin check <name>` tests it.")},
+         {Manual::tr("What plugins mark"),
+          Manual::tr("A plugin may mark words in a book, under a dotted line: point at them, tap them, or select them with "
+             "{reader.select}, for what it says of them. {reader.plugin_marks} hides every plugin's marks, and "
+             "shows them again; the choice is kept. The book is not changed. PDFs and comics are not marked.")},
      }};
 }
 

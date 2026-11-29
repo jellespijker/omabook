@@ -50,7 +50,7 @@ modules = [
   "libraryannotations", "librarybatch", "librarymigrations", "libraryschema", "publishedlog", "publishedsnapshot", "publishedspace", "replication",
   "sharedspace", "signedops", "spacediff", "booklinks", "bookidentity", "bookpairing", "strayidentifiers", "spacelinks", "spacereducer", "spacereplay", "spaces", "calendars",
   "chronicle", "chroniclefilter", "chronologyorder", "eventorder", "spacesnapshot", "spaceworlds", "subscribedspace",
-  "textmarks", "worldlayers", "chronologychart", "chronologyread", "chronologybranch", "tenancy", "tenancyschema", "tenancyleave",
+  "textmarks", "pluginmarks", "pluginmarkmatch", "worldlayers", "chronologychart", "chronologyread", "chronologybranch", "tenancy", "tenancyschema", "tenancyleave",
   "statements", "graphviews", "graphrows", "graphpicture", "graphnotes", "graphindex", "graphsearch", "plugindata", "pluginfiles", "pluginnews", "highlights", "bookink", "librarydiff", "bookrestore",
   "annotationink", "lineink", "opkinds", "keptops",
   "booksearch", "annotationwords", "meaningindex", "bookwords",
@@ -127,7 +127,7 @@ uses = ["operations", "services", "library", "formats", "foundation"]
 modules = [
   "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelffilter", "graphcanvas", "graphjobs", "graphmodel",
   "chronologycanvas", "chronologycard", "chronologyframe", "chronologymodel", "chronologyproposals", "graphtenants", "graphtypes",
-  "interface", "librarian", "librarianapply", "librarianfind", "libraryupgrade", "pageformat", "pluginmanager", "portalfilepicker", "reader", "readerlibrary", "readingmarks", "readingpassages", "marginnotes", "spacedesk",
+  "interface", "librarian", "librarianapply", "librarianfind", "libraryupgrade", "pageformat", "pluginmanager", "portalfilepicker", "reader", "readerlibrary", "readingmarks", "readingpluginmarks", "readingpassages", "marginnotes", "spacedesk",
   "pdfpageitem", "inksurface", "inksurfacetouch", "inksurfacecover", "inknodes", "inkselection", "readinghighlights", "readingink", "readinglineink", "backendplugins", "annotationfinder", "readingselection",
   "readingstatsview", "annotationlayerview", "meaningfinder", "plugindesk", "devicedesk", "snapshotdesk", "qrview", "backenddetails",
   "readaloud", "linkinbox", "installterminal", "speechinstall", "dictationkeys", "transcriptdesk", "heldkeys",

@@ -1,7 +1,7 @@
 // What a plugin writes beside a book being read (#137), as its script sees
 // it, built by ScriptReading (scriptreading.cpp) from its native side, which
 // is an argument here and never reachable from the script: `omabook.reader`
-// with its selection, `omabook.passages`, and of `omabook.library`
+// with its selection, `omabook.passages`, `omabook.marks` (#313), and of `omabook.library`
 // `byGlobalId`, `sharedIn`, and a book's and an author's style (#176). scriptapireading.cpp describes it.
 (function (native) {
     "use strict";
@@ -11,6 +11,12 @@
         if (!(id > 0))
             throw new TypeError("A book is named by its number (book.id), such as 12.");
         return id;
+    }
+
+    function aSection(section) {
+        if (!(typeof section === "number" && section >= 0 && section <= 2147483647 && Math.floor(section) === section))
+            throw new RangeError("A section is a whole number from 0, not \"" + section + "\".");
+        return section;
     }
 
     // Given the plugin's host, for where the reader is, and the prelude's parse.
@@ -24,6 +30,15 @@
             reload: function () { host.reloadBook(); },
             selection: function () { return parse(native.selection()); }
         },
+        marks: Object.freeze({
+            set: function (book, section, marks) {
+                if (!Array.isArray(marks))
+                    throw new TypeError("marks.set takes a list of marks: [{text, tooltip, before, after}].");
+                return native.setMarks(aBook(book), aSection(section), JSON.stringify(marks));
+            },
+            list: function (book, section) { return parse(native.listMarks(aBook(book), aSection(section))); },
+            clear: function (book) { native.clearMarks(book === undefined || book === null ? 0 : aBook(book)); }
+        }),
         passages: Object.freeze({
             make: function (book, place) {
                 if (place === null || typeof place !== "object")

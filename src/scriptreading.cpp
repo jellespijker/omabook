@@ -1,6 +1,7 @@
 #include "scriptreading.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -13,6 +14,8 @@
 #include "document.h"
 #include "formats.h"
 #include "library.h"
+#include "pluginmarkmatch.h"
+#include "pluginmarks.h"
 #include "scriptplugin.h"
 #include "spaces.h"
 #include "styleprofile.h"
@@ -53,6 +56,25 @@ namespace {
     const Passage chosen{.from = place, .to = place, .quote = words, .before = {}, .after = {}};
     const std::optional<FoundPassage> found = chosen.findAgain(text);
     return found ? found->passage : Passage{};
+}
+
+// The marks a script gave, each {text, tooltip, before, after}; else the
+// number of the first that isn't that.
+[[nodiscard]] std::expected<QList<PluginMarks::Mark>, qsizetype> marksOf(const QString &json) {
+    QList<PluginMarks::Mark> marks;
+    const QJsonArray given = QJsonDocument::fromJson(json.toUtf8()).array();
+    for (qsizetype i = 0; i < given.size(); ++i) {
+        const QJsonObject mark = given.at(i).toObject();
+        const auto words = [&mark](QLatin1StringView key, bool needed) {
+            const QJsonValue value = mark.value(key);
+            return value.isString() || (!needed && (value.isUndefined() || value.isNull()));
+        };
+        if (!words("text"_L1, true) || !words("tooltip"_L1, true) || !words("before"_L1, false) || !words("after"_L1, false))
+            return std::unexpected(i);
+        marks.append({mark.value("text"_L1).toString(), mark.value("tooltip"_L1).toString(), mark.value("before"_L1).toString(),
+                      mark.value("after"_L1).toString()});
+    }
+    return marks;
 }
 
 } // namespace
@@ -136,6 +158,90 @@ QString ScriptReading::sharedIn(double book) {
         for (const BookSpaces::Held &held : BookSpaces::of(*library, static_cast<qint64>(book)))
             spaces << QJsonObject{{"space", held.space}, {"kind", held.kind}, {"name", held.name}, {"collection", held.collection}};
     return compact(spaces);
+}
+
+std::unique_ptr<Document> ScriptReading::markable(double book, int section) {
+    const Library *library = this->library();
+    const std::optional<Book> found = library ? library->book(static_cast<qint64>(book)) : std::nullopt;
+    if (!found) {
+        fail(u"There is no book %1 in the library."_s.arg(static_cast<qint64>(book)));
+        return nullptr;
+    }
+    std::unique_ptr<Document> document = opened(*library, *found);
+    if (!document) {
+        fail(u"Book %1 has no format Omabook reads itself."_s.arg(found->id));
+        return nullptr;
+    }
+    if (section < 0 || section >= document->count()) {
+        fail(u"This book has sections 0 to %1."_s.arg(document->count() - 1));
+        return nullptr;
+    }
+    return document;
+}
+
+int ScriptReading::setMarks(double book, int section, const QString &marks) {
+    const std::expected<QList<PluginMarks::Mark>, qsizetype> given = marksOf(marks);
+    if (!given) {
+        fail(u"Mark %1 should be {text, tooltip, before, after}: text and tooltip strings, before and after strings or "
+             "left out."_s.arg(given.error()));
+        return 0;
+    }
+    const std::unique_ptr<Document> document = markable(book, section);
+    // A PDF's and a comic's pages are not marked.
+    if (!document || document->kind() == Document::Pages)
+        return 0;
+    const QList<PluginMarks::Mark> kept = PluginMarks::kept(*given);
+    const PluginMarks::Place place{QFileInfo(m_plugin->manifest().folder).path(), m_plugin->manifest().id,
+                                   Spaces::bookId(*library(), static_cast<qint64>(book))};
+    if (!PluginMarks::write(place, section, kept)) {
+        fail(u"The marks can't be kept."_s);
+        return 0;
+    }
+    emit m_plugin->marksChanged();
+    return static_cast<int>(kept.size());
+}
+
+QString ScriptReading::listMarks(double book, int section) {
+    const std::unique_ptr<Document> document = markable(book, section);
+    if (!document)
+        return {};
+    // Reading gives a book no global id: one without has no marks.
+    const PluginMarks::Place place{QFileInfo(m_plugin->manifest().folder).path(), m_plugin->manifest().id,
+                                   Spaces::globalId(*library(), u"book"_s, static_cast<qint64>(book))};
+    const QList<PluginMarks::Mark> marks = PluginMarks::read(place, section);
+    QList<int> places(marks.size(), 0);
+    if (!marks.isEmpty())
+        for (const PluginMarkMatch::Found &found : PluginMarkMatch::find(document->text(section), marks))
+            ++places[found.mark];
+    QJsonArray list;
+    for (qsizetype i = 0; i < marks.size(); ++i)
+        list << QJsonObject{{"text", marks.at(i).text},
+                            {"tooltip", marks.at(i).tooltip},
+                            {"before", marks.at(i).before},
+                            {"after", marks.at(i).after},
+                            {"places", places.at(i)}};
+    return compact(list);
+}
+
+void ScriptReading::clearMarks(double book) {
+    const QString plugins = QFileInfo(m_plugin->manifest().folder).path();
+    const QString plugin = m_plugin->manifest().id;
+    bool cleared = false;
+    if (book == 0) {
+        cleared = PluginMarks::forget(plugins, plugin);
+    } else {
+        const Library *library = this->library();
+        const auto id = static_cast<qint64>(book);
+        if (!library || !library->book(id)) {
+            fail(u"There is no book %1 in the library."_s.arg(id));
+            return;
+        }
+        const QString global = Spaces::globalId(*library, u"book"_s, id);
+        cleared = global.isEmpty() || PluginMarks::clear({plugins, plugin, global});
+    }
+    if (!cleared)
+        fail(u"The marks can't be removed."_s);
+    emit m_plugin->marksChanged();
 }
 
 QString ScriptReading::style(double book) {

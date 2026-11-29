@@ -90,15 +90,28 @@ Item {
         }
     }
 
+    PluginUnderlines { id: underlines; anchors.fill: parent; text: helper.text }
+
     // A rectangle of the text from one position to another, on the first line.
     function span(start, end) {
         const a = text.positionToRectangle(start)
         const b = text.positionToRectangle(end)
         return a.y === b.y ? Qt.rect(a.x, a.y, Math.max(4, b.x - a.x), a.height) : Qt.rect(a.x, a.y, Math.max(4, text.width - a.x), a.height)
     }
-    // The thing marked at a point of the text, with where it is; or null.
+    // What is marked at a point of the text, with where it is: the graph's
+    // thing there, what plugins say of the words (`notes`, #313), or both; null
+    // where there is neither.
     function thingAt(x, y) {
-        if (!on || !text) return null
+        if (!text) return null
+        const thing = graphThingAt(x, y)
+        const noted = underlines.shown ? reader.pluginMarks.at(text.textDocument, text.positionAt(x, y), x, y) : ({})
+        if (!noted.notes) return thing
+        const found = thing || { rect: noted.rect }
+        found.notes = noted.notes
+        return found
+    }
+    function graphThingAt(x, y) {
+        if (!on) return null
         const position = text.positionAt(x, y)
         const found = reader.marks.at(text.textDocument, position)
         if (!found.id) return null
@@ -115,6 +128,7 @@ Item {
         const b = text.positionToRectangle(text.selectionEnd)
         return {
             text: text.selectedText,
+            notes: underlines.shown ? reader.pluginMarks.within(text.textDocument, text.selectionStart, text.selectionEnd) : [],
             paragraph: reader.marks.paragraph(text.textDocument, text.selectionStart),
             rect: Qt.rect(Math.min(a.x, b.x), a.y, a.y === b.y ? Math.max(4, b.x - a.x) : text.width, b.y + b.height - a.y)
         }
@@ -206,6 +220,7 @@ Item {
         const found = reader.highlights.at(text.textDocument, position, position)
         if (!found.id) return null
         found.rect = r
+        if (underlines.shown) found.notes = reader.pluginMarks.within(text.textDocument, position, position + 1)
         return found
     }
     function selectionSpan() { return text && text.selectionEnd > text.selectionStart ? { start: text.selectionStart, end: text.selectionEnd } : null }

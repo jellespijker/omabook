@@ -42,6 +42,7 @@ Item {
     Key { command: "reader.expand"; when: win.inReader && !keys.host.mapping; onActivated: keys.host.expand(!keys.host.immersive) }
     Key { command: "reader.graph"; when: reader.open; onActivated: keys.host.toggleGraph() }
     Key { command: "reader.marks"; when: reader.open; onActivated: keys.host.cycles.marks() }
+    Key { command: "reader.plugin_marks"; when: reader.open; onActivated: keys.host.cycles.pluginMarks() }
     Key { command: "reader.pages"; when: reader.open && !keys.host.mapping; onActivated: keys.host.cycles.pages() }
     Key { command: "reader.layout"; when: reader.open && !keys.host.mapping; onActivated: keys.host.cycles.layout() }
     // Read aloud (#73) from the words at the top of the page, pause and go on; stop; a sentence back or on.

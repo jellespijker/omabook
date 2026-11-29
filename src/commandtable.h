@@ -120,6 +120,7 @@ inline constexpr auto builtIns = std::to_array<BuiltIn>({
     {"reader.expand", {"F", "F11"}, tr("The book and nothing else, on the whole screen")},
     {"reader.graph", {"M"}, tr("Show or hide the map of what the book has told so far, beside the page")},
     {"reader.marks", {"Shift+M"}, tr("Mark the graph's people, places and things in the text: while the map is open, always, or never")},
+    {"reader.plugin_marks", {"Shift+U"}, tr("Show or hide the words plugins mark in the text, with what they say of them")},
     {"reader.select",
      {"V"},
      tr("Select words with the keyboard, or a part of a comic's page: the arrows or H J K L move, Shift widens, Enter shows what to do "

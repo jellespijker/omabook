@@ -1,6 +1,7 @@
 // The part of the plugin API table (scriptapi.cpp) for what a plugin writes
 // beside a book being read (#137): the reader's selection, passages of a
-// book, and books by the id that is the same on every computer.
+// book, the words it marks in one (#313), and books by the id that is the
+// same on every computer.
 // scriptreading.js builds them.
 
 #include "scriptapi.h"
@@ -25,6 +26,18 @@ QList<Entry> readingEntries() {
          "of it is there. By its words first, those around them and its place telling one occurrence from another, "
          "nearest its own section; then by most of its words, when a few changed (a new edition, a typo fixed). "
          "`confidence` is 1 when all its words and those around them are there, less as fewer are."},
+        {"marks.set", "marks.set(book, section, marks)", "",
+         "Marks words in a section of a book (a section as `library.text` counts them) with a short text of the "
+         "plugin's own, in place of the marks it had there; `[]` takes them away. A mark is `{text, tooltip, before, "
+         "after}`: `text` the words as `library.text` gives them, `tooltip` the plain text shown on them, and `before` "
+         "and `after`, which may be left out, the words just before and after that pick where they are meant; without "
+         "them every place the words are is marked. The book is not changed. Answers how many were kept: not those "
+         "without words or tooltip, of more than 500 characters of words, said twice, or past 2,000 a section; a "
+         "tooltip is cut to 500 characters. A PDF and a comic are not marked (0). See \"Marking words in a book\"."},
+        {"marks.list", "marks.list(book, section)", "",
+         "This plugin's marks of a section: `[{text, tooltip, before, after, places}]`, `places` how many places in "
+         "the section's text each is found in (0 when the words aren't there)."},
+        {"marks.clear", "marks.clear(book)", "", "Takes away this plugin's marks of a book, and with no book given, of every book."},
         {"library.byGlobalId", "library.byGlobalId(id)", "",
          "The book of a global id, as `library.get` answers it without `files`, or `null` when this library has none. "
          "Every book a plugin is told of (`library.list`, `get`, `search`, the events, `reader.current()`) carries "
@@ -63,6 +76,47 @@ QList<Entry> readingEntries() {
          "the most books. `language`, with the point of view, tense and reading level, is there only when the books "
          "measured share one."},
     };
+}
+
+QString marksGuide() {
+    return QStringLiteral(R"guide(
+### Marking words in a book
+
+A plugin can mark words of a book in the reader and say something short on
+them, without changing the book or writing to the knowledge graph: what a
+hundred feet is in metres, what an old word means. No permission is needed.
+
+```js
+omabook.on("page.turned", function (at) {
+    const text = omabook.library.text(at.id, at.section);
+    const found = text.match(/\d[\d.,]*\s+feet\b/g) || [];
+    omabook.marks.set(at.id, at.section, found.map(function (words) {
+        const metres = Math.round(parseFloat(words.replace(/,/g, "")) * 0.3048);
+        return {text: words, tooltip: "about " + metres + " metres"};
+    }));
+});
+```
+
+- The words are matched as the page shows them: soft hyphens don't count, any
+  run of white space (a no-break space, the end of a line) is one space, and
+  capitals count. They are found whole: "5 feet" is not in "25 feet" or in
+  "5.5 feet".
+- Without `before` and `after` every place the words are is marked. With them,
+  only the places whose neighbouring words they are: compared as words, so
+  punctuation between doesn't matter, but each must be a whole word
+  (`{text: "a hundred feet", before: "fell", after: "to the river"}`).
+- `marks.set` replaces what the plugin had in that section, so setting it
+  again on every visit is fine. `marks.list` says in how many places each was
+  found, which `omabook plugin run` shows without a window.
+- On the page a mark is a dotted line under the words. Pointing at it, tapping
+  it, or selecting the words with the keyboard shows the tooltip as plain text
+  with the plugin's name, below what the graph knows of the same words.
+  The reader can hide all plugins' marks (the command `reader.plugin_marks`).
+- Marks are kept on this computer alone, for this plugin: they are not synced,
+  not shared and never sent to a model. A plugin that is switched off shows
+  none; one that is removed loses them. PDFs and comics are not marked.
+- At most 500 characters of tooltip and 2,000 marks a section.
+)guide");
 }
 
 } // namespace ScriptApi

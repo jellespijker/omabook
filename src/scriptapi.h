@@ -73,6 +73,8 @@ QString exportsGuide();
 QString pdfGuide();
 // And on writing beside a book being read, and recording beside it (#137, #135).
 QString besideGuide();
+// On marking words in a book (#313; scriptapireading.cpp).
+QString marksGuide();
 
 // The version of this Omabook, which a plugin's plugin.json may ask for at
 // least: {"omabook": "0.1.0"}. A plugin that asks for a newer one is not

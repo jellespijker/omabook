@@ -378,7 +378,7 @@
                 return parse(host.librarySetProgress(Number(id) || 0, JSON.stringify(place)));
             }
         }, beside.library),
-        passages: beside.passages,
+        passages: beside.passages, marks: beside.marks,
 
         graph: graphApi(),
 

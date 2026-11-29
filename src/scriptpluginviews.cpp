@@ -42,6 +42,7 @@ QVariantList ScriptPlugins::panels() const {
 
 void ScriptPlugins::listenToWindow(ScriptPlugin *plugin) {
     connect(plugin, &ScriptPlugin::graphRequested, this, &ScriptPlugins::graphRequested);
+    connect(plugin, &ScriptPlugin::marksChanged, this, &ScriptPlugins::marksChanged);
     const QString id = plugin->manifest().id;
     connect(plugin, &ScriptPlugin::viewRequested, this, [this, id](const QString &view, const QJsonObject &args, bool toggle) {
         emit viewRequested(id, view, args.toVariantMap(), toggle);

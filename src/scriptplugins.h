@@ -198,6 +198,8 @@ signals:
     // and the view's id, as `panels` has them.
     void viewRequested(const QString &plugin, const QString &view, const QVariantMap &args, bool toggle);
     void viewClosed(const QString &plugin, const QString &view);
+    // A plugin marked words in a book, or took marks away (omabook.marks, #313).
+    void marksChanged();
     // A plugin said something briefly (omabook.ui.notify), with a button
     // that acts on it when `action` isn't empty: act() presses it (#135).
     void notified(const QString &plugin, const QString &text, const QString &action, int token);

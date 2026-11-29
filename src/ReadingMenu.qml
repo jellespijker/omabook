@@ -25,6 +25,8 @@ FocusScope {
     property string highlightColor: ""
     // The thing, as ReadingMarks.thing gives it; null for words the graph doesn't know.
     property var thing: null
+    // What plugins say of the words it is about (#313): [{plugin, tooltip}].
+    property var notes: []
     property string words: ""
     property string paragraph: ""
     // Opened from an answer of the AI, so where the thing was first met is offered.
@@ -39,7 +41,7 @@ FocusScope {
     property rect around: Qt.rect(0, 0, 0, 0)
     property string noted: ""
     property var suggestions: []
-    readonly property string key: reader.marks.suggestionKey(thing ? thing.id : 0, words)
+    readonly property string key: reader.marks.suggestionKey(known ? thing.id : 0, words)
     property int current: 0
     readonly property bool known: !!thing && !!thing.id
     readonly property real rowHeight: win.touch ? 48 : 34
@@ -65,13 +67,15 @@ FocusScope {
     function openCard(found, rect, fromAnswer, passing) {
         mode = "card"
         thing = found
-        words = found ? found.name : ""
+        // Words only a plugin marked have no name of the graph's.
+        words = found && found.name ? found.name : ""
+        notes = found && found.notes ? found.notes : []
         paragraph = ""
         menu.fromAnswer = !!fromAnswer
         menu.passing = !!passing
         answered = false
         around = rect
-        noted = reader.marks.notedUpTo()
+        noted = known ? reader.marks.notedUpTo() : ""
         refreshSuggestions()
         current = 0
         shown = true
@@ -83,6 +87,7 @@ FocusScope {
         paragraph = chosen.paragraph || ""
         const named = reader.marks.named(words)
         thing = named.id ? named : null
+        notes = chosen.notes || []
         fromAnswer = false
         passing = false
         answered = false
@@ -103,6 +108,7 @@ FocusScope {
         const listed = reader.highlights.list.find(one => one.id === found.id)
         words = listed ? listed.quote : ""
         thing = null
+        notes = found.notes || []
         paragraph = ""
         fromAnswer = false
         passing = false
@@ -132,6 +138,8 @@ FocusScope {
         translator.language
         const rows = []
         if (mode === "card") {
+            // What only a plugin marked has its text, and nothing to do with it.
+            if (!known) return rows
             rows.push({ id: "graph", text: qsTr("Show in graph") })
             rows.push({ id: "ask", text: qsTr("Ask about this") })
             // The moments of the book it is known from, as far as the reader
@@ -354,6 +362,7 @@ FocusScope {
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
                 }
+                PluginNotes { Layout.fillWidth: true; notes: menu.notes }
                 // Honest about how far the graph got, when it is behind the reader.
                 Label {
                     objectName: "readingMenuNoted"
