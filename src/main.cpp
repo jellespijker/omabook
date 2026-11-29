@@ -49,6 +49,7 @@
 #include "log.h"
 #include "manual.h"
 #include "momentsnapshot.h"
+#include "pluginapproval.h"
 #include "pluginformats.h"
 #include "portalfilepicker.h"
 #include "reader.h"
@@ -57,6 +58,7 @@
 #include "screenshotview.h"
 #include "secretstore.h"
 #include "serveservice.h"
+#include "scriptplugins.h"
 #include "settings.h"
 #include "snapshotdesk.h"
 #include "snapshotdestinations.h"
@@ -88,6 +90,8 @@ std::optional<Folio::Found> chooseLibrary(Settings &settings, const QCommandLine
     // Today's choice of AI becomes each capability's, once (ADR 0008): an
     // older config.json keeps what it chose, and only one written new starts local.
     AiPrivacy::carryOver(settings);
+    // The plugins here before one had to be approved go on working (#316).
+    PluginApproval::takeStock(settings, ScriptPlugins::defaultFolder());
     if (arguments.isSet("library"))
         settings.useLibraryForSession(arguments.value("library"));
     const auto known = book.isEmpty() || arguments.isSet("library") ? std::nullopt : Folio::find(settings, book);
@@ -156,6 +160,7 @@ int runCommand(QStringList words) {
     // As the window does at its start (chooseLibrary).
     Settings first;
     AiPrivacy::carryOver(first);
+    PluginApproval::takeStock(first, ScriptPlugins::defaultFolder());
     std::optional<Translator> translator;
     if (words.removeAll("--translated") > 0) {
         translator.emplace();

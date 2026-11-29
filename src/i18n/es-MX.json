@@ -3431,5 +3431,9 @@
   "Turn Off": "Desactivar",
   "What Omabook sends when it starts and when it breaks, what it never sends, and how to say no.": "Lo que Omabook envía cuando arranca y cuando falla, lo que nunca envía y cómo decir que no.",
   "What a crash report holds": "Lo que contiene un informe de fallos",
-  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Donde se pueden enviar informes, están activados. Primero se te avisa, con una nota en la ventana o una vez con un comando en una terminal, y la ejecución que te avisa no envía nada, para que puedas desactivarlos antes de que salga algo. Mientras no se haya avisado a nadie, no se envía nada."
+  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Donde se pueden enviar informes, están activados. Primero se te avisa, con una nota en la ventana o una vez con un comando en una terminal, y la ejecución que te avisa no envía nada, para que puedas desactivarlos antes de que salga algo. Mientras no se haya avisado a nadie, no se envía nada.",
+  "%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: omabook plugin enable %1 --yes": "%1 permanece desactivado hasta que la persona apruebe lo que pide usar: %2. Puede aprobarlo en el administrador de complementos o con: omabook plugin enable %1 --yes",
+  "It doesn't run until you approve what it asks to use: %1": "No se ejecuta hasta que apruebes lo que pide usar: %1",
+  "Approve and Switch On": "Aprobar y activar",
+  "%1 waits for you to approve what it may use: %2": "%1 espera a que apruebes lo que puede usar: %2"
 }

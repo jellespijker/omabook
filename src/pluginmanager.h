@@ -116,6 +116,9 @@ public:
     // Loads a script plugin again, and forgets its last error.
     Q_INVOKABLE void retry(const QString &id);
     Q_INVOKABLE void dismissError(const QString &id);
+    // The person allows a plugin what it was shown to ask for, and switches it
+    // on (PluginApproval).
+    Q_INVOKABLE void approve(const QString &id, const QStringList &shown);
     // Moves a source of details earlier (-1) or later (1) in the order asked.
     Q_INVOKABLE bool move(const QString &id, int by);
 

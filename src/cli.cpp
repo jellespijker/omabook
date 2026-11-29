@@ -834,7 +834,7 @@ int plugins(const QStringList &arguments) {
         array << QJsonObject{{"id", plugin.id}, {"name", plugin.name}, {"kind", plugin.kind}, {"origin", plugin.origin},
                              {"version", plugin.version}, {"author", plugin.author}, {"description", plugin.description},
                              {"fields", QJsonArray::fromStringList(plugin.fields)}, {"enabled", plugin.enabled},
-                             {"switchable", plugin.switchable}, {"problem", plugin.problem}};
+                             {"switchable", plugin.switchable}, {"problem", plugin.problem}, {"waits", QJsonArray::fromStringList(plugin.waits)}};
         if (!command.json())
             print(stdout, QString("%1\t%2\t%3\t%4%5").arg(plugin.enabled && plugin.problem.isEmpty() ? "on" : "off", plugin.kind,
                                                           plugin.id, plugin.fields.join(","),

@@ -89,6 +89,40 @@ int test(const ScriptTools::Context &context, const QString &name, bool json) {
 
 } // namespace
 
+QString ScriptCli::installedAs(const QJsonObject &answer, const QString &name) {
+    if (!answer.value("waits"_L1).toArray().isEmpty())
+        return answer.value("next"_L1).toString();
+    return answer.value("enabled"_L1).toBool() ? name + u" is on."_s
+                                               : u"It is off. Switch it on with: omabook plugins enable folder:"_s + name;
+}
+
+QString ScriptCli::standing(const QJsonObject &plugin) {
+    if (!plugin.value("waits"_L1).toArray().isEmpty())
+        return u"waits"_s;
+    if (!plugin.value("enabled"_L1).toBool())
+        return u"off"_s;
+    return plugin.value("running"_L1).toBool() ? u"on"_s : u"broken"_s;
+}
+
+std::optional<int> ScriptCli::switched(const QCommandLineParser &parser, const ScriptTools::Context &context) {
+    const QStringList words = parser.positionalArguments();
+    const QString action = words.value(0);
+    if (action != "enable"_L1 && action != "disable"_L1)
+        return std::nullopt;
+    if (words.size() < 2) {
+        print(stderr, u"Usage: omabook plugin "_s + action + u" <name>"_s);
+        return 1;
+    }
+    const bool on = action == "enable"_L1;
+    const auto approval = parser.isSet(u"yes"_s) ? ScriptTools::Approval::Given : ScriptTools::Approval::NotGiven;
+    const QJsonObject answer = ScriptTools::enable(context, words.at(1), on, approval);
+    QStringList lines;
+    if (const QStringList approved = answer.value("approved"_L1).toVariant().toStringList(); !approved.isEmpty())
+        lines << u"Approved "_s + words.at(1) + u" to use: "_s + approved.join(u", "_s) + u"."_s;
+    lines << words.at(1) + (on ? u" is on."_s : u" is off."_s);
+    return finish(answer, ScriptTools::failed(answer) ? QString() : lines.join(u'\n'), parser.isSet(u"json"_s));
+}
+
 void ScriptCli::print(FILE *stream, const QString &text) {
     std::println(stream, "{}", text.toLocal8Bit().constData());
     std::fflush(stream);

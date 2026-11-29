@@ -25,4 +25,13 @@ int finish(const QJsonObject &answer, const QString &text, bool json);
 // for another action.
 [[nodiscard]] std::optional<int> tryOut(const QCommandLineParser &parser, const ScriptTools::Context &context);
 
+// Whether a plugin just installed is on, or what switches it on.
+[[nodiscard]] QString installedAs(const QJsonObject &answer, const QString &name);
+// "waits", "off", "on" or "broken", as `plugin list` says of one.
+[[nodiscard]] QString standing(const QJsonObject &plugin);
+
+// The exit code of enable or disable, `--yes` approving what the plugin waits
+// to be allowed; none for another action.
+[[nodiscard]] std::optional<int> switched(const QCommandLineParser &parser, const ScriptTools::Context &context);
+
 } // namespace ScriptCli

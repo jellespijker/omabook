@@ -23,6 +23,7 @@ public:
 
     [[nodiscard]] QString folder() const { return m_context.folder; }
     [[nodiscard]] Settings *settings() const { return m_context.settings; }
+    [[nodiscard]] bool contained() const noexcept { return m_context.contained; }
     Library *library();
     [[nodiscard]] ScriptServices services();
 

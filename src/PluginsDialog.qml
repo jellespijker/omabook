@@ -66,18 +66,7 @@ AppPopup {
     readonly property var eventNames: words.eventNames
     function fieldList(fields) { return words.fieldList(fields) }
     function permissionText(permissions) { return words.permissionText(permissions) }
-    function healthText(issue) {
-        if (issue.issue === "broken") return qsTr("%1 stopped with an error").arg(issue.name)
-        if (issue.issue === "missing") return qsTr("%1 can't find its program").arg(issue.name)
-        if (issue.issue === "needs-omabook") return qsTr("%1 needs a newer Omabook than this").arg(issue.name)
-        if (issue.issue === "update-needs-omabook") return qsTr("%1 has an update that waits for Omabook %2").arg(issue.name).arg(issue.needs)
-        if (issue.issue === "review")
-            return issue.reason === "name" ? qsTr("%1 has an update that goes by another name: review").arg(issue.name)
-                                           : qsTr("%1 has an update that asks for %2: review").arg(issue.name).arg(permissionText(issue.permissions))
-        if (issue.issue === "update") return qsTr("%1 has an update").arg(issue.name)
-        if (issue.issue === "source") return qsTr("%1 can't be updated from where it came from").arg(issue.name)
-        return qsTr("Calibre is switched off, though a Calibre library is on this computer")
-    }
+    function healthText(issue) { return words.healthText(issue) }
 
     function select(index) {
         if (index < 0 || index >= matching.length)
@@ -106,7 +95,10 @@ AppPopup {
         healthAt = (healthAt + 1) % issues.length
     }
     function toggle(plugin) {
-        if (plugin && plugin.switchable)
+        // One that waits to be approved is shown, with what it asks for.
+        if (plugin && (plugin.waits || []).length > 0)
+            show(plugin.id)
+        else if (plugin && plugin.switchable)
             backend.setPluginEnabled(plugin.id, !plugin.enabled)
     }
     function askRemove(plugin) {

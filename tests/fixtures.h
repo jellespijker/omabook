@@ -15,6 +15,8 @@ class Library;
 class QQuickItem;
 class QQuickWindow;
 
+#include "pluginapproval.h"
+
 namespace Fixtures {
 
 // The home every test program runs in: a folder of its own, made before main
@@ -110,6 +112,13 @@ template <typename Ask> QString askUntil(const QString &wanted, Ask ask) {
     for (int again = 1; again < 5 && !answer.contains(wanted); ++again)
         answer = ask();
     return answer;
+}
+
+// The person allows a plugin that a test writes into the plugin folder of a
+// window of its own (`dir`, `settings`) what it asks for (#316).
+template <typename Window> [[nodiscard]] bool allows(Window &window, const QString &plugin, const QString &permission) {
+    PluginApproval::approve(*window.settings, window.dir.filePath("plugins"), plugin, {permission});
+    return true;
 }
 
 } // namespace Fixtures

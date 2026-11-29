@@ -19,6 +19,7 @@ QJsonObject pluginJson(const PluginInfo &plugin) {
             {"description", plugin.description},
             {"fields", QJsonArray::fromStringList(plugin.fields)},
             {"enabled", plugin.enabled},
+            {"waits", QJsonArray::fromStringList(plugin.waits)},
             {"switchable", plugin.switchable},
             {"problem", plugin.problem}};
 }
@@ -41,7 +42,8 @@ const bool registered = [] {
 
     registerTool({"plugin_set_enabled", "Turn a plugin on or off",
                   "Switches a plugin on or off, by its id from plugins_list. Only those marked switchable can be, and a "
-                  "script plugin that can't load isn't switched on.",
+                  "script plugin that can't load isn't switched on, nor one that waits for the user to approve what it asks for "
+                  "(`waits` in plugins_list): this tool can't approve it.",
                   schema({{"id", string("The plugin's id, such as builtin:Crossref, or its name.")},
                           {"enabled", boolean("True to turn it on, false to turn it off.")}},
                          {"id", "enabled"}),

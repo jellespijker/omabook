@@ -14,8 +14,10 @@
 #include <optional>
 
 #include "ai.h"
+#include "failure.h"
 #include "library.h"
 #include "mcp.h"
+#include "pluginapproval.h"
 #include "pluginfinder.h"
 #include "pluginsources.h"
 #include "plugintools.h"
@@ -27,8 +29,6 @@
 #include "settings.h"
 
 namespace {
-
-constexpr auto nameRule = "A plugin's name is its folder's: lower-case letters, digits, - and _, such as \"reading-log\".";
 
 using ScriptCli::pretty;
 using ScriptCli::print;
@@ -65,59 +65,6 @@ QJsonObject ScriptTools::list(const Context &context) {
     return {{"folder", session.folder()}, {"plugins", array}};
 }
 
-QJsonObject ScriptTools::create(const Context &context, const QString &name, const QString &templateName) {
-    const ScriptSession session(context);
-    if (!validName(name))
-        return problem(nameRule);
-    if (!ScriptApi::templates().contains(templateName))
-        return problem("There is no template " + templateName + "; there are: " + ScriptApi::templates().join(", ") + ".");
-    const QString folder = session.folder() + "/" + name;
-    if (QFileInfo::exists(folder))
-        return problem("There already is a " + folder + ".");
-    if (!QDir().mkpath(folder))
-        return problem("The plugin's folder can't be made: " + folder);
-    QJsonArray files;
-    for (const QString &file : ScriptApi::templateFiles(templateName)) {
-        QFile written(folder + "/" + file);
-        const QByteArray contents = QString::fromUtf8(ScriptApi::templateFile(templateName, file)).replace("{{name}}", name)
-                                        .replace("{{omabook}}", ScriptApi::hostVersion()).toUtf8();
-        if (!written.open(QIODevice::WriteOnly) || written.write(contents) != contents.size())
-            return problem("The plugin can't be written to " + folder + ".");
-        files << file;
-    }
-    return {{"name", name}, {"folder", folder}, {"template", templateName}, {"files", files},
-            {"next", "Edit " + folder + "/main.js, then run: omabook plugin check " + name}};
-}
-
-QJsonObject ScriptTools::write(const Context &context, const QString &name, const QString &file, const QString &contents) {
-    const ScriptSession session(context);
-    if (!validName(name))
-        return problem(nameRule);
-    const QString folder = session.folder() + "/" + name;
-    const QString target = QDir::cleanPath(folder + "/" + file);
-    // A file of the plugin's own folder, wherever a link in it may lead.
-    const QString parent = QFileInfo(target).absolutePath();
-    bool inside = !file.isEmpty() && target.startsWith(folder + "/") && !QFileInfo(target).isSymLink();
-    if (inside && QFileInfo::exists(parent))
-        inside = (QFileInfo(parent).canonicalFilePath() + "/").startsWith(QFileInfo(folder).canonicalFilePath() + "/");
-    if (!inside)
-        return problem("\"" + file + "\" is not a file inside the plugin's folder.");
-    QSaveFile written(target);
-    written.setDirectWriteFallback(false);
-    const QByteArray bytes = contents.toUtf8();
-    if (!QDir().mkpath(QFileInfo(target).absolutePath()) || !written.open(QIODevice::WriteOnly) || written.write(bytes) != bytes.size()
-        || !written.commit())
-        return problem("The file can't be written: " + target);
-    QJsonObject answer{{"name", name}, {"file", target}};
-    // Half a plugin (a script and no plugin.json yet) is not yet wrong.
-    const ScriptManifest manifest = ScriptManifest::read(folder);
-    if (QFileInfo::exists(folder + "/plugin.json") && (!manifest.problem.isEmpty() || manifest.isScript()))
-        answer.insert("check", check(context, name));
-    else
-        answer.insert("next", "Write plugin.json too, naming the script: {\"name\": \"...\", \"script\": \"main.js\", \"permissions\": []}");
-    return answer;
-}
-
 int runPluginCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(
@@ -131,7 +78,8 @@ int runPluginCli(const QStringList &arguments) {
         "                                     it on a throwaway library, touching nothing of yours\n"
         "  plugin test <name>                 Run the examples in its tests.json, each on a throwaway library\n"
         "  plugin list                        Every script plugin, what it registered and what is wrong with it\n"
-        "  plugin enable|disable <name>       Switch one on or off\n"
+        "  plugin enable|disable <name>       Switch one on or off; one that asks for a permission it wasn't given\n"
+        "                                     is only switched on with --yes, which approves it\n"
         "  plugin install <folder|zip>        Install a plugin someone else wrote, checked first; it stays off until\n"
         "                                     enabled (or --enable), so its permissions can be read\n"
         "  plugin remove <name>               Move one of your own plugins to the trash\n"
@@ -164,12 +112,13 @@ int runPluginCli(const QStringList &arguments) {
                                          "file of mono 16-bit samples at 48 kHz; what plays goes nowhere.", "sound"});
     parser.addOption({"allow-microphone", "run, in a scratch library (--library): the plugin may record without asking."});
     parser.addOption({"name", "install: the folder name to install under, instead of the package's own.", "name"});
-    parser.addOption({"enable", "install: switch the plugin on at once."});
+    parser.addOption({"enable", "install, add: switch the plugin on at once."});
     parser.addOption({"replace", "install: replace a plugin of the same name, which goes to the trash."});
     parser.addOption({"pin", "add: the tag to stay at, or the branch to follow, instead of the latest release.", "ref"});
     parser.addOption({"all", "update: every plugin that has a source."});
     parser.addOption({"check", "update: only say whether there is something newer."});
-    parser.addOption({"yes", "update: also install an update that asks for a permission the installed version doesn't have."});
+    parser.addOption({"yes", "enable, install, add: approve the permissions the plugin asks for. update: also install an "
+                             "update that asks for a permission the installed version doesn't have."});
     parser.addOption({"updates", "sources: what is done about updates: auto, tell or never.", "mode"});
     parser.addOption({"forget", "token: take the token out of the keyring."});
     parser.addPositionalArgument("action", "new, check, run, test, list, enable, disable, install, remove, search, add, sources, update, pin, "
@@ -221,8 +170,7 @@ int runPluginCli(const QStringList &arguments) {
                 if (const qsizetype count = plugin.value(kind).toArray().size())
                     has << QString("%1 %2").arg(count).arg(kind);
             const QString trouble = plugin.value("problem").toString();
-            lines << QString("%1\t%2\t%3%4").arg(!plugin.value("enabled").toBool() ? "off" : plugin.value("running").toBool() ? "on" : "broken",
-                                                 plugin.value("name").toString(), has.join(", "),
+            lines << QString("%1\t%2\t%3%4").arg(ScriptCli::standing(plugin), plugin.value("name").toString(), has.join(", "),
                                                  trouble.isEmpty() ? QString() : "\t(" + trouble.section('\n', 0, 0) + ")");
         }
         return finish(answer, lines.join('\n'));
@@ -236,12 +184,8 @@ int runPluginCli(const QStringList &arguments) {
     }
     if (const auto code = ScriptCli::tryOut(parser, context))
         return *code;
-    if (action == "enable" || action == "disable") {
-        if (!wants(1, action + " <name>"))
-            return 1;
-        const QJsonObject answer = ScriptTools::enable(context, words.at(1), action == "enable");
-        return finish(answer, ScriptTools::failed(answer) ? QString() : words.at(1) + (action == "enable" ? " is on." : " is off."));
-    }
+    if (const auto code = ScriptCli::switched(parser, context))
+        return *code;
     if (action == "install") {
         if (!wants(1, "install <folder|zip> [--name <name>] [--enable] [--replace]"))
             return 1;
@@ -249,6 +193,8 @@ int runPluginCli(const QStringList &arguments) {
         options.name = parser.value("name");
         options.enable = parser.isSet("enable");
         options.replace = parser.isSet("replace");
+        if (parser.isSet("yes"))
+            options.approved = PluginTools::inspect(context, words.at(1), options).value("permissions").toVariant().toStringList();
         const QJsonObject answer = PluginTools::install(context, words.at(1), options);
         QStringList lines;
         if (!ScriptTools::failed(answer)) {
@@ -260,7 +206,7 @@ int runPluginCli(const QStringList &arguments) {
                           ? QString("It is a program of its own: it can do whatever you can on this computer.")
                           : permissions.isEmpty() ? QString("It asks for nothing beyond the library.")
                                                   : "It may: " + permissions.join(", ") + ".");
-            lines << (options.enable ? name + " is on." : "It is off. Switch it on with: omabook plugins enable folder:" + name);
+            lines << ScriptCli::installedAs(answer, name);
         }
         return finish(answer, lines.join('\n'));
     }
@@ -382,6 +328,7 @@ int runPluginCli(const QStringList &arguments) {
         PluginSources::AddOptions options;
         options.name = parser.value("name");
         options.pin = parser.value("pin");
+        options.approve = parser.isSet("yes");
         options.enable = parser.isSet("enable");
         options.replace = parser.isSet("replace");
         const QJsonObject answer = PluginSources::wait([&](PluginSources::Done done) { sources.add(words.at(1), options, done); });
@@ -397,7 +344,7 @@ int runPluginCli(const QStringList &arguments) {
                           : permissions.isEmpty() ? QString("It asks for nothing beyond the library.")
                                                   : "It may: " + permissions.join(", ") + ".");
             lines << "It " + channelText(answer.value("channel").toObject()) + ".";
-            lines << (answer.value("enabled").toBool() ? name + " is on." : "It is off. Switch it on with: omabook plugins enable folder:" + name);
+            lines << ScriptCli::installedAs(answer, name);
         }
         return finish(answer, lines.join('\n'));
     }
@@ -614,7 +561,9 @@ const bool toolsRegistered = [] {
     }) && ok;
     ok = Mcp::registerTool({
         "plugin_enable", "Turn a script plugin on or off",
-        "Switches a script plugin on or off; a running Omabook follows at once.",
+        "Switches a script plugin on or off; a running Omabook follows at once. One that asks for a permission the user "
+        "hasn't approved can't be switched on here: only the user approves it, in the plugin manager or on their command "
+        "line. Show them what it asks for, and don't approve it for them.",
         Mcp::schema({{"name", Mcp::string(nameIs)}, {"enabled", Mcp::boolean("True to turn it on, false to turn it off.")}},
                     {"name", "enabled"}),
         Mcp::Changes,

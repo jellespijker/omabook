@@ -51,6 +51,7 @@ public:
     struct Info {
         ScriptManifest manifest;
         bool enabled = true;
+        QStringList waits; // permissions it asks for and wasn't allowed (PluginApproval); it is off then
         bool loaded = false;
         QString problem; // why it isn't running, or what last went wrong in it
         QStringList sources, catalogs, importers, commands, events, panels;

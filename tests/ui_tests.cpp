@@ -1205,7 +1205,7 @@ private slots:
     void thePluginsAreListedAndSwitched() {
         Desk desk;
         // One of the user's own, in the plugin folder.
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelfmark"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelfmark") && Fixtures::allows(desk, "shelfmark", "program"));
         write(desk.dir.filePath("plugins/shelfmark/plugin.json"),
               "{\"name\": \"Shelfmark\", \"version\": \"0.3\", \"author\": \"Me\", \"type\": \"metadata\", "
               "\"description\": \"My own catalog.\", \"fields\": [\"title\", \"series\"], \"command\": [\"./lookup\"]}");
@@ -1247,7 +1247,7 @@ private slots:
         QVERIFY(desk.show());
         // Written while the window is up, as an agent would: a command with
         // a key of its own, and a panel beside the shelf fed by the script.
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelver"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelver") && Fixtures::allows(desk, "shelver", "http"));
         write(desk.dir.filePath("plugins/shelver/Panel.qml"),
               "import QtQuick\nimport QtQuick.Controls\n"
               "Label { objectName: \"shelverPanel\"; text: (backend.scripts.data[\"shelver\"] || {}).note || \"\" }\n");
@@ -1419,7 +1419,7 @@ private slots:
         QVERIFY(desk.show());
         // A plugin that writes a story as a text book, adds chapters to it,
         // and asks the reader where it should go.
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller") && Fixtures::allows(desk, "teller", "files"));
         write(desk.dir.filePath("plugins/teller/main.js"),
               "function story(chapters) {\n"
               "    var text = \"\";\n"
@@ -1524,7 +1524,7 @@ private slots:
         QVERIFY(Fixtures::epub(desk.dir.filePath("one.epub")));
         const qint64 human = desk.add(desk.dir.filePath("one.epub"));
         QVERIFY(desk.show());
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller") && Fixtures::allows(desk, "teller", "files"));
         // The panel asks its script something that takes a while, and
         // shows the answer when it comes.
         write(desk.dir.filePath("plugins/teller/Story.qml"),
@@ -3222,7 +3222,7 @@ private slots:
     // that answers look-ups, a script that runs, and a script that doesn't.
     static void stockPlugins(Desk &desk) {
         QDir folder(desk.dir.path());
-        QVERIFY(folder.mkpath("plugins/shelfmark"));
+        QVERIFY(folder.mkpath("plugins/shelfmark") && Fixtures::allows(desk, "shelfmark", "program"));
         write(desk.dir.filePath("plugins/shelfmark/lookup"),
               "#!/bin/sh\ncat > /dev/null\n"
               "echo '{\"candidates\": [{\"title\": \"Pride and Prejudice\", \"authors\": [\"Jane Austen\"], \"published\": \"1813\"}]}'\n");
@@ -3231,7 +3231,7 @@ private slots:
               QByteArray("{\"name\": \"Shelfmark\", \"version\": \"0.3\", \"author\": \"Me\", \"description\": \"My own catalog.\", "
                          "\"fields\": [\"title\", \"series\"], \"command\": [\"")
                   + desk.dir.filePath("plugins/shelfmark/lookup").toUtf8() + "\"]}");
-        QVERIFY(folder.mkpath("plugins/finished"));
+        QVERIFY(folder.mkpath("plugins/finished") && Fixtures::allows(desk, "finished", "http"));
         write(desk.dir.filePath("plugins/finished/main.js"),
               "omabook.on(\"book.closed\", function (event) {});\n"
               "omabook.commands.register({id: \"mark\", title: \"Mark as read\", place: \"library\", key: \"Ctrl+R\", run: function () {}});\n");
@@ -6306,7 +6306,7 @@ private slots:
             Desk desk({}, one.language, one.colors);
             QVERIFY(Fixtures::epub(desk.dir.filePath("one.epub")));
             const qint64 real = desk.add(desk.dir.filePath("one.epub"));
-            QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller"));
+            QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller") && Fixtures::allows(desk, "teller", "files"));
             write(desk.dir.filePath("plugins/teller/main.js"), "                omabook.ui.launcher({id: \"new\", title: \"Write a new story\", author: \"Teller\",\n"
                 "                    open: function () {\n"
                 "                        return omabook.ui.form({title: \"Write a new story\", intro: \"What should it be?\", accept: \"Start Writing\", fields: [\n"

@@ -19,6 +19,7 @@
 
 #include "airegistry.h"
 #include "formatprovider.h"
+#include "pluginapproval.h"
 #include "scriptmetadatasource.h"
 #include "settings.h"
 
@@ -49,6 +50,7 @@ QJsonObject ScriptPlugins::Info::toJson() const {
             {"script", manifest.script},
             {"permissions", QJsonArray::fromStringList(manifest.permissions)},
             {"enabled", enabled},
+            {"waits", QJsonArray::fromStringList(waits)},
             {"running", loaded},
             {"problem", problem},
             {"metadata", QJsonArray::fromStringList(sources)},
@@ -196,6 +198,9 @@ void ScriptPlugins::listenTo(ScriptPlugin *plugin) {
 }
 
 void ScriptPlugins::reload() {
+    // Before any plugin is looked at: what is here the first time of all is allowed.
+    if (m_services.settings)
+        PluginApproval::takeStock(*m_services.settings, m_folder);
     watch();
     bool differs = false;
     QStringList present;
@@ -205,7 +210,11 @@ void ScriptPlugins::reload() {
             continue;
         const QString id = manifest.id;
         present << id;
-        const bool enabled = !m_services.settings || m_services.settings->pluginEnabled("folder:" + id, true);
+        // One that asks for what it wasn't allowed is not run (#316), judged by
+        // the manifest it would be loaded with.
+        const bool enabled = !m_services.settings
+                             || (m_services.settings->pluginEnabled("folder:" + id, true)
+                                 && PluginApproval::waiting(*m_services.settings, m_folder, id, manifest.permissions).isEmpty());
         const QByteArray now = stamp(entry.filePath(), enabled);
         if (m_stamps.value(id) == now)
             continue;
@@ -325,54 +334,6 @@ QString ScriptPlugins::formMissing(const QVariantMap &form, const QVariantMap &v
     return ScriptForm::missing(QJsonObject::fromVariantMap(form), QJsonObject::fromVariantMap(values));
 }
 
-// --- Launchers ---
-
-qint64 ScriptPlugins::launcherNumber(const QString &plugin, const QString &id) {
-    const QString key = plugin + ":" + id;
-    if (!m_launcherNumbers.contains(key))
-        m_launcherNumbers.insert(key, -1 - qint64(m_launcherNumbers.size()));
-    return m_launcherNumbers.value(key);
-}
-
-QVariantList ScriptPlugins::launchers() {
-    QVariantList list;
-    for (const auto &[id, plugin] : m_plugins) {
-        for (const ScriptPlugin::Launcher &launcher : plugin->launchers()) {
-            list << QVariantMap{{"bookId", launcherNumber(id, launcher.id)}, {"plugin", id}, {"pluginName", plugin->manifest().name},
-                                {"launcher", launcher.id}, {"title", launcher.title}, {"authors", launcher.author},
-                                {"description", launcher.description},
-                                {"cover", launcher.cover.isEmpty() ? QUrl() : QUrl::fromLocalFile(launcher.cover)}};
-        }
-    }
-    return list;
-}
-
-QVariantMap ScriptPlugins::launcher(qint64 number) {
-    for (const QVariant &one : launchers())
-        if (one.toMap().value("bookId").toLongLong() == number)
-            return one.toMap();
-    return {};
-}
-
-bool ScriptPlugins::launch(qint64 number) {
-    const QVariantMap found = launcher(number);
-    ScriptPlugin *owner = found.isEmpty() ? nullptr : plugin(found.value("plugin").toString());
-    if (!owner)
-        return false;
-    // What goes wrong in it is the plugin's, said as a command's would be.
-    owner->launch(found.value("launcher").toString());
-    return true;
-}
-
-bool ScriptPlugins::removeLauncher(qint64 number) {
-    const QVariantMap found = launcher(number);
-    ScriptPlugin *owner = found.isEmpty() ? nullptr : plugin(found.value("plugin").toString());
-    if (!owner)
-        return false;
-    owner->dropLauncher(found.value("launcher").toString());
-    return true;
-}
-
 void ScriptPlugins::setTimeLimit(std::chrono::milliseconds limit) {
     m_limit = limit;
     for (const auto &entry : m_plugins)
@@ -386,7 +347,10 @@ QList<ScriptPlugins::Info> ScriptPlugins::list() const {
         info.manifest = ScriptManifest::read(entry.filePath());
         if (!info.manifest.isScript())
             continue;
-        info.enabled = !m_services.settings || m_services.settings->pluginEnabled("folder:" + info.manifest.id, true);
+        if (m_services.settings)
+            info.waits = PluginApproval::waiting(*m_services.settings, m_folder, info.manifest.id, info.manifest.permissions);
+        info.enabled = info.waits.isEmpty()
+                       && (!m_services.settings || m_services.settings->pluginEnabled("folder:" + info.manifest.id, true));
         info.problem = m_problems.value(info.manifest.id, info.manifest.problem);
         if (const ScriptPlugin *running = plugin(info.manifest.id)) {
             info.loaded = true;

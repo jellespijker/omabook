@@ -225,6 +225,8 @@ private slots:
             QVERIFY(QFile::setPermissions(folder + "/lookup", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
             QVERIFY(Fixtures::write(folder + "/plugin.json", "{\"name\": \"" + name.toUtf8() + "\", \"fields\": [\"title\"], "
                                                                  "\"command\": [\"" + folder.toUtf8() + "/lookup\"]}"));
+            // Written into the folder, a program waits to be approved (#316).
+            QCOMPARE(machine.omabook({"plugin", "enable", name, "--yes"}).code, 0);
         }
         QVERIFY(Fixtures::epub(machine.dir.filePath("first.epub"), "The Test Book"));
         Server server(machine);

@@ -18,6 +18,8 @@ Item {
     readonly property bool typing: tryField.activeFocus || pinField.activeFocus
     // Where it came from, when that is a GitHub repository (see PluginSources).
     readonly property var source: has && plugin.source ? plugin.source : null
+    // What it asks for and wasn't allowed (PluginApproval).
+    readonly property var waits: has ? plugin.waits || [] : []
     readonly property bool asking: has && host.manager.checking === plugin.id
     function channelText(channel) {
         if (!channel || channel.kind === "auto" || channel.kind === undefined) return qsTr("The latest release, or the main branch where there is none")
@@ -51,25 +53,6 @@ Item {
             return
         if (trial.asking) host.manager.stopTrial()
         else host.manager.tryOut(plugin.id, tryField.text)
-    }
-
-    // What a script registered, one line each.
-    function addedLine(added) {
-        const places = ({ library: qsTr("in the library"), reader: qsTr("while reading"), global: qsTr("anywhere") })
-        switch (added.what) {
-        case "source": return qsTr("A source of book details: %1").arg(added.name)
-        case "catalog": return qsTr("A catalog format: %1").arg(added.name)
-        // "A book format: Text books (txtbook, txtz)"
-        case "format": return added.detail ? qsTr("A book format: %1 (%2)").arg(added.name).arg(added.detail) : qsTr("A book format: %1").arg(added.name)
-        case "importer": return qsTr("A say in every book that is added")
-        case "command":
-            // "A command: Shelve it (Ctrl+R, in the library)"
-            return added.key ? qsTr("A command: %1 (%2, %3)").arg(added.name).arg(added.key).arg(places[added.place] || added.place)
-                             : qsTr("A command: %1 (%2)").arg(added.name).arg(places[added.place] || added.place)
-        case "panel": return qsTr("A panel: %1").arg(added.name || added.place)
-        case "hook": return qsTr("Runs when: %1").arg(host.eventNames[added.name] || added.name)
-        }
-        return added.name
     }
 
     Label {
@@ -125,7 +108,7 @@ Item {
                     objectName: "pluginDetailSwitch"
                     // As tall as a fingertip under fingers.
                     Layout.preferredHeight: Math.max(implicitHeight, win.touch ? 40 : 0)
-                    visible: pane.has && pane.plugin.switchable
+                    visible: pane.has && pane.plugin.switchable && pane.waits.length === 0
                     checked: pane.has && pane.plugin.enabled
                     focusPolicy: Qt.TabFocus
                     Accessible.name: qsTr("Switched on")
@@ -147,6 +130,12 @@ Item {
                 color: host.quiet
                 font.pixelSize: 12
                 wrapMode: Text.Wrap
+            }
+
+            PluginApprovalBox {
+                visible: pane.waits.length > 0
+                plugin: pane.plugin
+                host: pane.host
             }
 
             // What went wrong in a script, with where, and what to do about it.
@@ -322,7 +311,7 @@ Item {
                     visible: pane.has && pane.plugin.kind === "script" && pane.plugin.state !== "off"
                     Layout.fillWidth: true
                     Layout.bottomMargin: parent.columns === 1 ? 8 : 0
-                    text: !visible ? "" : (pane.plugin.adds || []).length > 0 ? pane.plugin.adds.map(added => pane.addedLine(added)).join("\n")
+                    text: !visible ? "" : (pane.plugin.adds || []).length > 0 ? pane.plugin.adds.map(added => host.words.addedLine(added)).join("\n")
                           : pane.plugin.running ? qsTr("Nothing yet: it registered no source, command, panel or hook.")
                                                 : qsTr("Nothing, while it isn't running.")
                     textFormat: Text.PlainText

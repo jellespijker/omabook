@@ -3306,5 +3306,9 @@
   "Turn Off": "Uitzetten",
   "What Omabook sends when it starts and when it breaks, what it never sends, and how to say no.": "Wat Omabook verstuurt als het start en als het misgaat, wat het nooit verstuurt, en hoe je nee zegt.",
   "What a crash report holds": "Wat een crashrapport bevat",
-  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Waar rapporten verstuurd kunnen worden, staan ze aan. Het wordt je eerst verteld, door een bericht in het venster of eenmalig door een opdracht in een terminal, en de keer dat het je verteld wordt, wordt niets verstuurd, zodat je ze kunt uitzetten voordat er iets vertrekt. Zolang niemand het is verteld, wordt niets verstuurd."
+  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Waar rapporten verstuurd kunnen worden, staan ze aan. Het wordt je eerst verteld, door een bericht in het venster of eenmalig door een opdracht in een terminal, en de keer dat het je verteld wordt, wordt niets verstuurd, zodat je ze kunt uitzetten voordat er iets vertrekt. Zolang niemand het is verteld, wordt niets verstuurd.",
+  "%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: omabook plugin enable %1 --yes": "%1 blijft uit tot de gebruiker goedkeurt wat het wil gebruiken: %2. Goedkeuren kan in het plug-inbeheer, of met: omabook plugin enable %1 --yes",
+  "It doesn't run until you approve what it asks to use: %1": "Het draait pas als je goedkeurt wat het wil gebruiken: %1",
+  "Approve and Switch On": "Goedkeuren en inschakelen",
+  "%1 waits for you to approve what it may use: %2": "%1 wacht tot je goedkeurt wat het mag gebruiken: %2"
 }

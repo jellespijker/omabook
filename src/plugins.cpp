@@ -15,6 +15,7 @@
 #include "catalog.h"
 #include "goodreads.h"
 #include "hardcover.h"
+#include "pluginapproval.h"
 #include "scriptapi.h"
 #include "scriptplugin.h"
 #include "settings.h"
@@ -194,6 +195,11 @@ void Plugins::decide(QList<PluginInfo> *plugins) const {
         }
         const bool byDefault = plugin.origin != "calibre" || (plugin.enabled && !doubled.contains(plugin.id));
         plugin.enabled = !plugin.switchable || m_settings->pluginEnabled(plugin.id, byDefault);
+        if (plugin.origin != "folder")
+            continue;
+        plugin.waits = PluginApproval::waiting(*m_settings, m_folder, plugin.id.section(':', 1), PluginApproval::asked(plugin.folder));
+        plugin.held = plugin.enabled && !plugin.waits.isEmpty();
+        plugin.enabled = plugin.enabled && plugin.waits.isEmpty();
     }
 }
 
@@ -203,6 +209,7 @@ QList<PluginInfo> Plugins::list(bool refresh) const {
 }
 
 QList<PluginInfo> Plugins::known() const {
+    PluginApproval::takeStock(*m_settings, m_folder);
     QList<PluginInfo> plugins = builtIn() + fromFolder() + m_calibre.entries();
     decide(&plugins);
     // What can be added to and switched comes first, then what Omabook is made of.
@@ -286,10 +293,15 @@ bool Plugins::setEnabled(const QString &id, bool enabled) {
 }
 
 std::expected<void, Failure> Plugins::switchIfLoads(const QString &id, bool enabled) {
-    for (const PluginInfo &plugin : known())
-        if (enabled && plugin.id == id && plugin.kind == "script")
+    for (const PluginInfo &plugin : known()) {
+        if (!enabled || plugin.id != id)
+            continue;
+        if (plugin.kind == "script")
             if (const auto why = ScriptManifest::read(plugin.folder).whyNotLoaded())
                 return std::unexpected(Failure(Failure::Code::PluginNotSwitchedOn, {id, *why}));
+        if (!plugin.waits.isEmpty())
+            return std::unexpected(Failure(Failure::Code::PluginWaitsForApproval, {id.section(':', 1), plugin.waits.join(", ")}));
+    }
     if (!setEnabled(id, enabled))
         return std::unexpected(Failure(Failure::Code::PluginNotSwitchable, {id}));
     return {};

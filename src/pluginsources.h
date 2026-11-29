@@ -134,12 +134,14 @@ public:
     // to stay at. What was fetched is kept until `installLooked` or the next look.
     void look(const QString &address, const QString &pin, const QString &name, Done done);
     // Installs what `look` fetched, and remembers where it came from.
-    QJsonObject installLooked(bool enable, bool replace = false);
+    // `approved`: the person was shown the offer's permissions and said yes.
+    QJsonObject installLooked(bool enable, bool replace = false, bool approved = false);
     void dropLooked();
     // Both at once: {.., id, folder, enabled}.
     struct AddOptions {
         QString name, pin;
         bool enable = false, replace = false;
+        bool approve = false; // the person allows what it asks for (--yes)
     };
     void add(const QString &address, const AddOptions &options, Done done);
 
@@ -208,8 +210,12 @@ private:
     void channelFor(const Entry &entry, const QString &ref, std::function<void(const QJsonObject &failure)> done);
     void fetch(const Entry &entry, const QString &name, const QString &pin, Done done);
     void apply(const QString &name, const Entry &entry, const Target &target, bool approved, Done done);
+    // How `put` puts one in: as asked, and whether the person was shown what it asks for.
+    struct PutAs {
+        bool enable = false, replace = false, update = false, approved = false;
+    };
     QJsonObject put(const QString &name, const Entry &entry, const Target &target, const QString &file, const QJsonObject &offered,
-                    bool enable, bool replace, bool update);
+                    const PutAs &as);
 
     QString m_folder;
     Settings *m_settings;

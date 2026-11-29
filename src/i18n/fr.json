@@ -3431,5 +3431,9 @@
   "Turn Off": "Désactiver",
   "What Omabook sends when it starts and when it breaks, what it never sends, and how to say no.": "Ce qu'Omabook envoie quand il démarre et quand il plante, ce qu'il n'envoie jamais, et comment dire non.",
   "What a crash report holds": "Ce que contient un rapport de plantage",
-  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Là où des rapports peuvent être envoyés, ils sont activés. Vous êtes d'abord prévenu, par une note dans la fenêtre ou une fois par une commande dans un terminal, et l'exécution qui vous prévient n'envoie rien, pour que vous puissiez les désactiver avant que quoi que ce soit ne parte. Tant que personne n'a été prévenu, rien n'est envoyé."
+  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Là où des rapports peuvent être envoyés, ils sont activés. Vous êtes d'abord prévenu, par une note dans la fenêtre ou une fois par une commande dans un terminal, et l'exécution qui vous prévient n'envoie rien, pour que vous puissiez les désactiver avant que quoi que ce soit ne parte. Tant que personne n'a été prévenu, rien n'est envoyé.",
+  "%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: omabook plugin enable %1 --yes": "%1 reste désactivé tant que la personne n’a pas autorisé ce qu’il demande à utiliser : %2. Elle peut l’autoriser dans le gestionnaire d’extensions, ou avec : omabook plugin enable %1 --yes",
+  "It doesn't run until you approve what it asks to use: %1": "Il ne s’exécute pas tant que vous n’avez pas autorisé ce qu’il demande à utiliser : %1",
+  "Approve and Switch On": "Autoriser et activer",
+  "%1 waits for you to approve what it may use: %2": "%1 attend que vous autorisiez ce qu’il peut utiliser : %2"
 }

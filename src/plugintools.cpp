@@ -17,6 +17,7 @@
 #include "calibreplugin.h"
 #include "log.h"
 #include "mcp.h"
+#include "pluginapproval.h"
 #include "pluginmarks.h"
 #include "pluginpackage.h"
 #include "plugins.h"
@@ -245,7 +246,10 @@ QString PluginTools::missingProgram(const PluginInfo &plugin) {
 QString PluginTools::state(const PluginInfo &plugin) {
     // Nothing is wrong with one that asks for a newer Omabook: it waits for it.
     if (!plugin.needs.isEmpty())
-        return plugin.enabled ? "needs" : "off";
+        return plugin.enabled || plugin.held ? "needs" : "off";
+    // Switched on, it would run once the person allows what it asks for.
+    if (plugin.held)
+        return "needs";
     if (plugin.kind == "script")
         return !plugin.enabled ? "off" : plugin.problem.isEmpty() ? "on" : "broken";
     if (plugin.origin == "folder") {
@@ -258,25 +262,6 @@ QString PluginTools::state(const PluginInfo &plugin) {
     if (!plugin.enabled || plugin.problem == calibreOff)
         return "off";
     return plugin.problem.isEmpty() ? "on" : "needs";
-}
-
-QJsonObject PluginTools::lastError(const QString &pluginFolder, const QString &name) {
-    QFile file(pluginFolder + "/" + name + ".error");
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    const QString text = QString::fromUtf8(file.readAll()).trimmed();
-    if (text.isEmpty())
-        return {};
-    // ScriptPlugins adds a line when the version before still runs.
-    static const QString keptLine = "Omabook is using the last version that worked.";
-    const bool kept = text.endsWith(keptLine);
-    QJsonObject error = ScriptTools::located(kept ? text.chopped(keptLine.size()).trimmed() : text);
-    error.insert("kept", kept);
-    return error;
-}
-
-bool PluginTools::dismissError(const QString &pluginFolder, const QString &name) {
-    return ScriptTools::validName(name) && QFile::remove(pluginFolder + "/" + name + ".error");
 }
 
 QJsonArray PluginTools::overview(const QList<PluginInfo> &plugins, const ScriptPlugins *scripts) {
@@ -298,6 +283,7 @@ QJsonArray PluginTools::overview(const QList<PluginInfo> &plugins, const ScriptP
                         {"switchable", plugin.switchable},
                         {"problem", plugin.problem},
                         {"permissions", QJsonArray::fromStringList(plugin.permissions)},
+                        {"waits", QJsonArray::fromStringList(plugin.waits)},
                         {"folder", plugin.folder},
                         {"group", inGroup},
                         {"state", is},
@@ -359,7 +345,10 @@ QJsonArray PluginTools::health(const QJsonArray &overview, const CalibrePlugin &
     for (const QJsonValue &value : overview) {
         const QJsonObject plugin = value.toObject();
         const QString is = plugin.value("state").toString();
-        if (is == "broken")
+        if (is == "needs" && !plugin.value("waits").toArray().isEmpty() && !plugin.value("needsOmabook").toBool())
+            issues << QJsonObject{{"id", plugin.value("id")}, {"name", plugin.value("name")}, {"issue", "approval"},
+                                  {"permissions", plugin.value("waits")}};
+        else if (is == "broken")
             issues << QJsonObject{{"id", plugin.value("id")}, {"name", plugin.value("name")}, {"issue", "broken"}};
         else if (is == "needs" && plugin.value("needsOmabook").toBool())
             issues << QJsonObject{{"id", plugin.value("id")}, {"name", plugin.value("name")}, {"issue", "needs-omabook"},
@@ -417,9 +406,17 @@ QJsonObject PluginTools::install(const Context &context, const QString &source, 
     // Decided before it is in place: a running Omabook loads what appears
     // in the folder, and one that wasn't approved must not run even once.
     // An update leaves the switch where the person put it.
-    const bool enabled = options.keepState ? where.settings->pluginEnabled("folder:" + name, true) : options.enable;
+    const bool switched = options.keepState ? where.settings->pluginEnabled("folder:" + name, true) : options.enable;
     if (!options.keepState)
         where.settings->setPluginEnabled("folder:" + name, options.enable);
+    // A package's permissions are what inspecting it answered, a program's included.
+    const QStringList waits = PluginApproval::installed(*where.settings, where.folder,
+                                                        {.name = name,
+                                                         .formerly = formerly,
+                                                         .asked = answer.value("permissions").toVariant().toStringList(),
+                                                         .approved = options.approved,
+                                                         .update = options.keepState});
+    const bool enabled = switched && waits.isEmpty();
     if (replaces) {
         if (const auto aside = moveAside(replaced, staged.root, options.previous); !aside)
             return problem(aside.error());
@@ -433,7 +430,10 @@ QJsonObject PluginTools::install(const Context &context, const QString &source, 
     answer.insert("enabled", enabled);
     answer.insert("replaced", replaces);
     answer.insert("installed", true);
-    if (!enabled)
+    answer.insert("waits", QJsonArray::fromStringList(waits));
+    if (!waits.isEmpty())
+        answer.insert("next", Failure(Failure::Code::PluginWaitsForApproval, {name, waits.join(", ")}).text());
+    else if (!enabled)
         answer.insert("next", "It is off until you switch it on: omabook plugins enable folder:" + name);
     return answer;
 }
@@ -442,6 +442,7 @@ QJsonObject PluginTools::remove(const Context &context, const QString &name) {
     const Where where(context);
     const QString target = where.folder + "/" + name;
     const QFileInfo folder(target);
+    PluginApproval::takeStock(*where.settings, where.folder);
     if (!ScriptTools::validName(name) || (!folder.isDir() && !folder.isSymLink()))
         return problem("There is no plugin " + name + " in " + where.folder + ". Only your own plugins can be removed; the "
                        "ones built in and Calibre's can be switched off: omabook plugins disable <id>.");
@@ -450,10 +451,9 @@ QJsonObject PluginTools::remove(const Context &context, const QString &name) {
     if (gone == Discarded::No)
         return problem("The plugin can't be removed: " + target);
     QFile::remove(target + ".error");
-    // What it marked in books goes with it (#313).
-    if (!PluginMarks::forget(where.folder, name))
-        qCWarning(lcPlugins).noquote() << name + ": what it marked in books can't be deleted";
-    // Where it came from is of no use once it is gone.
+    // Its marks in books (#313), its approval and where it came from go with it.
+    if (!PluginMarks::forget(where.folder, name)) qCWarning(lcPlugins).noquote() << name + ": what it marked in books can't be deleted";
+    PluginApproval::forget(*where.settings, where.folder, name);
     PluginSources({where.folder, where.settings, {}}).forget(name);
     return {{"name", name}, {"id", "folder:" + name}, {"folder", target}, {"trashed", gone == Discarded::Trashed}};
 }
@@ -467,10 +467,12 @@ const bool toolsRegistered = [] {
         "Installs a plugin from a folder or a .zip on this computer into the plugin folder, after checking it: it "
         "must hold a plugin.json naming a script or a command, ask only for permissions Omabook knows, and stay "
         "inside its own folder and under the size limits. Answers what it is and the permissions it asks for. It "
-        "is installed switched off unless `enable` is true; show the user its permissions before enabling it.",
+        "is installed switched off unless `enable` is true; show the user its permissions before enabling it. One that "
+        "asks for any permission stays off until the user approves it in the plugin manager or on their command line: "
+        "this tool can't approve it (`waits` in the answer).",
         Mcp::schema({{"source", Mcp::string("The folder or .zip to install from.")},
                      {"name", Mcp::string("The folder name to install it under; taken from the package when not given.")},
-                     {"enable", Mcp::boolean("Switch it on at once. False when not given.")},
+                     {"enable", Mcp::boolean("Switch it on at once, when it asks for no permission. False when not given.")},
                      {"replace", Mcp::boolean("Replace a plugin of the same name, which goes to the trash. False when not given.")}},
                     {"source"}),
         Mcp::Changes,

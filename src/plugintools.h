@@ -5,6 +5,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <optional>
 
 #include "scripttools.h"
 
@@ -86,6 +87,9 @@ struct InstallOptions {
     // repository's is (PluginSources::nameFor): "omabook-storyteller" is "storyteller".
     QString name;
     bool enable = false;  // a new plugin stays off until its permissions were seen
+    // The permissions the person was shown and said yes to (PluginApproval);
+    // none when nobody was asked, and then one that asks for any stays off.
+    std::optional<QStringList> approved;
     bool replace = false; // put it in the place of one of the same name, which goes to the trash
     Limits limits;
     // For a plugin kept in a folder of a larger package (a repository):
@@ -117,8 +121,9 @@ struct InstallOptions {
 // absolute path, a link), and one that is over the limits.
 QJsonObject inspect(const Context &context, const QString &source, const InstallOptions &options = {});
 // Installs it into the plugin folder: the same answer, with {id, folder,
-// enabled, replaced}. The plugin is switched on or off before it is put in
-// place, so one that wasn't approved never runs.
+// enabled, replaced, waits}. The plugin is switched on or off, and what it
+// was allowed written, before it is put in place, so one that wasn't approved
+// never runs; `waits` are the permissions it still waits for.
 QJsonObject install(const Context &context, const QString &source, const InstallOptions &options = {});
 // Moves a plugin of the user's own to the trash (or deletes it where there
 // is no trash): {name, id, folder, trashed}. Built-in plugins and Calibre's

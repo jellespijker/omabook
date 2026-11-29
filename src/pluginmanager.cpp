@@ -131,7 +131,7 @@ QVariantMap PluginManager::install(bool enable, bool replace) {
         // What was fetched from a repository goes in the same way, and where
         // it came from is remembered. An update keeps the plugin's switch.
         const bool update = m_offer.value("update").toBool();
-        const QVariantMap answer = m_sources.installLooked(enable, replace).toVariantMap();
+        const QVariantMap answer = m_sources.installLooked(enable, replace, true).toVariantMap();
         if (answer.contains("error") && !answer.contains("rolledBack")) {
             m_offer.insert("error", answer.value("error"));
             emit offerChanged();
@@ -158,6 +158,8 @@ QVariantMap PluginManager::install(bool enable, bool replace) {
     options.name = m_offer.value("name").toString();
     options.enable = enable;
     options.replace = replace;
+    // What the sheet showed is what the person said yes to.
+    options.approved = m_offer.value("permissions").toStringList();
     const QVariantMap answer = PluginTools::install({m_registry->folder(), m_settings, {}}, source, options).toVariantMap();
     if (answer.contains("error")) {
         // What it is stays on show, with why it didn't go in.
@@ -207,28 +209,6 @@ void PluginManager::openFolder(const QString &id) {
     const QString folder = id.isEmpty() ? m_registry->folder() : pluginFolder(id);
     if (!folder.isEmpty() && QFileInfo(folder).isDir())
         m_opener(QUrl::fromLocalFile(folder));
-}
-
-void PluginManager::retry(const QString &id) {
-    const QString name = id.section(':', 1);
-    PluginTools::dismissError(m_registry->folder(), name);
-    m_scripts->retry(name);
-    refresh();
-    emit touched();
-}
-
-void PluginManager::dismissError(const QString &id) {
-    PluginTools::dismissError(m_registry->folder(), id.section(':', 1));
-    refresh();
-    emit touched();
-}
-
-bool PluginManager::move(const QString &id, int by) {
-    if (!m_registry->move(id, by))
-        return false;
-    refresh();
-    emit touched();
-    return true;
 }
 
 void PluginManager::tryOut(const QString &id, const QString &title) {

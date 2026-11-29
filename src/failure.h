@@ -408,6 +408,7 @@ public:
         // A script plugin that can't load is neither installed nor switched on (#289).
         PluginNotSwitchedOn, // {the plugin, why it can't load}
         PluginNotSwitchable, // {the plugin's id}
+        PluginWaitsForApproval, // {the plugin's name, the permissions it waits for}
         PluginNotInstalled,  // {why it can't load}
         PluginNameAPath,     // {the name its plugin.json gives}
         // A file a script plugin asks to read a PDF from (#304), in omabook.pdf and PdfPage.

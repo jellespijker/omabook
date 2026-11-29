@@ -901,7 +901,7 @@ private slots:
         QCOMPARE(ScriptApi::templates(), (QStringList{"catalog", "command", "format", "hook", "metadata", "panel"}));
         for (const QString &name : ScriptApi::templates()) {
             const QJsonObject made = ScriptTools::create(bench.context(), "my-" + name, name);
-            QVERIFY2(!ScriptTools::failed(made), qPrintable(made.value("error").toString()));
+            QVERIFY2(!ScriptTools::failed(made) && !ScriptTools::failed(ScriptTools::enable(bench.context(), "my-" + name, true, ScriptTools::Approval::Given)), qPrintable(made.value("error").toString())); // approved, as the person would (#316)
             const QJsonObject checked = ScriptTools::check(bench.context(), "my-" + name);
             QVERIFY2(checked.value("ok").toBool(), qPrintable(name + ": " + QJsonDocument(checked).toJson()));
             // Its own name is filled in wherever the template had a blank.

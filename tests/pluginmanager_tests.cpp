@@ -123,7 +123,7 @@ struct Hub {
     bool installed(const Made &made = {}) {
         github.push(repository, "main", sha('a'), made.packed());
         PluginSources::AddOptions options;
-        options.enable = true;
+        options.enable = options.approve = true;
         return !ScriptTools::failed(add(repository, options));
     }
 };
@@ -393,12 +393,12 @@ private slots:
         QVERIFY(Fixtures::write(dir.filePath("plugins/reading-log.error"),
                                 "main.js:3: ReferenceError: shelf is not defined\nOmabook is using the last version that worked.\n"));
         QVERIFY(!ScriptTools::failed(ScriptTools::create(context, "fine", "command")));
-        QVERIFY(QDir(dir.path()).mkpath("plugins/shelfmark"));
+        QVERIFY(QDir(dir.path()).mkpath("plugins/shelfmark") && QDir(dir.path()).mkpath("plugins/odd"));
         QVERIFY(Fixtures::write(dir.filePath("plugins/shelfmark/plugin.json"),
                                 "{\"name\": \"Shelfmark\", \"fields\": [\"title\"], \"command\": [\"omabook-no-such-program\"]}"));
-        QVERIFY(QDir(dir.path()).mkpath("plugins/odd"));
         QVERIFY(Fixtures::write(dir.filePath("plugins/odd/plugin.json"), "{\"name\": \"Odd\", \"type\": \"device\"}"));
         settings.setPluginEnabled("calibre", false);
+        settings.setPluginApprovals({}); // what is there now is allowed, as at an upgrade (#316)
 
         overview = PluginTools::overview(plugins.known());
         QCOMPARE(byId(overview, "folder:reading-log").value("state").toString(), QString("broken"));
@@ -508,7 +508,7 @@ private slots:
         QVERIFY(Fixtures::write(dir.filePath("plugins/shelfmark/plugin.json"),
                                 QByteArray("{\"name\": \"Shelfmark\", \"fields\": [\"title\", \"series\"], \"command\": [\"")
                                     + dir.filePath("plugins/shelfmark/lookup").toUtf8() + "\"]}"));
-        manager.refresh();
+        manager.approve("folder:shelfmark", {"program"});
         manager.tryOut("folder:shelfmark", manager.sampleTitle());
         QVERIFY(manager.trial().value("asking").toBool());
         QTRY_VERIFY(manager.trial().value("answered").toBool());
@@ -884,7 +884,7 @@ private slots:
         QVERIFY(review.value("update").toBool());
         QCOMPARE(review.value("newPermissions").toVariant().toStringList(), QStringList{"http"});
         QCOMPARE(review.value("fromVersion").toString(), QString("1.0"));
-        const QJsonObject approved = hub.sources->installLooked(false);
+        const QJsonObject approved = hub.sources->installLooked(false, false, true);
         QVERIFY2(approved.value("updated").toBool(), qPrintable(approved.value("error").toString()));
         QCOMPARE(hub.installedVersion(), QString("2.0"));
         QVERIFY(hub.settings.pluginEnabled("folder:storyteller", false));

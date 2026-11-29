@@ -358,6 +358,9 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::SettingsFileUnopened, tr("%1 can't be read: %2. It is left as it is, and nothing is written to it.")},
     {Failure::Code::PluginNotSwitchedOn, tr("%1 was not switched on, as it can't load: %2")},
     {Failure::Code::PluginNotSwitchable, tr("There is no plugin %1 that can be turned on or off.")},
+    {Failure::Code::PluginWaitsForApproval,
+     tr("%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: "
+        "omabook plugin enable %1 --yes")},
     {Failure::Code::PluginNotInstalled, tr("It was not installed, as it can't load: %1")},
     {Failure::Code::PluginNameAPath, tr("Its plugin.json names it \"%1\", which is written as a path, not as a name.")},
     {Failure::Code::PluginMayNotReadFiles, tr("A plugin reads files only with the files permission.")},

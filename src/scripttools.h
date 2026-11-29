@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
@@ -59,7 +60,11 @@ QJsonObject run(const Context &context, const QString &name, const QString &what
 // throwaway place of its own: {"ok", "passed", "failed", "cases": [{name, run,
 // ok, expected, actual, error}]}, with an "error" when any failed or none ran.
 QJsonObject test(const Context &context, const QString &name);
-QJsonObject enable(const Context &context, const QString &name, bool enabled);
+// Whether the person allowed the permissions it waits for, with --yes.
+enum class Approval : std::uint8_t { NotGiven, Given };
+// A plugin that waits to be allowed what it asks for (PluginApproval) is only
+// switched on with Approval::Given, which the MCP server never says.
+QJsonObject enable(const Context &context, const QString &name, bool enabled, Approval approval = Approval::NotGiven);
 
 bool failed(const QJsonObject &answer);
 // The answer of a call that failed: {"error": why}.

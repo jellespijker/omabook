@@ -11,6 +11,7 @@
 
 #include "formatprovider.h"
 #include "library.h"
+#include "pluginapproval.h"
 #include "scriptapi.h"
 #include "scriptplugins.h"
 #include "scriptscratch.h"
@@ -70,6 +71,16 @@ struct Loaded {
         }
         if (manifest.problem.isEmpty() && !manifest.isScript()) {
             error = name + " is not a script plugin: its plugin.json names no \"script\".";
+            return;
+        }
+        // With what it asks for only once it was allowed (#316), except in a
+        // throwaway place.
+        if (const QStringList waits = session.contained()
+                                          ? QStringList()
+                                          : PluginApproval::waiting(*session.settings(), session.folder(), name, manifest.permissions);
+            !waits.isEmpty()) {
+            error = Failure(Failure::Code::PluginWaitsForApproval, {name, waits.join(", ")}).text()
+                    + " Until then it runs on a throwaway library: omabook plugin run --scratch.";
             return;
         }
         plugin = std::make_unique<ScriptPlugin>(manifest, session.services());
@@ -267,7 +278,20 @@ template <typename Call> [[nodiscard]] QJsonObject placed(const ScriptTools::Con
 QJsonObject ScriptTools::problem(const QString &why) { return {{"error", why}}; }
 
 QJsonObject ScriptTools::check(const Context &context, const QString &name) {
-    return placed(context, name, [&name](const Context &where) { return checked(where, name); });
+    // One that waits to be allowed what it asks for is checked in a throwaway place (#316).
+    const ScriptSession session(context);
+    const QStringList waits =
+        validName(name) && !context.contained
+            ? PluginApproval::waiting(*session.settings(), session.folder(), name, PluginApproval::asked(session.folder() + "/" + name))
+            : QStringList();
+    Context asked = context;
+    asked.throwaway = context.throwaway || !waits.isEmpty();
+    QJsonObject answer = placed(asked, name, [&name](const Context &where) { return checked(where, name); });
+    if (!waits.isEmpty()) {
+        answer.insert("waits", QJsonArray::fromStringList(waits));
+        answer.insert("next", Failure(Failure::Code::PluginWaitsForApproval, {name, waits.join(", ")}).text());
+    }
+    return answer;
 }
 
 QJsonObject ScriptTools::run(const Context &context, const QString &name, const QString &what, const QJsonValue &arguments) {

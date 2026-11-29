@@ -57,6 +57,8 @@ struct PluginInfo {
     QStringList command;    // folder plugins: the program and its arguments
     QString script;         // script plugins: the script's file name
     QStringList permissions; // script plugins: what plugin.json asks to be allowed ("http", "files", "run")
+    QStringList waits;       // folder plugins: what it asks for and wasn't allowed (PluginApproval); it is off then
+    bool held = false;       // it would be on, if it didn't wait
 };
 
 class Plugins {

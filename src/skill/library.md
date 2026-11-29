@@ -168,6 +168,7 @@ omabook plugins disable builtin:Crossref  # switch a metadata source off (or ena
 omabook plugins disable calibre           # everything Calibre at once: its libraries, plugins and converter
 omabook plugin install ./plugin.zip --json  # install someone else's plugin (a folder or a .zip): checked, and off until enabled
 omabook plugin add owner/repo --json      # install a plugin from a public GitHub repository (or a link to a release, tag, branch or folder); off until enabled
+omabook plugin enable reading-log --yes   # approve what it asks for and switch it on: only after the user saw the permissions and agreed
 omabook plugin sources --json             # where each plugin came from, what it follows, what is installed, whether an update waits
 omabook plugin update --all               # install what is newer; one that asks for a new permission waits for `update <name> --yes` after the user agreed
 omabook plugin remove reading-log         # move one of the user's own plugins to the trash; ask the user first

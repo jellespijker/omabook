@@ -255,7 +255,7 @@ omabook plugin run gutenberg candidate '[{"title": "Moby Dick"}]'   # call a top
 omabook plugin run gutenberg metadata:Gutenberg '{"title": "Moby Dick", "authors": ["Herman Melville"]}'
 omabook plugin test gutenberg                      # run the examples in its tests.json (below)
 omabook plugin list --json                         # every script plugin, what it registered, its problem if it has one
-omabook plugin disable gutenberg                   # and enable
+omabook plugin disable gutenberg                   # and enable (one that waits: enable --yes, the person's to say)
 omabook plugin api                                 # this reference; --json for the table
 ```
 

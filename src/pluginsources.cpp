@@ -718,19 +718,21 @@ void PluginSources::look(const QString &given, const QString &pin, const QString
 void PluginSources::dropLooked() { m_looked.reset(); }
 
 QJsonObject PluginSources::put(const QString &name, const Entry &entry, const Target &target, const QString &file,
-                               const QJsonObject &offered, bool enable, bool replace, bool update) {
+                               const QJsonObject &offered, const PutAs &as) {
     PluginTools::InstallOptions options;
     options.name = name;
     options.subfolder = entry->value("subfolder").toString();
     options.limits = m_limits;
     const QJsonObject before = entry->value("installed").toObject();
-    if (update) {
+    if (as.approved)
+        options.approved = offered.value("permissions").toVariant().toStringList();
+    if (as.update) {
         options.replace = true;
         options.keepState = true;
         options.previous = m_folder + "/.previous/" + name;
     } else {
-        options.enable = enable;
-        options.replace = replace;
+        options.enable = as.enable;
+        options.replace = as.replace;
     }
     QJsonObject answer = PluginTools::install({m_folder, m_settings, {}}, file, options);
     if (failed(answer))
@@ -746,7 +748,7 @@ QJsonObject PluginSources::put(const QString &name, const Entry &entry, const Ta
     entry->insert("checked_at", double(now()));
     for (const char *key : {"pending", "problem", "skip"})
         entry->remove(key);
-    if (update && answer.value("replaced").toBool()) {
+    if (as.update && answer.value("replaced").toBool()) {
         entry->insert("previous", before);
     } else {
         entry->remove("previous");
@@ -758,7 +760,7 @@ QJsonObject PluginSources::put(const QString &name, const Entry &entry, const Ta
     answer.insert("channel", entry->value("channel"));
     answer.insert("ref", target.ref);
     answer.insert("commit", target.commit);
-    if (!update || !answer.value("enabled").toBool() || offered.value("kind").toString() != "script")
+    if (!as.update || !answer.value("enabled").toBool() || offered.value("kind").toString() != "script")
         return answer;
 
     // An update that doesn't load is taken back out at once. It is loaded
@@ -777,12 +779,12 @@ QJsonObject PluginSources::put(const QString &name, const Entry &entry, const Ta
     return {{"error", said}, {"name", name}, {"id", "folder:" + name}, {"updated", false}, {"rolledBack", !failed(back)}};
 }
 
-QJsonObject PluginSources::installLooked(bool enable, bool replace) {
+QJsonObject PluginSources::installLooked(bool enable, bool replace, bool approved) {
     if (!m_looked)
         return problem("Nothing was fetched to install.");
     const Looked looked = *m_looked;
-    const QJsonObject answer = put(looked.name, looked.entry, Target::from(looked.target), looked.file, looked.offered, enable, replace,
-                                   looked.update);
+    const QJsonObject answer = put(looked.name, looked.entry, Target::from(looked.target), looked.file, looked.offered,
+                                   {.enable = enable, .replace = replace, .update = looked.update, .approved = approved});
     // Kept when it didn't go in, so the same choice can be made again.
     if (!failed(answer) || answer.contains("rolledBack"))
         m_looked.reset();
@@ -807,7 +809,7 @@ void PluginSources::add(const QString &address, const AddOptions &options, Done 
                          "there goes to the trash), say so: omabook plugin add --replace, or give it another --name."));
             return;
         }
-        done(installLooked(options.enable, options.replace));
+        done(installLooked(options.enable, options.replace, options.approve));
     });
 }
 
@@ -923,7 +925,7 @@ void PluginSources::apply(const QString &name, const Entry &entry, const Target 
             return;
         }
         const QString from = entry->value("installed").toObject().value("version").toString();
-        QJsonObject answer = put(name, entry, target, file, offered, false, true, true);
+        QJsonObject answer = put(name, entry, target, file, offered, {.replace = true, .update = true, .approved = approved});
         if (!failed(answer)) {
             answer.insert("updated", true);
             answer.insert("from", from);
@@ -1124,11 +1126,11 @@ const bool toolsRegistered = [] {
         "Installs a plugin from a public GitHub repository and remembers where it came from, so it can be kept up to "
         "date. The address is owner/repo, a link to the repository, or a link to a release, tag, branch or folder of "
         "it; or the name of a plugin the registry lists (plugin_search), such as storyteller. The plugin is fetched over HTTPS and checked like any other (plugin_install). It is installed switched off "
-        "unless `enable` is true; show the user the permissions in the answer before enabling it.",
+        "unless `enable` is true. One that asks for any permission stays off until the user approves it: this tool can't.",
         Mcp::schema({{"address", Mcp::string("The repository: owner/repo, or a GitHub link; or a listed plugin's name.")},
                      {"name", Mcp::string("The folder name to install it under; taken from the repository when not given.")},
                      {"pin", Mcp::string("A tag to stay at, or a branch to follow, instead of the latest release.")},
-                     {"enable", Mcp::boolean("Switch it on at once. False when not given.")},
+                     {"enable", Mcp::boolean("Switch it on at once, when it asks for no permission. False when not given.")},
                      {"replace", Mcp::boolean("Replace a plugin of the same name, which goes to the trash. False when not given.")}},
                     {"address"}),
         Mcp::Changes,
@@ -1150,23 +1152,21 @@ const bool toolsRegistered = [] {
         "Checks the source of one plugin (`name`), or of all of them, for something newer than what is installed, and "
         "installs it unless `check` is true. The plugin keeps its data and stays on or off as it was, and the version "
         "before is kept for one step back. An update that asks for a permission the installed version doesn't have is "
-        "not installed: the answer says `review` with what it asks for, and only `approve`, after the user agreed, "
-        "installs it. One that doesn't load is taken back out.",
+        "not installed (`review`): only the user can approve it. One that doesn't load is taken back out.",
         Mcp::schema({{"name", Mcp::string("The plugin to check; every plugin with a source when not given.")},
-                     {"check", Mcp::boolean("Only say whether there is something newer. False when not given.")},
-                     {"approve", Mcp::boolean("Also install an update that asks for more permissions. Only after the user agreed.")}}),
+                     {"check", Mcp::boolean("Only say whether there is something newer. False when not given.")}}),
         Mcp::Changes,
         [](const QJsonObject &arguments) {
             PluginSources sources{PluginTools::Context{}};
             const QString name = arguments.value("name").toString();
-            const bool only = arguments.value("check").toBool(), approved = arguments.value("approve").toBool();
-            return Mcp::Result::of(PluginSources::wait([&sources, &name, only, approved](PluginSources::Done done) {
+            const bool only = arguments.value("check").toBool();
+            return Mcp::Result::of(PluginSources::wait([&sources, &name, only](const PluginSources::Done &done) {
                 if (name.isEmpty())
                     sources.checkAll(!only, false, done);
                 else if (only)
                     sources.check(name, done);
                 else
-                    sources.update(name, approved, done);
+                    sources.update(name, false, done);
             }));
         },
     };

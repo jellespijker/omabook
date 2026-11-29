@@ -3306,5 +3306,9 @@
   "Turn Off": "Abschalten",
   "What Omabook sends when it starts and when it breaks, what it never sends, and how to say no.": "Was Omabook beim Start und bei Fehlern sendet, was es nie sendet und wie man Nein sagt.",
   "What a crash report holds": "Was ein Absturzbericht enthält",
-  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Wo Berichte gesendet werden können, sind sie an. Zuerst wird es dir gesagt, durch einen Hinweis im Fenster oder einmal durch einen Befehl in einem Terminal, und der Lauf, der es dir sagt, sendet nichts, damit du sie abschalten kannst, bevor etwas den Rechner verlässt. Solange es niemandem gesagt wurde, wird nichts gesendet."
+  "Where reports can be sent they are on. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing, so you can turn them off before anything leaves. Until someone was told, nothing is sent.": "Wo Berichte gesendet werden können, sind sie an. Zuerst wird es dir gesagt, durch einen Hinweis im Fenster oder einmal durch einen Befehl in einem Terminal, und der Lauf, der es dir sagt, sendet nichts, damit du sie abschalten kannst, bevor etwas den Rechner verlässt. Solange es niemandem gesagt wurde, wird nichts gesendet.",
+  "%1 stays off until the person approves what it asks to use: %2. They can approve it in the plugin manager, or with: omabook plugin enable %1 --yes": "%1 bleibt ausgeschaltet, bis die Person erlaubt, was es nutzen will: %2. Erlauben lässt es sich in der Plugin-Verwaltung oder mit: omabook plugin enable %1 --yes",
+  "It doesn't run until you approve what it asks to use: %1": "Es läuft erst, wenn du erlaubst, was es nutzen will: %1",
+  "Approve and Switch On": "Erlauben und einschalten",
+  "%1 waits for you to approve what it may use: %2": "%1 wartet darauf, dass du erlaubst, was es nutzen darf: %2"
 }

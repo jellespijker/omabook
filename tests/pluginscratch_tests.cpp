@@ -14,6 +14,7 @@
 #include "formatprovider.h"
 #include "library.h"
 #include "mcp.h"
+#include "pluginapproval.h"
 #include "scriptplugins.h"
 #include "scripttools.h"
 #include "settings.h"
@@ -170,6 +171,9 @@ private slots:
     // A script that writes as soon as it is loaded: checked there too.
     void checkingAsAnAgentDoesWritesNothing() {
         const QString folder = ScriptPlugins::defaultFolder() + "/eager";
+        // The first look at the plugin folder, which `omabook mcp` takes as it starts (#316).
+        Settings settings;
+        PluginApproval::takeStock(settings, ScriptPlugins::defaultFolder());
         const auto before = theirs();
         const QByteArray script = R"js(omabook.library.addEntry({title: "At load"}, true);
 omabook.settings.set("loaded", true);

@@ -201,6 +201,9 @@ public:
     // Whether a plugin is on: the user's choice, or `byDefault` where they made none.
     bool pluginEnabled(const QString &id, bool byDefault) const;
     void setPluginEnabled(const QString &id, bool enabled);
+    // What each plugin was allowed, by plugin folder (PluginApproval, #316).
+    [[nodiscard]] QJsonObject pluginApprovals() const { return m_values.value("plugin_approvals").toObject(); }
+    void setPluginApprovals(const QJsonObject &approvals) { set("plugin_approvals", approvals); }
     // The order the sources of book details are asked in, by plugin id; one
     // that isn't named comes after those that are. Empty for the order as shipped.
     QStringList pluginOrder() const { return m_values.value("plugin_order").toVariant().toStringList(); }

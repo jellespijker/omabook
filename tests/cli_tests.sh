@@ -218,6 +218,10 @@ for name in alpha beta; do
   chmod +x "$XDG_CONFIG_HOME/omabook/plugins/$name/lookup"
   printf '{"name": "%s", "fields": ["title"], "command": ["%s"]}' "$name" "$XDG_CONFIG_HOME/omabook/plugins/$name/lookup" > "$XDG_CONFIG_HOME/omabook/plugins/$name/plugin.json"
 done
+expect "a program written into the folder waits to be approved" 1 "plugin enable alpha --yes" "$omabook" plugin enable alpha
+for name in alpha beta; do
+  "$omabook" plugin enable "$name" --yes > /dev/null || fail "could not approve $name"
+done
 expect "lookup lists the candidates in the sources' order" 0 "1	alpha	From alpha" "$omabook" lookup 2 --library "$library"
 expect "each candidate has a number and an id" 0 '"candidate_id": "beta-' "$omabook" lookup 2 --library "$library" --json
 expect "a number from a listing made without --ai is refused with --ai" 1 "made without --ai" "$omabook" lookup 2 --library "$library" --ai --apply 1
@@ -259,11 +263,12 @@ expect "a plugin is switched off" 0 "is off" "$omabook" plugin disable reading-l
 mkdir -p "$work/handed/Shelf Notes"
 echo '{"name": "Shelf Notes", "script": "main.js", "permissions": ["http"]}' > "$work/handed/Shelf Notes/plugin.json"
 echo 'omabook.on("book.added", function () {});' > "$work/handed/Shelf Notes/main.js"
-expect "a plugin is installed from a folder, and left off" 0 "It is off" "$omabook" plugin install "$work/handed/Shelf Notes"
+expect "a plugin is installed from a folder, and left off" 0 "stays off until the person approves" "$omabook" plugin install "$work/handed/Shelf Notes"
 expect "what it asks for is said" 0 "It may: http" "$omabook" plugin install "$work/handed/Shelf Notes" --replace
 expect "one of the same name is in the way" 1 "already" "$omabook" plugin install "$work/handed/Shelf Notes"
 (cd "$work/handed" && bsdtar -a -cf "$work/shelf-notes.zip" "Shelf Notes")
-expect "a plugin is installed from a zip, switched on" 0 "from-zip is on" "$omabook" plugin install "$work/shelf-notes.zip" --name from-zip --enable
+expect "one that asks for a permission isn't switched on without --yes" 0 "plugin enable from-zip --yes" "$omabook" plugin install "$work/shelf-notes.zip" --name from-zip --enable
+expect "a plugin is installed from a zip, switched on" 0 "from-zip is on" "$omabook" plugin install "$work/shelf-notes.zip" --name from-zip --enable --replace --yes
 expect "an installed plugin loads" 0 "from-zip loads" "$omabook" plugin check from-zip
 expect "what is no plugin is refused" 1 "no plugin.json" "$omabook" plugin install "$work/epub"
 expect "a plugin is removed" 0 "from-zip is" "$omabook" plugin remove from-zip
