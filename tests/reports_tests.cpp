@@ -22,6 +22,7 @@
 
 #include "crashfile.h"
 #include "crashhandler.h"
+#include "crashnames.h"
 #include "fixtures.h"
 #include "httpserver.h"
 #include "log.h"
@@ -29,6 +30,17 @@
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
+
+// A crash in a function the program exports, as Omabook's own are: its name is
+// in the program even stripped.
+namespace Crashing {
+void inAnExportedFunction(void (*crash)());
+[[gnu::noinline]] void inAnExportedFunction(void (*crash)()) {
+    crash();
+    // Something to come back to, so that the call above stays a call.
+    ::sync();
+}
+} // namespace Crashing
 
 namespace {
 
@@ -100,6 +112,8 @@ int crashAs(const QString &kind, const QString &folder) {
     qCWarning(lcPlugins).noquote() << "storyteller:" << secret;
     if (kind == "segv"_L1 || kind == "segv-core"_L1)
         writeThroughNothing();
+    if (kind == "segv-named"_L1)
+        Crashing::inAnExportedFunction(writeThroughNothing);
     // "off" aborts, which ends by its signal under a sanitizer too.
     if (kind == "abort"_L1 || kind == "off"_L1)
         std::abort();
@@ -246,6 +260,64 @@ private slots:
         QVERIFY(names.waitForFinished());
         const QByteArray said = names.readAllStandardOutput();
         QVERIFY2(said.contains("writeThroughNothing"), said.constData());
+    }
+
+    // What reads a stack no debug symbols were uploaded for (#327).
+    void theNextStartNamesOmabooksOwnFrames() {
+        if (!CrashHandler::available())
+            QSKIP("A sanitizer reports crashes itself.");
+        QTemporaryDir dir;
+        QVERIFY(WIFSIGNALED(endingOf(u"segv-named"_s, dir.path())));
+        Posted posted;
+        QVERIFY(Reports::start(setup(dir.path(), posted, true)));
+        Reports::flush(5s);
+        QCOMPARE(posted.requests.size(), 1);
+        const QByteArray &sent = posted.requests.first().body;
+        const QJsonArray frames = eventOf(sent).value("exception"_L1)["values"_L1][0]["stacktrace"_L1]["frames"_L1].toArray();
+        QStringList names;
+        for (const auto &frame : frames) {
+            // Where it was is said as before, for symbols that are uploaded.
+            QVERIFY(!frame.toObject().value("instruction_addr"_L1).toString().isEmpty());
+            names << frame.toObject().value("function"_L1).toString();
+        }
+        // The name alone, without what it takes.
+        QVERIFY2(names.contains(u"Crashing::inAnExportedFunction"_s), sent.constData());
+        QVERIFY2(names.contains(u"main"_s), sent.constData());
+        // What the program doesn't export is not guessed at from a neighbour.
+        QCOMPARE(names.last(), QString());
+        QVERIFY(!sent.contains(QCoreApplication::applicationDirPath().toUtf8()));
+    }
+
+    // Another build's addresses mean nothing in this one.
+    void aCrashOfAnotherBuildIsNotNamed() {
+        if (!CrashHandler::available())
+            QSKIP("A sanitizer reports crashes itself.");
+        QTemporaryDir dir;
+        QVERIFY(WIFSIGNALED(endingOf(u"segv-named"_s, dir.path())));
+        auto read = CrashFile::read(crashFileIn(dir.path()));
+        QVERIFY(read.has_value());
+        const auto own = std::ranges::find(read->event.images, u"omabook"_s, &Reports::Image::name);
+        QVERIFY(own != read->event.images.end());
+        own->buildId = QString(40, u'0');
+        CrashNames::add(read->event);
+        QVERIFY(std::ranges::all_of(read->event.frames, &QString::isEmpty, &Reports::Frame::function));
+    }
+
+    void symbolsAreSaidAsNames_data() {
+        QTest::addColumn<QByteArray>("symbol");
+        QTest::addColumn<QString>("name");
+        QTest::newRow("a member function") << QByteArray("_ZNK7Library4findERK7QString") << u"Library::find"_s;
+        QTest::newRow("a call operator") << QByteArray("_ZN6ByNameclEi") << u"ByName::operator()"_s;
+        QTest::newRow("a function pointer taken") << QByteArray("_Z3runPFvvE") << u"run"_s;
+        QTest::newRow("a lambda in a template") << QByteArray("_Z4callIZ4mainEUlvE_EvT_") << u"void call<main::{lambda}>"_s;
+        QTest::newRow("C's own") << QByteArray("main") << u"main"_s;
+        QTest::newRow("a name mangled wrongly") << QByteArray("_Zq") << QString();
+    }
+    void symbolsAreSaidAsNames() {
+        QFETCH(QByteArray, symbol);
+        QFETCH(QString, name);
+        QCOMPARE(CrashNames::readable(symbol), name);
+        QCOMPARE(ReportScrub::codeName(name), name);
     }
 
     void aCoreIsStillMade() {

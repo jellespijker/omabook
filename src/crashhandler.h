@@ -30,4 +30,12 @@ void note(Note kind, const QByteArray &line) noexcept;
 // A whole line of what happened before; the newest few are kept.
 void addCrumb(const QByteArray &line) noexcept;
 
+// A loaded part of the running program, as the loader has it.
+struct Part {
+    quint64 start = 0;  // where it was mapped
+    QByteArray buildId; // in hex, empty where it has none
+};
+// The part that holds `address`; one at 0 where none does.
+[[nodiscard]] Part partHolding(quint64 address);
+
 } // namespace CrashHandler

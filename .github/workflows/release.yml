@@ -15,7 +15,9 @@ name: Release
 # package gets the address its reports go to; with SENTRY_AUTH_TOKEN and the
 # SENTRY_ORG and SENTRY_PROJECT variables as well, its debug symbols are split
 # off and uploaded. Without them the package sends nothing and nothing is
-# uploaded. The package stays stripped either way.
+# uploaded. The package stays stripped either way. The libraries' debug symbols
+# follow in a job of their own (library-symbols.yml, #327), which holds up
+# nothing else.
 #
 # Both jobs build packaging/omarchy-pkgs/PKGBUILD, the recipe proposed to
 # omacom/omarchy-pkgs. The package job builds it from the checked-out tag and
@@ -154,6 +156,17 @@ jobs:
           name: signed-packages
           path: ${{ runner.temp }}/signed/
           if-no-files-found: error
+
+  libraries:
+    name: Library symbols
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/library-symbols.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
 
   signed:
     name: Check the signatures in a clean container, and publish them

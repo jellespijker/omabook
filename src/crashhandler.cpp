@@ -348,6 +348,16 @@ void CrashHandler::note(Note kind, const QByteArray &line) noexcept {
     to.set({line.constData(), static_cast<std::size_t>(line.size())});
 }
 
+CrashHandler::Part CrashHandler::partHolding(quint64 address) {
+    dl_find_object found{};
+    if (_dl_find_object(std::bit_cast<void *>(static_cast<std::uintptr_t>(address)), &found) != 0)
+        return {};
+    const BuildId id = buildIdOf(found);
+    QByteArray bytes(static_cast<qsizetype>(id.length), '\0');
+    std::memcpy(bytes.data(), id.bytes.data(), id.length);
+    return {.start = std::bit_cast<std::uintptr_t>(found.dlfo_map_start), .buildId = bytes.toHex()};
+}
+
 void CrashHandler::addCrumb(const QByteArray &line) noexcept {
     const std::size_t at = state.crumbsSaid.load();
     std::span(state.crumbs)[at % crumbsKept].set({line.constData(), static_cast<std::size_t>(line.size())});

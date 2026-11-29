@@ -56,10 +56,12 @@ void put(QJsonObject &to, QLatin1StringView key, const QString &value) {
             said.insert("instruction_addr"_L1, address(frame.address));
         const QString file = ReportScrub::sourceFile(frame.file);
         put(said, "filename"_L1, file);
-        if (!file.isEmpty()) {
+        if (!file.isEmpty())
             said.insert("lineno"_L1, frame.line);
+        // A function is said for a line of Omabook's own source, and for an
+        // address in a crash that the program's own symbols name.
+        if (!file.isEmpty() || frame.address != 0)
             put(said, "function"_L1, ReportScrub::codeName(frame.function));
-        }
         if (!said.isEmpty())
             result.append(said);
     }

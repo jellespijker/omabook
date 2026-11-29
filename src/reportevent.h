@@ -33,7 +33,8 @@ struct Image {
     QString name;    // its file's name, for the system's own parts and omabook
 };
 
-// A place on the stack: an address in a crash, a line of the source in a logged error.
+// A place on the stack: an address in a crash, with its function where it is
+// Omabook's own (crashnames.h), or a line of the source in a logged error.
 struct Frame {
     quint64 address = 0;
     QString file;

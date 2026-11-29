@@ -56,6 +56,7 @@ add_executable(omabook src/main.cpp src/resources.qrc ${omabook_themes} ${omaboo
 # tools in mcpcommands.cpp) are referenced by nothing, and the linker would
 # leave them out of a plain static link. Needs CMake 3.24.
 target_link_libraries(omabook PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,omabook_core>")
+omabook_export_names(omabook)
 
 # The tests load the real Main.qml, so they carry the resources too. One
 # binary per layer: a broken format reader fails without the window.

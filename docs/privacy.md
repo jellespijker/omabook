@@ -71,11 +71,23 @@ An allow-list: the program builds a report from these fields, and there is no fi
 | Release and environment | `omabook@<version>`, `release` or `dev` |
 | System | the distribution's name and version, the kernel's version numbers, the processor's architecture, Qt's version |
 | Program and part | window, command or MCP server; the log category (library, sync, ai, ...) |
-| Crash | the signal, the type of an uncaught C++ exception (never its message), the stack's addresses, and the build ids and file names of Omabook and system libraries they fall in |
+| Crash | the signal, the type of an uncaught C++ exception (never its message), the stack's addresses, the build ids and file names of Omabook and system libraries they fall in, and the names of Omabook's own functions on it ([below](#function-names-in-a-crash)) |
 | Error | the source file, line and function of Omabook's own code that logged it |
 | Messages | the error's message, and up to thirty lines the log said before it, each scrubbed as below |
 | Plugin | the name of a plugin from the shipped registry; any other is `other`. A plugin's own messages are never sent |
 | Install id | a random id made on your computer, naming nobody; `omabook reports --reset-id` makes a new one |
+
+### Function names in a crash
+
+A stack of addresses is read with the debug symbols of the build that crashed, which only the packages
+attached to Omabook's releases upload. So that a crash in any other build (omarchy-pkgs, the AUR, one you
+make) can be read too, each place on the stack that falls in Omabook itself also carries the function's name,
+beside the address and the program's build id. The names come from the table of symbols the program itself
+exports: they are words of its source code, such as `Library::find`, without parameters or anything the
+function was given. In a build of your own they are the names in the source you built. A name that doesn't
+read as code is left out, functions the program doesn't export have none, and no name is looked up for a part
+that isn't Omabook. They are looked up by the next start, and only where it is the very build that crashed
+(the same build id).
 
 ## Your address, and the place Sentry would work out from it
 

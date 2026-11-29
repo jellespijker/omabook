@@ -43,6 +43,15 @@ if(OMABOOK_REPORTS AND "$ENV{OMABOOK_DEBUG_SYMBOLS}" STREQUAL "1")
   add_link_options("$<$<NOT:$<STREQUAL:$<TARGET_PROPERTY:NAME>,omabook>>:-Wl,--strip-debug>")
 endif()
 
+# A program that exports its functions' names keeps them when it is stripped,
+# so that a crash's report can say them in a build whose debug symbols Sentry
+# never got (#327, src/crashnames.h).
+function(omabook_export_names target)
+  if(OMABOOK_REPORTS)
+    set_property(TARGET ${target} PROPERTY ENABLE_EXPORTS ON)
+  endif()
+endfunction()
+
 # The suites of what a build without reports doesn't have are left out of it.
 function(omabook_reports_suites suites)
   if(NOT OMABOOK_REPORTS)

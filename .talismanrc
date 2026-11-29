@@ -30,8 +30,8 @@ fileignoreconfig:
   # build id is the one in Sentry's documentation. No secret.
   - filename: tests/reportscrub_tests.cpp
     checksum: 1d461c62c1cd2512c0298e668e97c04a6cf9b9f1d902e38406aace9774cb9648
-  # The debug symbol upload (#19): the hex string is the published SHA-256 of
-  # the sentry-cli release it downloads. No secret.
-  - filename: packaging/release/upload-symbols
-    checksum: 8d693b1b05c8457e057fe9a7d559d3dbabff9dddb59638509262e196e6a54d16
+  # The debug symbol uploads (#19, #327): the hex string is the published
+  # SHA-256 of the sentry-cli release they download. No secret.
+  - filename: packaging/release/sentry-cli.sh
+    checksum: 2da93f10070126869d04a483b4a5fc5ae09cc87763721c19f9183b2b667f4f8e
 version: "1.0"

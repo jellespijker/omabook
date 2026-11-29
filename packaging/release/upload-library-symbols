@@ -1,0 +1,111 @@
+#!/bin/bash
+# Gives Sentry the debug symbols of Qt, glibc and the other libraries a crash's
+# stack mostly runs through, as installed here, so that their frames show
+# function, file and line (#327). Arch's debuginfod serves them by build id.
+#
+#   packaging/release/upload-library-symbols <omabook program>
+#
+# Needs SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT; without one of them
+# it says so and does nothing. It uploads debug files and nothing else: no
+# release, no program, no source.
+#
+# Which libraries: those the program links, and those Qt loads for it as it
+# runs (its plugins), of the packages named below. One file at a time is on the
+# disk. With OMABOOK_UPLOADED naming a file, the build ids listed there are
+# left alone and each one uploaded is added to it.
+#
+# A library debuginfod doesn't have (another distribution's, or a package
+# published a moment ago) is said and passed over; one that can't be fetched or
+# uploaded for another reason fails the run, after the others were tried.
+set -euo pipefail
+
+# Packages whose libraries are worth their room at Sentry (docs/release.md).
+packages='^(qt6-.*|glibc|libgcc|libstdc\+\+|glib2|poppler|poppler-qt6|libarchive|libsodium|opus|wayland|libxkbcommon)$'
+# What Qt loads by name, under its folder of plugins and of QML modules.
+plugins=(platforms platformthemes platforminputcontexts wayland-decoration-client wayland-graphics-integration-client
+  wayland-shell-integration xcbglintegrations egldeviceintegrations generic imageformats iconengines sqldrivers tls
+  networkinformation multimedia)
+modules=(QtCore QtQml QtQuick QtMultimedia)
+server=https://debuginfod.archlinux.org
+
+# shellcheck source=packaging/release/sentry-cli.sh
+source "$(dirname "$(readlink -f "$0")")/sentry-cli.sh"
+
+(( $# == 1 )) || { echo "usage: upload-library-symbols <program>" >&2; exit 2; }
+program=$1
+
+if ! sentry_given; then
+  echo "upload-library-symbols: no Sentry token, organisation and project given: no debug symbols are uploaded."
+  exit 0
+fi
+[[ -f $program ]] || { echo "upload-library-symbols: no program $program" >&2; exit 1; }
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+sentry_ready "$work"
+
+# The files the loader would map for the files given, themselves among them.
+loaded() {
+  local file
+  for file; do
+    echo "$file"
+    ldd "$file" | awk '$2 == "=>" && $3 ~ /^\// { print $3 } $1 ~ /^\// { print $1 }'
+  done
+}
+
+# Empty for what has none, or is no program at all.
+build_id() {
+  readelf -n "$1" 2>/dev/null | awk '/Build ID:/ { print $3 }' || true
+}
+
+qt=${OMABOOK_QT:-/usr/lib/qt6}
+found=()
+for folder in "${plugins[@]/#/$qt/plugins/}" "${modules[@]/#/$qt/qml/}"; do
+  [[ -d $folder ]] || continue
+  while IFS= read -r file; do found+=("$file"); done < <(find "$folder" -name '*.so')
+done
+
+listed=$(loaded "$program" ${found[@]+"${found[@]}"})
+mapfile -t files < <(xargs -d '\n' readlink -f <<<"$listed" | sort -u)
+
+uploaded=${OMABOOK_UPLOADED:-}
+[[ -z $uploaded ]] || touch "$uploaded"
+count=0 known=0 absent=0 failed=0
+for file in "${files[@]}"; do
+  [[ $file == "$(readlink -f "$program")" ]] && continue
+  package=$(pacman -Qoq "$file" 2>/dev/null) || continue
+  [[ $package =~ $packages ]] || continue
+  id=$(build_id "$file")
+  [[ $id =~ ^[0-9a-f]{8,64}$ ]] || continue
+  name=$(basename "$file")
+  if [[ -n $uploaded ]] && grep -qx "$id" "$uploaded"; then
+    known=$((known + 1))
+    continue
+  fi
+  mkdir "$work/symbols"
+  debug="$work/symbols/$name.debug"
+  status=$(curl -sSL --retry 3 --max-time 600 -A omabook-symbols -o "$debug" -w '%{http_code}' "$server/buildid/$id/debuginfo") || status="no answer"
+  if [[ $status == 404 ]]; then
+    echo "upload-library-symbols: debuginfod has no symbols of $name ($id) of $package"
+    absent=$((absent + 1))
+  elif [[ $status != 200 ]]; then
+    echo "upload-library-symbols: fetching the symbols of $name ($id) failed: $status" >&2
+    failed=$((failed + 1))
+  elif [[ $(build_id "$debug") != "$id" ]]; then
+    echo "upload-library-symbols: what came for $name is not the symbols of $id" >&2
+    failed=$((failed + 1))
+  elif ! sentry-cli debug-files upload "$work/symbols"; then
+    echo "upload-library-symbols: uploading the symbols of $name ($id) failed" >&2
+    failed=$((failed + 1))
+  else
+    echo "upload-library-symbols: uploaded the symbols of $name ($id) of $package"
+    [[ -z $uploaded ]] || echo "$id" >>"$uploaded"
+    count=$((count + 1))
+  fi
+  rm -rf "$work/symbols"
+done
+
+echo "upload-library-symbols: $count uploaded, $known uploaded before, $absent not at debuginfod, $failed failed"
+# Nothing at all means the libraries were not found, not that all is well.
+(( count + known + absent + failed > 0 )) || { echo "upload-library-symbols: no library of $program was found" >&2; exit 1; }
+(( failed == 0 ))

@@ -22,11 +22,44 @@ uploads it and the release `omabook@<version>` to Sentry's EU region
 ([`packaging/release/upload-symbols`](../packaging/release/upload-symbols), with a pinned `sentry-cli`). With any
 missing, the upload is skipped; with all set, a failed upload fails the run.
 
+The function names every build exports for its reports ([privacy.md](privacy.md#function-names-in-a-crash))
+stay in the stripped program, which they make about 1.2 MB larger installed and 0.3 MB larger compressed (measured
+on the x86_64 build of 0.7.1: 23.3 to 24.5 MB, and 8.0 to 8.3 MB with zstd).
+
+### The libraries' symbols
+
+Frames in Qt, glibc and other libraries need those libraries' debug symbols, which Arch's
+[debuginfod](https://debuginfod.archlinux.org) serves by build id. Sentry reads from such a server only on a
+paid plan, so [`packaging/release/upload-library-symbols`](../packaging/release/upload-library-symbols)
+fetches and uploads them, one file at a time. The workflow
+[`library-symbols.yml`](../.github/workflows/library-symbols.yml) runs it with the newest release's package
+installed in a clean, updated Arch container:
+
+- **at each release** (a job of the release workflow, which holds up neither the package nor the signing);
+- **every day**, since Arch updates Qt and glibc under installed packages. The build ids uploaded are kept in
+  the Actions cache, so only new ones are fetched; run it by hand with **all** after changing the Sentry project.
+
+It needs `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT`, does nothing without them, reads the
+repository only, and uploads debug files and nothing else.
+
+Which libraries: those the program links and those Qt loads for it (its platform, image, database, TLS and
+multimedia plugins and QML modules), of Qt, glibc, the GCC runtime, GLib, Poppler, libarchive, libsodium,
+Opus, Wayland and xkbcommon. Others a crash rarely runs through (ICU, HarfBuzz, OpenSSL, ...) are left out to
+spare Sentry's storage. A full set is large: about 1.5 GB, most of it Qt (`Qt6Quick` alone 270 MB, `Qt6Qml`
+260 MB, `Qt6Core` 130 MB), and a Qt update brings most of it again. Watch the project's debug files in Sentry
+(Project Settings, Debug Files) and delete old ones when they are in the way.
+
+A package built from Arch's newest libraries on a given day is covered from that day on. A library Omarchy
+ships that Arch no longer does, and that no earlier run saw, stays addresses; so do other distributions'.
+
 The build reads `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` only when `OMABOOK_RELEASE=1`, so that
 a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs builds without any of them.
 
 After the first release with reports, check in Sentry that a report's stack shows names and lines (#15), and
 that its Releases page shows the release with adoption, users and crash-free sessions (#326).
+
+After each release, crash the published package once (`kill -SEGV` its running window with reports on, then
+start it again): the event in Sentry shows function, file and line in Omabook's frames and in Qt's (#327).
 
 ### Required settings of the Sentry project
 

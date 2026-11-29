@@ -19,6 +19,7 @@
 
 #include "crashfile.h"
 #include "crashhandler.h"
+#include "crashnames.h"
 #include "log.h"
 #include "reportevent.h"
 #include "reportrun.h"
@@ -266,11 +267,12 @@ void takeUpCrashes(const Session &session) {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
             continue;
-        const auto read = CrashFile::read(file.read(qint64{256} * 1024));
+        auto read = CrashFile::read(file.read(qint64{256} * 1024));
         // One still being written is left for the next time.
         if ((!read || !read->whole) && runs(process))
             continue;
         if (read) {
+            CrashNames::add(read->event);
             keep(session, read->event);
             crashed(Reports::Runs(session.setup.folder), process, read->event.when);
         }

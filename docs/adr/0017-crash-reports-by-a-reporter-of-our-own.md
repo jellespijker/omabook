@@ -90,7 +90,11 @@ Who reports:
 - We own the envelope format (small, documented and stable) and the crash handler, which must stay
   async-signal-safe.
 - Stack traces are addresses with each module's build id; Sentry names them from the debug symbols the
-  release uploads (#19). The handler has no minidump: no memory, no registers, no other threads, which is
+  release uploads (#19), its libraries' from Arch's debuginfod, uploaded at a release and daily (#327). For
+  builds whose symbols were never uploaded, the program exports its symbols' names (`ENABLE_EXPORTS`), and
+  the next start of the same build says them for Omabook's own frames (`src/crashnames.cpp`). It is done
+  there, not in the signal handler, which stays async-signal-safe; a program updated between the crash and
+  the next start sends that crash without names. The handler has no minidump: no memory, no registers, no other threads, which is
   less to debug with and nothing to leak.
 - The handler covers the main thread's stack overflow only (it has the one alternate stack); another
   thread's overflow ends in a core dump without a report.

@@ -3,10 +3,11 @@
 
 - split-symbols keeps a program's debug symbols aside, under the id the stripped program has (#19);
 - upload-symbols says nothing is uploaded where a Sentry secret is missing, and fails where an upload does (#19);
+- upload-library-symbols fetches the libraries' symbols by build id and uploads them and nothing else (#327);
 - sign and verify: pacman takes what was signed, and nothing tampered with or signed by another key (#21),
   with keys made for the test in a folder that goes with it.
 
-Nothing here reaches the network: sentry-cli is a stand-in. A test whose tools aren't installed is skipped.
+Nothing here reaches the network: sentry-cli, curl and pacman are stand-ins. A test whose tools aren't installed is skipped.
 Run: python3 tests/release_tests.py
 """
 
@@ -133,6 +134,104 @@ class Upload(Scratch):
         done = self.upload(**self.secrets)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("no .debug file", done.stderr)
+
+
+STAND_INS = {
+    "sentry-cli": 'echo "$SENTRY_URL $*" >> "$CALLS"\n'
+    'for file in "$3"/*; do echo "file $(basename "$file")" >> "$CALLS"; done\nexit "${ANSWER:-0}"',
+    # The packages that own the libraries the program of the test links.
+    "pacman": 'case $(basename "$2") in libc.so*|ld-*) echo glibc;; *) echo "${OTHER_PACKAGE:-unwanted}";; esac',
+    # Serves the library itself as its debug file: it has the build id asked for.
+    "curl": """while (( $# > 1 )); do [[ $1 == -o ]] && out=$2; shift; done
+echo "fetch $1" >> "$CALLS"
+code=${CODE:-200}
+for library in $LIBRARIES; do
+  [[ $1 == */$(readelf -n "$library" | awk '/Build ID:/ { print $3 }')/debuginfo ]] && cp "$library" "$out"
+done
+[[ ${CONTENT:-} ]] && echo "$CONTENT" > "$out"
+printf '%s' "$code" """,
+}
+
+
+@unittest.skipIf(missing("gcc", "ldd", "readelf"), missing("gcc", "ldd", "readelf"))
+class LibraryUpload(Scratch):
+    secrets = Upload.secrets
+
+    def setUp(self) -> None:
+        super().setUp()
+        tools = self.root / "tools"
+        tools.mkdir()
+        for name, script in STAND_INS.items():
+            stand_in = tools / name
+            stand_in.write_text(f"#!/bin/bash\n{script}\n", encoding="utf-8")
+            stand_in.chmod(0o755)
+        (self.root / "main.c").write_text("int main(void) { return 0; }\n", encoding="utf-8")
+        self.passes("gcc", "-o", "omabook", "main.c")
+        linked = self.passes("ldd", "omabook")
+        libraries = [os.path.realpath(word) for word in linked.split() if word.startswith("/")]
+        self.libc = next(library for library in libraries if "libc.so" in library)
+        self.calls = self.root / "calls"
+        self.uploaded = self.root / "uploaded"
+        self.environment.update(
+            PATH=f"{tools}:{self.environment['PATH']}",
+            CALLS=str(self.calls),
+            LIBRARIES=" ".join(libraries),
+            OMABOOK_QT=str(self.root / "no-qt"),
+        )
+
+    def upload(self, **variables: str) -> subprocess.CompletedProcess:
+        return self.run_tool(TOOLS / "upload-library-symbols", self.root / "omabook", **variables)
+
+    def said(self) -> list[str]:
+        return self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
+
+    def test_quiet_without_any_one_secret(self) -> None:
+        for absent in self.secrets:
+            done = self.upload(**{name: value for name, value in self.secrets.items() if name != absent})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("no debug symbols are uploaded", done.stdout)
+        self.assertEqual(self.said(), [])
+
+    def test_the_wanted_libraries_debug_files_go_to_the_eu_and_nothing_else(self) -> None:
+        done = self.upload(**self.secrets, OMABOOK_UPLOADED=str(self.uploaded), SENTRY_URL="https://example.org/")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        calls = self.said()
+        uploads = [call for call in calls if call.startswith("https://")]
+        self.assertTrue(uploads)
+        for call in uploads:
+            self.assertTrue(call.startswith("https://de.sentry.io/ debug-files upload "), call)
+        # Only the packages named: glibc's files, the loader among them.
+        files = [call.split()[1] for call in calls if call.startswith("file ")]
+        self.assertIn(Path(self.libc).name + ".debug", files)
+        self.assertTrue(all(name.startswith(("libc.so", "ld-")) for name in files), files)
+        ids = self.uploaded.read_text(encoding="utf-8").split()
+        self.assertEqual(len(ids), len(files))
+        for identity in ids:
+            self.assertIn(f"fetch https://debuginfod.archlinux.org/buildid/{identity}/debuginfo", calls)
+        # The folder each came into is gone with the run.
+        self.assertFalse(any(Path(call.split()[-1]).exists() for call in uploads))
+        # The next run fetches none of them again.
+        self.calls.unlink()
+        done = self.upload(**self.secrets, OMABOOK_UPLOADED=str(self.uploaded))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.said(), [])
+
+    def test_symbols_debuginfod_lacks_are_passed_over(self) -> None:
+        done = self.upload(**self.secrets, CODE="404", OMABOOK_UPLOADED=str(self.uploaded))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("has no symbols", done.stdout)
+        self.assertFalse(any(call.startswith("https://") for call in self.said()))
+        self.assertEqual(self.uploaded.read_text(encoding="utf-8"), "")
+
+    def test_what_fails_fails_the_run_and_is_tried_again(self) -> None:
+        for variables in ({"CODE": "503"}, {"CONTENT": "<html>not symbols</html>"}, {"ANSWER": "1"}):
+            done = self.upload(**self.secrets, **variables, OMABOOK_UPLOADED=str(self.uploaded))
+            self.assertNotEqual(done.returncode, 0, f"{variables}: {done.stdout}")
+            self.assertEqual(self.uploaded.read_text(encoding="utf-8"), "", variables)
+
+    def test_finding_no_library_fails(self) -> None:
+        (self.root / "tools" / "pacman").write_text("#!/bin/bash\necho unwanted\n", encoding="utf-8")
+        self.assertIn("no library", self.upload(**self.secrets).stderr)
 
 
 SIGNING = ("gpg", "gpgconf", "repo-add", "pacman", "pacman-key", "bsdtar", "fakeroot")

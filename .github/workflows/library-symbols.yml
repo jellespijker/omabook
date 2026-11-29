@@ -1,0 +1,87 @@
+name: Library symbols
+
+# The debug symbols of Qt, glibc and the other libraries Omabook's crash stacks
+# run through, from Arch's debuginfod to Sentry (#327, docs/release.md). Arch
+# updates them under packages already installed, so this runs every day, with
+# the newest Arch packages under the newest release's program; the release
+# workflow calls it for the release it made. Without the Sentry token,
+# organisation and project it does nothing. It reads the repository and uploads
+# debug files: it publishes nothing here.
+
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Upload again what an earlier run uploaded
+        type: boolean
+  workflow_call:
+    inputs:
+      tag:
+        description: The release whose package's libraries are taken (the latest when empty)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-symbols
+
+jobs:
+  upload:
+    name: Upload the libraries' debug symbols to Sentry
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      SENTRY_GIVEN: >-
+        ${{ secrets.SENTRY_AUTH_TOKEN != '' && (vars.SENTRY_ORG || secrets.SENTRY_ORG) != ''
+        && (vars.SENTRY_PROJECT || secrets.SENTRY_PROJECT) != '' }}
+    steps:
+      - name: Say that there is nowhere to upload to
+        if: env.SENTRY_GIVEN != 'true'
+        run: echo "No Sentry token, organisation and project given. Nothing to do."
+
+      - name: Install the tools
+        if: env.SENTRY_GIVEN == 'true'
+        run: pacman -Syu --noconfirm --needed git github-cli binutils
+
+      - uses: actions/checkout@v4
+        if: env.SENTRY_GIVEN == 'true'
+
+      - name: Install the release's package, with the newest libraries
+        if: env.SENTRY_GIVEN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --pattern 'omabook-*.pkg.tar.zst' --dir "$RUNNER_TEMP/package"
+          pacman -U --noconfirm "$RUNNER_TEMP"/package/omabook-*.pkg.tar.zst
+
+      # The build ids uploaded before, so that each library is fetched once.
+      - uses: actions/cache/restore@v4
+        if: env.SENTRY_GIVEN == 'true' && !inputs.all
+        with:
+          path: uploaded-build-ids
+          key: library-symbols-${{ github.run_id }}
+          restore-keys: library-symbols-
+
+      - name: Upload the symbols not uploaded before
+        if: env.SENTRY_GIVEN == 'true'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || secrets.SENTRY_PROJECT }}
+          OMABOOK_UPLOADED: uploaded-build-ids
+        run: packaging/release/upload-library-symbols /usr/bin/omabook
+
+      # Also after a failure: what did get there is not fetched again.
+      - uses: actions/cache/save@v4
+        if: always() && env.SENTRY_GIVEN == 'true' && hashFiles('uploaded-build-ids') != ''
+        with:
+          path: uploaded-build-ids
+          key: library-symbols-${{ github.run_id }}-${{ github.run_attempt }}
