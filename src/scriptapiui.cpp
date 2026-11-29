@@ -40,7 +40,8 @@ QList<Entry> askingEntries() {
 QList<Entry> uiEntries() {
     return QList<Entry>{
                {"ui.panel", "ui.panel({place, title, width, source, when})", "",
-                "Puts a QML file of the plugin's folder in the window: `place` is `library.side` or `reader.side`. With `when: "
+                "Puts a QML file of the plugin's folder (a `.qml` file, not in `data/` and not hidden) in the window: `place` is "
+                "`library.side` or `reader.side`. A plugin with QML files stays off until the person approves its interface. With `when: "
                 "\"generated\"` it is only there, and only takes room, while a book this plugin made is open or selected. "
                 "The panel sees what a view sees (`backend`, `reader`, `theme`, ...) and what the script set as "
                 "`backend.scripts.data[\"<plugin>\"]`. It calls the script three ways: "

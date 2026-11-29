@@ -38,6 +38,12 @@ namespace {
            && Fixtures::write(folder + "/plugin.json", manifest(permissions));
 }
 
+// The same with a panel, which is a QML file of the plugin's own (#331).
+[[nodiscard]] bool writtenPanel(const QString &folder, const QStringList &permissions = {}) {
+    return written(folder, permissions, "omabook.ui.panel({source: \"Panel.qml\"});\n")
+           && Fixtures::write(folder + "/Panel.qml", "import QtQuick\nItem {}\n");
+}
+
 [[nodiscard]] Mcp::Result callTool(const QString &name, const QJsonObject &arguments) {
     for (const Mcp::Tool &tool : Mcp::tools())
         if (tool.name == name)
@@ -335,6 +341,118 @@ private slots:
         QVERIFY2(code == 0 && said.contains("stays off"), qPrintable(said));
         std::tie(code, said) = omabook({"plugin", "install", dir.filePath("other"), "--enable", "--replace", "--yes"});
         QVERIFY2(code == 0 && said.contains("other is on."), qPrintable(said));
+    }
+
+    // A plugin with QML files asks for its interface, which can do all the
+    // window can (#331).
+    void aPluginWithQmlWaitsForItsInterface() {
+        Place place;
+        place.start();
+        QVERIFY(writtenPanel(place.folder + "/sample"));
+        QVERIFY(!place.runs());
+        QCOMPARE(place.listed().waits, QStringList{"interface"});
+        QCOMPARE(place.listed().permissions, QStringList{"interface"});
+        QCOMPARE(PluginTools::inspect(place.context, place.folder + "/sample").value("permissions").toVariant().toStringList(),
+                 QStringList{"interface"});
+        // Wherever in the folder the QML lies, but not in data/, which is the plugin's to write.
+        QVERIFY(written(place.folder + "/deeper", {}));
+        QVERIFY(QDir().mkpath(place.folder + "/deeper/parts"));
+        QVERIFY(Fixtures::write(place.folder + "/deeper/parts/Part.QML", "import QtQuick\nItem {}\n"));
+        QVERIFY(!place.runs("deeper"));
+        QVERIFY(written(place.folder + "/kept", {}));
+        QVERIFY(QDir().mkpath(place.folder + "/kept/data"));
+        QVERIFY(Fixtures::write(place.folder + "/kept/data/Part.qml", "import QtQuick\nItem {}\n"));
+        QVERIFY(place.runs("kept"));
+        QVERIFY(!ScriptTools::failed(ScriptTools::enable(place.context, "sample", true, ScriptTools::Approval::Given)));
+        QVERIFY(place.runs());
+        QCOMPARE(place.running->panels().size(), 1);
+    }
+
+    // A panel or view is no other file than one counted as the interface.
+    void nothingElseIsAPanel() {
+        Place place;
+        place.start();
+        const QByteArray tries = "var refused = [];\n"
+                                 "[\"Panel.txt\", \"data/Panel.qml\", \".hidden/Panel.qml\"].forEach(function (file) {\n"
+                                 "  try { omabook.ui.panel({source: file}); } catch (e) { refused.push(file); }\n"
+                                 "  try { omabook.ui.view({id: \"v\", source: file}); } catch (e) { refused.push(file); } });\n"
+                                 "function what() { return refused.length; }\n";
+        const QString folder = place.folder + "/sample";
+        QVERIFY(written(folder, {}, tries));
+        for (const char *file : {"/Panel.txt", "/data/Panel.qml", "/.hidden/Panel.qml"}) {
+            QVERIFY(QDir().mkpath(QFileInfo(folder + file).path()));
+            QVERIFY(Fixtures::write(folder + file, "import QtQuick\nItem {}\n"));
+        }
+        QVERIFY(place.runs());
+        QCOMPARE(place.running->call("sample", "what").toInt(), 6);
+        QVERIFY(place.running->panels().isEmpty());
+    }
+
+    // QML that appears in a plugin already running is not shown either.
+    void qmlThatComesLaterIsNotShown() {
+        Place place;
+        place.start();
+        const QString folder = place.folder + "/sample";
+        QVERIFY(written(folder, {}, "function show() { omabook.ui.panel({source: \"parts/Late.qml\"}); }\n"));
+        QVERIFY(place.runs());
+        QVERIFY(QDir().mkpath(folder + "/parts"));
+        QVERIFY(Fixtures::write(folder + "/parts/Late.qml", "import QtQuick\nItem {}\n"));
+        place.running->call("sample", "show");
+        QVERIFY(place.running->panels().isEmpty());
+    }
+
+    // What ran under a version that didn't ask about interfaces goes on; what
+    // waited there still does, and what is written afterwards waits (#331).
+    void whatRanBeforeInterfacesWereAskedForGoesOn() {
+        Place place;
+        QVERIFY(writtenPanel(place.folder + "/story", {"files", "http"}));
+        QVERIFY(writtenPanel(place.folder + "/quiet"));
+        QVERIFY(writtenPanel(place.folder + "/off"));
+        QVERIFY(writtenPanel(place.folder + "/waiting", {"run"}));
+        place.settings.setPluginEnabled("folder:off", false);
+        // As 0.8.0 kept it: what was allowed, and nothing of interfaces.
+        place.settings.setPluginApprovals({{QDir(place.folder).absolutePath(), QJsonObject{{"story", QJsonArray{"files", "http"}}}}});
+        place.start();
+        QVERIFY(place.runs("story"));
+        QVERIFY(place.runs("quiet"));
+        QVERIFY(place.listed("off").waits.isEmpty());
+        QVERIFY(!place.runs("waiting"));
+        QCOMPARE(place.listed("waiting").waits, (QStringList{"run", "interface"}));
+        // Once only.
+        QVERIFY(writtenPanel(place.folder + "/later"));
+        place.start();
+        QVERIFY(!place.runs("later"));
+        QCOMPARE(place.listed("later").waits, QStringList{"interface"});
+    }
+
+    // The panel of one the person allowed could approve anything, so an agent
+    // that writes into it takes that allowance away.
+    void writingAPluginTakesItsInterfaceAway() {
+        QVERIFY(writtenPanel(plugins() + "/sample", {"files"}));
+        Settings settings;
+        QVERIFY(!ScriptTools::failed(ScriptTools::enable({}, "sample", true, ScriptTools::Approval::Given)));
+        for (const char *file : {"Panel.qml", "main.js", "words.js"}) {
+            const Mcp::Result wrote = callTool("plugin_write", {{"name", "sample"}, {"file", file}, {"contents", "// another\n"}});
+            QVERIFY2(!wrote.failed(), qPrintable(wrote.error));
+            QCOMPARE(waitsOf(wrote.data), QStringList{"interface"});
+            QVERIFY(!ScriptTools::failed(ScriptTools::enable({}, "sample", true, ScriptTools::Approval::Given)));
+        }
+        // A write that is refused changes nothing.
+        QVERIFY(callTool("plugin_write", {{"name", "sample"}, {"file", "../x.js"}, {"contents", ""}}).failed());
+        Settings after;
+        QVERIFY(PluginApproval::waiting(after, plugins(), "sample", {"files", "interface"}).isEmpty());
+    }
+
+    void anAgentsPanelTemplateAndPackageWait() {
+        const Mcp::Result made = callTool("plugin_write", {{"name", "fresh"}, {"template", "panel"}});
+        QVERIFY2(!made.failed(), qPrintable(made.error));
+        QCOMPARE(waitsOf(made.data), QStringList{"interface"});
+        QTemporaryDir dir;
+        QVERIFY(writtenPanel(dir.filePath("sample")));
+        const Mcp::Result installed = callTool("plugin_install", {{"source", dir.filePath("sample")}, {"enable", true}});
+        QVERIFY2(!installed.failed(), qPrintable(installed.error));
+        QVERIFY(!installed.data.value("enabled").toBool());
+        QCOMPARE(waitsOf(installed.data), QStringList{"interface"});
     }
 
     // The first thing the new version does, whatever it is, takes the look, so

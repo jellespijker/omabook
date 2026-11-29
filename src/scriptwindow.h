@@ -48,6 +48,8 @@ public:
 private:
     // The file a panel or view names, as a path in the plugin's folder; empty, with an error thrown, when there is none.
     [[nodiscard]] QString source(const QString &file, const QString &what);
+    // The same for the QML file of one (#331).
+    [[nodiscard]] QString interfaceFile(const QString &file, const QString &what);
     [[nodiscard]] bool knowsView(const QString &id);
     void fail(const QString &why);
 

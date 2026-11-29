@@ -216,7 +216,7 @@ void ScriptPlugins::reload() {
         // the manifest it would be loaded with.
         const bool enabled = !m_services.settings
                              || (m_services.settings->pluginEnabled("folder:" + id, true)
-                                 && PluginApproval::waiting(*m_services.settings, m_folder, id, manifest.permissions).isEmpty());
+                                 && PluginApproval::scriptWaits(*m_services.settings, m_folder, id, manifest.permissions).isEmpty());
         const QByteArray now = stamp(entry.filePath(), enabled);
         if (m_stamps.value(id) == now)
             continue;
@@ -350,7 +350,7 @@ QList<ScriptPlugins::Info> ScriptPlugins::list() const {
         if (!info.manifest.isScript())
             continue;
         if (m_services.settings)
-            info.waits = PluginApproval::waiting(*m_services.settings, m_folder, info.manifest.id, info.manifest.permissions);
+            info.waits = PluginApproval::scriptWaits(*m_services.settings, m_folder, info.manifest.id, info.manifest.permissions);
         info.enabled = info.waits.isEmpty()
                        && (!m_services.settings || m_services.settings->pluginEnabled("folder:" + info.manifest.id, true));
         info.problem = m_problems.value(info.manifest.id, info.manifest.problem);

@@ -98,11 +98,8 @@ QJsonObject describePackage(const Staged &staged) {
         return refused;
     }
     const QString script = object.value("script").toString();
-    QStringList command, permissions;
-    for (const QJsonValue &value : object.value("command").toArray())
-        command << value.toString();
-    for (const QJsonValue &value : object.value("permissions").toArray())
-        permissions << value.toString();
+    const QStringList command = object.value("command").toVariant().toStringList();
+    QStringList permissions = object.value("permissions").toVariant().toStringList();
 
     QString kind;
     if (!script.isEmpty()) {
@@ -113,6 +110,8 @@ QJsonObject describePackage(const Staged &staged) {
             if (!ScriptApi::permissionNames().contains(permission))
                 return problem("It asks for the permission \"" + permission + "\", which this Omabook doesn't know; there are: "
                                + ScriptApi::permissionNames().join(", ") + ".");
+        // Its QML, which no plugin.json lists (#331).
+        permissions = PluginApproval::asked(staged.root, permissions);
     } else if (!command.isEmpty() && !command.first().isEmpty()) {
         kind = "program";
         const QString type = object.value("type").toString("metadata");

@@ -87,6 +87,7 @@ private slots:
         QVERIFY(desk.closePopups());
 
         QVERIFY(!ScreenshotView::show(*desk.window, "notebooks/drawings", 0));
+        QVERIFY(Fixtures::allows(desk, "notebooks", "interface"));
         desk.backend->scripts()->reload();
         QTRY_VERIFY(ScreenshotView::show(*desk.window, "notebooks/notebooks", 0));
         QTRY_VERIFY(desk.shows("notebookView"));

@@ -311,7 +311,7 @@ private slots:
         Bench bench;
         const QString folder = bench.desk.dir.filePath("plugins/notebooks");
         QVERIFY(QDir().mkpath(folder) && Fixtures::write(folder + "/plugin.json", manifest) && Fixtures::write(folder + "/main.js", script)
-                && Fixtures::write(folder + "/View.qml", view));
+                && Fixtures::write(folder + "/View.qml", view) && Fixtures::allows(bench.desk, "notebooks", "interface"));
         bench.desk.backend->scripts()->reload();
         QTRY_VERIFY(bench.desk.custom->keyText().contains("library.notebooks:blocks"));
         QVERIFY(bench.desk.run("library.notebooks:blocks"));

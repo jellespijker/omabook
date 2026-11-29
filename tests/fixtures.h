@@ -116,8 +116,9 @@ template <typename Ask> QString askUntil(const QString &wanted, Ask ask) {
 
 // The person allows a plugin that a test writes into the plugin folder of a
 // window of its own (`dir`, `settings`) what it asks for (#316).
-template <typename Window> [[nodiscard]] bool allows(Window &window, const QString &plugin, const QString &permission) {
-    PluginApproval::approve(*window.settings, window.dir.filePath("plugins"), plugin, {permission});
+template <typename Window, typename... Permissions>
+[[nodiscard]] bool allows(Window &window, const QString &plugin, const Permissions &...permissions) {
+    PluginApproval::approve(*window.settings, window.dir.filePath("plugins"), plugin, {QString(permissions)...});
     return true;
 }
 

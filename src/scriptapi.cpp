@@ -153,6 +153,9 @@ QString markdown() {
     text += "\n### Permissions, for `\"permissions\"` in plugin.json\n\n| Permission | Lets the plugin |\n|---|---|\n";
     for (const Permission &permission : permissions())
         text += QString("| `%1` | %2 |\n").arg(permission.name, permission.what);
+    text += "\nA plugin with QML files of its own (outside `data/`, hidden ones aside) also asks for `interface`, which "
+            "plugin.json doesn't list: QML in the window can do all the window can, the network and approving plugins "
+            "included, so the plugin stays off until the person approves it. `omabook.plugin.permissions` doesn't have it.\n";
     return text;
 }
 
@@ -349,7 +352,7 @@ licence, all at the root.
   also pin a tag, or follow another branch.
 - **What makes people approve again.** An update installs by itself only
   when it asks for nothing new. A permission in `"permissions"` that the
-  installed version didn't have, or another `"name"`, makes it wait until
+  installed version didn't have, new QML files, or another `"name"`, makes it wait until
   the person has looked at it and said yes; so does turning a script into a
   program. Asking for less never does.
 - **A broken update is taken back.** An update that doesn't load is

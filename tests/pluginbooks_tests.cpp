@@ -58,7 +58,7 @@ bool writeJotter(const QString &plugins) {
 
 // A jotting in the desk's library, with the jotter running.
 qint64 withAJotting(Desk &desk, const QString &title = "Harbour Notes") {
-    if (!writeJotter(desk.dir.filePath("plugins")))
+    if (!writeJotter(desk.dir.filePath("plugins")) || !Fixtures::allows(desk, "jotter", "interface"))
         return 0;
     desk.backend->scripts()->reload();
     if (!QTest::qWaitFor([&] { return desk.custom->keyText().contains("library.jotter:pad"); }, 3000))

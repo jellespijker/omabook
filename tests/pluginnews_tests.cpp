@@ -191,6 +191,7 @@ private slots:
     void anOpenViewShowsWhatCame() {
         Desk desk("en", {}, false);
         writePlugin(desk.dir.filePath("plugins"), "pages", viewScript, view);
+        QVERIFY(Fixtures::allows(desk, "pages", "interface"));
         desk.backend->scripts()->reload();
         QVERIFY(QTest::qWaitFor([&] { return desk.custom->keyText().contains("library.pages:pages"); }, 3000));
         QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));

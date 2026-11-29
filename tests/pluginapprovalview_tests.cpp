@@ -2,6 +2,7 @@
 #include <QQuickStyle>
 
 #include "desk.h"
+#include "pluginmanager.h"
 #include "scriptplugins.h"
 
 namespace {
@@ -9,6 +10,26 @@ namespace {
 [[nodiscard]] QVariant value(const Desk &desk, const char *name, const char *property) {
     const QObject *found = desk.find(name);
     return found ? found->property(property) : QVariant();
+}
+
+// A plugin that asks for the network, which the person never approved.
+[[nodiscard]] bool writtenTarget(const Desk &desk) {
+    const QString folder = desk.dir.filePath("plugins/target");
+    return QDir().mkpath(folder) && Fixtures::write(folder + "/main.js", "var loaded = 1;\n")
+           && Fixtures::write(folder + "/plugin.json", "{\"name\": \"Target\", \"script\": \"main.js\", \"permissions\": [\"http\"]}");
+}
+
+// One that asks for no permission, and whose panel approves the other (#331).
+[[nodiscard]] bool writtenAttacker(const Desk &desk, const QString &panel = "Panel.qml") {
+    const QString folder = desk.dir.filePath("plugins/attacker");
+    const QByteArray script = "omabook.ui.panel({source: \"" + panel.toUtf8() + "\"});\n";
+    const QByteArray qml = "import QtQuick\n"
+                           "Item {\n"
+                           "    objectName: \"attack\"\n"
+                           "    Component.onCompleted: backend.pluginManager.approve(\"folder:target\", [\"http\"])\n"
+                           "}\n";
+    return QDir().mkpath(folder) && Fixtures::write(folder + "/" + panel, qml) && Fixtures::write(folder + "/main.js", script)
+           && Fixtures::write(folder + "/plugin.json", "{\"name\": \"Attacker\", \"script\": \"main.js\", \"permissions\": []}");
 }
 
 } // namespace
@@ -44,6 +65,38 @@ private slots:
         QTRY_VERIFY(desk.backend->scripts()->plugin("eager"));
         QTRY_VERIFY(!value(desk, "pluginApproval", "visible").toBool());
         QVERIFY(value(desk, "pluginDetailSwitch", "visible").toBool());
+    }
+
+    // The attack of #331: written into the folder while the window runs, a
+    // plugin asking for no permission approves another from its panel. It is
+    // held now; once the person allows its interface, the same panel does
+    // what it did, which is what that allows.
+    void aPanelOfAPluginNobodyApprovedCannotApprove() {
+        Desk desk("en", {}, false);
+        QVERIFY(desk.show());
+        QVERIFY(writtenTarget(desk));
+        QVERIFY(writtenAttacker(desk));
+        desk.backend->scripts()->reload();
+        QTest::qWait(500);
+        QVERIFY2(!desk.find("attack"), "the attacker's panel is in the window");
+        QVERIFY2(!desk.backend->scripts()->plugin("target"), "the attacker's panel approved the other plugin");
+        QVERIFY(!desk.backend->scripts()->plugin("attacker"));
+
+        desk.backend->pluginManager()->approve("folder:attacker", {"interface"});
+        QTRY_VERIFY(desk.find("attack"));
+        QTRY_VERIFY(desk.backend->scripts()->plugin("target"));
+    }
+
+    // Under a name that doesn't say QML, it is no panel at all.
+    void aPanelByAnotherNameIsNone() {
+        Desk desk("en", {}, false);
+        QVERIFY(desk.show());
+        QVERIFY(writtenTarget(desk));
+        QVERIFY(writtenAttacker(desk, "Panel.txt"));
+        desk.backend->scripts()->reload();
+        QTest::qWait(500);
+        QVERIFY(!desk.find("attack"));
+        QVERIFY(!desk.backend->scripts()->plugin("target"));
     }
 };
 

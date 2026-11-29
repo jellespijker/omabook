@@ -6,13 +6,15 @@
 namespace ScriptApi {
 
 QString testingGuide() {
-    return QStringLiteral(R"guide(A plugin that asks for any permission, written into the folder or asking for
-one more than before, **stays off until the person approves it**: in the
-plugin manager, which lists what it asks for, or with `omabook plugin enable
-<name> --yes`. Over MCP nothing approves it, and an agent doesn't say `--yes`
-for the person: ask them. Until then `check` and `test` run it on a
-throwaway library, as `run --scratch` does. One that asks for nothing runs
-at once.
+    return QStringLiteral(R"guide(A plugin that asks for any permission, or has QML files of its own (which
+asks for `interface`), written into the folder or asking for one more than
+before, **stays off until the person approves it**: in the plugin manager,
+which lists what it asks for, or with `omabook plugin enable <name> --yes`.
+Over MCP nothing approves it, and an agent doesn't say `--yes` for the person:
+ask them. Writing any file of a plugin with `plugin_write` takes the approval
+of its `interface` away again. Until then `check` and `test` run it on a
+throwaway library, as `run --scratch` does. One that asks for nothing and has
+no QML runs at once.
 
 `plugin run <name> <what> [json]` runs one thing and prints what it answered,
 waiting for a promise: a top-level function (the JSON is its list of

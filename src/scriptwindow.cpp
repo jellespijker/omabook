@@ -8,6 +8,7 @@
 #include <QMetaMethod>
 #include <algorithm>
 
+#include "pluginapproval.h"
 #include "scriptplugin.h"
 #include "translator.h"
 
@@ -32,8 +33,17 @@ QString ScriptWindow::source(const QString &file, const QString &what) {
     return path;
 }
 
+QString ScriptWindow::interfaceFile(const QString &file, const QString &what) {
+    QString path = source(file, what);
+    if (!path.isEmpty() && !PluginApproval::isInterfaceFile(m_plugin->m_manifest.folder, path)) {
+        fail(u"A %1 is a .qml file of the plugin's folder, outside data/ and not hidden; \"%2\" is not one."_s.arg(what, file));
+        return {};
+    }
+    return path;
+}
+
 void ScriptWindow::registerPanel(const QString &place, const QString &title, int width, const QString &source, const QString &when) {
-    const QString path = this->source(source, u"panel"_s);
+    const QString path = interfaceFile(source, u"panel"_s);
     if (path.isEmpty())
         return;
     // The same file again is the same panel, said anew.
@@ -59,7 +69,7 @@ void ScriptWindow::setPanelVisible(const QString &source, bool visible) {
 }
 
 void ScriptWindow::registerView(const QString &id, const QString &title, int width, const QString &source) {
-    const QString path = this->source(source, u"view"_s);
+    const QString path = interfaceFile(source, u"view"_s);
     if (path.isEmpty())
         return;
     m_plugin->m_panels.removeIf([&id](const ScriptPlugin::Panel &panel) { return panel.view == id; });

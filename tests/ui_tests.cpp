@@ -1247,7 +1247,7 @@ private slots:
         QVERIFY(desk.show());
         // Written while the window is up, as an agent would: a command with
         // a key of its own, and a panel beside the shelf fed by the script.
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelver") && Fixtures::allows(desk, "shelver", "http"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/shelver") && Fixtures::allows(desk, "shelver", "http", "interface"));
         write(desk.dir.filePath("plugins/shelver/Panel.qml"),
               "import QtQuick\nimport QtQuick.Controls\n"
               "Label { objectName: \"shelverPanel\"; text: (backend.scripts.data[\"shelver\"] || {}).note || \"\" }\n");
@@ -1285,7 +1285,7 @@ private slots:
             if (plugin.toMap().value("id").toString() == "folder:shelver")
                 mine = plugin.toMap();
         QCOMPARE(mine.value("kind").toString(), QString("script"));
-        QCOMPARE(mine.value("permissions").toStringList(), QStringList{"http"});
+        QCOMPARE(mine.value("permissions").toStringList(), (QStringList{"http", "interface"}));
         // Switched off, its key and its panel are gone.
         desk.backend->setPluginEnabled("folder:shelver", false);
         QTRY_VERIFY(!desk.find("shelverPanel"));
@@ -1524,7 +1524,7 @@ private slots:
         QVERIFY(Fixtures::epub(desk.dir.filePath("one.epub")));
         const qint64 human = desk.add(desk.dir.filePath("one.epub"));
         QVERIFY(desk.show());
-        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller") && Fixtures::allows(desk, "teller", "files"));
+        QVERIFY(QDir(desk.dir.path()).mkpath("plugins/teller") && Fixtures::allows(desk, "teller", "files", "interface"));
         // The panel asks its script something that takes a while, and
         // shows the answer when it comes.
         write(desk.dir.filePath("plugins/teller/Story.qml"),

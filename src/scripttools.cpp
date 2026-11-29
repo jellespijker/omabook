@@ -542,8 +542,8 @@ const bool toolsRegistered = [] {
     ok = Mcp::registerTool({
         "plugin_write", "Write a plugin's file",
         "Writes one file of a script plugin (plugin.json, main.js, a panel's .qml), creating the plugin when it is "
-        "new, and checks the plugin (as plugin_check does) once it has both a plugin.json and its script. With `template` "
-        "and no `file`, starts the plugin from a template instead. A running Omabook loads the plugin again by itself.",
+        "new, and checks the plugin (as plugin_check does) once it has both files; its QML then waits for approval again. "
+        "With `template` and no `file`, starts a plugin from a template. A running Omabook loads it again by itself.",
         Mcp::schema({{"name", Mcp::string(nameIs)},
                      {"file", Mcp::string("The file inside the plugin's folder, such as plugin.json or main.js.")},
                      {"contents", Mcp::string("The whole text of the file.")},

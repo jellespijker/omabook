@@ -17,6 +17,7 @@
 
 #include "jsonfile.h"
 #include "mcp.h"
+#include "pluginapproval.h"
 #include "pluginfinder.h"
 #include "scriptplugins.h"
 #include "secretstore.h"
@@ -67,8 +68,7 @@ struct Manifest {
         title = object.value("name").toString(QFileInfo(folder).fileName());
         script = !object.value("script").toString().isEmpty();
         if (script)
-            for (const QJsonValue &value : object.value("permissions").toArray())
-                permissions << value.toString();
+            permissions = PluginApproval::asked(folder);
         else
             permissions << "program";
     }

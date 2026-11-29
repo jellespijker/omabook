@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QUrl>
 
+#include "pluginapproval.h"
 #include "scriptplugin.h"
 #include "scriptplugins.h"
 #include "scriptwindow.h"
@@ -23,6 +24,11 @@ std::expected<QString, Failure> ScriptPlugins::fileOfView(const QUrl &view, cons
 QVariantList ScriptPlugins::panels() const {
     QVariantList list;
     for (const auto &entry : m_plugins) {
+        // The window is given no QML of a plugin the person didn't allow its
+        // interface (#331), whatever file it registered and whenever.
+        if (m_services.settings
+            && !PluginApproval::waiting(*m_services.settings, m_folder, entry.first, {PluginApproval::ownInterface}).isEmpty())
+            continue;
         int number = 0;
         for (const ScriptPlugin::Panel &panel : entry.second->panels()) {
             // A panel that doesn't apply isn't there: it takes no room.

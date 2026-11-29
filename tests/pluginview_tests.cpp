@@ -96,7 +96,7 @@ QPoint middle(QQuickItem *item) { return item->mapToScene(QPointF(item->width() 
 bool withNotebooks(Desk &desk) {
     const QString folder = desk.dir.filePath("plugins/notebooks");
     if (!QDir().mkpath(folder) || !Fixtures::write(folder + "/plugin.json", manifest) || !Fixtures::write(folder + "/main.js", script)
-        || !Fixtures::write(folder + "/View.qml", view))
+        || !Fixtures::write(folder + "/View.qml", view) || !Fixtures::allows(desk, "notebooks", "interface"))
         return false;
     desk.backend->scripts()->reload();
     return QTest::qWaitFor([&] { return desk.custom->keyText().contains("library.notebooks:notebooks"); }, 3000);

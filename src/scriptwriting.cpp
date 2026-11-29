@@ -80,6 +80,9 @@ QJsonObject ScriptTools::write(const Context &context, const QString &name, cons
         inside = (QFileInfo(parent).canonicalFilePath() + "/").startsWith(QFileInfo(folder).canonicalFilePath() + "/");
     if (!inside)
         return problem("\"" + file + "\" is not a file inside the plugin's folder.");
+    // Code written for somebody, perhaps an agent: the plugin's interface,
+    // which could approve anything, waits for the person again (#331).
+    PluginApproval::withdrawInterface(*session.settings(), session.folder(), name);
     QSaveFile written(target);
     written.setDirectWriteFallback(false);
     const QByteArray bytes = contents.toUtf8();

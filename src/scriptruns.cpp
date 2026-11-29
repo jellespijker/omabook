@@ -77,7 +77,7 @@ struct Loaded {
         // throwaway place.
         if (const QStringList waits = session.contained()
                                           ? QStringList()
-                                          : PluginApproval::waiting(*session.settings(), session.folder(), name, manifest.permissions);
+                                          : PluginApproval::scriptWaits(*session.settings(), session.folder(), name, manifest.permissions);
             !waits.isEmpty()) {
             error = Failure(Failure::Code::PluginWaitsForApproval, {name, waits.join(", ")}).text()
                     + " Until then it runs on a throwaway library: omabook plugin run --scratch.";

@@ -654,6 +654,9 @@ inline qint64 forEveryCommand(Desk &desk, qint64 book) {
                     "run: function () {}});\n"
                     "omabook.commands.register({id: \"note\", title: \"Note the page\", place: \"reader\", run: function () {}});\n"
                     "omabook.ui.view({id: \"shelf\", title: \"Shelf notes\", source: \"View.qml\"});\n");
+    // The person allows its view (#331).
+    if (!Fixtures::allows(desk, "shelver", "interface"))
+        return 0;
     desk.backend->scripts()->reload();
     Graph known(*desk.backend->library());
     known.upsert({}, "character", "Wilhelmina Overbeck", "Keeps the long lighthouse.", {}, GraphPlace{book, 0, 0.1}, "Wilhelmina");

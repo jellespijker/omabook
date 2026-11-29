@@ -154,6 +154,9 @@ QList<PluginInfo> Plugins::fromFolder() const {
         plugin.command = stringList(object.value("command"));
         plugin.script = object.value("script").toString();
         plugin.permissions = stringList(object.value("permissions"));
+        // A script plugin's QML is asked for too (#331).
+        if (!plugin.script.isEmpty())
+            plugin.permissions = PluginApproval::asked(plugin.folder, plugin.permissions);
         // One that asks for a newer Omabook is neither loaded nor run.
         bool malformed = false;
         const QString need = ScriptApi::needsNewer(object.value("omabook"), &malformed);
