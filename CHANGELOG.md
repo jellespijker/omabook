@@ -12,6 +12,14 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
+A small fix: in a narrow window, long captions in the settings are no longer cut off. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 or 0.7.0 keep syncing as before.
+
+### Fixed
+
+- In a narrow window, the long captions of the check boxes in the settings wrap onto a second line instead of being cut off (#310).
+
 ## [0.7.0] - 2026-11-29
 
 Omabook can now report its crashes and serious errors, in a build that was given an address to send them to. This release was given none, so it sends nothing, sets nothing up and asks nothing: the settings and `omabook reports` say so. When a later build can send reports, it says what one holds and waits for your answer first; a report never holds book text, titles, file names, notes, names or paths, and `docs/privacy.md` lists everything it does hold. There is nothing to set up, your library stays in the same format, and this computer and a hub still on 0.6.0 keep syncing as before.

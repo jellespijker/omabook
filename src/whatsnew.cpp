@@ -481,5 +481,5 @@ QList<Manual::Step> Manual::features() {
          "", "library.chronology_book", "library", ""},
     } + collectionsRelease() + annotationsRelease() + inkRelease() + listeningRelease() + providersRelease()
            + speechRelease() + branchesRelease() + hubRelease() + hubSyncRelease() + hubsRelease()
-           + fixReleases() + styleRelease() + reportsRelease();
+           + fixReleases() + styleRelease() + reportsRelease() + laterFixReleases();
 }

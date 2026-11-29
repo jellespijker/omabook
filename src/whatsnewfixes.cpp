@@ -65,3 +65,13 @@ QList<Manual::Step> findingRelease() {
 } // namespace
 
 QList<Manual::Step> fixReleases() { return safetyRelease() + findingRelease(); }
+
+// The 0.7.1 release's entry: check boxes whose captions wrap (#310).
+QList<Manual::Step> laterFixReleases() {
+    return {
+        {"captions-wrap", "0.7.1", Manual::tr("Settings that fit a narrow window"),
+         Manual::tr("In a narrow window, the long captions of the check boxes in the settings ({global.settings}) now take "
+                    "a second line instead of being cut off."),
+         "", "global.settings", "", ""},
+    };
+}
