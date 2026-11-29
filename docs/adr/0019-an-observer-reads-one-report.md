@@ -1,6 +1,6 @@
 # 19. An observer reads one report over ssh
 
-- Status: proposed (#333)
+- Status: accepted (#333)
 - Date: 2026-11-29
 - Builds on: [ADR 0012](0012-a-hub-is-managed-over-ssh.md) (the forced command), [ADR 0013](0013-one-writer-on-the-hub.md) (the daemon)
 
