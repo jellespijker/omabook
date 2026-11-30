@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "backend.h"
+#include "freedmemory.h"
 #include "hubcomputers.h"
 #include "hubremote.h"
 #include "library.h"
@@ -160,6 +161,7 @@ void HubDesk::work(const QString &doing, const QString &host, std::function<Outc
     }
     emit changed();
     m_job = QtConcurrent::run([this, doing, host, job = std::move(job)] {
+        const FreedMemory::AfterJob after; // a sync's, mostly (#349)
         const Outcome outcome = job();
         QMetaObject::invokeMethod(this, [this, doing, host, outcome] { finish(doing, host, outcome); });
     });

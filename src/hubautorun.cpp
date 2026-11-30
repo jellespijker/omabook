@@ -3,6 +3,8 @@
 #include <QLockFile>
 #include <utility>
 
+#include "freedmemory.h"
+
 HubAutoRun::HubAutoRun(Given given, QObject *parent) : QObject(parent), m_given(std::move(given)), m_auto(m_given.folder) {
     m_timer.setInterval(m_given.every);
     connect(&m_timer, &QTimer::timeout, this, &HubAutoRun::tick);
@@ -27,6 +29,7 @@ void HubAutoRun::tick() {
     if (!held)
         return;
     m_auto.began(now);
+    const FreedMemory::AfterJob after; // the service waits a quarter of an hour with what a sync held (#349)
     const SyncSummary summary = m_given.sync(*host);
     if (const auto tell = m_auto.done(*host, summary, m_given.now()); tell && m_given.notify) {
         const auto [title, body] = HubAutoSync::notice(*host, *tell);

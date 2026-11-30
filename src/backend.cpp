@@ -1,5 +1,6 @@
 #include "backend.h"
 
+#include "freedmemory.h"
 #include "graph.h"
 
 #include "libraries.h"
@@ -257,6 +258,7 @@ void Backend::readKnowledge() {
     const QString root = m_library->root();
     const QPointer<Backend> self(this);
     QThreadPool::globalInstance()->start([self, root, before = m_model.knowledge()] {
+        const FreedMemory::AfterJob after; // read again after every sync (#349)
         QElapsedTimer took;
         took.start();
         Library own(root);
@@ -348,6 +350,7 @@ void Backend::addUrls(const QList<QUrl> &urls) {
     QPointer<Backend> self(this);
     QThreadPool::globalInstance()->start([self, root, paths, options, calibreLeftOut] {
         QEventLoopLocker locker;
+        const FreedMemory::AfterJob after; // (#349)
         ImportSummary summary;
         Library library(root);
         QString error;

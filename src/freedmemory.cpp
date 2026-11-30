@@ -1,0 +1,25 @@
+#include "freedmemory.h"
+
+#include <QtEnvironmentVariables>
+#include <algorithm>
+#include <thread>
+#ifdef __GLIBC__
+#include <malloc.h>
+#include <tuple>
+#endif
+
+void FreedMemory::boundArenas() noexcept {
+#ifdef __GLIBC__
+    constexpr unsigned atLeast = 8;
+    const auto arenas = static_cast<int>(std::max(atLeast, std::thread::hardware_concurrency()));
+    if (!qEnvironmentVariableIsSet("MALLOC_ARENA_MAX") && !qEnvironmentVariableIsSet("GLIBC_TUNABLES"))
+        // Refused, the arenas stay as they were.
+        std::ignore = mallopt(M_ARENA_MAX, arenas); // NOLINT(concurrency-mt-unsafe): called before there is a second thread
+#endif
+}
+
+void FreedMemory::giveBack() noexcept {
+#ifdef __GLIBC__
+    std::ignore = malloc_trim(0); // whether there was anything to give is no matter
+#endif
+}

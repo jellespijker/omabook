@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <QThreadPool>
 
+#include "freedmemory.h"
 #include "hubremote.h"
 #include "sync.h"
 
@@ -102,6 +103,7 @@ void Backend::sync() {
     const QPointer<Backend> self(this);
     QThreadPool::globalInstance()->start([self, root, target, ssh] {
         const QEventLoopLocker locker;
+        const FreedMemory::AfterJob after; // (#349)
         SyncSummary summary;
         Library library(root);
         if (!library.open(&summary.error))

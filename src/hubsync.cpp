@@ -14,6 +14,7 @@
 #include <unistd.h>
 #include <utility>
 
+#include "freedmemory.h"
 #include "hubkeeper.h"
 #include "hubrequests.h"
 #include "hubsyncsteps.h"
@@ -156,6 +157,7 @@ std::expected<QJsonObject, Failure> HubSync::answer(const QJsonObject &asked, Hu
     if (asked.value("step"_L1).toString() == u"end"_s) {
         qCInfo(lcHub).noquote() << computer + u"'s sync of "_s + found->second->library << "ended.";
         m_visits.erase(found);
+        FreedMemory::giveBack(); // the hub's side of a sync holds its log too (#349)
         return QJsonObject();
     }
     return step(*found->second, asked, keeper);

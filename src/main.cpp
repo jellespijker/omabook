@@ -36,6 +36,7 @@
 #include "devicedesk.h"
 #include "failure.h"
 #include "folio.h"
+#include "freedmemory.h"
 #include "helprequest.h"
 #include "hubdesk.h"
 #include "hublinks.h"
@@ -299,6 +300,14 @@ void openGiven(const ToOpen &given, Reader &reader, Backend &backend) {
     backend.reportOpened(given.added);
 }
 
+// What is set before anything else runs.
+void beforeAnything() {
+    // Omabook themes itself from Omarchy's palette; the desktop's Qt platform
+    // theme would only fight it.
+    qputenv("QT_QPA_PLATFORMTHEME", "generic");
+    FreedMemory::boundArenas(); // before there is a thread (#349)
+}
+
 // The arguments as the program was given them, before there is an application to ask.
 QStringList asGiven(std::span<char *const> arguments) {
     QStringList given;
@@ -349,9 +358,7 @@ void beforeTheApplication(const QStringList &given, bool command, bool telling, 
 } // namespace
 
 int main(int argc, char *argv[]) {
-    // Omabook themes itself from Omarchy's palette; the desktop's Qt platform
-    // theme would only fight it.
-    qputenv("QT_QPA_PLATFORMTHEME", "generic");
+    beforeAnything();
 
     // Commands and help draw no window, so they must not need a display, even
     // where the desktop exports QT_QPA_PLATFORM=wayland. Bare `omabook` prints
