@@ -1,5 +1,6 @@
 #include "booklog.h"
 
+#include <QSet>
 #include <QSqlQuery>
 
 #include "changelog.h"
@@ -53,9 +54,14 @@ QHash<QString, QHash<QString, qint64>> BookLog::allDetailStamps(const Library &l
     QHash<QString, QHash<QString, qint64>> stamps;
     ReducedBook book;
     QString of;
+    // The same dozen field names for every book: kept once, shared by all.
+    QSet<QString> names;
     const auto done = [&] {
-        if (!of.isEmpty())
-            stamps.insert(of, detailStamps(book));
+        if (!of.isEmpty()) {
+            QHash<QString, qint64> &kept = stamps[of];
+            for (const auto &[field, stamp] : detailStamps(book).asKeyValueRange())
+                kept.insert(*names.insert(field), stamp);
+        }
         book = {};
     };
     // Each book's operations together, so only one book is held at a time.
