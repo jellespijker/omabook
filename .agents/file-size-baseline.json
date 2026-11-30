@@ -14,7 +14,7 @@
     "src/ReaderView.qml": 737,
     "src/ReadingSitesDialog.qml": 503,
     "src/ai.cpp": 537,
-    "src/booklistmodel.cpp": 682,
+    "src/booklistmodel.cpp": 681,
     "src/calibreplugin.cpp": 567,
     "src/cli.cpp": 1840,
     "src/curation.cpp": 719,

@@ -193,11 +193,6 @@ void BookListModel::setMembers(const std::optional<QSet<qint64>> &members) {
 
 bool BookListModel::member(const Book &book) const { return !m_members || m_members->contains(book.id); }
 
-int BookListModel::total() const {
-    return m_members ? int(std::ranges::count_if(m_books.library(), [this](const Book &book) { return member(book); }))
-                     : int(m_books.library().size());
-}
-
 void BookListModel::present(ShelfBooks books) {
     // The library is read again whenever its database is written, which is
     // also when the knowledge graph grows or a reading place is saved. When
@@ -455,8 +450,8 @@ QVariantList BookListModel::choices(const QString &kind) const {
         using Choices = std::span<const QLatin1StringView>;
         const Choices values = by == Filter::Status ? Choices(statusChoices) : by == Filter::Held ? Choices(heldChoices) : Choices(ratingChoices);
         for (const QString value : values) {
-            const auto fitting =
-                std::ranges::count_if(m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
+            const auto fitting = std::ranges::count_if(
+                m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
             if (fitting > 0)
                 list << QVariantMap{{"value", by == Filter::Rating ? QVariant(value.toInt()) : QVariant(value)}, {"count", int(fitting)}};
         }
@@ -502,8 +497,12 @@ QVariantList BookListModel::groups(const QString &kind) const {
     for (const int index : arranged(kind)) {
         const Book &book = m_books.at(index);
         if (isLauncher(book)) {
-            launchers << QVariantMap{{"value", QString()}, {"launcher", book.id}, {"title", book.meta.title},
-                                     {"authors", book.meta.authorText()}, {"count", 0}, {"books", QVariantList{brief(m_books.shown(index))}}};
+            launchers << QVariantMap{{"value", QString()},
+                                     {"launcher", book.id},
+                                     {"title", book.meta.title},
+                                     {"authors", book.meta.authorText()},
+                                     {"count", 0},
+                                     {"books", QVariantList{brief(m_books.shown(index))}}};
             continue;
         }
         QStringList values = by == Filter::Series ? QStringList{book.meta.series}

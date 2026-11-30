@@ -80,7 +80,11 @@ public:
     int count() const noexcept { return int(m_rows.size()); }
     int shownBooks() const;
     // The books there are: in the collection shown, or in the library.
-    int total() const;
+    int total() const noexcept {
+        const auto books = m_members ? std::ranges::count_if(m_books.library(), [this](const Book &book) { return member(book); })
+                                     : m_books.library().size();
+        return static_cast<int>(books);
+    }
 
     static QStringList sorts();
     static QStringList filterKinds();
