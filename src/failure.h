@@ -41,15 +41,15 @@ public:
         FictionBookEmpty,       // {}
         FictionBookWithoutText, // {}
         // Asking a catalog or a plugin's source for a book's details (services).
-        CatalogTurnsAway,   // {catalog}
-        CatalogUnreachable, // {catalog, the network's reason}
+        CatalogTurnsAway,     // {catalog}
+        CatalogUnreachable,   // {catalog, the network's reason}
         CatalogAnswerStrange, // {catalog}: its answer can't be read
-        SourceTooSlow,      // {source}, counted: the seconds it was given
-        SourceSaid,         // {source, what it said}
-        SourceStopped,      // {source}
-        ProgramWontStart,   // {source, program}
-        NoDetailsFound,     // {source}
-        SourceNeedsToken,   // {reading site}
+        SourceTooSlow,        // {source}, counted: the seconds it was given
+        SourceSaid,           // {source, what it said}
+        SourceStopped,        // {source}
+        ProgramWontStart,     // {source, program}
+        NoDetailsFound,       // {source}
+        SourceNeedsToken,     // {reading site}
         // Adding books to the library (library).
         NoReadableFile, // {path}
         NotABookFormat, // {file name}
@@ -172,23 +172,24 @@ public:
         NotAName,               // {the longest a name may be, in characters} (#124)
         NotKeptPrivate,         // {book's title}: no plugin keeps its kind private (#127)
         // A book's text found by what it means (services, operations; #72).
-        MeaningHosted,     // {where}: someone else's computer, and hosted servers aren't allowed for it
-        MeaningNoVectors,  // {where, model}: it answered without the embeddings asked for
-        MeaningNotIndexed, // {}: no book asked about is indexed by meaning
-        StyleNoText,       // {}: the book has no words to measure
-        StyleNotKept,      // {}
-        AnswerUnread,      // {section}: the model's answer wasn't the JSON asked for
+        MeaningHosted,      // {where}: someone else's computer, and hosted servers aren't allowed for it
+        MeaningNoVectors,   // {where, model}: it answered without the embeddings asked for
+        MeaningNotIndexed,  // {}: no book asked about is indexed by meaning
+        StyleNoText,        // {}: the book has no words to measure
+        StyleNotKept,       // {}
+        AnswerUnread,       // {section}: the model's answer wasn't the JSON asked for
+        StyleDescribeLater, // {why}: the graph was built, some chapters weren't described (#342)
         // Why a book is left out of bringing it up to date (AiUpdate, #318).
         AiUpdateUpToDate, // {}
         AiUpdateAhead,    // {}: what is behind lies past the reader's place
         AiUpdateNoFile,   // {}
         // Dating real events from Wikidata (#321).
-        HistoryLookupOff,    // {}
-        HistoryNotKept,      // {}
-        HistoryNoCandidate,  // {the id asked for}
-        HistoryNotLookedUp,  // {}
-        MeaningNoText,    // {}: the book has no words to index
-        MeaningCancelled, // {}
+        HistoryLookupOff,   // {}
+        HistoryNotKept,     // {}
+        HistoryNoCandidate, // {the id asked for}
+        HistoryNotLookedUp, // {}
+        MeaningNoText,      // {}: the book has no words to index
+        MeaningCancelled,   // {}
         // A book's details written into its EPUB (formats, library; #74).
         ZipUnchangeable,       // {}
         EpubPackageUnwritable, // {}
@@ -416,11 +417,11 @@ public:
         SettingsFileNotObject,
         SettingsFileUnopened,
         // A script plugin that can't load is neither installed nor switched on (#289).
-        PluginNotSwitchedOn, // {the plugin, why it can't load}
-        PluginNotSwitchable, // {the plugin's id}
+        PluginNotSwitchedOn,    // {the plugin, why it can't load}
+        PluginNotSwitchable,    // {the plugin's id}
         PluginWaitsForApproval, // {the plugin's name, the permissions it waits for}
-        PluginNotInstalled,  // {why it can't load}
-        PluginNameAPath,     // {the name its plugin.json gives}
+        PluginNotInstalled,     // {why it can't load}
+        PluginNameAPath,        // {the name its plugin.json gives}
         // A file a script plugin asks to read a PDF from (#304), in omabook.pdf and PdfPage.
         PluginMayNotReadFiles, // {}: it lacks the files permission
         PluginPathOutside,     // {path}

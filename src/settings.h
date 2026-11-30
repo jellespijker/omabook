@@ -56,6 +56,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString aiCommand READ aiCommand WRITE setAiCommand NOTIFY changed)
     Q_PROPERTY(QString aiModel READ aiModel WRITE setAiModel NOTIFY changed)
     Q_PROPERTY(QString graph READ graph WRITE setGraph NOTIFY changed)
+    Q_PROPERTY(bool graphDescribes READ graphDescribes WRITE setGraphDescribes NOTIFY changed)
     Q_PROPERTY(bool recognitionHosted READ recognitionHosted WRITE setRecognitionHosted NOTIFY changed)
     Q_PROPERTY(bool meaningHosted READ meaningHosted WRITE setMeaningHosted NOTIFY changed)
     Q_PROPERTY(bool meaningAll READ meaningAll WRITE setMeaningAll NOTIFY changed)
@@ -145,6 +146,10 @@ public:
     // for their dates (#321, "history_lookup"): on unless turned off.
     bool historyLookup() const { return m_values.value("history_lookup").toBool(true); }
     void setHistoryLookup(bool on) { set("history_lookup", on); }
+    // Whether building a book's knowledge graph also describes how its chapters
+    // are written (#342, "graph_describe"): on unless turned off.
+    bool graphDescribes() const { return m_values.value("graph_describe").toBool(true); }
+    void setGraphDescribes(bool on) { set("graph_describe", on); }
     // Whether crash reports are sent (#13, "reports"): on unless turned off,
     // and read before anything is set up by reportconfig.h, which takes
     // anything but true for off. The run that first says what they hold sends

@@ -188,6 +188,8 @@ public:
     GraphPlace place() const { return {m_bookId, m_section, m_fraction}; }
     QList<GraphBuild::Passage> passagesSince(const std::optional<GraphPlace> &after) const;
     Library *library() const;
+    // Keeps the place with the library now, as moving does a moment later.
+    void saveProgress();
     // The AI's notes on the book so far, kept with the library.
     Recap notes(const QString &kind) const;
     void setNotes(const QString &kind, const QString &text);
@@ -216,7 +218,6 @@ private:
     void loaded();
     void fail(const QString &error);
     void refreshHtml();
-    void saveProgress();
     // Lets go of the book that was open.
     void unload();
     bool gone(qint64 id) const;

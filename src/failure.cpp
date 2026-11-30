@@ -128,6 +128,7 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::StyleNoText, tr("The book has no words to measure how it is written.")},
     {Failure::Code::StyleNotKept, tr("The book's style could not be kept.")},
     {Failure::Code::AnswerUnread, tr("The model's answer for part %1 was not the JSON asked for, so that part was passed over.")},
+    {Failure::Code::StyleDescribeLater, tr("Some chapters weren't described; the next build of the graph asks again: %1")},
     {Failure::Code::AiUpdateUpToDate, tr("It is up to date.")},
     {Failure::Code::AiUpdateAhead, tr("Nothing past the place you read to is sent: read on to bring the rest up to date.")},
     {Failure::Code::AiUpdateNoFile, tr("It has no file to read from.")},

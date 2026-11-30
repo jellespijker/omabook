@@ -52,7 +52,7 @@ QByteArray story() {
 // What a model would answer for the first chapter.
 const char *const firstAnswer = R"json(Here is the graph:
 ```json
-{"nodes": [
+{"chapters": [{"section": 0, "tension": 1}, {"section": 1, "tension": 1}, {"section": 2, "tension": 1}, {"section": 3, "tension": 1}, {"section": 4, "tension": 1}, {"section": 5, "tension": 1}, {"section": 6, "tension": 1}, {"section": 7, "tension": 1}], "nodes": [
   {"kind": "character", "name": "Mara Venn", "aliases": ["Mara"], "summary": "Keeper of the lighthouse at Saltmere.", "section": 0},
   {"kind": "character", "name": "Old Tobin", "aliases": ["Tobin"], "summary": "The keeper before Mara, who taught her.", "section": 0},
   {"kind": "place", "name": "Saltmere", "summary": "A harbour town with a lighthouse.", "section": 0},
@@ -529,7 +529,7 @@ private slots:
         desk.ai.answer = firstAnswer;
         desk.reader->setSection(1);
         QVERIFY(QTest::qWaitFor([&] { return has(graph.ofBook(desk.book), "Mara Venn") && !desk.assistant->graphBusy(); }));
-        QCOMPARE(desk.ai.requests.size(), 1);
+        QCOMPARE(desk.ai.requests.size(), 2); // its text for the graph, then to describe it (#342)
         QVERIFY(desk.lastSent().contains("FIRSTMARK"));
         QVERIFY(!desk.lastSent().contains("SECONDMARK"));
         QCOMPARE(GraphBuild::builtTo(library, desk.book)->section, 1);
@@ -580,8 +580,8 @@ private slots:
         QTest::qWait(50);
         QCOMPARE(desk.ai.requests.size(), before + 1);
         desk.assistant->growGraph();
-        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == before + 2 && !desk.assistant->graphBusy(); }));
-        QVERIFY(desk.lastSent().contains("THIRDMARK"));
+        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == before + 3 && !desk.assistant->graphBusy(); }));
+        QVERIFY(desk.ai.requests.at(before + 1).messages.last().text.contains("THIRDMARK")); // then a chapter to describe (#342)
     }
 
     void readingIsLoggedAsProgressIsSaved() {
@@ -1041,7 +1041,7 @@ private slots:
         const GraphBatch::Plan both = GraphBatch::plan(shelf.library, {{other, unopened}, true, true});
         QVERIFY(alone.items.first().connects);
         QCOMPARE(alone.requests, int(GraphBuild::chunks(GraphBuild::passages(*shelf.document(unopened), std::nullopt, {unopened, 99, 1.0})).size()) + 1);
-        QCOMPARE(both.requests, alone.requests * 2);
+        QCOMPARE(both.requests, alone.requests * 2 + 1); // and `other`, which is read, has its chapters described (#342)
         // And a run makes that request once a book, after its last chunk.
         Scripted batch;
         const GraphBatch::Done done = GraphBatch::run(shelf.library, {{other}, true, true}, batch.asker());
@@ -1230,17 +1230,17 @@ private slots:
         QVERIFY(desk.open());
         desk.ai.answer = firstAnswer;
         desk.reader->setSection(1);
-        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == 2 && !desk.assistant->graphBusy(); }));
+        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == 3 && !desk.assistant->graphBusy(); }));
         QVERIFY(desk.ai.requests.at(0).messages.first().text.contains("Storm-singing (concept; in The Storm Choir)"));
         QVERIFY(desk.ai.requests.at(1).system.contains("well-read friend"));
         QVERIFY(desk.ai.requests.at(1).messages.first().text.contains("(concept; in The Storm Choir)"));
         QVERIFY(!desk.ai.requests.at(1).messages.first().text.contains("FIRSTMARK"));
-        // The next chapter brings nothing new to compare, so only its text goes.
+        // The next chapter brings nothing new to compare: its text goes, and again to be described.
         desk.reader->setSection(2);
-        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == 3 && !desk.assistant->graphBusy(); }));
+        QVERIFY(QTest::qWaitFor([&] { return desk.ai.requests.size() == 5 && !desk.assistant->graphBusy(); }));
         QTest::qWait(50);
-        QCOMPARE(desk.ai.requests.size(), 3);
-        QVERIFY(desk.ai.requests.at(2).messages.first().text.contains("SECONDMARK"));
+        QCOMPARE(desk.ai.requests.size(), 5);
+        QVERIFY(desk.ai.requests.at(3).messages.first().text.contains("SECONDMARK"));
     }
 
     void connectionsAreReachedFromTheCommandLineAndTheTools() {

@@ -49,18 +49,23 @@ inline const char *const found =
     R"({"nodes": [{"kind": "character", "name": "Mara Venn", "summary": "Keeps the lighthouse.", "section": 0}],
  "edges": []})";
 
-// The stand-in AI server's answer: the graph's JSON, streamed when asked to be, and its one model.
-[[nodiscard]] inline FakeServer::Reply answered(const FakeServer::Request &request) {
+// The stand-in AI server's answer saying `said`, streamed when asked to be, and its one model.
+[[nodiscard]] inline FakeServer::Reply answeredWith(const FakeServer::Request &request, const QString &said) {
     if (request.line.startsWith("GET"))
         return {.status = "200 OK", .body = R"({"data": [{"id": "graph-model"}]})", .type = "application/json"};
-    const QJsonObject delta{{"content", QString::fromUtf8(found)}};
+    const QJsonObject delta{{"content", said}};
     if (request.json().value("stream").toBool())
         return {.status = "200 OK",
                 .body = "data: " + compact({{"choices", QJsonArray{QJsonObject{{"index", 0}, {"delta", delta}}}}})
                         + "\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
                 .type = "text/event-stream"};
-    const QJsonObject message{{"role", "assistant"}, {"content", QString::fromUtf8(found)}};
+    const QJsonObject message{{"role", "assistant"}, {"content", said}};
     return {.status = "200 OK", .body = compact({{"choices", QJsonArray{QJsonObject{{"message", message}}}}}), .type = "application/json"};
+}
+
+// What it says unless a test has it say otherwise: the graph's JSON.
+[[nodiscard]] inline FakeServer::Reply answered(const FakeServer::Request &request) {
+    return answeredWith(request, QString::fromUtf8(found));
 }
 
 // Settings whose answers and quick work go to the server at `url`, never hosted.

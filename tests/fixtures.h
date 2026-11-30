@@ -122,4 +122,8 @@ template <typename Window, typename... Permissions>
     return true;
 }
 
+// A graph's answer of one character, Ann, which also describes the first chapter (#342).
+inline const char *const annDescribed =
+    R"({"nodes": [{"kind": "character", "name": "Ann", "section": 0}], "edges": [], "chapters": [{"section": 0, "tension": 1}]})";
+
 } // namespace Fixtures

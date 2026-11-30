@@ -5,6 +5,7 @@
 #include <QString>
 #include <QStringList>
 #include <functional>
+#include <optional>
 
 #include "graphbuilder.h"
 #include "library.h"
@@ -19,6 +20,8 @@ struct Choice {
     QList<qint64> books;
     bool whole = false; // to the end of each book, read or not
     bool again = false; // from the first page, also what was built before
+    // Whether the chapters read are described too; the setting's word when empty.
+    std::optional<bool> describes;
 };
 
 // What a choice would cost before anything is sent.

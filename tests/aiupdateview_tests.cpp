@@ -24,6 +24,8 @@ namespace {
     library->setProgress(book, {.place = {.section = 0, .fraction = 1.0}, .percent = 100, .updated = QDateTime::currentSecsSinceEpoch()});
     Graph(*library).upsert({}, u"event"_s, u"The tide turns"_s, {}, {}, GraphPlace{book, 0, 0.1});
     GraphBuild::setBuiltTo(*library, book, {book, 0, 1.0});
+    // None of its chapters' descriptions are missing (#342): its times are what is behind.
+    AiVersions::write(*library, book, AiVersions::Feature::Style, {.version = 1, .to = BookPlace{0, 1.0}, .older = {}});
     desk.backend->reload();
     return book;
 }

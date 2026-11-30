@@ -101,7 +101,9 @@ QString AiVersions::signature() {
     QStringList versions;
     for (const Row &row : table)
         versions << QString(row.name) + u'=' + QString::number(row.version);
-    return versions.join(u',');
+    // Offered once more since a graph's chapters are described with it (#342):
+    // books built before have none.
+    return versions.join(u',') + u",described-graphs"_s;
 }
 
 QString AiVersions::Record::written() const {
@@ -129,11 +131,11 @@ std::optional<AiVersions::Record> AiVersions::Record::read(const QString &value)
     return record;
 }
 
-QString AiVersions::field(Feature feature) { return feature == Feature::Style ? QString() : u"ai:"_s + name(feature); }
+QString AiVersions::field(Feature feature) { return u"ai:"_s + name(feature); }
 
 std::optional<AiVersions::Record> AiVersions::of(const Library &library, qint64 book, Feature feature) {
     const QString key = field(feature);
-    const QString gid = key.isEmpty() ? QString() : Spaces::bookId(library, book);
+    const QString gid = Spaces::bookId(library, book);
     if (gid.isEmpty())
         return std::nullopt;
     const ChangeLogFields::Map logged = ChangeLogFields::logged(library, u"book"_s, gid);
@@ -143,7 +145,7 @@ std::optional<AiVersions::Record> AiVersions::of(const Library &library, qint64 
 
 void AiVersions::write(const Library &library, qint64 book, Feature feature, const Record &record) {
     const QString key = field(feature);
-    const QString gid = key.isEmpty() ? QString() : Spaces::bookId(library, book);
+    const QString gid = Spaces::bookId(library, book);
     if (gid.isEmpty())
         return;
     if (const auto before = of(library, book, feature); before && before->written() == record.written())
@@ -170,13 +172,16 @@ int AiVersions::unrecorded(const Library &library, qint64 book, Feature feature)
     return 1;
 }
 
-void AiVersions::beginning(const Library &library, qint64 book, bool builtBefore) {
+void AiVersions::beginning(const Library &library, qint64 book, const std::optional<BookPlace> &builtBefore) {
     // The connections of a graph begun now are of this version too, though none
     // are made yet: they are compared as the graph grows, not brought up to date.
     for (const Feature feature : {Feature::Graph, Feature::Chronology, Feature::Connections})
         if (!of(library, book, feature))
             write(library, book, feature,
                   {.version = builtBefore ? unrecorded(library, book, feature) : current(feature), .to = {}, .older = {}});
+    if (!of(library, book, Feature::Style))
+        write(library, book, Feature::Style,
+              builtBefore ? styleRecord(library, book, *builtBefore) : Record{.version = current(Feature::Style), .to = {}, .older = {}});
 }
 
 void AiVersions::reached(const Library &library, qint64 book, const BookPlace &place) {
@@ -188,6 +193,39 @@ void AiVersions::reached(const Library &library, qint64 book, const BookPlace &p
 }
 
 void AiVersions::afresh(const Library &library, qint64 book) {
-    for (const Feature feature : {Feature::Graph, Feature::Chronology})
+    // Read again from the first page, every chapter not described is described.
+    for (const Feature feature : {Feature::Graph, Feature::Chronology, Feature::Style})
         write(library, book, feature, {.version = current(feature), .to = {}, .older = {}});
+}
+
+AiVersions::Record AiVersions::styleRecord(const Library &library, qint64 book, const BookPlace &built) {
+    if (const auto record = of(library, book, Feature::Style))
+        return *record;
+    return {.version = current(Feature::Style), .to = built, .older = Older{.version = 0, .done = {}, .until = built}};
+}
+
+void AiVersions::described(const Library &library, qint64 book, const BookPlace &upTo) {
+    auto record = of(library, book, Feature::Style);
+    if (!record || (record->to && !(*record->to < upTo)))
+        return;
+    record->to = upTo;
+    write(library, book, Feature::Style, *record);
+}
+
+void AiVersions::passedOver(const Library &library, qint64 book, const BookPlace &upTo) {
+    auto record = of(library, book, Feature::Style);
+    if (!record || (record->to && !(*record->to < upTo)))
+        return;
+    record->older = Older{.version = 0, .done = record->older ? record->older->done : record->to, .until = upTo};
+    record->to = upTo;
+    write(library, book, Feature::Style, *record);
+}
+
+void AiVersions::caughtUp(const Library &library, qint64 book, const BookPlace &built, const BookPlace &to) {
+    Record record = styleRecord(library, book, built);
+    if (record.older && !(to < record.older->until))
+        record.older.reset();
+    else if (record.older)
+        record.older->done = to;
+    write(library, book, Feature::Style, record);
 }

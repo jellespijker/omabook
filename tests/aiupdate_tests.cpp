@@ -124,13 +124,16 @@ void readTo(Library &library, qint64 book, const BookPlace &place) {
 }
 
 // A graph as it was made before versions were kept: an event in each
-// chapter without a time, and how far it goes, but no record.
+// chapter without a time, and how far it goes, but no record. Only of its
+// chapters' descriptions (#342, graphdescribe_tests) is it noted that none are
+// missing, so a test here sees the other features alone.
 void builtBefore(Library &library, qint64 book, const BookPlace &upTo = {.section = 2, .fraction = 1.0}) {
     Graph graph(library);
     const QStringList events{u"The lamp is lit"_s, u"The wardens land"_s, u"The harbour freezes"_s};
     for (int section = 0; section <= upTo.section && section < events.size(); ++section)
         graph.upsert({}, u"event"_s, events.at(section), u"It happens."_s, {}, GraphPlace{book, section, 0.01});
     GraphBuild::setBuiltTo(library, book, {book, upTo});
+    AiVersions::write(library, book, Feature::Style, {.version = AiVersions::current(Feature::Style), .to = upTo, .older = {}});
 }
 
 // A record of an older graph than there is now, as a raised version finds it.
@@ -177,7 +180,7 @@ private slots:
     void aBookRecordsWhatItWasMadeWith() {
         Shelf shelf;
         Model model;
-        const auto built = GraphOps::build(shelf.library, shelf.book, std::nullopt, true, false, model.asker());
+        const auto built = GraphOps::build(shelf.library, shelf.book, {.whole = true}, model.asker());
         QVERIFY(!GraphOps::failed(built));
         for (const Feature feature : {Feature::Graph, Feature::Chronology}) {
             const auto record = AiVersions::of(shelf.library, shelf.book, feature);
@@ -190,8 +193,8 @@ private slots:
         const qint64 other = addStory(shelf.library, shelf.dir.path(), u"Another Harbour"_s, 30);
         readTo(shelf.library, other, {.section = 2, .fraction = 1.0});
         model.graph = QString::fromLatin1(keepers);
-        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, other, std::nullopt, true, false, model.asker())));
-        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, std::nullopt, true, true, model.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, other, {.whole = true}, model.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, {.whole = true, .again = true}, model.asker())));
         QVERIFY(AiUpdate::behind(shelf.library).isEmpty());
         // Made with an older one, it is behind, and says what it would gain.
         olderGraph(shelf.library, shelf.book);
@@ -317,7 +320,7 @@ private slots:
         Shelf shelf;
         Model model;
         model.graph = QString::fromLatin1(keepers);
-        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, std::nullopt, true, false, model.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, {.whole = true}, model.asker())));
 
         Graph graph(shelf.library);
         const auto id = [&graph](const char *kind, const char *name) {
@@ -343,7 +346,7 @@ private slots:
         model.graph = QString::fromLatin1(keepersAgain);
         model.asked.clear();
         if (again) {
-            QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, std::nullopt, true, true, model.asker())));
+            QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, {.whole = true, .again = true}, model.asker())));
         } else {
             olderGraph(shelf.library, shelf.book);
             const AiUpdate::Done done = bring(shelf.library, shelf.book, model);
@@ -371,7 +374,7 @@ private slots:
         Shelf shelf;
         Model model;
         model.graph = QString::fromLatin1(keepers);
-        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, std::nullopt, true, false, model.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(shelf.library, shelf.book, {.whole = true}, model.asker())));
         Graph graph(shelf.library);
         const qint64 town = graph.named({}, u"place"_s, u"Saltmere"_s);
         QVERIFY(graph.unsee(town, shelf.book));
@@ -445,7 +448,7 @@ private slots:
         const qint64 theirs = graph.upsert({}, u"theme"_s, u"Legacy"_s, u"What is left."_s, {}, GraphPlace{other, 0, 0.1});
         for (const qint64 book : {shelf.book, other}) {
             GraphBuild::setBuiltTo(shelf.library, book, {book, 2, 1.0});
-            for (const Feature feature : {Feature::Graph, Feature::Chronology})
+            for (const Feature feature : {Feature::Graph, Feature::Chronology, Feature::Style})
                 AiVersions::write(shelf.library, book, feature, {.version = AiVersions::current(feature), .to = {}, .older = {}});
         }
         const qint64 edge = graph.link(mine, theirs, GraphEdge::acrossMark() + u"echoes"_s, {}, GraphPlace{shelf.book, 2, 1.0});
@@ -510,12 +513,12 @@ private slots:
         readTo(here, mine, {.section = 2, .fraction = 1.0});
         Model model;
         model.graph = QString::fromLatin1(keepers);
-        QVERIFY(!GraphOps::failed(GraphOps::build(here, mine, std::nullopt, true, false, model.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(here, mine, {.whole = true}, model.asker())));
         QVERIFY(syncLibrary(here, Remote(u"laptop:"_s + dir.filePath(u"There"_s), {ssh})).problems.isEmpty());
         QVERIFY(GraphBuild::builtTo(there, theirs).has_value());
         QCOMPARE(GraphBuild::builtTo(there, theirs)->section, GraphBuild::builtTo(here, mine)->section);
         Model other;
-        QVERIFY(!GraphOps::failed(GraphOps::build(there, theirs, std::nullopt, true, false, other.asker())));
+        QVERIFY(!GraphOps::failed(GraphOps::build(there, theirs, {.whole = true}, other.asker())));
         QVERIFY(other.asked.isEmpty());
     }
 

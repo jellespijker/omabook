@@ -471,6 +471,7 @@ private slots:
         GraphBuild::setBuiltTo(shelf.library, shelf.book, {shelf.book, 1, 1.0});
         AiVersions::write(shelf.library, shelf.book, AiVersions::Feature::Graph, {.version = 1, .to = BookPlace{1, 1.0}, .older = {}});
         AiVersions::write(shelf.library, shelf.book, AiVersions::Feature::Chronology, {.version = 1, .to = BookPlace{1, 1.0}, .older = {}});
+        AiVersions::write(shelf.library, shelf.book, AiVersions::Feature::Style, {.version = 1, .to = BookPlace{1, 1.0}, .older = {}});
         const AiUpdate::Plan plan = AiUpdate::plan(shelf.library, {shelf.book});
         QCOMPARE(plan.books, 1);
         QVERIFY(plan.items.first().gains.join(u' ').contains(u"Wikidata"_s));

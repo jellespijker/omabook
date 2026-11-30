@@ -9,7 +9,7 @@
 #include "ai.h"
 #include "aicall.h"
 #include "blurb.h"
-#include "graphbuilder.h"
+#include "graphbeside.h"
 #include "markupfilter.h"
 
 class Reader;
@@ -110,6 +110,9 @@ private:
     // of the earlier books of the series goes along.
     void sendFromNotes(const QString &kind, const QString &notes, const QString &since, bool first);
     void grow(bool asked);
+    [[nodiscard]] QList<GraphBuild::Passage> unsent(const std::optional<GraphPlace> &built, qsizetype least) const;
+    [[nodiscard]] QList<GraphBuild::Passage> owedChapters(const QList<GraphBuild::Passage> &passages,
+                                                          const std::optional<GraphPlace> &built, const GraphBuilder::Growth &growth) const;
     // The look-up of earlier books of the series that is under way, if any.
     std::unique_ptr<BlurbSearch> m_search;
     // The kind of notes the answer being written will be kept as, if any.

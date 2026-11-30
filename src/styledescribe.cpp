@@ -80,28 +80,6 @@ constexpr qsizetype fromStart = 2500, fromMiddle = 1500, fromEnd = 2000;
     return nullptr;
 }
 
-// Asks for these chapters a request at a time, and keeps what is said.
-void sendFor(const Library &library, qint64 bookId, const QList<GraphBuild::Passage> &wanted, const StyleDescribe::Asker &ask,
-             const std::function<bool()> &stop, StyleDescribe::Done &done) {
-    for (const QList<GraphBuild::Passage> &asked : StyleDescribe::requests(wanted)) {
-        if (stop && stop())
-            break;
-        const std::expected<QString, Failure> answer = ask(StyleDescribe::request(asked));
-        if (!answer) {
-            done.problems << answer.error().text();
-            break;
-        }
-        ++done.requests;
-        const auto said = StyleDescribe::understood(*answer, asked);
-        if (!said) {
-            done.problems << Failure{Failure::Code::AnswerUnread, {QString::number(asked.first().section + 1)}}.text();
-            continue;
-        }
-        StyleProfile::keepChapters(library, bookId, *said);
-        done.chapters += static_cast<int>(said->size());
-    }
-}
-
 // The chapters of a book to describe again, as they are sent.
 [[nodiscard]] std::expected<QList<GraphBuild::Passage>, Failure> chaptersAgain(const Library &library, qint64 bookId,
                                                                                const StyleDescribe::Again &again) {
@@ -110,7 +88,14 @@ void sendFor(const Library &library, qint64 bookId, const QList<GraphBuild::Pass
     if (!document)
         return std::unexpected(why);
     QList<GraphBuild::Passage> wanted = StyleDescribe::chapters(*document, again.upTo);
-    wanted.removeIf([&again](const GraphBuild::Passage &chapter) { return !again.sections.contains(chapter.section); });
+    const QList<int> described = StyleProfile::describedSections(library, bookId);
+    wanted.removeIf([&](const GraphBuild::Passage &chapter) {
+        if (again.sections.contains(chapter.section))
+            return false;
+        const BookPlace end{chapter.section, chapter.to};
+        return !again.missing || described.contains(chapter.section) || (again.missing->after && !(*again.missing->after < end))
+               || again.missing->upTo < end;
+    });
     return wanted;
 }
 
@@ -139,7 +124,32 @@ StyleDescribe::Asker StyleDescribe::waiting(AiRegistry::Answerer factory) {
     };
 }
 
-QList<GraphBuild::Passage> StyleDescribe::chapters(const Document &document, const GraphPlace &upTo) {
+StyleDescribe::Done StyleDescribe::send(const Library &library, qint64 bookId, const QList<GraphBuild::Passage> &chapters, const Asker &ask,
+                                        const std::function<bool()> &stop, const Kept &kept) {
+    Done done;
+    for (const QList<GraphBuild::Passage> &asked : requests(chapters)) {
+        if (stop && stop())
+            break;
+        const std::expected<QString, Failure> answer = ask(request(asked));
+        if (!answer) {
+            done.problems << answer.error().text();
+            break;
+        }
+        ++done.requests;
+        const auto said = understood(*answer, asked);
+        if (!said) {
+            done.problems << Failure{Failure::Code::AnswerUnread, {QString::number(asked.first().section + 1)}}.text();
+            continue;
+        }
+        StyleProfile::keepChapters(library, bookId, *said);
+        done.chapters += static_cast<int>(said->size());
+        if (kept)
+            kept(asked, static_cast<int>(said->size()));
+    }
+    return done;
+}
+
+QList<GraphBuild::Passage> StyleDescribe::chapters(const Document &document, const GraphPlace &upTo, int from) {
     const bool flows = document.kind() == Document::Flow;
     const int last = document.count() - 1;
     // A section read in part is not described until it is read; a page the reader is on is read.
@@ -150,7 +160,7 @@ QList<GraphBuild::Passage> StyleDescribe::chapters(const Document &document, con
             starts << entry.section;
     QList<GraphBuild::Passage> found;
     QString text;
-    for (int section = 0; section <= until; ++section) {
+    for (int section = std::max(0, from); section <= until; ++section) {
         text += document.text(section);
         // A paged book's part ends before a chapter starts, once it is long
         // enough, or when the book ends.
@@ -217,8 +227,11 @@ std::optional<QList<StyleProfile::Chapter>> StyleDescribe::understood(const QStr
 }
 
 QJsonObject StyleDescribe::Done::toJson() const {
-    return {
-        {"requests", requests}, {"chapters", chapters}, {"nothing_read", nothingRead}, {"problems", QJsonArray::fromStringList(problems)}};
+    return {{"requests", requests},
+            {"chapters", chapters},
+            {"nothing_read", nothingRead},
+            {"read", read},
+            {"problems", QJsonArray::fromStringList(problems)}};
 }
 
 std::expected<StyleDescribe::Done, Failure> StyleDescribe::describe(const Library &library, qint64 bookId, bool whole, bool again,
@@ -235,11 +248,13 @@ std::expected<StyleDescribe::Done, Failure> StyleDescribe::describe(const Librar
     }
     const GraphPlace upTo = whole || reach.all ? GraphPlace{bookId, document->count() - 1, 1.0} : reach.place;
     QList<GraphBuild::Passage> wanted = chapters(*document, upTo);
+    const auto read = static_cast<int>(wanted.size());
     if (!again) {
         const QList<int> described = StyleProfile::describedSections(library, bookId);
         wanted.removeIf([&described](const GraphBuild::Passage &chapter) { return described.contains(chapter.section); });
     }
-    sendFor(library, bookId, wanted, ask, stop, done);
+    done = send(library, bookId, wanted, ask, stop);
+    done.read = read;
     return done;
 }
 
@@ -248,11 +263,9 @@ std::expected<QList<QList<GraphBuild::Passage>>, Failure> StyleDescribe::asked(c
 }
 
 std::expected<StyleDescribe::Done, Failure> StyleDescribe::redescribe(const Library &library, qint64 bookId, const Again &again,
-                                                                      const Asker &ask, const std::function<bool()> &stop) {
-    const auto wanted = chaptersAgain(library, bookId, again);
-    if (!wanted)
-        return std::unexpected(wanted.error());
-    Done done;
-    sendFor(library, bookId, *wanted, ask, stop, done);
-    return done;
+                                                                      const Asker &ask, const std::function<bool()> &stop,
+                                                                      const Kept &kept) {
+    return chaptersAgain(library, bookId, again).transform([&](const QList<GraphBuild::Passage> &wanted) {
+        return send(library, bookId, wanted, ask, stop, kept);
+    });
 }

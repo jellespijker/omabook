@@ -5,6 +5,7 @@
 #include "annotationcontext.h"
 #include "graphbuilt.h"
 #include "graphcontext.h"
+#include "graphdescribe.h"
 #include "prompts.h"
 #include "reader.h"
 #include "settings.h"
@@ -302,14 +303,48 @@ void Assistant::grow(bool asked) {
     Library *library = m_reader->library();
     if (!m_provider || !library || !m_reader->isOpen() || m_graph.busy() || graphMode() == "off")
         return;
-    if (!asked && GraphBuilt::leftToHub(GraphBuilt::of(*library, m_reader->bookId()), QDateTime::currentDateTime()))
+    // The place is kept before the library is asked how far the book was read.
+    m_reader->saveProgress();
+    const qint64 book = m_reader->bookId();
+    const auto mark = GraphBuilt::of(*library, book);
+    const bool hubs = !asked && GraphBuilt::leftToHub(mark, QDateTime::currentDateTime());
+    // A hub at work on the book describes it too.
+    if (hubs && mark.value_or(GraphBuilt::Mark{}).state == GraphBuilt::State::Building)
         return;
-    const auto built = GraphBuild::builtTo(*library, m_reader->bookId());
+    const auto built = GraphBuild::builtTo(*library, book);
+    const QList<GraphBuild::Passage> passages = hubs ? QList<GraphBuild::Passage>() : unsent(built, asked ? 1 : GraphBuild::worthAsking);
+    GraphBuilder::Growth growth{.most = asked ? 1000 : 3,
+                                .connect = !passages.isEmpty() && (asked || graphMode() == "auto"),
+                                .describes = Settings().graphDescribes()};
+    growth.chapters = owedChapters(passages, built, growth);
+    m_graph.grow(book, passages, growth); // nothing, when there is nothing to send
+}
+
+// What was read since the graph was built, once there is `least` of it.
+QList<GraphBuild::Passage> Assistant::unsent(const std::optional<GraphPlace> &built, qsizetype least) const {
     if (built && m_reader->place().notAfter(*built))
-        return;
+        return {};
     const QList<GraphBuild::Passage> passages = m_reader->passagesSince(built);
-    if (GraphBuild::size(passages) >= (asked ? 1 : GraphBuild::worthAsking))
-        m_graph.grow(m_reader->bookId(), passages, asked ? 1000 : 3, asked || graphMode() == "auto");
+    return GraphBuild::size(passages) < least ? QList<GraphBuild::Passage>() : passages;
+}
+
+// The chapters to describe with what is about to be sent: those the graph will
+// then hold that the reader has read (#342). A graph a hub built grows no
+// further here, but is described as it is read.
+QList<GraphBuild::Passage> Assistant::owedChapters(const QList<GraphBuild::Passage> &passages, const std::optional<GraphPlace> &built,
+                                                   const GraphBuilder::Growth &growth) const {
+    const auto document = m_reader->document();
+    const Library *library = m_reader->library();
+    if (!growth.describes || !document || !library)
+        return {};
+    std::optional<GraphPlace> goal = built;
+    if (!passages.isEmpty()) {
+        const auto sent = GraphBuild::chunks(passages).mid(0, growth.most);
+        goal = GraphPlace{m_reader->bookId(), sent.last().last().section, sent.last().last().to};
+    }
+    if (!goal)
+        return {};
+    return GraphDescribe::owed(*library, *document, goal->notAfter(m_reader->place()) ? *goal : m_reader->place());
 }
 
 void Assistant::clear() {

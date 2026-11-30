@@ -24,7 +24,7 @@
 #include "embeddings.h"
 #include "fakeaiserver.h"
 #include "fixtures.h"
-#include "graphbuilder.h"
+#include "graphbeside.h"
 #include "library.h"
 #include "secretstore.h"
 #include "serverreach.h"

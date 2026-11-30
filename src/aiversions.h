@@ -17,10 +17,12 @@ class Library;
 // A feature's version is raised when it learns something new; a book whose
 // product was made with an older one is behind, and can be brought up to date.
 //
-// For the graph, the chronology and the connections it is kept as a field of
-// the book in the change log ("ai:graph", ...), which travels with its other
-// fields, so a computer that synced the result of another doesn't make it
-// again. Each chapter of a style description carries its version itself.
+// It is kept as a field of the book in the change log ("ai:graph", ...), which
+// travels with its other fields, so a computer that synced the result of another
+// doesn't make it again. Each chapter of a style description carries its version
+// itself; its record says which chapters building the graph still describes
+// (#342): those past `to`. Those up to `older.until`, built without being
+// described, are brought up to date only when asked.
 //
 // TO RAISE A VERSION: add one to current(), and say in aiversions.cpp what a book
 // processed before it would gain. How such a book is brought up to date is
@@ -63,8 +65,7 @@ struct Record {
     [[nodiscard]] static std::optional<Record> read(const QString &value);
 };
 
-// The field of a book a feature's record is kept in; empty for the style
-// description, which keeps none.
+// The field of a book a feature's record is kept in.
 [[nodiscard]] QString field(Feature feature);
 // A book's record, as the log has it now.
 [[nodiscard]] std::optional<Record> of(const Library &library, qint64 book, Feature feature);
@@ -77,12 +78,23 @@ void write(const Library &library, qint64 book, Feature feature, const Record &r
 
 // Before the graph of a book is added to as it is read: notes what it is made
 // with (its chronology and connections too), unless that is noted.
-// `builtBefore` says it has a graph already, which keeps the version it was
-// made with.
-void beginning(const Library &library, qint64 book, bool builtBefore);
+// `builtBefore` says how far it has a graph already, which keeps the version it
+// was made with, and none of whose chapters a build describes.
+void beginning(const Library &library, qint64 book, const std::optional<BookPlace> &builtBefore);
 // The graph of a book now goes this far.
 void reached(const Library &library, qint64 book, const BookPlace &place);
 // The graph of a book is about to be made again from its first page.
 void afresh(const Library &library, qint64 book);
+
+// The style record of a book whose graph goes as far as `built`: the one kept,
+// or the one of a graph made before descriptions came with it.
+[[nodiscard]] Record styleRecord(const Library &library, qint64 book, const BookPlace &built);
+// Building the graph described every chapter up to here.
+void described(const Library &library, qint64 book, const BookPlace &upTo);
+// The graph was built up to here with describing switched off: those chapters
+// are described only when asked.
+void passedOver(const Library &library, qint64 book, const BookPlace &upTo);
+// Bringing a book up to date described what was built without it, up to `to`.
+void caughtUp(const Library &library, qint64 book, const BookPlace &built, const BookPlace &to);
 
 } // namespace AiVersions

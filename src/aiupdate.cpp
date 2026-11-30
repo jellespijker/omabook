@@ -27,6 +27,15 @@ using namespace AiUpdateWork;
     return names;
 }
 
+// The requests describing a book's chapters takes. Where none is missing after
+// all (each was described by hand), that is noted, so the book isn't listed again.
+[[nodiscard]] QList<QList<GraphBuild::Passage>> describing(const Library &library, qint64 book, const StyleDescribe::Again &again) {
+    const auto asked = StyleDescribe::asked(library, book, again);
+    if (const auto built = builtOf(library, book); asked && asked->isEmpty() && again.missing && built)
+        AiVersions::caughtUp(library, book, *built, again.missing->upTo);
+    return asked.value_or(QList<QList<GraphBuild::Passage>>());
+}
+
 // The requests a book's due work takes, counted from its text as run() would cut it.
 void count(const Library &library, const Due &due, const Document &document, AiUpdate::Plan::Item &item) {
     const qint64 book = item.book;
@@ -45,9 +54,8 @@ void count(const Library &library, const Due &due, const Document &document, AiU
     if ((due.graph || due.chronology) && Settings().historyLookup())
         ++item.requests;
     if (due.style)
-        if (const auto asked = StyleDescribe::asked(library, book, *due.style))
-            for (const auto &chapters : *asked)
-                add(GraphBuild::size(chapters));
+        for (const auto &chapters : describing(library, book, *due.style))
+            add(GraphBuild::size(chapters));
     if (due.connections) {
         const auto offer = GraphLinks::offer(library, book, *due.connections);
         add(GraphLinks::request(library, book, offer).messages.value(0).text.size());
@@ -80,6 +88,8 @@ void count(const Library &library, const Due &due, const Document &document, AiU
     item.gains = due.gains();
     item.upTo = due.reader;
     count(library, due, *document, item);
+    if (item.requests == 0 && item.features == QList<Feature>{Feature::Style})
+        item.skipped = QString("It is up to date.");
     return item;
 }
 

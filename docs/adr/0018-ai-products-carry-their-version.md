@@ -16,7 +16,10 @@ back what they removed.
   other books and the style description. A version is raised when the feature learns something new, with a
   sentence saying what a book would gain.
 - **What a book's product was made with is kept in the change log**: for the graph, chronology and
-  connections a field of the book (`ai:graph`, ...), for the style description in each chapter's fact. It
+  connections a field of the book (`ai:graph`, ...), for the style description in each chapter's fact.
+  `ai:style` keeps how far building the graph has dealt with descriptions (`to`), and as `older`, of
+  version 0, what the graph took in without them (#342): that is behind with no version raised, and a
+  graph with no `ai:style` at all is behind as far as it goes. It
   travels with the book (ADR 0001), so another computer takes the result and how far it goes, and makes
   nothing of it again. A product with no record was made before versions were kept: version 1, but 0 for a
   chronology that tells of no time or timeline and for connections never compared. A graph begun now

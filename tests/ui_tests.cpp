@@ -4250,7 +4250,7 @@ private slots:
         QVERIFY(Fixtures::write(desk.dir.filePath("The Sea Wall.txt"), story));
         const qint64 id = desk.add(desk.dir.filePath("The Sea Wall.txt"));
         desk.backend->library()->setReading(id, "read", 0, {});
-        desk.ai.answer = "{\"nodes\": [{\"kind\": \"character\", \"name\": \"Ann\", \"section\": 0}], \"edges\": []}";
+        desk.ai.answer = Fixtures::annDescribed;
         QVERIFY(desk.show());
         // Shift+U: what it would send is said before anything is sent.
         desk.key(Qt::Key_U, Qt::ShiftModifier);

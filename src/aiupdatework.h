@@ -40,6 +40,8 @@ struct Due {
     // Only what is of these features: what the plan named.
     void keepOnly(const QList<AiVersions::Feature> &named);
 };
+// How far a book's graph goes: as built here, or as another computer's record says.
+[[nodiscard]] std::optional<BookPlace> builtOf(const Library &library, qint64 book);
 // With `within`, no further than that place either.
 [[nodiscard]] Due dueOf(const Library &library, const Book &book, const std::optional<GraphPlace> &within = std::nullopt);
 

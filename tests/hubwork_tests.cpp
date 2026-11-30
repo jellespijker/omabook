@@ -18,6 +18,7 @@
 #include "graphbuilt.h"
 #include "hubworking.h"
 #include "library.h"
+#include "styleprofile.h"
 
 using namespace HubWorking;
 using namespace Qt::StringLiterals;
@@ -70,6 +71,45 @@ private slots:
         QVERIFY(hub.worked());
         QCOMPARE(chats(hub.server), sent);
         QCOMPARE(hub.graph().first, names);
+    }
+
+    // The chapters read are described with the graph (#342), never past the
+    // reader's place; a description that can't be read costs the graph nothing.
+    void theHubDescribesWhatWasRead_data() {
+        QTest::addColumn<bool>("readable");
+        QTest::newRow("described") << true;
+        QTest::newRow("an answer that can't be read") << false;
+    }
+    void theHubDescribesWhatWasRead() {
+        QFETCH(const bool, readable);
+        Hub hub;
+        const QString started = hub.start(u"The Lighthouse"_s);
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        const auto read = hub.keeper.write(u"home"_s, HubKeeper::Moment::None, [](Library &library) -> std::expected<QJsonObject, Failure> {
+            library.setProgress(library.books().value(0).id,
+                                {.place = {.section = 1, .fraction = 0.0}, .percent = 33, .updated = QDateTime::currentSecsSinceEpoch()});
+            return QJsonObject();
+        });
+        QVERIFY(read.has_value());
+        QByteArray described;
+        hub.server.answering = [&](const FakeServer::Request &request) {
+            if (!request.body.contains("<chapter number"))
+                return answered(request);
+            described += request.body;
+            return readable ? answeredWith(request, uR"({"chapters": [{"section": 0, "tension": 4}]})"_s) : answered(request);
+        };
+        QVERIFY(hub.worked());
+        QCOMPARE(outcome(hub.ask({{"request", "work"}})), u"done"_s);
+        QVERIFY(hub.graph().second);
+        // As the request's JSON writes it.
+        QVERIFY(described.contains(R"(<chapter number=\"0\">)"));
+        QVERIFY(!described.contains(R"(<chapter number=\"1\">)"));
+        QList<int> sections;
+        std::ignore = hub.keeper.whole([&](std::span<Library *const> libraries) -> std::expected<void, Failure> {
+            sections = StyleProfile::describedSections(*libraries.front(), libraries.front()->books().value(0).id);
+            return {};
+        });
+        QCOMPARE(sections, readable ? QList<int>{0} : QList<int>{});
     }
 
     void howFarItGotIsAskedWhileItWorks() {

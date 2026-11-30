@@ -130,6 +130,14 @@ AppPopup {
             Material.roundedScale: theme.radius
             onActivated: (index) => settings.graph = modes[index].key
         }
+        WrapCheckBox {
+            objectName: "graphDescribes"
+            Layout.fillWidth: true
+            visible: settings.graph !== "off"
+            text: qsTr("Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)")
+            checked: settings.graphDescribes
+            onToggled: settings.graphDescribes = checked
+        }
         // Off, each collection at the top of the library is a tenant of the
         // graph, its books' knowledge apart from the others' (ADR 0003).
         WrapCheckBox {

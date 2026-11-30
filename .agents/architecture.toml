@@ -79,7 +79,7 @@ summary = "What talks to the outside or to a model: AI, metadata sources, readin
 uses = ["library", "formats", "foundation"]
 modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
-  "graphbuilder", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
+  "graphbeside", "graphbuilder", "graphdescribe", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
   "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk", "scriptlaunchers",
@@ -104,7 +104,7 @@ modules = [
 summary = "What the command line, the MCP server and the window all do, each written once: book operations, collections, sync, graph and plugin tools."
 uses = ["services", "library", "formats", "foundation"]
 modules = [
-  "bookmatch", "bookops", "chronologyexport", "chronologyops", "collectionimport", "collections", "collectionshare", "following", "graphbatch", "graphbyhand", "graphchoice", "graphcommands", "graphprint", "graphreading", "graphtools", "keptproposals", "olderpeer", "pairing", "pluginargument", "pluginfilesync", "scriptsession", "pluginpackage", "plugintools",
+  "bookmatch", "bookops", "chronologyexport", "chronologyops", "collectionimport", "collections", "collectionshare", "following", "graphbatch", "graphbyhand", "graphchoice", "graphcommands", "graphgrowth", "graphprint", "graphreading", "graphtools", "keptproposals", "olderpeer", "pairing", "pluginargument", "pluginfilesync", "scriptsession", "pluginpackage", "plugintools",
   "scripttools", "scriptruns", "scriptscratch", "scriptexamples", "scriptplugincli", "pluginswitch", "scriptwriting", "pluginerrors", "sharedcollection", "sharedkeys", "sharedspaces", "spacecarry", "spacefiles", "subscriptions", "sync", "synclog", "syncmanifest", "synccopies", "syncrenames", "synctake", "synctakeannotations", "synctakecollections", "synctakegraph", "syncplan", "syncguard",
   "noterecognition", "annotationedits", "annotationexport", "pdfannotations", "spaceswitch", "meaningsearch",
   "kosyncroutes", "opdsroutes", "deviceserver", "deviceserving", "serveservice", "koreadersync", "sendbook",

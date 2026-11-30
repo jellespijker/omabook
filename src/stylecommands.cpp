@@ -34,7 +34,9 @@ constexpr auto usage =
     "                                             Measure books and keep it; no AI\n"
     "  graph style describe <book> [--all] [--again]\n"
     "                                             Have the model describe the chapters read (--all: the whole book).\n"
-    "                                             Their text is sent to the model for quick work.\n\n"
+    "                                             Their text is sent to the model for quick work.\n"
+    "  graph style with-graph [on|off]            Whether building a book's graph describes the chapters read too\n"
+    "                                             (on unless turned off).\n\n"
     "Every command takes --json and --library <folder>.";
 
 void printLine(FILE *stream, const QString &text) {
@@ -225,6 +227,25 @@ struct Run {
 
 } // namespace
 
+namespace {
+
+// `with-graph`: the setting (#342), said or set. No library is needed.
+int withGraph(const QStringList &words, bool json) {
+    Settings settings;
+    if (const QString said = words.value(1); said == "on"_L1 || said == "off"_L1)
+        settings.setGraphDescribes(said == "on"_L1);
+    else if (!said.isEmpty())
+        return failLine(u"Say on or off, or neither to see which it is."_s);
+    if (json)
+        printJson({{"enabled", settings.graphDescribes()}});
+    else
+        printLine(stdout, settings.graphDescribes() ? u"Building a book's graph describes the chapters read too."_s
+                                                    : u"Building a book's graph doesn't describe its chapters."_s);
+    return 0;
+}
+
+} // namespace
+
 int runStyleCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(QString::fromLatin1(usage));
@@ -242,6 +263,8 @@ int runStyleCli(const QStringList &arguments) {
         printLine(stdout, QString::fromLatin1(usage));
         return 0;
     }
+    if (given.first() == "with-graph"_L1)
+        return withGraph(given, parser.isSet("json"));
     Library library(parser.isSet("library") ? parser.value("library") : Settings().libraryPath());
     library.onBringingUpToDate([](const QString &said) { printLine(stderr, said); });
     QString error;

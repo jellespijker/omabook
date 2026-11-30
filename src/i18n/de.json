@@ -3371,5 +3371,8 @@
   "It is up to date.": "Es ist auf dem neuesten Stand.",
   "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Über die Stelle, bis zu der du gelesen hast, hinaus wird nichts gesendet: Lies weiter, um den Rest zu aktualisieren.",
   "It has no file to read from.": "Es hat keine Datei zum Lesen.",
-  "It has times that can't both be": "Seine Zeitangaben können nicht beide stimmen"
+  "It has times that can't both be": "Seine Zeitangaben können nicht beide stimmen",
+  "It also describes how the chapters you have read are written, which sends them once more, in part.": "Sie beschreibt auch, wie die gelesenen Kapitel geschrieben sind; dafür werden sie in Teilen noch einmal gesendet.",
+  "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)": "Wissensgraph: die KI auch beschreiben lassen, wie die gelesenen Kapitel geschrieben sind (ein paar Anfragen mehr)",
+  "Some chapters weren't described; the next build of the graph asks again: %1": "Einige Kapitel wurden nicht beschrieben; beim nächsten Aufbau des Graphen wird erneut gefragt: %1"
 }

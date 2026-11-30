@@ -8,6 +8,7 @@
 
 #include "graph.h"
 #include "graphbuilder.h"
+#include "graphgrowth.h"
 #include "library.h"
 
 // What the command line and the MCP server do with the knowledge graph, each
@@ -65,14 +66,6 @@ QJsonObject link(Graph graph, qint64 source, qint64 target, const QString &relat
 QJsonObject unlink(Graph graph, qint64 edge);
 QJsonObject merge(Graph graph, qint64 keep, qint64 other);
 QJsonObject remove(Graph graph, qint64 id);
-
-// Brings the graph of a book up to a place with the model, in as many
-// requests as it takes: {"requests", "nodes", "edges", "sent", "complete",
-// "up_to", "chronology" (GraphBuild::Timed), "problems"}. Without a place it goes as far as the book was
-// read; `whole` takes the book to its end, read or not; `again` starts
-// over from the first page.
-QJsonObject build(Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo, bool whole, bool again,
-                  const GraphBuild::Asker &ask, const std::function<void(const GraphBuild::Built &)> &said = {});
 
 // {"format", "content"}: a book's graph or a scope as a file other tools
 // read; written to `output` instead when that is given.

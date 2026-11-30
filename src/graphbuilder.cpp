@@ -11,7 +11,6 @@
 #include "aiversions.h"
 #include "chronology.h"
 #include "graphlinks.h"
-#include "historyjob.h"
 #include "historylookup.h"
 #include "prompts.h"
 
@@ -343,7 +342,7 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
     }
     const QList<QList<GraphBuild::Passage>> work = chunks(passages(document, after, goal));
     if (!work.isEmpty())
-        AiVersions::beginning(library, bookId, after.has_value());
+        AiVersions::beginning(library, bookId, after ? std::optional(after->inBook()) : std::nullopt);
     for (const QList<GraphBuild::Passage> &chunk : work) {
         QString answer, error;
         if (!ask(request(library, bookId, chunk), &answer, &error)) {
@@ -374,113 +373,4 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
         dateReal(library, document, goal, ask, built);
     built.complete = true;
     return built;
-}
-
-GraphBuilder::GraphBuilder(Factory factory, LibraryNow library, QObject *parent)
-    : QObject(parent), m_factory(std::move(factory)), m_library(std::move(library)) {}
-
-void GraphBuilder::grow(qint64 bookId, const QList<GraphBuild::Passage> &passages, int most, bool connect) {
-    Library *library = m_library ? m_library() : nullptr;
-    if (busy() || !library || passages.isEmpty())
-        return;
-    m_root = library->root();
-    m_bookId = bookId;
-    m_chunks = GraphBuild::chunks(passages).mid(0, qMax(1, most));
-    m_connect = connect;
-    m_passages = passages;
-    next();
-}
-
-void GraphBuilder::next() {
-    // The call that just answered is still on the stack below this.
-    if (m_call)
-        m_call.release()->deleteLater();
-    Library *library = m_library ? m_library() : nullptr;
-    // The last chunk is in: what this session added is compared with the
-    // other books once, not chunk by chunk.
-    if (m_chunks.isEmpty() && m_connect && connectNow(library))
-        return;
-    QString why;
-    std::unique_ptr<AiProvider> provider = m_chunks.isEmpty() ? nullptr : m_factory(&why);
-    // Another library, or the book gone from it: what was asked is dropped.
-    if (!provider || !library || library->root() != m_root || !library->book(m_bookId)) {
-        lookUp(library);
-        m_chunks.clear();
-        emit busyChanged();
-        if (!why.isEmpty())
-            emit failed(why);
-        return;
-    }
-    const QList<GraphBuild::Passage> chunk = m_chunks.takeFirst();
-    m_call = std::make_unique<AiCall>(std::move(provider));
-    connect(m_call.get(), &AiCall::done, this, [this, chunk](const QString &answer) {
-        Library *now = m_library ? m_library() : nullptr;
-        if (now && now->root() == m_root && now->book(m_bookId)) {
-            // An answer that can't be read is passed over like any other
-            // part with nothing in it: asking again would cost the same.
-            AiVersions::beginning(*now, m_bookId, GraphBuild::builtTo(*now, m_bookId).has_value());
-            const GraphBuild::Applied applied = GraphBuild::apply(*now, m_bookId, chunk, answer);
-            const GraphPlace read{m_bookId, chunk.last().section, chunk.last().to};
-            GraphBuild::setBuiltTo(*now, m_bookId, read);
-            AiVersions::reached(*now, m_bookId, read.inBook());
-            emit grown(m_bookId, applied.nodes, applied.edges);
-        } else {
-            m_chunks.clear();
-        }
-        next();
-    });
-    connect(m_call.get(), &AiCall::failed, this, [this](const Failure &failure) {
-        // Nothing is marked as built, so the same pages go again next time.
-        m_chunks.clear();
-        m_connect = false;
-        next();
-        emit failed(failure.text());
-    });
-    emit busyChanged();
-    m_call->ask(GraphBuild::request(*library, m_bookId, chunk));
-}
-
-// All that could be read is in: its real events are dated, beside the window.
-void GraphBuilder::lookUp(const Library *library) {
-    if (library && library->root() == m_root)
-        HistoryLookup::inBackground(*library, m_bookId, std::exchange(m_passages, {}), m_factory, this,
-                                    [this, book = m_bookId] { emit grown(book, 0, 0); });
-}
-
-// Asks for the connections across books when there is something new to
-// compare; false when there is nothing to ask.
-bool GraphBuilder::connectNow(Library *library) {
-    m_connect = false;
-    if (!library || library->root() != m_root || !library->book(m_bookId) || !GraphLinks::due(*library, m_bookId))
-        return false;
-    std::unique_ptr<AiProvider> provider = m_factory(nullptr);
-    if (!provider)
-        return false;
-    const GraphPlace at = *GraphBuild::builtTo(*library, m_bookId);
-    const GraphLinks::Offer offer = GraphLinks::offer(*library, m_bookId, at);
-    m_call = std::make_unique<AiCall>(std::move(provider));
-    connect(m_call.get(), &AiCall::done, this, [this, at, offer](const QString &answer) {
-        Library *now = m_library ? m_library() : nullptr;
-        if (now && now->root() == m_root && now->book(m_bookId)) {
-            const GraphLinks::Applied applied = GraphLinks::apply(*now, m_bookId, at, offer, answer);
-            GraphLinks::setConnected(*now, m_bookId, at, offer);
-            emit grown(m_bookId, applied.topics, applied.links + 2 * applied.topics);
-        }
-        next();
-    });
-    // Without an answer nothing is kept, so it is asked again next time.
-    connect(m_call.get(), &AiCall::failed, this, [this] { next(); });
-    emit busyChanged();
-    m_call->ask(GraphLinks::request(*library, m_bookId, offer));
-    return true;
-}
-
-void GraphBuilder::cancel() {
-    m_chunks.clear();
-    m_connect = false;
-    if (!m_call)
-        return;
-    m_call->cancel();
-    m_call.release()->deleteLater();
-    emit busyChanged();
 }

@@ -243,7 +243,7 @@ private slots:
             return true;
         };
         const GraphPlace goal{book, 0, 1.0};
-        const QJsonObject built = GraphOps::build(shelf.library, book, goal, false, false, ask);
+        const QJsonObject built = GraphOps::build(shelf.library, book, {.upTo = goal}, ask);
         QCOMPARE(built.value("chronology").toObject().value("times").toInt(), 3);
         QCOMPARE(built.value("chronology").toObject().value("dropped").toInt(), 2);
         const Graph graph(shelf.library);

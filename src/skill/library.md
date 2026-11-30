@@ -56,7 +56,10 @@ omabook graph style 12 --json                    # sentences, dialogue, point of
 omabook graph style author "Edda Marlowe" --json # their books put together; --collection where there are several
 omabook graph style measure --all                # measure and keep every book; on this computer, no AI
 omabook graph style describe 12                  # tone, voice, tension per chapter read; sends text to the model, so say so first
+omabook graph style with-graph                   # whether `graph build` describes the chapters read too (on|off to set it)
 ```
+
+`graph build` (and `graph_build`) describes the chapters read as it goes, never past where they read, unless `with-graph` is off; its estimate counts those requests. A book built before gets them from `omabook ai update`.
 
 Over MCP: `style_book`, `style_author`, `style_describe`. A profile names nothing of the book: it is technique to talk about or write with.
 

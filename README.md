@@ -666,13 +666,14 @@ With no book it takes every book you read; `--collection` takes one collection's
 
 ## How a book is written
 
-A book's details, and an author's page in the graph, show how it is written: the lengths of its sentences and paragraphs, how much is dialogue, point of view and tense, the variety of its words, a reading level, how much is told as scene, and how long its chapters are. All of that is counted on your computer, with no AI (point of view, tense and level for English, Dutch, German, French and Spanish). *Describe with AI* adds each chapter's tone, voice, pace, turns and tension, in set words that name nothing of the book. Never past where you have read.
+A book's details, and an author's page in the graph, show how it is written: the lengths of its sentences and paragraphs, how much is dialogue, point of view and tense, the variety of its words, a reading level, how much is told as scene, and how long its chapters are. All of that is counted on your computer, with no AI (point of view, tense and level for English, Dutch, German, French and Spanish). Each chapter's tone, voice, pace, turns, tension and tropes are described by the model for quick work, in set words that name nothing of the book, as the [knowledge graph](#knowledge-graph) of the book is built: while you read, when you build it, and on a hub. That takes a few more AI requests, which an estimate counts. Switch it off in the settings (`,`) or with `omabook graph style with-graph off` to build the graph alone. A book whose graph was built before is described when you bring it up to date (`omabook ai update`, or *Update with Newer AI…* in its details). *Describe with AI* (`Shift+H` on the shelf or in the book) has the chapters you read described now, and *Describe Again* anew. Never past where you have read.
 
 ```bash
 omabook graph style 12                       # a book's profile; --json for all of it
 omabook graph style author "Edda Marlowe"    # an author's books put together
 omabook graph style measure --all            # measure every book
 omabook graph style describe 12              # the model for quick work describes the chapters you read (--all: the whole book)
+omabook graph style with-graph off           # build graphs without describing chapters; on to describe them too
 ```
 
 Over MCP these are `style_book`, `style_author` and `style_describe`; plugins have `omabook.library.style` and `omabook.library.authorStyle`.

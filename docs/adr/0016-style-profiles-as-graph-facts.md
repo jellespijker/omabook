@@ -32,9 +32,16 @@ and nothing else.
 - **Described in closed lists.** Tone, voice, pace, turn and tropes are words of fixed lists, tension a
   number from 0 to 10; anything else in an answer is dropped. So a profile can name nothing of a book
   by construction, holds nothing a reader could take as plot, and is told in the window's language.
-- **Asked only on request**, of the quick capability (#143): the Describe button of a book's details,
-  `omabook graph style describe`, `style_describe`. Only chapters wholly behind the reader are sent
-  (the whole book only by `--all`), of each at most 6,000 characters, a few chapters a request.
+- **Described as the graph is built** (#342, amending "only on request"), by the quick capability
+  (#143), under the graph's consent: while reading, `graph build`, a batch and the hub, unless the
+  setting `graph_describe` is off. **And on request**, to describe again too: the button of a book's
+  details and its key, `omabook graph style describe`, `style_describe`. Only chapters wholly behind
+  the reader are sent (the whole book only by the command's `--all`), of each at most 6,000
+  characters, a few chapters a request.
+- **What a build owes** is kept in the book's style record (ADR 0018): the chapters past those dealt
+  with. One whose call failed or whose answer couldn't be read is asked about again by the next build,
+  and the graph is built either way. What was built before this, or with the setting off, is not owed:
+  bringing the book up to date describes it, after its estimate.
 - **Measured when first asked for**: the window measures a begun book whose details or author are shown,
   beside the window, and keeps it where the graph has the book already (its node); else it holds it in
   memory, so that looking at a book adds nothing to the graph. `omabook graph style measure --all` measures

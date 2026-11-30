@@ -22,6 +22,7 @@
 #include "formats.h"
 #include "graphbatch.h"
 #include "graphbuilder.h"
+#include "graphdescribe.h"
 #include "graphlinks.h"
 #include "hubclaims.h"
 #include "hubkeeper.h"
@@ -87,6 +88,14 @@ struct Built {
     int requests = 0, nodes = 0, edges = 0;
     bool complete = false;
 };
+
+// Then the chapters of it read are described, as the hub's setting says (#342).
+// Last, so that a description that fails, or asks otherwise when its answers are
+// laid in, costs the graph nothing; the next build asks again.
+[[nodiscard]] int describe(const Library &library, const Document &document, qint64 book, const GraphBuild::Asker &ask, bool describes) {
+    const auto upTo = GraphBuild::builtTo(library, book);
+    return upTo ? GraphDescribe::after(library, document, *upTo, ask, describes).requests : 0;
+}
 
 // The graph of a book built whole in `library`, then compared with the other
 // books: the same for the copy the model is asked over and for the library
@@ -230,7 +239,8 @@ std::optional<HubWork::Started> HubWork::prepare(const Job &job) {
         // Another of the person's hubs builds it (#196): its graph comes by the sync.
         if (HubClaims::elsewhere(library, job.id, now))
             return QJsonObject();
-        const GraphBatch::Plan plan = GraphBatch::plan(library, {.books = {job.book}, .whole = true, .again = false});
+        const GraphBatch::Plan plan = GraphBatch::plan(
+            library, {.books = {job.book}, .whole = true, .again = false, .describes = Settings(m_settings).graphDescribes()});
         const GraphBatch::Plan::Item item = plan.items.value(0);
         const auto file = fileOf(library, job.book);
         if (!item.skipped.isEmpty() || !file) {
@@ -306,6 +316,13 @@ HubWork::Result HubWork::run(const Started &started) {
         const std::scoped_lock lock(m_lock);
         m_done = requests;
     });
+    if (built.complete && !result.failure && !result.cancelled) {
+        const int more = describe(*m_copy, **document, started.job.book, ask, settings.graphDescribes());
+        // What the description couldn't do is not the job's failure.
+        result.failure.reset();
+        const std::scoped_lock lock(m_lock);
+        m_done = built.requests + more;
+    }
     result.cancelled = result.cancelled || m_stop;
     if (!built.complete && !result.failure && !result.cancelled)
         result.failure = Failure(Failure::Code::HubWorkUnfinished, {started.job.title});
@@ -335,11 +352,12 @@ std::expected<QJsonObject, Failure> HubWork::lay(const Started &started, const Q
         };
         const Library::Batch batch(library);
         const Built built = buildWhole(library, **document, started.job.book, again);
+        const int described = describe(library, **document, started.job.book, again, Settings(m_settings).graphDescribes());
         GraphBuilt::Mark mark = says(GraphBuilt::State::Built);
         if (const auto upTo = GraphBuild::builtTo(library, started.job.book))
             mark.to = upTo->inBook();
         GraphBuilt::mark(library, started.job.book, mark);
-        return QJsonObject{{"requests", built.requests}, {"nodes", built.nodes}, {"edges", built.edges}};
+        return QJsonObject{{"requests", built.requests + described}, {"nodes", built.nodes}, {"edges", built.edges}};
     });
 }
 

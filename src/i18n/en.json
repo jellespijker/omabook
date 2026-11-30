@@ -1399,6 +1399,7 @@
   "Installing voxtype in the terminal that opened. Once it is closed, Omabook looks for it again.": "Installing voxtype in the terminal that opened. Once it is closed, Omabook looks for it again.",
   "Install…": "Install…",
   "Into the folder": "Into the folder",
+  "It also describes how the chapters you have read are written, which sends them once more, in part.": "It also describes how the chapters you have read are written, which sends them once more, in part.",
   "It answered with %Ln books:": {
     "one": "It answered with %Ln book:",
     "other": "It answered with %Ln books:"
@@ -1495,6 +1496,7 @@
   "Keys, colors and views of your own": "Keys, colors and views of your own",
   "Kind": "Kind",
   "Knowledge graph": "Knowledge graph",
+  "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)": "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)",
   "Knowledge graph: grows as you read (uses AI calls)": "Knowledge graph: grows as you read (uses AI calls)",
   "Knowledge graph: off": "Knowledge graph: off",
   "Knowledge graph: one for the whole library, not one per top-level collection": "Knowledge graph: one for the whole library, not one per top-level collection",
@@ -2321,6 +2323,7 @@
   "Snapshots open on a new computer": "Snapshots open on a new computer",
   "Snapshots to go back to": "Snapshots to go back to",
   "Snapshots: all is well.": "Snapshots: all is well.",
+  "Some chapters weren't described; the next build of the graph asks again: %1": "Some chapters weren't described; the next build of the graph asks again: %1",
   "Something done whenever a book is added, opened or closed": "Something done whenever a book is added, opened or closed",
   "Something else of this kind is already called that. Merge the two instead.": "Something else of this kind is already called that. Merge the two instead.",
   "Sort books into collections, with AI…": "Sort books into collections, with AI…",

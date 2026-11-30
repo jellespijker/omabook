@@ -31,10 +31,6 @@ namespace {
 
 QJsonObject problem(const QString &why) { return {{"error", why}}; }
 
-QJsonObject placeJson(const GraphPlace &place) {
-    return {{"book", place.bookId}, {"section", place.section}, {"fraction", place.fraction}};
-}
-
 } // namespace
 
 bool GraphOps::failed(const QJsonObject &answer) { return answer.contains("error"); }
@@ -118,33 +114,6 @@ QJsonObject GraphOps::remove(Graph graph, qint64 id) {
     if (!node || !graph.remove(id))
         return problem(QString("There is no node %1 in the graph.").arg(id));
     return {{"removed", node->toJson()}};
-}
-
-QJsonObject GraphOps::build(Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo, bool whole, bool again,
-                            const GraphBuild::Asker &ask, const std::function<void(const GraphBuild::Built &)> &said) {
-    if (!library.book(bookId))
-        return problem(QString("There is no book %1 in the library.").arg(bookId));
-    QString error;
-    const auto document = BookOps::open(&library, QString::number(bookId), &error);
-    if (!document)
-        return problem(error);
-    // As far as it was read, unless a place is named: the graph of a book
-    // is not to run ahead of its reader by itself.
-    const Progress read = library.progress(bookId);
-    const GraphPlace goal = whole ? GraphPlace{bookId, document->count() - 1, 1.0} : upTo.value_or(GraphPlace{bookId, read.place});
-    if (!whole && !upTo && read.percent <= 0)
-        return problem("This book has not been read yet, and its graph goes no further than its reader. Name a section "
-                       "with --upto, or take the whole book with --all.");
-    std::optional<GraphKeep> keep;
-    if (again)
-        keep = GraphBuild::startOver(library, bookId);
-    const auto built = GraphBuild::build(library, *document, bookId, goal, ask, {.said = said, .keep = keep ? &*keep : nullptr});
-    // Nothing at all could be asked: that is a failure, not a thin graph.
-    if (!built.complete && built.requests == 0)
-        return problem(built.problems.value(0, "The graph could not be built."));
-    return {{"book", bookId}, {"requests", built.requests}, {"nodes", built.nodes}, {"edges", built.edges},
-            {"sent", built.sent}, {"complete", built.complete}, {"up_to", placeJson(built.upTo)},
-            {"chronology", built.times.toJson()}, {"problems", QJsonArray::fromStringList(built.problems)}};
 }
 
 QJsonObject GraphOps::connect(Library &library, qint64 bookId, const GraphBuild::Asker &ask, bool again, bool estimate) {
@@ -425,13 +394,12 @@ int runGraphCli(const QStringList &arguments) {
         }
     } else if (sub == "build" && words.size() == 2) {
         const auto ask = [](const AiRequest &request, QString *reply, QString *why) { return BookOps::ask(request, reply, why); };
-        answer = GraphOps::build(
-            library, first, upTo(first), parser.isSet("all"), parser.isSet("again"), ask, [&](const GraphBuild::Built &built) {
-                if (!json)
-                    print(
-                        stderr,
-                        QString("section %1: %2 things and %3 relations so far").arg(built.upTo.section).arg(built.nodes).arg(built.edges));
-            });
+        const GraphOps::Goal goal{.upTo = upTo(first), .whole = parser.isSet("all"), .again = parser.isSet("again")};
+        answer = GraphOps::build(library, first, goal, ask, [&](const GraphBuild::Built &built) {
+            if (!json)
+                print(stderr,
+                      QString("section %1: %2 things and %3 relations so far").arg(built.upTo.section).arg(built.nodes).arg(built.edges));
+        });
         // Then, as in the window, what the book connects to in the others
         // read: once per build, and only where growing by itself is wanted.
         if (!GraphOps::failed(answer) && answer.value("complete").toBool() && !parser.isSet("no-connect") && Settings().graph() == "auto") {
@@ -676,17 +644,23 @@ const bool registered = [] {
                   "its people, places, groups, ideas, items, events, plot threads, themes and the real-world topics "
                   "it touches, each with where it was learned. Only what was not sent before is sent, in several "
                   "requests for a long book, which costs AI calls. It goes as far as the book was read, unless a "
-                  "section is named or whole is true.",
-                  schema({{"id", bookNumber}, {"up_to_section", integer("Go up to and including this section.", 0)},
+                  "section is named or whole is true. The chapters read are also described (as by style_describe), "
+                  "unless the person switched that off.",
+                  schema({{"id", bookNumber},
+                          {"up_to_section", integer("Go up to and including this section.", 0)},
                           {"whole", boolean("Take the book to its end, read or not.")},
                           {"again", boolean("Start over from the first page; what is in the graph is brought up to date.")}},
                          {"id"}),
-                  Changes, [](const QJsonObject &arguments) {
+                  Changes,
+                  [](const QJsonObject &arguments) {
                       QStringList asked = QStringList{"graph", "build", numberOf(arguments, "id")} + upToArguments(arguments);
-                      if (arguments.value("whole").toBool()) asked << "--all";
-                      if (arguments.value("again").toBool()) asked << "--again";
+                      if (arguments.value("whole").toBool())
+                          asked << "--all";
+                      if (arguments.value("again").toBool())
+                          asked << "--again";
                       return command(asked);
-                  }, true});
+                  },
+                  true});
 
     registerTool({"graph_export", "The graph as a file other tools read",
                   "A book's graph, or a whole scope, as json, graphml (Gephi, yEd), dot (Graphviz) or cypher "

@@ -123,8 +123,12 @@ private slots:
         QVERIFY(qAbs(mark->at.secsTo(QDateTime::currentDateTime())) < 60);
         // So did how far: to the end, as the hub built it.
         QVERIFY(GraphBuild::builtTo(laptop.library(), book).has_value());
-        // Read from start to end, the laptop asks its model nothing for the graph.
-        QCOMPARE(laptop.read(book), 0);
+        // Read from start to end, the laptop asks its model nothing for the graph: only to
+        // describe what is read, which the hub, whose reader hadn't begun it, didn't (#342).
+        const int asked = laptop.read(book);
+        QVERIFY(asked > 0);
+        QCOMPARE(asked, std::ranges::count_if(laptop.server.received,
+                                              [](const auto &request) { return request.body.contains("<chapter number"); }));
         // Where the graph's count is shown, it says where it was built.
         QCOMPARE(laptop.backend->graphJobs()->builtElsewhere(book), u"built on homehub"_s);
         // A book the hub never had is built here as it is read.

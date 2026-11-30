@@ -49,6 +49,7 @@ AppPopup {
                 wrapMode: Text.Wrap
                 color: theme.colors.muted
                 text: qsTr("The model for quick work (its row on the AI page of Settings) reads what you have read of these books and notes the people, places, ideas and plot lines in them. Each book is taken as far as you read it, and nothing is sent twice.")
+                      + (settings.graphDescribes ? " " + qsTr("It also describes how the chapters you have read are written, which sends them once more, in part.") : "")
             }
             ComboBox {
                 id: which

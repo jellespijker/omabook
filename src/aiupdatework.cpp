@@ -10,23 +10,15 @@
 #include "graphlinks.h"
 #include "graphtimespass.h"
 #include "historylookup.h"
+#include "settings.h"
 #include "styleprofile.h"
 
 namespace {
 
+using AiUpdateWork::builtOf;
 using AiUpdateWork::Run;
 using AiUpdateWork::Span;
 using AiVersions::Feature;
-
-// How far a book's graph goes: as built here, or as another computer's record says.
-[[nodiscard]] std::optional<BookPlace> builtOf(const Library &library, qint64 book) {
-    std::optional<BookPlace> built;
-    if (const auto here = GraphBuild::builtTo(library, book))
-        built = here->inBook();
-    if (const auto record = AiVersions::of(library, book, Feature::Graph); record && record->to && (!built || *built < *record->to))
-        built = record->to;
-    return built;
-}
 
 [[nodiscard]] AiVersions::Record recordOf(const Library &library, qint64 book, Feature feature) {
     return AiVersions::of(library, book, feature)
@@ -166,7 +158,7 @@ void lookUpReal(Run &run, const Span &span, const Document &document) {
     run.said();
 }
 
-void describeAgain(Run &run, const StyleDescribe::Again &again) {
+void describeAgain(Run &run, const StyleDescribe::Again &again, const std::optional<BookPlace> &built) {
     const auto asker = [&run](const AiRequest &request) -> std::expected<QString, Failure> {
         if (const auto answer = ask(run, request)) {
             run.said();
@@ -174,7 +166,20 @@ void describeAgain(Run &run, const StyleDescribe::Again &again) {
         }
         return std::unexpected(Failure::said({}));
     };
-    const auto done = StyleDescribe::redescribe(run.library, run.item.book, again, asker, [&run] { return run.ended; });
+    // How far what was built without descriptions has them now: no further than
+    // the first chapter an answer left out, which is asked about again.
+    bool gap = false;
+    const auto caughtUp = [&](const BookPlace &to) {
+        if (again.missing && built && !gap)
+            AiVersions::caughtUp(run.library, run.item.book, *built, std::min(to, again.missing->upTo));
+    };
+    const auto kept = [&](const QList<GraphBuild::Passage> &asked, int described) {
+        gap = gap || described < asked.size();
+        caughtUp({asked.last().section, asked.last().to});
+    };
+    const auto done = StyleDescribe::redescribe(run.library, run.item.book, again, asker, [&run] { return run.ended; }, kept);
+    if (done && again.missing && !run.ended && done->problems.isEmpty())
+        caughtUp(again.missing->upTo);
     if (!done) {
         run.done.problems << run.item.title + ": " + done.error().text();
         return;
@@ -232,19 +237,46 @@ void connectionsDue(const Library &library, qint64 book, const BookPlace &built,
     due.connectionsFrom = record.version;
 }
 
-void styleDue(const Library &library, qint64 book, AiUpdateWork::Due &due) {
-    StyleDescribe::Again style{.sections = {}, .upTo = due.reader.value_or(GraphPlace{})};
+// The chapters of a graph built without their descriptions (before they came
+// with it, or with them switched off) that may be sent now.
+[[nodiscard]] std::optional<StyleDescribe::Missing> missingDue(const Library &library, qint64 book, const std::optional<BookPlace> &built,
+                                                               AiUpdateWork::Due &due) {
+    if (!built || !Settings().graphDescribes() || !StyleProfile::readable(library, book))
+        return std::nullopt;
+    const auto older = AiVersions::styleRecord(library, book, *built).older;
+    if (!older)
+        return std::nullopt;
+    const BookPlace end = due.reader ? std::min(older->until, due.reader->inBook()) : BookPlace{};
+    if (!due.reader || (older->done && !(*older->done < end))) {
+        due.ahead = true;
+        return std::nullopt;
+    }
+    return StyleDescribe::Missing{.after = older->done, .upTo = end};
+}
+
+void styleDue(const Library &library, qint64 book, const std::optional<BookPlace> &built, AiUpdateWork::Due &due) {
+    StyleDescribe::Again style{.sections = {}, .upTo = due.reader.value_or(GraphPlace{}), .missing = {}};
     for (const GraphPlace &chapter : StyleProfile::olderChapters(library, book)) {
         if (due.reader && chapter.notAfter(*due.reader))
             style.sections << chapter.section;
         else
             due.ahead = true;
     }
-    if (!style.sections.isEmpty())
+    style.missing = missingDue(library, book, built, due);
+    if (!style.sections.isEmpty() || style.missing)
         due.style = style;
 }
 
 } // namespace
+
+std::optional<BookPlace> AiUpdateWork::builtOf(const Library &library, qint64 book) {
+    std::optional<BookPlace> built;
+    if (const auto here = GraphBuild::builtTo(library, book))
+        built = here->inBook();
+    if (const auto record = AiVersions::of(library, book, Feature::Graph); record && record->to && (!built || *built < *record->to))
+        built = record->to;
+    return built;
+}
 
 QList<Feature> AiUpdateWork::Due::features() const {
     QList<Feature> features;
@@ -276,11 +308,12 @@ AiUpdateWork::Due AiUpdateWork::dueOf(const Library &library, const Book &book, 
     if (book.formats.isEmpty())
         return due;
     due.reader = readerOf(library, book.id, within);
-    if (const auto built = builtOf(library, book.id)) {
+    const auto built = builtOf(library, book.id);
+    if (built) {
         graphDue(library, book.id, *built, due);
         connectionsDue(library, book.id, *built, due);
     }
-    styleDue(library, book.id, due);
+    styleDue(library, book.id, built, due);
     return due;
 }
 
@@ -311,7 +344,7 @@ void AiUpdateWork::bringUp(Run &run, const Due &due) {
     if (const auto &read = due.graph ? due.graph : due.chronology)
         lookUpReal(run, *read, *document);
     if (due.style && !run.ended)
-        describeAgain(run, *due.style);
+        describeAgain(run, *due.style, builtOf(run.library, run.item.book));
     if (due.connections && !run.ended)
         compareAgain(run, *due.connections);
 }
