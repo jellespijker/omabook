@@ -137,7 +137,7 @@ modules = ["aicommands", "aiupdatecommands", "historycommands", "annotationcomma
 summary = "The window: QML-facing models, the reader, the assistant and the dialogs' back ends."
 uses = ["operations", "services", "library", "formats", "foundation"]
 modules = [
-  "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelffilter", "graphcanvas", "graphjobs", "graphmodel",
+  "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelfbooks", "shelffilter", "graphcanvas", "graphjobs", "graphmodel",
   "chronologycanvas", "chronologycard", "chronologyframe", "chronologymodel", "chronologyproposals", "graphtenants", "graphtypes",
   "interface", "librarian", "librarianapply", "librarianfind", "libraryupgrade", "pageformat", "pluginmanager", "pluginmanageracts", "portalfilepicker", "reader", "readerlibrary", "readingmarks", "readingpluginmarks", "readingpassages", "marginnotes", "spacedesk",
   "pdfpageitem", "inksurface", "inksurfacetouch", "inksurfacecover", "inknodes", "inkselection", "readinghighlights", "readingink", "readinglineink", "backendplugins", "annotationfinder", "readingselection",

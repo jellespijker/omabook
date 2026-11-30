@@ -127,79 +127,6 @@ QVariantMap brief(const QVariantMap &book) {
 
 } // namespace
 
-QVariantMap bookToMap(const Book &book, const QString &libraryRoot) {
-    const QString folder = libraryRoot + "/" + book.path;
-    QUrl cover;
-    if (book.hasCover) {
-        // The cover's time in the address makes a replaced cover a new picture
-        // to the image cache.
-        const QFileInfo file(folder + "/cover.jpg");
-        if (file.exists()) {
-            cover = QUrl::fromLocalFile(file.filePath());
-            cover.setQuery(QString::number(file.lastModified().toSecsSinceEpoch()));
-        }
-    }
-    const std::optional<PluginFormat> needed = Formats::neededPlugin(book.formats);
-    return {
-        {"bookId", book.id},
-        {"title", book.meta.title},
-        {"authors", book.meta.authorText()},
-        {"series", book.meta.series},
-        {"seriesIndex", book.meta.seriesIndex},
-        {"publisher", book.meta.publisher},
-        {"language", book.meta.language},
-        {"isbn", book.meta.isbn},
-        {"published", book.meta.published},
-        {"description", book.meta.description},
-        {"tags", book.meta.tags.join(", ")},
-        {"formats", book.formats},
-        {"formatNames", Formats::names(book.formats)},
-        // The plugin it needs here: its title, and where it is installed from; none when it is installed and isn't running.
-        {"needsPlugin", needed ? needed->title : QString()},
-        {"pluginAddress", needed && !needed->installed ? needed->address : QString()},
-        {"cover", cover},
-        {"percent", book.percent},
-        {"folder", folder},
-        // Whether there is a copy on a real shelf, and what is held of it
-        // at all: "digital", "paper", "both" or "none" (a wish).
-        {"paper", book.paper},
-        {"held", book.held()},
-        // "to-read", "reading", "read" or empty; `shelf` is only what was
-        // said of it, without how far it was read here.
-        {"status", book.status()},
-        {"shelf", book.shelf},
-        {"rating", book.rating},
-        {"finished", book.finished},
-        // Seconds since the epoch, 0 when never.
-        {"added", book.added},
-        {"lastRead", book.lastRead},
-        {"launcher", false},
-        {"plugin", QString()},
-    };
-}
-
-Book launcherBook(const QVariantMap &launcher) {
-    Book book;
-    book.id = launcher.value("bookId").toLongLong();
-    book.meta.title = launcher.value("title").toString();
-    book.meta.authors = QStringList{launcher.value("authors").toString()};
-    book.meta.authors.removeAll(QString());
-    book.meta.description = launcher.value("description").toString();
-    return book;
-}
-
-QVariantMap launcherToMap(const QVariantMap &launcher) {
-    QVariantMap map = bookToMap(launcherBook(launcher), {});
-    map.insert("cover", launcher.value("cover").toUrl());
-    map.insert("folder", QString());
-    // Not a file, not paper, not a wish: something to start.
-    map.insert("held", QStringLiteral("launcher"));
-    map.insert("launcher", true);
-    map.insert("plugin", launcher.value("plugin"));
-    map.insert("pluginName", launcher.value("pluginName"));
-    return map;
-}
-
 BookListModel::BookListModel(QObject *parent) : QAbstractListModel(parent) {
     // Long enough for the next key of a word being typed.
     m_lookSoon.setSingleShot(true);
@@ -234,7 +161,7 @@ QVariant BookListModel::data(const QModelIndex &index, int role) const {
         return spineColor(book);
     if (name == "thickness")
         return thickness(book);
-    return m_maps.at(book).value(name);
+    return m_books.shown(book).value(name);
 }
 
 QHash<int, QByteArray> BookListModel::roleNames() const {
@@ -245,23 +172,16 @@ QHash<int, QByteArray> BookListModel::roleNames() const {
 }
 
 void BookListModel::setBooks(const QList<Book> &books, const QString &libraryRoot) {
-    QList<QVariantMap> maps;
-    maps.reserve(books.size());
-    for (const Book &book : books)
-        maps << bookToMap(book, libraryRoot);
-    m_real = books;
-    m_realMaps = maps;
-    present(libraryRoot);
+    present(ShelfBooks(books, m_books.launchers(), libraryRoot));
 }
 
 void BookListModel::setLaunchers(const QVariantList &launchers) {
     QList<QVariantMap> maps;
     for (const QVariant &launcher : launchers)
         maps << launcher.toMap();
-    if (maps == m_launchers)
+    if (maps == m_books.launchers())
         return;
-    m_launchers = maps;
-    present(m_root);
+    present(ShelfBooks(m_books.library(), std::move(maps), m_books.root()));
 }
 
 void BookListModel::setMembers(const std::optional<QSet<qint64>> &members) {
@@ -273,32 +193,26 @@ void BookListModel::setMembers(const std::optional<QSet<qint64>> &members) {
 
 bool BookListModel::member(const Book &book) const { return !m_members || m_members->contains(book.id); }
 
-void BookListModel::present(const QString &libraryRoot) {
-    // The launchers ride along with the books, after them; the order the
-    // shelf shows puts them first.
-    QList<Book> books = m_real;
-    QList<QVariantMap> maps = m_realMaps;
-    for (const QVariantMap &launcher : std::as_const(m_launchers)) {
-        books << launcherBook(launcher);
-        maps << launcherToMap(launcher);
-    }
+int BookListModel::total() const {
+    return m_members ? int(std::ranges::count_if(m_books.library(), [this](const Book &book) { return member(book); }))
+                     : int(m_books.library().size());
+}
+
+void BookListModel::present(ShelfBooks books) {
     // The library is read again whenever its database is written, which is
     // also when the knowledge graph grows or a reading place is saved. When
     // nothing the shelf shows has changed, the shelf is left alone, so it
     // keeps its place under the reader's hand.
-    if (libraryRoot == m_root && maps == m_maps)
+    if (books.looksAs(m_books))
         return;
     QList<qint64> shownBefore;
     shownBefore.reserve(m_rows.size());
     for (const int row : std::as_const(m_rows))
         shownBefore << m_books.at(row).id;
-    const QList<QVariantMap> mapsBefore = m_maps;
+    const ShelfBooks before = std::exchange(m_books, std::move(books));
     const QList<int> rowsBefore = m_rows;
-    const bool sameLibrary = libraryRoot == m_root;
+    const bool sameLibrary = before.root() == m_books.root();
 
-    m_books = books;
-    m_root = libraryRoot;
-    m_maps = maps;
     // What is known of the books may have changed with them.
     if (searching())
         emit knowledgeWanted();
@@ -317,7 +231,7 @@ void BookListModel::present(const QString &libraryRoot) {
     // redrawn, and the view keeps its scroll and its selection.
     m_rows = rows;
     for (int row = 0; row < m_rows.size(); ++row)
-        if (m_maps.at(m_rows.at(row)) != mapsBefore.at(rowsBefore.at(row)))
+        if (m_books.print(m_rows.at(row)) != before.print(rowsBefore.at(row)))
             emit dataChanged(index(row), index(row));
 }
 
@@ -364,8 +278,8 @@ QVariantMap BookListModel::knownFor(qint64 id) const {
     if (!why)
         return {};
     QVariantMap map = why->toMap();
-    const auto met = std::ranges::find(m_books, why->met.place.bookId, &Book::id);
-    map.insert("readable", met != m_books.cend() && !met->formats.isEmpty());
+    const auto met = std::ranges::find(m_books.library(), why->met.place.bookId, &Book::id);
+    map.insert("readable", met != m_books.library().cend() && !met->formats.isEmpty());
     return map;
 }
 
@@ -425,7 +339,7 @@ int BookListModel::rowOf(qint64 id) const {
 QVariantMap BookListModel::get(int row) const {
     if (row < 0 || row >= m_rows.size())
         return {};
-    QVariantMap book = m_maps.at(m_rows.at(row));
+    QVariantMap book = m_books.shown(m_rows.at(row));
     book.insert("spineColor", spineColor(m_rows.at(row)));
     return book;
 }
@@ -442,7 +356,7 @@ QList<int> BookListModel::arranged(const QString &except) const {
             narrowings.append({*kind, value});
     const bool searching = this->searching();
     m_known.forgetWhy();
-    const Book::Lookups knows = m_known.lookups(m_root);
+    const Book::Lookups knows = m_known.lookups(m_books.root());
     auto shown = std::views::iota(0, int(m_books.size())) | std::views::filter([this, searching, &narrowings, &knows](int index) {
                      const Book &book = m_books.at(index);
                      // A launcher is on the whole shelf, and in a search
@@ -542,13 +456,13 @@ QVariantList BookListModel::choices(const QString &kind) const {
         const Choices values = by == Filter::Status ? Choices(statusChoices) : by == Filter::Held ? Choices(heldChoices) : Choices(ratingChoices);
         for (const QString value : values) {
             const auto fitting =
-                std::ranges::count_if(m_real, [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
+                std::ranges::count_if(m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
             if (fitting > 0)
                 list << QVariantMap{{"value", by == Filter::Rating ? QVariant(value.toInt()) : QVariant(value)}, {"count", int(fitting)}};
         }
         return list;
     }
-    for (const Book &book : std::as_const(m_real)) {
+    for (const Book &book : m_books.library()) {
         if (!member(book))
             continue;
         switch (*by) {
@@ -589,7 +503,7 @@ QVariantList BookListModel::groups(const QString &kind) const {
         const Book &book = m_books.at(index);
         if (isLauncher(book)) {
             launchers << QVariantMap{{"value", QString()}, {"launcher", book.id}, {"title", book.meta.title},
-                                     {"authors", book.meta.authorText()}, {"count", 0}, {"books", QVariantList{brief(m_maps.at(index))}}};
+                                     {"authors", book.meta.authorText()}, {"count", 0}, {"books", QVariantList{brief(m_books.shown(index))}}};
             continue;
         }
         QStringList values = by == Filter::Series ? QStringList{book.meta.series}
@@ -605,7 +519,7 @@ QVariantList BookListModel::groups(const QString &kind) const {
             Pile &pile = piles[value];
             ++pile.count;
             if (pile.books.size() < 3)
-                pile.books << brief(m_maps.at(index));
+                pile.books << brief(m_books.shown(index));
         }
     }
     const QCollator collator = Collation::natural();
@@ -637,7 +551,7 @@ double BookListModel::thickness(int index) const {
     // file gets a thickness of its own, the same every time.
     qint64 bytes = 0;
     if (!book.formats.isEmpty())
-        for (const QFileInfo &file : QDir(m_root + "/" + book.path).entryInfoList(QDir::Files))
+        for (const QFileInfo &file : QDir(m_books.root() + "/" + book.path).entryInfoList(QDir::Files))
             if (book.formats.contains(file.suffix().toLower()))
                 bytes = std::max(bytes, file.size());
     const double thickness = bytes > 0 ? std::clamp((std::log10(double(bytes)) - 4.7) / 2.0, 0.0, 1.0) : unit(book.id, 3);
@@ -715,7 +629,7 @@ void BookListModel::loadColors() const {
 }
 
 QColor BookListModel::spineColor(int index) const {
-    const QUrl cover = m_maps.at(index).value("cover").toUrl();
+    const QUrl cover = m_books.shown(index).value("cover").toUrl();
     if (cover.isEmpty())
         return {};
     loadColors();

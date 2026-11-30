@@ -13,15 +13,7 @@
 
 #include "knowledgesearch.h"
 #include "library.h"
-
-// A book as QML sees it: the model's roles and Backend::book share this, so
-// a field has one name everywhere in the window.
-QVariantMap bookToMap(const Book &book, const QString &libraryRoot);
-// A plugin's launcher (ScriptPlugins::launchers) as a book is shown, with
-// "launcher" true and "held" "launcher"; and as the Book it stands in for
-// on the shelf, which only its title, author and description are of.
-QVariantMap launcherToMap(const QVariantMap &launcher);
-Book launcherBook(const QVariantMap &launcher);
+#include "shelfbooks.h"
 
 // The shelf: the library's books, filtered by the search and the filters,
 // and sorted. Every way of looking at the library (covers, spines, a
@@ -88,7 +80,7 @@ public:
     int count() const noexcept { return int(m_rows.size()); }
     int shownBooks() const;
     // The books there are: in the collection shown, or in the library.
-    int total() const noexcept { return m_members ? int(std::ranges::count_if(m_real, [this](const Book &book) { return member(book); })) : int(m_real.size()); }
+    int total() const;
 
     static QStringList sorts();
     static QStringList filterKinds();
@@ -144,7 +136,7 @@ signals:
 private:
     // Looks up the words of the search that were left while typing.
     void lookUpKnown();
-    void present(const QString &libraryRoot);
+    void present(ShelfBooks books);
     [[nodiscard]] bool member(const Book &book) const;
     void rebuild();
     // The books that pass the search and every filter but one of `except`'s
@@ -154,16 +146,7 @@ private:
     [[nodiscard]] double thickness(int book) const;
     void loadColors() const;
 
-    // The library's books and the launchers, as given; and both together,
-    // which is what the rows are made of.
-    QList<Book> m_real;
-    QList<QVariantMap> m_realMaps;
-    QList<QVariantMap> m_launchers;
-    QList<Book> m_books;
-    // Each book as QML sees it, made once when the books arrive: a search
-    // or another order only picks among them.
-    QList<QVariantMap> m_maps;
-    QString m_root;
+    ShelfBooks m_books;
     QString m_query;
     QString m_sort = "recent";
     bool m_reversed = false;
