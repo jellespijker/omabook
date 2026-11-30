@@ -195,8 +195,9 @@ std::expected<QByteArray, Failure> Wikidata::Source::get(const QList<std::pair<Q
     QUrl url = m_api;
     url.setQuery(parts.join(u'&'), QUrl::StrictMode);
     QNetworkRequest request(url);
-    // Wikidata asks clients to say who they are; the app's name says enough.
-    request.setHeader(QNetworkRequest::UserAgentHeader, "Omabook/" OMABOOK_VERSION);
+    // Wikimedia asks clients to say who they are and where to read about them:
+    // the app, its version and the project's page, and nothing of the person.
+    request.setHeader(QNetworkRequest::UserAgentHeader, "Omabook/" OMABOOK_VERSION " (https://github.com/jellespijker/omabook)");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);

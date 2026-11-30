@@ -3,10 +3,25 @@
 Omabook can report its crashes and serious errors, so that faults seen on other people's computers can be
 found and fixed (#13), and each start of the program, so that the maintainer sees how many people use it and
 how soon a release reaches them (#326, [ADR 0017](adr/0017-crash-reports-by-a-reporter-of-our-own.md)). This
-page says exactly what that is. The rest of Omabook sends only what you set up or ask for.
+page says exactly what that is. The rest of Omabook sends only what you set up or ask for, and one lookup
+that is on until you switch it off: [the dates of real events](#dates-of-real-events-from-wikidata).
 
 **Where a build can send reports, they are on unless you turn them off.** A start is reported too, not only a
 fault.
+
+## Dates of real events, from Wikidata
+
+When a model reading a book names an event of real history, Omabook looks that name up in
+[Wikidata](https://www.wikidata.org/), as far as you have read, to date the event (#321,
+[ADR 0020](adr/0020-real-events-are-dated-from-wikidata.md)). **It is on unless you switch it off.**
+
+- **Sent:** the event's name, the languages it is searched in (the book's and English), then the ids Wikidata
+  answered with. The request says it comes from `Omabook/<version> (https://github.com/jellespijker/omabook)`,
+  as Wikimedia's policy asks. Like any request, it reaches Wikidata from your network address.
+- **Never sent:** book text, titles, a place in a book, an account or a cookie. A hub looks nothing up.
+- **Switching it off:** untick the chronology's Wikidata lookup in the settings, run
+  `omabook chronology lookup off`, or set `"history_lookup": false` in `~/.config/omabook/config.json`. Then
+  nothing is asked.
 
 ## Which builds send reports
 

@@ -72,6 +72,7 @@ public:
 
     QHash<QString, QList<Entity>> known; // by the name searched, in lower case
     QList<QUrlQuery> asked;
+    QList<QByteArray> agents; // who each request said it was
     int status = 200;
 
     // Every value sent, as one text.
@@ -85,6 +86,7 @@ public:
 private:
     [[nodiscard]] HttpResponse answer(const HttpRequest &request) {
         asked << request.query;
+        agents << request.header("User-Agent");
         if (status != 200)
             return HttpResponse::json(status, "{}");
         if (request.query.queryItemValue(u"action"_s) == "wbsearchentities"_L1) {
@@ -236,7 +238,7 @@ private slots:
         QCOMPARE(span.value(0).time.on.to->text(), u"1453"_s);
         // Words of others are bounded and plain.
         const auto hostile = Wikidata::Source::dated(
-            entities(point(u"+1815-00-00T00:00:00Z"_s, 9), u"A‮b\u0007c "_s + QString(4000, u'x')), {u"Q1"_s}, u"en"_s);
+            entities(point(u"+1815-00-00T00:00:00Z"_s, 9), u"A\u202eb\u0007c "_s + QString(4000, u'x')), {u"Q1"_s}, u"en"_s);
         QVERIFY(hostile && hostile->size() == 1);
         QVERIFY(hostile->first().label.size() <= History::mostName);
         QVERIFY(!hostile->first().label.contains(QChar(0x202E)) && !hostile->first().label.contains(QChar(7)));
@@ -282,6 +284,10 @@ private slots:
                                       u"languages"_s, u"ids"_s}
                               .contains(key)),
                          qPrintable(key));
+        // It says who asks as Wikimedia's policy wants, and nothing of the person.
+        QVERIFY(!wikidata.agents.isEmpty());
+        for (const QByteArray &agent : std::as_const(wikidata.agents))
+            QCOMPARE(agent, QByteArray("Omabook/" OMABOOK_VERSION " (https://github.com/jellespijker/omabook)"));
         // Looked up once.
         const qsizetype asked = wikidata.asked.size();
         QCOMPARE(shelf.look().looked, 0);
