@@ -73,6 +73,7 @@ modules = [
   "edgenotes",
   "aiversions", "graphkeep", "graphexport",
   "historynote", "chronologyhistory",
+  "bookrows",
 ]
 
 [layers.services]

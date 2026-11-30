@@ -284,6 +284,8 @@ QString Formats::names(const QStringList &extensions) {
 }
 
 QStringList Formats::byPreference(QStringList extensions) {
+    if (extensions.size() < 2)
+        return extensions;
     // By the providers there are now, without loading any: putting a book's
     // formats in order is no reason to run the plugins. Every list of books
     // does it, a command that only lists them and the setting up of a

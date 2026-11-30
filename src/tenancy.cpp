@@ -72,6 +72,20 @@ void setState(const Library &library, const QString &key, qint64 value) {
     return placed;
 }
 
+// Whether every book is in the whole library's one tenant and in no other, as
+// the database tells it, without any book being read: what every opening of a
+// library asks while its books changed and none moved (#354).
+[[nodiscard]] bool allInOne(const Library &library) {
+    const qint64 whole = numberOf(library, Tenant::wholeLibrary());
+    QSqlQuery elsewhere =
+        ChangeLog::query(library,
+                         u"SELECT EXISTS (SELECT 1 FROM books AS b WHERE NOT EXISTS "
+                         "(SELECT 1 FROM tenant_books AS t WHERE t.book_id = b.id AND t.tenant = ?)) "
+                         "OR EXISTS (SELECT 1 FROM tenant_books AS t JOIN books AS b ON b.id = t.book_id WHERE t.tenant <> ?)"_s,
+                         {whole, whole});
+    return elsewhere.next() && !elsewhere.value(0).toBool();
+}
+
 // Where the tables have these books now: read whole for many books (a
 // collection changed), book by book for a few.
 [[nodiscard]] Placed keptNow(const Library &library, const Placed &books) {
@@ -283,6 +297,8 @@ void Tenancy::follow(const Library &library) {
     const qint64 books = library.changes().books;
     const bool chosenAsBefore = stateOf(library, u"tenancy_one"_s) == static_cast<qint64>(one);
     if (chosenAsBefore && stateOf(library, u"tenancy_books"_s) == books && stateOf(library, u"tenancy_shrunk"_s) == 0)
+        return;
+    if (chosenAsBefore && one && stateOf(library, u"tenancy_shrunk"_s) == 0 && allInOne(library))
         return;
     const Placed wanted = placed(library, library.books(), one);
     if (!chosenAsBefore) {

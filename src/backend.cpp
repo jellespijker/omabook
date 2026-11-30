@@ -289,7 +289,7 @@ void Backend::reload() {
     emit revisionChanged();
     // The scripts hear of every book that came, went or changed, whoever did it.
     if (m_scripts && m_library)
-        m_scripts->libraryChanged(m_library->books(), libraryPath());
+        m_scripts->libraryChanged(books, libraryPath());
 }
 
 QVariantMap Backend::book(qint64 id) const {

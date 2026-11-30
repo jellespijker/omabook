@@ -26,7 +26,7 @@
     "src/graphtools.cpp": 709,
     "src/hardcover.cpp": 564,
     "src/librarian.cpp": 518,
-    "src/library.cpp": 935,
+    "src/library.cpp": 901,
     "src/mcp.cpp": 1521,
     "src/openlibrarylog.cpp": 520,
     "src/pluginfinder.cpp": 553,

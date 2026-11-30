@@ -155,6 +155,27 @@ private slots:
         QCOMPARE(Tenancy::ofEdge(split.library, split.echoes), QList<Tenant>{});
     }
 
+    void followingTheOneTenantPlacesABookItIsMissingFrom() {
+        // An opening asks the database whether any book is elsewhere (#354):
+        // one that is, after the books changed, is placed again.
+        Split split;
+        Settings settings;
+        settings.setGraphOneTenant(true);
+        const auto restore = qScopeGuard([&settings] { settings.setGraphOneTenant(false); });
+        Tenancy::follow(split.library);
+        QVERIFY(ChangeLog::exec(split.library, "DELETE FROM tenant_books WHERE book_id = ?", {split.loose}));
+        QVERIFY(split.library.setProgress(split.sea, Progress{.place = {1, 0.5}, .percent = 40, .updated = 0}));
+        Tenancy::follow(split.library);
+        QCOMPARE(Tenancy::ofBook(split.library, split.loose), QList<Tenant>{Tenant::wholeLibrary()});
+        // With every book in its place, following writes nothing.
+        QVERIFY(split.library.setProgress(split.sea, Progress{.place = {2, 0.1}, .percent = 60, .updated = 0}));
+        const Library::Changes before = split.library.changes();
+        const QStringList kept = memberships(split.library);
+        Tenancy::follow(split.library);
+        QCOMPARE(split.library.changes(), before);
+        QCOMPARE(memberships(split.library), kept);
+    }
+
     void aGraphKeepsToItsTenantWithTheFilter() {
         Split split;
         const Graph fiction = Graph::forTenant(split.library, split.tenantOf(split.fiction));

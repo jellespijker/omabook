@@ -20,6 +20,7 @@
 
 #include "addinghold.h"
 #include "bookfolder.h"
+#include "bookrows.h"
 #include "booksides.h"
 #include "changelog.h"
 #include "formats.h"
@@ -38,34 +39,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-[[nodiscard]] Book bookFrom(const QSqlQuery &query) {
-    Book book;
-    book.id = query.value("id").toLongLong();
-    book.meta.title = query.value("title").toString();
-    book.meta.authors = BookMeta::splitAuthors(query.value("authors").toString());
-    book.meta.series = query.value("series").toString();
-    book.meta.seriesIndex = query.value("series_index").toDouble();
-    book.meta.publisher = query.value("publisher").toString();
-    book.meta.language = query.value("language").toString();
-    book.meta.isbn = query.value("isbn").toString();
-    book.meta.published = query.value("published").toString();
-    book.meta.description = query.value("description").toString();
-    book.meta.tags = BookMeta::splitTags(query.value("tags").toString());
-    book.path = query.value("path").toString();
-    book.added = query.value("added").toLongLong();
-    book.hasCover = query.value("has_cover").toBool();
-    book.percent = query.value("percent").toDouble();
-    book.lastRead = query.value("updated").toLongLong();
-    book.paper = query.value("paper").toBool();
-    book.shelf = query.value("shelf").toString();
-    book.rating = query.value("rating").toInt();
-    book.finished = query.value("finished").toString();
-    book.identifiers = QJsonDocument::fromJson(query.value("identifiers").toString().toUtf8()).object();
-    book.detailsAt = query.value("details_at").toLongLong();
-    book.readingAt = query.value("reading_at").toLongLong();
-    return book;
-}
-
 // The details as the books table keeps them, to tell whether a change
 // changes anything.
 [[nodiscard]] QVariantList storedDetails(const BookMeta &meta) {
@@ -76,9 +49,6 @@ namespace {
 [[nodiscard]] QString compact(const QJsonObject &object) {
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
-
-constexpr auto selectBooks = "SELECT books.*, progress.percent, progress.updated FROM books "
-                             "LEFT JOIN progress ON progress.book_id = books.id"_L1;
 
 // Says why something didn't work, to a caller that asked, and is the "no" to return.
 bool failed(QString *error, const QString &why) {
@@ -379,25 +349,21 @@ QList<Book> Library::books(const QString &query) const {
     for (QSqlQuery format = this->query("SELECT book_id, format FROM formats"); format.next();)
         formats[format.value(0).toLongLong()] << format.value(1).toString();
 
-    QList<Book> books;
-    for (QSqlQuery found = this->query(QString(selectBooks) + " ORDER BY books.id"); found.next();) {
-        Book book = bookFrom(found);
+    return BookRows::read(this->query(BookRows::select() + " ORDER BY books.id"), [&](Book &book) {
         book.formats = Formats::byPreference(formats.value(book.id));
-        if (query.isEmpty() || book.matches(query))
-            books << book;
-    }
-    return books;
+        return query.isEmpty() || book.matches(query);
+    });
 }
 
 std::optional<Book> Library::book(qint64 id) const {
-    QSqlQuery found = query(QString(selectBooks) + " WHERE books.id = ?", {id});
-    if (!found.next())
+    QList<Book> found = BookRows::read(query(BookRows::select() + " WHERE books.id = ?", {id}), [](Book &) { return true; });
+    if (found.isEmpty())
         return std::nullopt;
-    Book book = bookFrom(found);
+    Book &book = found.first();
     for (QSqlQuery format = query("SELECT format FROM formats WHERE book_id = ?", {id}); format.next();)
         book.formats << format.value(0).toString();
     book.formats = Formats::byPreference(book.formats);
-    return book;
+    return std::move(book);
 }
 
 bool Library::setMeta(qint64 id, const BookMeta &meta, QString *error, std::optional<qint64> at) {
