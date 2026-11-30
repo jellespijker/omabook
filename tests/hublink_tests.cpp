@@ -32,6 +32,7 @@
 
 #include "crypto.h"
 #include "fixtures.h"
+#include "howitis.h"
 #include "hubcomputers.h"
 #include "hublinks.h"
 #include "hubremote.h"
@@ -312,10 +313,12 @@ struct RealHub {
             return u"no port, or no sshd_config"_s;
         server.setProcessEnvironment(environment());
         server.start(sshd, {u"-D"_s, u"-E"_s, dir.filePath(u"sshd.log"_s), u"-f"_s, dir.filePath(u"sshd_config"_s)});
+        // Heard of as started first, as the agent (#340).
         const bool listening =
-            QTest::qWaitFor([this] { return sshdLog().contains(u"listening on"_s) || server.state() == QProcess::NotRunning; }, 10000);
+            server.waitForStarted(10000)
+            && QTest::qWaitFor([this] { return sshdLog().contains(u"listening on"_s) || server.state() == QProcess::NotRunning; }, 10000);
         if (!listening || server.state() != QProcess::Running)
-            return u"sshd didn't start: "_s + QString::fromUtf8(server.readAll()) + sshdLog();
+            return u"sshd didn't start: "_s + howItIs(server) + sshdLog();
         return {};
     }
 
@@ -324,11 +327,13 @@ struct RealHub {
         agentProcess.setProcessChannelMode(QProcess::MergedChannels);
         agentProcess.setProcessEnvironment(environment());
         agentProcess.start(agent, {u"-D"_s, u"-a"_s, agentSocket()});
-        if (QTest::qWaitFor([this] { return QFileInfo::exists(agentSocket()) || agentProcess.state() == QProcess::NotRunning; }, 20000)
+        // Heard of as started first: on a loaded computer the socket can be there while Qt still says it is
+        // starting, which is not running (#340).
+        if (agentProcess.waitForStarted(20000)
+            && QTest::qWaitFor([this] { return QFileInfo::exists(agentSocket()) || agentProcess.state() == QProcess::NotRunning; }, 20000)
             && agentProcess.state() == QProcess::Running)
             return {};
-        return u"ssh-agent didn't start (%1): "_s.arg(agentProcess.state() == QProcess::Running ? u"no socket yet"_s : u"it ended"_s)
-               + QString::fromUtf8(agentProcess.readAll());
+        return u"ssh-agent didn't start: "_s + howItIs(agentProcess);
     }
 
     [[nodiscard]] QString agentSocket() const { return dir.filePath(u"agent.sock"_s); }
