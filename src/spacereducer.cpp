@@ -297,65 +297,70 @@ bool SpaceReducer::grows(const QString &field) {
 namespace {
 
 ReducedState reduceOf(std::span<const SpaceOperation> ops, std::span<const SpaceOperation> links, const QString &device) {
-    ReducedState state;
-    const QHash<QString, QString> canonical = SpaceReducer::sameAs(links);
-    const QHash<QString, QString> things = SpaceReducer::sameAs(links, "node"_L1);
-    for (const SpaceOperation &op : ops) {
-        if (isSameAs(op) || (!device.isEmpty() && op.device != device))
-            continue;
-        if (op.entity == "book"_L1)
-            SpaceReducer::foldBook(state.books[canonical.value(op.id, op.id)], op);
-        else if (op.entity == "collection"_L1)
-            foldCollection(state.collections[op.id], op);
-        else if (op.entity == "node"_L1)
-            foldNode(state.nodes[things.value(op.id, op.id)], op);
-        else if (op.entity == "fact"_L1)
-            foldFact(state.facts[op.id], op);
-        else if (op.entity == "edge"_L1)
-            foldEdge(state.edges[op.id], op);
-        else if (op.entity == "reading_log"_L1)
-            foldDay(state.days[op.id], op);
-        else if (op.entity == "annotation"_L1)
-            foldAnnotation(state.annotations[op.id], op);
-    }
-    for (ReducedNode &node : state.nodes)
-        settleSightings(node);
-    for (ReducedEdge &edge : state.edges)
-        EdgeNotes::settle(edge);
-    return state;
+    SpaceFold fold(SpaceReducer::sameAs(links), SpaceReducer::sameAs(links, "node"_L1));
+    for (const SpaceOperation &op : ops)
+        if (device.isEmpty() || op.device == device)
+            fold.add(op);
+    return fold.finish();
 }
 
 } // namespace
 
 ReducedState SpaceReducer::reduce(std::span<const SpaceOperation> ops) { return reduceOf(ops, ops, {}); }
 
+void SpaceWritten::add(const SpaceOperation &op) {
+    if (op.device != m_device)
+        return;
+    if (SpaceReducer::grows(op.field)) {
+        m_written << op;
+        return;
+    }
+    const QString key = op.entity + u'\x1f' + op.id + u'\x1f' + op.field;
+    const auto at = m_last.constFind(key);
+    if (at == m_last.cend()) {
+        m_last.insert(key, m_written.size());
+        m_written << op;
+        return;
+    }
+    if (const SpaceOperation &before = m_written.at(*at);
+        SpaceReducer::writtenAfter({op.space, op.seq, op.hlc}, {before.space, before.seq, before.hlc}))
+        m_written[*at] = op;
+}
+
+void SpaceFold::add(const SpaceOperation &op) {
+    if (isSameAs(op))
+        return;
+    if (op.entity == "book"_L1)
+        SpaceReducer::foldBook(m_state.books[m_books.value(op.id, op.id)], op);
+    else if (op.entity == "collection"_L1)
+        foldCollection(m_state.collections[op.id], op);
+    else if (op.entity == "node"_L1)
+        foldNode(m_state.nodes[m_things.value(op.id, op.id)], op);
+    else if (op.entity == "fact"_L1)
+        foldFact(m_state.facts[op.id], op);
+    else if (op.entity == "edge"_L1)
+        foldEdge(m_state.edges[op.id], op);
+    else if (op.entity == "reading_log"_L1)
+        foldDay(m_state.days[op.id], op);
+    else if (op.entity == "annotation"_L1)
+        foldAnnotation(m_state.annotations[op.id], op);
+}
+
+ReducedState SpaceFold::finish() {
+    for (ReducedNode &node : m_state.nodes)
+        settleSightings(node);
+    for (ReducedEdge &edge : m_state.edges)
+        EdgeNotes::settle(edge);
+    return std::exchange(m_state, {});
+}
+
 namespace {
 
-// What a computer's rows are: of each field the last its device wrote,
-// whatever its stamp (one taken from elsewhere keeps the stamp it had there);
-// of what only grows, all of it.
 [[nodiscard]] QList<SpaceOperation> writtenBy(std::span<const SpaceOperation> ops, const QString &device) {
-    QHash<QString, qsizetype> last;
-    QList<SpaceOperation> written;
-    for (const SpaceOperation &op : ops) {
-        if (op.device != device)
-            continue;
-        if (SpaceReducer::grows(op.field)) {
-            written << op;
-            continue;
-        }
-        const QString key = op.entity + u'\x1f' + op.id + u'\x1f' + op.field;
-        const auto at = last.constFind(key);
-        if (at == last.cend()) {
-            last.insert(key, written.size());
-            written << op;
-            continue;
-        }
-        if (const SpaceOperation &before = written.at(*at);
-            SpaceReducer::writtenAfter({op.space, op.seq, op.hlc}, {before.space, before.seq, before.hlc}))
-            written[*at] = op;
-    }
-    return written;
+    SpaceWritten written(device);
+    for (const SpaceOperation &op : ops)
+        written.add(op);
+    return written.operations();
 }
 
 } // namespace

@@ -50,7 +50,7 @@ const QList<QStringList> repairs{
 void judgeLinks(const Library &library, const std::function<void(const QString &)> &say) {
     if (!takeDue(library, "judge_links"))
         return;
-    const QStringList apart = BookLinks::record(library, Replication::operations(library));
+    const QStringList apart = BookLinks::record(library, Replication::operations(library, Replication::Part::Links));
     if (apart.isEmpty())
         return;
     qCInfo(lcLibrary).noquote() << apart.size() << "links an older Omabook made between books that are not one book were dropped";
@@ -64,7 +64,8 @@ void judgeLinks(const Library &library, const std::function<void(const QString &
 void unstrayIdentifiers(Library &library, const std::function<void(const QString &)> &say) {
     if (!takeDue(library, "unstray_identifiers"))
         return;
-    const auto [removed, doubtful] = StrayIdentifiers::remove(library, Replication::operations(library), false);
+    const auto [removed, doubtful] =
+        StrayIdentifiers::remove(library, Replication::operations(library, Replication::Part::Identifiers), false);
     const auto count = [](qsizetype n) { return n == 1 ? QString("1 identifier") : QString("%1 identifiers").arg(n); };
     if (!removed.isEmpty())
         qCInfo(lcLibrary).noquote() << removed.size() << "identifiers books had of a book kept apart from them were removed";

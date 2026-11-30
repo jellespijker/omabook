@@ -25,6 +25,7 @@
 #include "synctakeannotations.h"
 #include "synctakecollections.h"
 #include "synctakegraph.h"
+#include "synctakelog.h"
 
 using namespace Qt::StringLiterals;
 
@@ -289,18 +290,6 @@ void takeBook(Taking &taking, const QList<Book> &copies) {
             Graph(taking.library).bookNode(copy.id);
 }
 
-// The name each thing of the graph was given, by its id (before same-as links fold them).
-[[nodiscard]] QHash<QString, QString> thingNames(std::span<const SpaceOperation> ops) {
-    QHash<QString, std::pair<qint64, QString>> latest;
-    for (const SpaceOperation &op : ops)
-        if (op.entity == "node"_L1 && op.field == "name"_L1 && op.hlc >= latest.value(op.id).first)
-            latest.insert(op.id, {op.hlc, op.value});
-    QHash<QString, QString> names;
-    for (auto it = latest.cbegin(); it != latest.cend(); ++it)
-        names.insert(it.key(), it->second);
-    return names;
-}
-
 // The books here by the id they stand for.
 [[nodiscard]] QHash<QString, qint64> booksHere(const Taking &taking) {
     QHash<QString, qint64> books;
@@ -341,30 +330,32 @@ void takeBook(Taking &taking, const QList<Book> &copies) {
     return true;
 }
 
+// The log as this take asks it (#349), once the books held here though this
+// computer's log says them removed are said to be there again (keepHeld()).
+[[nodiscard]] SyncTakeLog foldedLog(const Library &library, std::span<const SpaceOperation> incoming, const SyncTake::Peer &peer) {
+    if (!peer.dryRun)
+        std::ignore = keepHeld(library, Replication::operations(library, Replication::Part::Books));
+    return SyncTakeLog::of(library, peer.dryRun ? incoming : std::span<const SpaceOperation>(), peer.device, peer.dryRun);
+}
+
 } // namespace
 
 SyncTake::Taken SyncTake::take(Library &library, std::span<const SpaceOperation> incoming, const Peer &peer, SyncSummary &summary) {
     summary.plans.here.said = true;
-    QList<SpaceOperation> ops = Replication::operations(library);
-    if (peer.dryRun)
-        ops.append(QList<SpaceOperation>(incoming.begin(), incoming.end()));
-    else if (keepHeld(library, ops))
-        ops = Replication::operations(library);
-    // No link folds different books into one, as a wrong one made before did (#154).
-    ops = BookLinks::trusted(ops);
+    SyncTakeLog log = foldedLog(library, incoming, peer);
     Taking taking{.library = library,
                   .peer = peer,
                   .summary = summary,
-                  .canonical = SpaceReducer::sameAs(ops),
-                  .mine = SpaceReducer::reduce(ops, Spaces::deviceId(library)),
-                  .theirs = SpaceReducer::reduce(ops, peer.device),
-                  .theirsByName = SpaceReducer::reduceByName(ops, peer.device),
-                  .merged = SpaceReducer::reduce(ops),
+                  .canonical = std::move(log.canonical),
+                  .mine = std::move(log.mine),
+                  .theirs = std::move(log.theirs),
+                  .theirsByName = std::move(log.theirsByName),
+                  .merged = std::move(log.merged),
                   .listed = {},
                   .scratch = {},
                   .gone = {},
-                  .weak = BookLinks::weaklyPaired(ops),
-                  .stray = StrayIdentifiers(ops)};
+                  .weak = std::move(log.weak),
+                  .stray = std::move(log.stray)};
     for (const auto &value : peer.books) {
         const QJsonObject book = value.toObject();
         const QString gid = taking.standsFor(book.value("gid").toString());
@@ -384,9 +375,8 @@ SyncTake::Taken SyncTake::take(Library &library, std::span<const SpaceOperation>
                                                           peer.dryRun, summary.plans.here.annotationsMoved);
     // A dry run leaves the graph be, as it always did.
     if (!peer.dryRun)
-        summary.graphTaken += SyncTakeGraph::take(
-            library, taking.merged, booksHere(taking), SpaceReducer::sameAs(ops, "node"_L1),
-            {.theirs = QSet<QString>(taking.theirs.nodes.keyBegin(), taking.theirs.nodes.keyEnd()), .names = thingNames(ops)});
+        summary.graphTaken += SyncTakeGraph::take(library, taking.merged, booksHere(taking), log.sameThings,
+                                                  {.theirs = log.theirThings, .names = log.thingNames});
     // Their books, each as the log says they hold it, for what this side lacks.
     Taken taken{.books = {}, .gone = taking.gone};
     for (const auto &value : peer.books) {

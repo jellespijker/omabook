@@ -16,6 +16,7 @@
 #include "booklinks.h"
 #include "changelog.h"
 #include "hlc.h"
+#include "logrows.h"
 #include "opkinds.h"
 #include "plugindata.h"
 #include "signedops.h"
@@ -67,11 +68,45 @@ constexpr auto kept = "EXISTS (SELECT 1 FROM kept_ops AS k WHERE k.space = o.spa
     return which + u" AND "_s + travellingSpace();
 }
 
+// A part of the log (Replication::Part), in SQL, of `o` and its thing `i`.
+[[nodiscard]] QString partOf(Replication::Part part) {
+    // What says which ids are one book, and the titles a link is judged by (BookLinks).
+    const QString links = u"o.field IN ('title', 'same_as', 'not_same_as')"_s;
+    QString fields;
+    switch (part) {
+    case Replication::Part::All:
+        return u"1"_s;
+    case Replication::Part::Books:
+        return u"+o.entity = 'book'"_s;
+    case Replication::Part::ThingLinks:
+        return u"(+o.entity = 'node' AND o.field = 'same_as')"_s;
+    case Replication::Part::Links:
+        fields = links;
+        break;
+    case Replication::Part::Places:
+        fields = links + u" OR o.field = 'progress'"_s;
+        break;
+    case Replication::Part::Identifiers:
+        // A book without a file is known by an entry key its id holds.
+        fields = links + u" OR o.field IN ('identifiers', 'isbn') OR (i.name >= 'e:entry:' AND i.name < 'e:entry;')"_s;
+        break;
+    }
+    // A unary plus keeps SQLite from looking the operation up by what it is of.
+    return u"(+o.entity = 'book' AND ("_s + fields + u"))"_s;
+}
+
 // The names of an operation's space, device, author, thing and signer, for
 // a query of the log whose operations are `o`.
 constexpr auto namesJoined =
     "JOIN log_ids AS s ON s.id = o.space JOIN log_ids AS d ON d.id = o.device JOIN log_ids AS a ON a.id = o.author "
     "JOIN log_ids AS i ON i.id = o.id LEFT JOIN log_ids AS g ON g.id = o.signer";
+
+// The operations that travel, or those of a part of them, in order, as a query.
+[[nodiscard]] QString selecting(Replication::Part part) {
+    return QString("SELECT s.name, d.name, o.seq, o.hlc, a.name, o.entity, i.name, o.field, o.value, "
+                   "g.name, o.signature FROM space_ops AS o %1 WHERE %2 AND %3 ORDER BY s.name, d.name, o.seq")
+        .arg(QString::fromLatin1(namesJoined), travelling(), partOf(part));
+}
 
 // Every space and device whose operations travel, with its mark (0 for
 // none): each operation written or taken in is recorded in `seen`, and of
@@ -82,24 +117,6 @@ constexpr auto namesJoined =
            "UNION SELECT space, device FROM snapshot_marks) AS k JOIN log_ids AS s ON s.id = k.space "
            "LEFT JOIN snapshot_marks AS m ON m.space = k.space AND m.device = k.device WHERE "_s
            + travellingSpace();
-}
-
-// The operations `sql` answers, each by its eleven parts in the order of SpaceOperation.
-[[nodiscard]] QList<SpaceOperation> operationsOf(const Library &library, const QString &sql, const QVariantList &values = {}) {
-    QList<SpaceOperation> list;
-    for (QSqlQuery query = ChangeLog::query(library, sql, values); query.next();)
-        list.append({.space = query.value(0).toString(),
-                     .device = query.value(1).toString(),
-                     .seq = query.value(2).toLongLong(),
-                     .hlc = query.value(3).toLongLong(),
-                     .author = query.value(4).toString(),
-                     .entity = query.value(5).toString(),
-                     .id = query.value(6).toString(),
-                     .field = query.value(7).toString(),
-                     .value = query.value(8).toString(),
-                     .signer = query.value(9).toString(),
-                     .signature = query.value(10).toByteArray()});
-    return list;
 }
 
 [[nodiscard]] QString standsFor(const QHash<QString, QString> &canonical, const QString &gid) { return canonical.value(gid, gid); }
@@ -188,10 +205,10 @@ QJsonObject Replication::bookView(const ReducedBook &book) {
             {"field_hlc", fieldTimes(book, details)}};
 }
 
-QList<SpaceOperation> Replication::operations(const Library &library) {
-    return operationsOf(library, QString("SELECT s.name, d.name, o.seq, o.hlc, a.name, o.entity, i.name, o.field, o.value, "
-                                         "g.name, o.signature FROM space_ops AS o %1 WHERE %2 ORDER BY s.name, d.name, o.seq")
-                                     .arg(QString::fromLatin1(namesJoined), travelling()));
+QList<SpaceOperation> Replication::operations(const Library &library, Part part) { return LogRows::read(library, selecting(part)); }
+
+void Replication::eachOperation(const Library &library, const std::function<void(const SpaceOperation &)> &row) {
+    LogRows::each(library, selecting(Part::All), {}, row);
 }
 
 Replication::Vector Replication::vector(const Library &library) {
@@ -245,7 +262,7 @@ QList<SpaceOperation> Replication::since(const Library &library, const Vector &k
     const QString held = rows.isEmpty() ? u"SELECT NULL, NULL, 0, 0 WHERE 0"_s : u"VALUES "_s + rows.join(u", "_s);
     const QString columns = u"x.space, x.device, x.seq, x.hlc, x.author, x.entity, x.id, x.field, x.value, x.signer, x.signature, "
                             "p.seq AS peer_seq, p.notes AS peer_notes"_s;
-    return operationsOf(
+    return LogRows::read(
         library,
         QString("WITH held(space, device, seq, notes) AS (%1), "
                 "peer AS (SELECT sn.id AS space, dn.id AS device, h.seq, h.notes FROM held AS h "
@@ -378,7 +395,7 @@ QList<Replication::BookNames> Replication::booksFrom(const QJsonArray &array) {
 }
 
 QList<Replication::BookNames> Replication::unlinked(const Library &library, const QSet<QString> &theirGids) {
-    const QHash<QString, QString> canonical = SpaceReducer::sameAs(BookLinks::trusted(operations(library)));
+    const QHash<QString, QString> canonical = SpaceReducer::sameAs(BookLinks::trusted(operations(library, Part::Links)));
     QSet<QString> known;
     for (const QString &gid : theirGids)
         known.insert(standsFor(canonical, gid));
@@ -399,7 +416,7 @@ QList<Replication::BookNames> Replication::unlinked(const Library &library, cons
 }
 
 BookPairing::Pairs Replication::pairs(const Library &library, const QList<BookNames> &theirs, const QSet<QString> &theirGids) {
-    return BookPairing::pairs(library, operations(library), theirs, theirGids);
+    return BookPairing::pairs(library, operations(library, Part::Links), theirs, theirGids);
 }
 
 int Replication::link(const Library &library, const QList<BookNames> &theirs, const QSet<QString> &theirGids) {
@@ -407,11 +424,11 @@ int Replication::link(const Library &library, const QList<BookNames> &theirs, co
 }
 
 QList<Replication::PlaceChange> Replication::placeChanges(const Library &library, std::span<const SpaceOperation> incoming) {
-    QList<SpaceOperation> ops = operations(library);
+    QList<SpaceOperation> ops = operations(library, Part::Places);
     // The log here alone, to say where in its order the place each book has here is (#211).
     const PlaceStamps here(incoming.empty() ? QList<SpaceOperation>() : BookLinks::trusted(ops));
     ops.append(QList<SpaceOperation>(incoming.begin(), incoming.end()));
-    ops = BookLinks::trusted(ops);
+    ops = BookLinks::trusted(std::move(ops));
     const ReducedState state = SpaceReducer::reduce(ops);
     const QHash<QString, QString> canonical = SpaceReducer::sameAs(ops);
     QList<PlaceChange> changes;

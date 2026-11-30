@@ -148,10 +148,11 @@ void unstray(Library &library, std::span<const SpaceOperation> ops, bool dryRun,
 // touches the two, what either has of the other goes (#164).
 void unlink(Library &library, const SyncOptions &options, SyncSummary &summary) {
     for (const QString &title : options.unlink)
-        summary.titles.unlinked << BookLinks::unlink(library, Replication::operations(library), title, options.dryRun);
+        summary.titles.unlinked << BookLinks::unlink(library, Replication::operations(library, Replication::Part::Links), title,
+                                                     options.dryRun);
     summary.titles.unlinked.removeDuplicates();
     if (!options.dryRun)
-        unstray(library, Replication::operations(library), false, summary);
+        unstray(library, Replication::operations(library, Replication::Part::Identifiers), false, summary);
 }
 
 // Before what came in is compacted: the links it brought that are not of one
@@ -160,12 +161,12 @@ void unlink(Library &library, const SyncOptions &options, SyncSummary &summary) 
 // apart goes. A dry run, of the log and `incoming`, only names that.
 void keepApart(Library &library, const QList<SpaceOperation> &incoming, bool dryRun, SyncSummary &summary) {
     if (dryRun) {
-        unstray(library, Replication::operations(library) + incoming, true, summary);
+        unstray(library, Replication::operations(library, Replication::Part::Identifiers) + incoming, true, summary);
         return;
     }
-    summary.titles.apart << BookLinks::record(library, Replication::operations(library));
+    summary.titles.apart << BookLinks::record(library, Replication::operations(library, Replication::Part::Links));
     summary.titles.apart.removeDuplicates();
-    unstray(library, Replication::operations(library), false, summary);
+    unstray(library, Replication::operations(library, Replication::Part::Identifiers), false, summary);
 }
 
 [[nodiscard]] QSet<QString> heldIn(const QJsonArray &names) {

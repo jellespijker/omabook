@@ -13,6 +13,7 @@
 #include "edgenotes.h"
 #include "hlc.h"
 #include "library.h"
+#include "logrows.h"
 #include "replication.h"
 #include "spacereducer.h"
 #include "spaces.h"
@@ -353,26 +354,10 @@ void materializeDays(const Library &library, const QMap<QString, ReducedDay> &da
 } // namespace
 
 QList<SpaceOperation> SpaceReplay::operations(const Library &library) {
-    QList<SpaceOperation> list;
-    for (QSqlQuery query = ChangeLog::query(
-             library, "SELECT s.name, d.name, o.seq, o.hlc, a.name, o.entity, i.name, o.field, o.value, g.name, o.signature "
-                      "FROM live_ops AS o JOIN log_ids AS s ON s.id = o.space JOIN log_ids AS d ON d.id = o.device "
-                      "JOIN log_ids AS a ON a.id = o.author JOIN log_ids AS i ON i.id = o.id "
-                      "LEFT JOIN log_ids AS g ON g.id = o.signer ORDER BY s.name, d.name, o.seq");
-         query.next();) {
-        list.append({.space = query.value(0).toString(),
-                     .device = query.value(1).toString(),
-                     .seq = query.value(2).toLongLong(),
-                     .hlc = query.value(3).toLongLong(),
-                     .author = query.value(4).toString(),
-                     .entity = query.value(5).toString(),
-                     .id = query.value(6).toString(),
-                     .field = query.value(7).toString(),
-                     .value = query.value(8).toString(),
-                     .signer = query.value(9).toString(),
-                     .signature = query.value(10).toByteArray()});
-    }
-    return list;
+    return LogRows::read(library, "SELECT s.name, d.name, o.seq, o.hlc, a.name, o.entity, i.name, o.field, o.value, g.name, o.signature "
+                                  "FROM live_ops AS o JOIN log_ids AS s ON s.id = o.space JOIN log_ids AS d ON d.id = o.device "
+                                  "JOIN log_ids AS a ON a.id = o.author JOIN log_ids AS i ON i.id = o.id "
+                                  "LEFT JOIN log_ids AS g ON g.id = o.signer ORDER BY s.name, d.name, o.seq");
 }
 
 namespace {

@@ -51,7 +51,7 @@ modules = [
   "annotationanchors", "annotationschema", "unplacednotes", "booksides", "catalog", "changelog", "changelogannotations", "changelogcollections", "chronology", "eventtime", "changelogbaseline",
   "compaction", "changelogfields", "changelogremovals", "changeloggraph", "graph", "graphcontext", "graphcut", "graphfacts", "graphlayers",
   "graphmatch", "graphsync", "graphwalk", "keyrotation", "knowledgesearch", "libraries", "library",
-  "libraryannotations", "librarybatch", "librarymigrations", "libraryschema", "publishedlog", "publishedsnapshot", "publishedspace", "replication",
+  "libraryannotations", "librarybatch", "librarymigrations", "libraryschema", "publishedlog", "publishedsnapshot", "publishedspace", "logrows", "replication",
   "sharedspace", "signedops", "spacediff", "booklinks", "bookidentity", "bookpairing", "strayidentifiers", "spacelinks", "spacereducer", "spacereplay", "spaces", "calendars",
   "chronicle", "chroniclefilter", "chronologyorder", "eventorder", "spacesnapshot", "spaceworlds", "subscribedspace",
   "textmarks", "pluginmarks", "pluginmarkmatch", "worldlayers", "chronologychart", "chronologyread", "chronologybranch", "tenancy", "tenancyschema", "tenancyleave",
@@ -106,7 +106,7 @@ summary = "What the command line, the MCP server and the window all do, each wri
 uses = ["services", "library", "formats", "foundation"]
 modules = [
   "bookmatch", "bookops", "chronologyexport", "chronologyops", "collectionimport", "collections", "collectionshare", "following", "graphbatch", "graphbyhand", "graphchoice", "graphcommands", "graphgrowth", "graphprint", "graphreading", "graphtools", "keptproposals", "olderpeer", "pairing", "pluginargument", "pluginfilesync", "scriptsession", "pluginpackage", "plugintools",
-  "scripttools", "scriptruns", "scriptscratch", "scriptexamples", "scriptplugincli", "pluginswitch", "scriptwriting", "pluginerrors", "sharedcollection", "sharedkeys", "sharedspaces", "spacecarry", "spacefiles", "subscriptions", "sync", "synclog", "syncmanifest", "synccopies", "syncrenames", "synctake", "synctakeannotations", "synctakecollections", "synctakegraph", "syncplan", "syncguard",
+  "scripttools", "scriptruns", "scriptscratch", "scriptexamples", "scriptplugincli", "pluginswitch", "scriptwriting", "pluginerrors", "sharedcollection", "sharedkeys", "sharedspaces", "spacecarry", "spacefiles", "subscriptions", "sync", "synclog", "syncmanifest", "synccopies", "syncrenames", "synctake", "synctakeannotations", "synctakecollections", "synctakegraph", "synctakelog", "syncplan", "syncguard",
   "noterecognition", "annotationedits", "annotationexport", "pdfannotations", "spaceswitch", "meaningsearch",
   "kosyncroutes", "opdsroutes", "deviceserver", "deviceserving", "serveservice", "koreadersync", "sendbook",
   "hubkeeper", "hubrequests", "hubdaemon", "hubschedule", "hubsnapshots", "stopsignals",

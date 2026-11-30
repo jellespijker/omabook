@@ -39,6 +39,20 @@ using Titles = QHash<QString, QList<std::pair<qint64, QString>>>;
 
 // `ops` without the same-as links of books that are not the same book.
 [[nodiscard]] QList<SpaceOperation> trusted(std::span<const SpaceOperation> ops);
+// The same, of operations given up: what is left out is taken from them, with no copy made.
+[[nodiscard]] QList<SpaceOperation> trusted(QList<SpaceOperation> &&ops);
+// The same asked of one operation at a time, of a log not held: whether
+// trusted() keeps it, among `ops`, which need hold no more than the links,
+// the titles and what says two ids are not one book.
+class Trust {
+public:
+    explicit Trust(std::span<const SpaceOperation> ops);
+    [[nodiscard]] bool keeps(const SpaceOperation &op) const;
+
+private:
+    Titles m_titles;
+    QSet<QString> m_apart;
+};
 
 // The pairs of ids the log says are not one book, each as "smaller|larger".
 [[nodiscard]] QSet<QString> apart(std::span<const SpaceOperation> ops);

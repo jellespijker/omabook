@@ -8,6 +8,8 @@
 #include <QString>
 #include <QStringList>
 #include <QtTypes>
+#include <cstdint>
+#include <functional>
 #include <span>
 
 #include "bookpairing.h"
@@ -32,6 +34,14 @@
 // because it is always sent all of them after that number at once.
 class Replication {
 public:
+    // A part of the log, for what needs no more of it: the whole of a large
+    // log takes some hundreds of MB while it is held (#349). The books'
+    // operations; of those, which ids are one book, and the titles that is
+    // judged by (BookLinks, BookPairing), those and the reading places, or
+    // those and what says whose an identifier is (StrayIdentifiers). And which
+    // ids of the graph's things are one thing.
+    enum class Part : std::uint8_t { All, Books, Links, ThingLinks, Places, Identifiers };
+
     // Space, then device, then the last sequence number held.
     using Vector = QMap<QString, QMap<QString, qint64>>;
 
@@ -56,8 +66,11 @@ public:
     // details with when each changed, and what is said of its reading.
     [[nodiscard]] static QJsonObject bookView(const ReducedBook &book);
 
-    // Every operation of the log that travels, in order of space, device and sequence.
-    [[nodiscard]] static QList<SpaceOperation> operations(const Library &library);
+    // Every operation of the log that travels, or those of a part of it, in
+    // order of space, device and sequence.
+    [[nodiscard]] static QList<SpaceOperation> operations(const Library &library, Part part = Part::All);
+    // The same, one at a time to `row`, none of them held.
+    static void eachOperation(const Library &library, const std::function<void(const SpaceOperation &)> &row);
     [[nodiscard]] static Vector vector(const Library &library);
     // The operations that travel which a computer with `known` lacks.
     [[nodiscard]] static QList<SpaceOperation> since(const Library &library, const Vector &known);

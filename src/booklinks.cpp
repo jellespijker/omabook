@@ -94,14 +94,22 @@ QSet<QString> BookLinks::apart(std::span<const SpaceOperation> ops) {
     return pairs;
 }
 
+BookLinks::Trust::Trust(std::span<const SpaceOperation> ops) : m_titles(titlesOf(ops)), m_apart(apart(ops)) {}
+
+bool BookLinks::Trust::keeps(const SpaceOperation &op) const { return !isBookLink(op) || holds(m_titles, m_apart, op); }
+
 QList<SpaceOperation> BookLinks::trusted(std::span<const SpaceOperation> ops) {
-    const Titles titles = titlesOf(ops);
-    const QSet<QString> pairs = apart(ops);
+    const Trust trust(ops);
     QList<SpaceOperation> kept;
     kept.reserve(static_cast<qsizetype>(ops.size()));
-    std::ranges::copy_if(ops, std::back_inserter(kept),
-                         [&](const SpaceOperation &op) { return !isBookLink(op) || holds(titles, pairs, op); });
+    std::ranges::copy_if(ops, std::back_inserter(kept), [&](const SpaceOperation &op) { return trust.keeps(op); });
     return kept;
+}
+
+QList<SpaceOperation> BookLinks::trusted(QList<SpaceOperation> &&ops) {
+    const Trust trust(ops);
+    ops.removeIf([&](const SpaceOperation &op) { return !trust.keeps(op); });
+    return std::move(ops);
 }
 
 QSet<QString> BookLinks::weaklyPaired(std::span<const SpaceOperation> trustedOps) {

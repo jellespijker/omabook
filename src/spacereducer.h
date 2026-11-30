@@ -128,6 +128,39 @@ struct ReducedState {
     QMap<QString, ReducedAnnotation> annotations;
 };
 
+// What one computer wrote of the operations added, which is what its rows are:
+// of each field the last its device wrote, whatever its stamp (one taken from
+// elsewhere keeps the stamp it had there); of what only grows, all of it.
+class SpaceWritten {
+public:
+    explicit SpaceWritten(QString device) : m_device(std::move(device)) {}
+    // Another device's is passed over.
+    void add(const SpaceOperation &op);
+    // In the order their fields were first written.
+    [[nodiscard]] const QList<SpaceOperation> &operations() const noexcept { return m_written; }
+
+private:
+    QString m_device;
+    QHash<QString, qsizetype> m_last;
+    QList<SpaceOperation> m_written;
+};
+
+// Operations folded one at a time, as SpaceReducer::reduce() folds a span of
+// them, for a log too large to hold at once (#349): each book and thing under
+// the id the maps given say it stands for (SpaceReducer::sameAs).
+class SpaceFold {
+public:
+    SpaceFold(QHash<QString, QString> books, QHash<QString, QString> things) : m_books(std::move(books)), m_things(std::move(things)) {}
+    void add(const SpaceOperation &op);
+    // What all those added say, once; the fold is empty after.
+    [[nodiscard]] ReducedState finish();
+
+private:
+    QHash<QString, QString> m_books;
+    QHash<QString, QString> m_things;
+    ReducedState m_state;
+};
+
 namespace SpaceReducer {
 
 [[nodiscard]] bool isRemoved(const SpaceStamp &alive, const SpaceStamp &removed) noexcept;
