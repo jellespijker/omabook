@@ -39,9 +39,12 @@ if (( install )); then
   keyring=(pacman-key)
   pacman-key --init
   pacman-key --populate archlinux
-  # The system's own configuration, with signatures required; downloads as root, as a container can't set up pacman's sandbox.
+  # The system's own configuration, with signatures required of every file given by name or link (Omabook's
+  # repository asks for its own below); downloads as root, as a container can't set up pacman's sandbox. Arch's
+  # repositories keep the system's level: they sign their packages and not their databases.
+  files=$'LocalFileSigLevel = Required TrustedOnly\nRemoteFileSigLevel = Required TrustedOnly'
   grep -vE '^[[:space:]]*(LocalFileSigLevel|RemoteFileSigLevel|DownloadUser)' /etc/pacman.conf \
-    | awk -v levels="$levels" '/^\[options\]/ { print; print levels; next } /^SigLevel/ && !repo { next } /^\[/ { repo = 1 } { print }' \
+    | awk -v levels="$files" '/^\[options\]/ { print; print levels; next } { print }' \
     > "$work/pacman.conf"
   pacman=(pacman --config "$work/pacman.conf")
 else
