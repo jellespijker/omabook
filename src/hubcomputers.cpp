@@ -3,7 +3,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,9 +10,10 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <algorithm>
-#include <cerrno>
 #include <utility>
 
+#include "hubkeyfile.h"
+#include "hubobservers.h"
 #include "hubowner.h"
 #include "hubplace.h"
 #include "sshkey.h"
@@ -21,17 +21,6 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-
-// What the hub writes in each of its lines, by which it knows them again.
-[[nodiscard]] QString ownMark(const QString &fingerprint) { return u"hub session --key '"_s + fingerprint + u"'\""_s; }
-
-// A word that can stand in single quotes inside command="...": nothing that
-// would end either, and nothing sshd or the shell would read as more.
-[[nodiscard]] bool fitsTheLine(QStringView word) {
-    return !word.isEmpty() && std::ranges::none_of(word, [](QChar c) {
-        return c == u'"' || c == u'\'' || c == u'\\' || c.category() == QChar::Other_Control;
-    });
-}
 
 [[nodiscard]] QJsonObject toJson(const HubComputers::Computer &computer) {
     return {{"name", computer.name},
@@ -55,6 +44,8 @@ HubComputers HubComputers::usual(const HubPlace &place) {
     return {place.state(), QDir::home().filePath(u".ssh/authorized_keys"_s), {QCoreApplication::applicationFilePath()}};
 }
 
+HubObservers HubComputers::observers() const { return {m_state, m_authorizedKeys, m_session}; }
+
 QByteArray HubComputers::linkMessage(QStringView name, QStringView key) {
     return "omabook hub link 1\n" + name.toUtf8() + '\n' + key.toUtf8() + '\n';
 }
@@ -77,7 +68,9 @@ std::expected<HubComputers::Computer, Failure> HubComputers::link(const Asked &a
                       .linked = QDateTime::currentDateTimeUtc()};
     if (!HubOwner::signedBy(asked.identity, linkMessage(computer.name, computer.key), asked.signature))
         return std::unexpected(Failure(Failure::Code::HubBadSignature));
-    const auto held = hold();
+    const auto held = holdFor(computer.key);
+    if (!held)
+        return std::unexpected(held.error());
     Kept now = kept();
     if (!now.owner.isEmpty() && !now.isOwner(asked.identity)) {
         // Not an id the hub knows: the owner's only when one it knows says so.
@@ -109,8 +102,23 @@ std::expected<HubComputers::Computer, Failure> HubComputers::link(const Asked &a
     return computer;
 }
 
+// A key has one role: an observer's opens its report and nothing else (ADR 0019).
+std::expected<std::unique_ptr<QLockFile>, Failure> HubComputers::holdFor(const QString &key) const {
+    auto held = HubKeyFile::hold(m_state);
+    if (!held)
+        return held;
+    const auto taken = observers().isObservers(key);
+    if (!taken)
+        return std::unexpected(taken.error());
+    if (*taken)
+        return std::unexpected(Failure(Failure::Code::HubKeyHasRole));
+    return held;
+}
+
 std::expected<void, Failure> HubComputers::recognize(const Claimed &claimed) {
-    const auto held = hold();
+    const auto held = HubKeyFile::hold(m_state);
+    if (!held)
+        return std::unexpected(held.error());
     Kept now = kept();
     const auto asking = std::ranges::find(now.computers, claimed.fingerprint, &Computer::fingerprint);
     if (claimed.fingerprint.isEmpty() || asking == now.computers.end() || !now.isOwner(asking->identity))
@@ -128,7 +136,9 @@ std::expected<void, Failure> HubComputers::recognize(const Claimed &claimed) {
 }
 
 std::expected<HubComputers::Computer, Failure> HubComputers::unlink(const QString &nameOrFingerprint) {
-    const auto held = hold();
+    const auto held = HubKeyFile::hold(m_state);
+    if (!held)
+        return std::unexpected(held.error());
     Kept now = kept();
     const auto named = [&nameOrFingerprint](const Computer &computer) {
         return computer.name == nameOrFingerprint || computer.fingerprint == nameOrFingerprint;
@@ -159,14 +169,6 @@ QString HubComputers::owner() const { return kept().owner; }
 
 bool HubComputers::isOwner(const QString &identity) const { return !identity.isEmpty() && kept().isOwner(identity); }
 
-std::unique_ptr<QLockFile> HubComputers::hold() const {
-    QDir().mkpath(m_state);
-    auto lock = std::make_unique<QLockFile>(QDir(m_state).filePath(u"computers.lock"_s));
-    // Held for the moment of a write. Where it can't be had, what follows writes as before there was one.
-    lock->tryLock(10000);
-    return lock;
-}
-
 HubComputers::Kept HubComputers::kept() const {
     QFile file(QDir(m_state).filePath(u"computers.json"_s));
     if (!file.open(QIODevice::ReadOnly))
@@ -194,43 +196,19 @@ std::expected<void, Failure> HubComputers::keep(const Kept &kept) const {
 }
 
 std::expected<QString, Failure> HubComputers::keyLine(const Computer &computer) const {
-    QStringList command;
-    for (const QString &part : m_session) {
-        if (!fitsTheLine(part))
-            return std::unexpected(Failure(Failure::Code::HubKeysUnwritable, {m_authorizedKeys, part}));
-        command << u"'"_s + part + u"'"_s;
-    }
-    return u"restrict,command=\"%1 hub session --key '%2'\" %3 omabook-hub:%4"_s.arg(command.join(' '), computer.fingerprint, computer.key,
-                                                                                     computer.name);
+    const auto line = HubKeyFile::forced(
+        m_authorizedKeys, {.program = m_session, .what = u"session"_s, .fingerprint = computer.fingerprint, .key = computer.key});
+    if (!line)
+        return std::unexpected(line.error());
+    return *line + u" omabook-hub:"_s + computer.name;
 }
 
 std::expected<void, Failure> HubComputers::rewriteKeys(const QStringList &drop, const QString &add) const {
-    const auto unwritable = [this](const QString &why) {
-        return std::unexpected(Failure(Failure::Code::HubKeysUnwritable, {m_authorizedKeys, why}));
-    };
-    QStringList lines;
-    if (QFile file(m_authorizedKeys); file.exists()) {
-        if (!file.open(QIODevice::ReadOnly))
-            return unwritable(file.errorString());
-        lines = QString::fromUtf8(file.readAll()).split('\n');
-        while (!lines.isEmpty() && lines.last().isEmpty())
-            lines.removeLast();
-    }
-    lines.removeIf([&drop](const QString &line) {
-        return std::ranges::any_of(drop, [&line](const QString &fingerprint) { return line.contains(ownMark(fingerprint)); });
-    });
-    if (!add.isEmpty())
-        lines << add;
-    // ~/.ssh as sshd wants it, when it is made here: its user's alone.
-    const QString folder = QFileInfo(m_authorizedKeys).absolutePath();
-    if (!QFileInfo::exists(folder)
-        && (!QDir().mkpath(folder) || !QFile::setPermissions(folder, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner)))
-        return unwritable(qt_error_string(errno));
-    QSaveFile file(m_authorizedKeys);
-    if (!file.open(QIODevice::WriteOnly) || file.write((lines.join('\n') + (lines.isEmpty() ? u""_s : u"\n"_s)).toUtf8()) < 0
-        || !file.commit())
-        return unwritable(file.errorString());
-    if (!QFile::setPermissions(m_authorizedKeys, QFile::ReadOwner | QFile::WriteOwner))
-        return unwritable(qt_error_string(errno));
-    return {};
+    return HubKeyFile::rewrite(
+        m_authorizedKeys,
+        [&drop](const QString &line) {
+            return std::ranges::any_of(
+                drop, [&line](const QString &fingerprint) { return line.contains(HubKeyFile::mark(u"session"_s, fingerprint)); });
+        },
+        add);
 }

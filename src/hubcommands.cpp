@@ -22,7 +22,10 @@
 #include "hubkeeper.h"
 #include "hublinkcommands.h"
 #include "hublinks.h"
+#include "hubobservercommands.h"
+#include "hubobservers.h"
 #include "hubplace.h"
+#include "hubreport.h"
 #include "hubrequests.h"
 #include "hubschedule.h"
 #include "hubsession.h"
@@ -120,6 +123,9 @@ int run(const QCommandLineParser &parser) {
     // Phones and e-readers, served by the hub itself as a computer chose (#193).
     HubDevices devices(keeper, place);
     devices.addTo(requests);
+    // The report its observers ask for (#335).
+    HubReport report({.observers = HubComputers::usual(place).observers(), .work = [&work] { return work.standing(); }, .health = health});
+    report.addTo(requests);
     if (const auto opened = keeper.open(); !opened)
         return failLine(opened.error().text());
     HubDaemon daemon(keeper, requests);
@@ -333,19 +339,22 @@ int runHubCli(const QStringList &arguments) {
         "do; --pair, once, for a library the hub's isn't paired with yet; --auto on|off to sync with it by itself, and --background on|off "
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
         "line in and one answer a line out, and allow "
-        "is what add runs there."_s);
+        "is what add runs there. observer add <key>, observer list and observer remove <fingerprint> say who may read the hub's "
+        "report and nothing else, such as a home automation system (docs/hub-report.md); observe is what such a key runs there."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(
         u"what"_s, u"run | status [<host>] | cancel [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "
-                   "forget [<host>] <computer> | session"_s);
+                   "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
-    parser.addOption({u"json"_s, u"With status or computers: print it as JSON."_s});
+    parser.addOption({u"json"_s, u"With status, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});
     parser.addOption(
-        {u"key"_s, u"With session: the fingerprint of the computer's key it runs for (the hub writes it)."_s, u"fingerprint"_s});
+        {u"key"_s, u"With session or observe: the fingerprint of the key it runs for (the hub writes it)."_s, u"fingerprint"_s});
     parser.addOption({u"identity"_s, u"With allow: the person whose computer it is."_s, u"id"_s});
     parser.addOption({u"signature"_s, u"With allow: the person's signature of the link."_s, u"signature"_s});
     parser.addOption({u"former"_s, u"With allow: the word of who the person was before, when they paired since."_s, u"vouches"_s});
+    parser.addOption({u"titles"_s, u"With observer add: titles and the current book's cover go to it too."_s});
+    parser.addOption({u"library"_s, u"With observer add: the hub's library whose reading it is told (its one otherwise)."_s, u"name"_s});
     QStringList rest = arguments;
     rest.removeAt(1);
     rest[0] = u"omabook hub"_s;
@@ -354,6 +363,8 @@ int runHubCli(const QStringList &arguments) {
     const QString what = words.isEmpty() ? QString() : words.takeFirst();
     if (isHubLinkCommand(what))
         return runHubLink(what, words, parser);
+    if (isHubObserverCommand(what))
+        return runHubObserverCommand(what, words, parser);
     if (what == u"status"_s && words.size() <= 1)
         return status(parser, words);
     if (what == u"cancel"_s && words.size() <= 1)

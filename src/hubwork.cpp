@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSaveFile>
 #include <QScopeGuard>
 #include <QTimer>
 #include <algorithm>
@@ -140,10 +139,8 @@ struct Built {
 QString HubWork::Job::key() const { return QStringList{id, hash, Capabilities::name(Capability::Quick), model}.join(u'|'); }
 
 HubWork::HubWork(HubKeeper &keeper, QString stateFolder, QString settingsFile, QString name)
-    : m_keeper(keeper), m_file(QDir(stateFolder).filePath(u"work.json"_s)), m_scratch(QDir(stateFolder).filePath(u"work"_s)),
-      m_settings(std::move(settingsFile)), m_name(std::move(name)) {
-    read();
-}
+    : m_keeper(keeper), m_log(QDir(stateFolder).filePath(u"work.json"_s)), m_scratch(QDir(stateFolder).filePath(u"work"_s)),
+      m_settings(std::move(settingsFile)), m_name(std::move(name)) {}
 
 HubWork::~HubWork() {
     // The worker's copy of a library is its own to close: let it finish first.
@@ -159,19 +156,6 @@ bool HubWork::busy() const {
 
 HubSchedule::Job HubWork::job() {
     return [this](HubKeeper &) { return look(); };
-}
-
-bool HubWork::dueNow(const QString &key, const QDateTime &now) const {
-    const auto kept = m_kept.find(key);
-    if (kept == m_kept.end())
-        return true;
-    // Done or skipped, never again; failed or cancelled, after a while.
-    std::chrono::hours wait{0};
-    if (kept->second.outcome == "failed"_L1)
-        wait = retry;
-    else if (kept->second.outcome == "cancelled"_L1)
-        wait = rest;
-    return wait.count() > 0 && kept->second.at.addSecs(std::chrono::duration_cast<std::chrono::seconds>(wait).count()) <= now;
 }
 
 std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
@@ -191,7 +175,7 @@ std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
                         .title = book.meta.title,
                         .hash = file->second,
                         .model = model};
-                if (dueNow(job.key(), now))
+                if (m_log.due(job.key(), now))
                     jobs << std::move(job);
             }
         return {};
@@ -223,12 +207,12 @@ std::expected<void, Failure> HubWork::look() {
             continue;
         {
             const std::scoped_lock lock(m_lock);
-            m_waiting = static_cast<int>(jobs->size() - index - 1);
+            m_waiting = jobs->mid(index + 1);
         }
         return start(*started);
     }
     const std::scoped_lock lock(m_lock);
-    m_waiting = 0;
+    m_waiting.clear();
     return {};
 }
 
@@ -254,14 +238,14 @@ std::optional<HubWork::Started> HubWork::prepare(const Job &job) {
         return QJsonObject();
     });
     if (!planned)
-        note(job, u"failed"_s, planned.error().english());
+        failed(job, planned.error());
     return started;
 }
 
 std::expected<void, Failure> HubWork::start(const Started &started) {
     auto copy = m_keeper.copy(started.job.library, m_scratch);
     if (!copy) {
-        note(started.job, u"failed"_s, copy.error().english());
+        failed(started.job, copy.error());
         return std::unexpected(copy.error());
     }
     m_copy = std::move(*copy);
@@ -370,9 +354,9 @@ void HubWork::finish(const Started &started, const Result &result) {
     if (result.cancelled) {
         note(started.job, u"cancelled"_s, Failure(Failure::Code::HubWorkCancelled).english());
     } else if (result.failure) {
-        note(started.job, u"failed"_s, result.failure->english());
+        failed(started.job, *result.failure);
     } else if (const auto laid = lay(started, result.answers); !laid) {
-        note(started.job, u"failed"_s, laid.error().english());
+        failed(started.job, laid.error());
         goOn = laid.error().code() == Failure::Code::HubWorkChanged || laid.error().code() == Failure::Code::HubWorkClaimed;
     } else {
         qCInfo(lcHub).noquote() << "The graph of" << started.job.title << "took in" << laid->value("nodes"_L1).toInt() << "things and"
@@ -404,16 +388,31 @@ bool HubWork::cancel() {
     return true;
 }
 
-void HubWork::note(const Job &job, const QString &outcome, const QString &said) {
+void HubWork::failed(const Job &job, const Failure &why) { note(job, u"failed"_s, why.english(), why.codeName()); }
+
+void HubWork::note(const Job &job, const QString &outcome, const QString &said, const QString &code) {
     if (outcome != "done"_L1 && outcome != "skipped"_L1)
         qCWarning(lcHub).noquote() << "The graph of" << job.title << "in" << job.library << outcome << "-" << said;
-    m_kept.insert_or_assign(job.key(), Kept{.library = job.library,
-                                            .id = job.id,
-                                            .title = job.title,
-                                            .outcome = outcome,
-                                            .said = said,
-                                            .at = QDateTime::currentDateTime()});
-    write();
+    m_log.note(job.key(), {.library = job.library,
+                           .id = job.id,
+                           .title = job.title,
+                           .outcome = outcome,
+                           .said = said,
+                           .code = code,
+                           .at = QDateTime::currentDateTime()});
+}
+
+HubWork::Standing HubWork::standing() const {
+    Standing standing{.running = std::nullopt, .waiting = {}, .unavailable = false, .failed = m_log.failed()};
+    const std::scoped_lock lock(m_lock);
+    standing.unavailable = !m_unavailable.isEmpty();
+    for (const Job &job : m_waiting)
+        standing.waiting.append({.library = job.library, .book = job.book, .title = job.title});
+    if (m_running)
+        standing.running = Under{.job = {.library = m_running->job.library, .book = m_running->job.book, .title = m_running->job.title},
+                                 .done = std::min(m_done, m_running->total),
+                                 .total = m_running->total};
+    return standing;
 }
 
 GraphBuilt::Mark HubWork::says(GraphBuilt::State state) const {
@@ -421,20 +420,9 @@ GraphBuilt::Mark HubWork::says(GraphBuilt::State state) const {
 }
 
 QJsonObject HubWork::status() const {
-    QList<const Kept *> latest;
-    for (const auto &[key, kept] : m_kept)
-        latest << &kept;
-    std::ranges::sort(latest, [](const Kept *one, const Kept *other) { return one->at > other->at; });
-    QJsonArray last;
-    for (const Kept *kept : latest | std::views::take(told))
-        last.append(QJsonObject{{"library", kept->library},
-                                {"book", kept->id},
-                                {"title", kept->title},
-                                {"outcome", kept->outcome},
-                                {"at", kept->at.toString(Qt::ISODate)},
-                                {"said", kept->said}});
+    const QJsonArray last = m_log.latest(told);
     const std::scoped_lock lock(m_lock);
-    QJsonObject status{{"waiting", m_waiting}, {"last", last}};
+    QJsonObject status{{"waiting", m_waiting.size()}, {"last", last}};
     if (!m_unavailable.isEmpty())
         status.insert("unavailable"_L1, m_unavailable);
     if (m_running)
@@ -456,35 +444,4 @@ void HubWork::addTo(HubRequests &requests) {
     requests.add(u"work-cancel"_s, [this](const QJsonObject &, HubKeeper &) -> std::expected<QJsonObject, Failure> {
         return QJsonObject{{"cancelled", cancel()}};
     });
-}
-
-void HubWork::read() {
-    QFile file(m_file);
-    if (!file.open(QIODevice::ReadOnly))
-        return;
-    const QJsonObject jobs = QJsonDocument::fromJson(file.readAll()).object();
-    for (auto job = jobs.begin(); job != jobs.end(); ++job) {
-        const QJsonObject kept = job.value().toObject();
-        m_kept.insert_or_assign(job.key(), Kept{.library = kept.value("library"_L1).toString(),
-                                                .id = kept.value("book"_L1).toString(),
-                                                .title = kept.value("title"_L1).toString(),
-                                                .outcome = kept.value("outcome"_L1).toString(),
-                                                .said = kept.value("said"_L1).toString(),
-                                                .at = QDateTime::fromString(kept.value("at"_L1).toString(), Qt::ISODateWithMs)});
-    }
-}
-
-void HubWork::write() const {
-    QJsonObject jobs;
-    for (const auto &[key, kept] : m_kept)
-        jobs.insert(key, QJsonObject{{"library", kept.library},
-                                     {"book", kept.id},
-                                     {"title", kept.title},
-                                     {"outcome", kept.outcome},
-                                     {"said", kept.said},
-                                     {"at", kept.at.toString(Qt::ISODateWithMs)}});
-    QSaveFile file(m_file);
-    if (!QDir().mkpath(QFileInfo(m_file).absolutePath()) || !file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(jobs).toJson()) < 0
-        || !file.commit())
-        qCWarning(lcHub).noquote() << "What the hub's work has done can't be kept in" << m_file << "; it looks again at its next start.";
 }

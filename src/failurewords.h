@@ -88,6 +88,14 @@ inline constexpr auto hub = std::to_array<Wording>({
      tr("Another of your hubs took up the graph of %1 meanwhile, so nothing of this hub's was kept: the graph comes from that one.")},
     {Failure::Code::HubStoreRefused, tr("The hub keeps only the files of snapshots it was sent, never %1.")},
     {Failure::Code::HubStoreUnwritable, tr("The hub can't keep the snapshots' file %1: %2")},
+    {Failure::Code::HubBadObserverKey,
+     tr("That is no observer's key: give one ed25519 public key as its type and its Base64 alone, ssh-ed25519 AAAA...")},
+    {Failure::Code::HubKeyHasRole,
+     tr("That key has a role on the hub already, as a computer's, an observer's or one of your own keys there, and a key has "
+        "only one: use a key of its own.")},
+    {Failure::Code::HubNoSuchObserver, tr("The hub has no observer %1.")},
+    {Failure::Code::HubTooManyObservers, tr("The hub takes at most %1 observers: remove one first.")},
+    {Failure::Code::HubNoObservers, tr("Omabook on the hub at %1 has no observers: update Omabook on the hub.")},
 });
 
 // Of the snapshots and their destinations (#181 to #185, #292).

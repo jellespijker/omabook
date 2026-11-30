@@ -10,7 +10,7 @@ namespace {
 
 // The hub (#179), a computer linked to it (#180, #189) and synced with it (#188), by itself (#191), its library
 // paired (#214, #217), the plugins' files (#212), its background work (#192), its phones and e-readers (#193), several
-// hubs (#196) and the hub in a container (#195).
+// hubs (#196), its observers (#335) and the hub in a container (#195).
 QList<Manual::Section> hubSections() {
     return {
         {Manual::tr("The hub"),
@@ -63,6 +63,14 @@ QList<Manual::Section> hubSections() {
                     "do: the hub only, your tailnet, or your home network), its port, and the name and password "
                     "KOReader syncs its progress with; the page then shows the hub's address and the QR codes to scan. "
                     "Where KOReader says you are reaches your computers by the next sync.")},
+        {Manual::tr("Observers"),
+         Manual::tr("An observer, such as a home automation system, may read the hub's report and nothing else: how the hub, "
+                    "its work and its backups stand, and your reading in one library. On a linked computer, `omabook hub "
+                    "observer add <key>` takes its public ssh key (`--library <name>` says which library, `--titles` lets "
+                    "titles and the current book's cover go too) and shows the hub's host key fingerprint for it to pin. "
+                    "`omabook hub observer list` and `omabook hub observer remove <fingerprint>` show and remove them. "
+                    "Private books are left out of every figure. Today and the days in a row follow the hub's time zone, "
+                    "which a container takes from `TZ`.")},
         {Manual::tr("Several hubs"),
          Manual::tr("A computer can be linked to more than one hub, and syncs with each. The same library on two hubs "
                     "ends the same, what automatic sync brings from one hub goes on to the others and never back, and "

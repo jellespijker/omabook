@@ -12,6 +12,7 @@
 
 #include "failure.h"
 
+class HubObservers;
 class HubPlace;
 class QLockFile;
 
@@ -27,7 +28,8 @@ class QLockFile;
 // of ports, agents or X11, no ~/.ssh/rc) and command="...", so whatever the
 // client asks to run, sshd runs the session, which knows the computer by the
 // fingerprint the hub wrote there, never by what the client says. Lines that
-// aren't the hub's are kept as they are.
+// aren't the hub's are kept as they are. A key that is an observer's
+// (HubObservers) is no computer's.
 class HubComputers {
 public:
     struct Computer {
@@ -54,6 +56,8 @@ public:
 
     // The hub's: its state, ~/.ssh/authorized_keys of its user, and this omabook.
     [[nodiscard]] static HubComputers usual(const HubPlace &place);
+    // The same hub's observers (#335), whose keys are written beside these.
+    [[nodiscard]] HubObservers observers() const;
 
     // What a person signs to link a computer of theirs.
     [[nodiscard]] static QByteArray linkMessage(QStringView name, QStringView key);
@@ -89,9 +93,8 @@ private:
 
         [[nodiscard]] bool isOwner(const QString &identity) const { return identity == owner || since.contains(identity); }
     };
-    // Held while computers.json is read and written again, by whoever does: `hub allow` and a session, each a
-    // program of its own.
-    [[nodiscard]] std::unique_ptr<QLockFile> hold() const;
+    // Held to write the computer's key, refused when it is an observer's.
+    [[nodiscard]] std::expected<std::unique_ptr<QLockFile>, Failure> holdFor(const QString &key) const;
     [[nodiscard]] Kept kept() const;
     [[nodiscard]] std::expected<void, Failure> keep(const Kept &kept) const;
     // Rewrites authorized_keys without the hub's lines for `drop`, and with `add` when given.

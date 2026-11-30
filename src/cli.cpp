@@ -1831,7 +1831,7 @@ int runCli(const QStringList &given) {
         const int code = command->run(arguments);
         // What a command changed in a library shows in its view in the file manager at once; a library nothing
         // changed in costs a look at its change counter. Folio's own commands keep the views themselves.
-        if (!telling && command->name != "folio"_L1)
+        if (!telling && command->name != "folio"_L1 && arguments.mid(1, 2) != QStringList{"hub", "observe"}) // it opens no library
             Folio::follow(Settings());
         return code;
     }

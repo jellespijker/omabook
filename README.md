@@ -853,6 +853,16 @@ omabook hub sync         # then as often as you like, or --auto on
 
 Its folders: `/libraries` (the libraries it keeps: at the first start it makes `Books` there, for your computers' `~/Books` to sync with; another is made with `docker compose exec hub omabook list --library /libraries/<name> --create` and kept from the next start), `/var/lib/omabook-hub` (its state: the linked computers, the snapshots and their password, its ssh host key; keep it) and `/destinations` (a second disk for the snapshots: `omabook snapshot destination add disk /destinations/omabook --hub`). Folders bound in from the host must belong to 1000:1000. `omabook hub status` is its healthcheck, and `docker compose logs hub` what it says. On a tailnet, reach it by the host's name; the hub opens no port but ssh. Port 2222 is the container's own sshd.
 
+Something else may watch the hub, such as a home automation system: an **observer** reads one report over ssh, with a key of its own that runs nothing else. It says how the hub, its work and its backups stand, and your reading in one library: the current book's progress, time today and this year, your streak, the books finished and the year's goal. Private books are left out of all of it, and titles and the cover go only to an observer you add with `--titles`. On a linked computer:
+
+```
+omabook hub observer add "ssh-ed25519 AAAA..." --library Books    # shows the hub's host key fingerprint, to pin
+omabook hub observer list
+omabook hub observer remove SHA256:...
+```
+
+The report's shape and its rules are in [docs/hub-report.md](docs/hub-report.md). Days are counted in the hub's time zone, so set the container's `TZ` to yours.
+
 A hub reached on the port Tailscale SSH answers (22, once `tailscale set --ssh` is on for that computer) can't be linked: Tailscale lets the tailnet in without reading `authorized_keys`, so a computer's key could not be held to the hub's session, and `omabook hub add` refuses before it writes anything there. Turn Tailscale SSH off on the hub (`tailscale set --ssh=false`) so that sshd answers on the tailnet, or reach it by an address sshd answers on.
 
 ## Build

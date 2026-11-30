@@ -36,6 +36,18 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
 - **Health covers every library; reading covers one**, chosen when the observer is added.
 - **An observer asks; the hub never pushes.**
 
+## As built in #335
+
+- The key's line is `restrict,command="'<omabook>' hub observe --key '<fingerprint>'" ssh-ed25519 <Base64>`, with no
+  comment; what the observer was added with is in the state folder's `observers.json`. At most 16.
+- A role is refused by what the hub can see: its computers, its observers, and every line of `authorized_keys`,
+  `authorized_keys2` and the container's `~/ssh/admit_keys`. The container's start leaves out a given key that is an
+  observer's. Writing a key takes the lock the computers' keys are written under, and is refused without it.
+- Limits: the input within 5 seconds, 2 asks of an observer at once, 10 a minute (counted by the daemon), a report
+  made at most every 30 seconds, 20 seconds for the daemon, and the command stopped after 60.
+- A private book's work is told of as little as the book: while the hub builds its graph, the report says idle.
+- Authors and library names aren't in the report. Its shape is in [docs/hub-report.md](../hub-report.md).
+
 ## Consequences
 
 - No new port, certificate or second server to secure, and Home Assistant needs only to reach the hub's ssh.

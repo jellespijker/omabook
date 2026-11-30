@@ -1,6 +1,7 @@
 #include "failure.h"
 
 #include <QCoreApplication>
+#include <QMetaEnum>
 #include <algorithm>
 #include <array>
 #include <memory>
@@ -413,6 +414,8 @@ constexpr auto wordings = std::to_array<Wording>({
 }
 
 } // namespace
+
+QString Failure::codeName() const { return QString::fromLatin1(QMetaEnum::fromType<Code>().valueToKey(static_cast<int>(m_code))); }
 
 QString Failure::text() const {
     // Said words are not Omabook's, so there is nothing to translate.

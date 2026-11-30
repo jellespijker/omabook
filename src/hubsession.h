@@ -17,9 +17,10 @@
 // outside it:
 //
 //   computer: {"request": "hello", "protocol": 1}
-//   hub:      {"ok": true, "protocol": 1, "computer": "laptop", "version": "0.5.0",
-//              "requests": ["computers", "devices", "devices-set", "forget", "hello", "snapshots", "status", "sync",
-//                           "unlink", "work", "work-cancel"]}
+//   hub:      {"ok": true, "protocol": 1, "computer": "laptop", "version": "0.10.0",
+//              "requests": ["computers", "devices", "devices-set", "forget", "hello", "observer-add",
+//                           "observer-remove", "observers", "snapshots", "status", "sync", "unlink", "work",
+//                           "work-cancel"]}
 //
 // The first line must be that hello, in the protocol the hub speaks; anything
 // else ends the session with {"ok": false, "error": ..., "protocol": 1}. The
@@ -36,7 +37,8 @@
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is
 // answered here too, beside the daemon, where the session was given a place
-// for them. Any other request is refused. Answers are HubRequests' ({"ok": true, ...} or
+// for them. So are the observers (#335, HubObserverRequests), added, listed and
+// removed by the owner's computers alone. Any other request is refused. Answers are HubRequests' ({"ok": true, ...} or
 // {"ok": false, "error": ...}). Every refusal, a computer that claims another's
 // name, and each session's start leave a line in the hub's log.
 class HubSession {
@@ -70,6 +72,8 @@ private:
     [[nodiscard]] QJsonObject greet(const QJsonObject &asked);
     [[nodiscard]] QJsonObject answerTo(const QJsonObject &asked);
     [[nodiscard]] QJsonObject ending(QJsonObject answer);
+    [[nodiscard]] std::optional<QJsonObject> answeredBeside(const QString &name, const QJsonObject &asked,
+                                                            const HubComputers::Computer &computer);
     [[nodiscard]] QJsonObject computers() const;
     // Takes the key of the computer `named` away, as `asking` asks.
     [[nodiscard]] QJsonObject forget(const QString &named, const HubComputers::Computer &asking);

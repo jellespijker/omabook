@@ -10,7 +10,6 @@
 #include <atomic>
 #include <chrono>
 #include <expected>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -20,6 +19,7 @@
 #include "graphbuilt.h"
 #include "hublinks.h"
 #include "hubschedule.h"
+#include "hubworklog.h"
 
 class HubKeeper;
 class HubRequests;
@@ -62,9 +62,30 @@ public:
         [[nodiscard]] QString key() const;
     };
 
-    static constexpr std::chrono::hours retry{1};
+    // A book of one of the keeper's libraries.
+    struct Subject {
+        QString library;
+        qint64 book = 0;
+        QString title;
+    };
+    // The job under way, and how far it got.
+    struct Under {
+        Subject job;
+        int done = 0;
+        int total = 0;
+    };
+    // How the work stands, book by book, for what may be told of it to be
+    // chosen from (HubReport, #335).
+    struct Standing {
+        std::optional<Under> running;
+        QList<Subject> waiting;
+        bool unavailable = false; // the hub has no model for it
+        QList<HubWorkLog::Kept> failed;
+    };
+
+    static constexpr std::chrono::hours retry = HubWorkLog::retry;
     // A job cancelled waits this long before it is taken up again.
-    static constexpr std::chrono::hours rest{24};
+    static constexpr std::chrono::hours rest = HubWorkLog::rest;
 
     // Keeps when each job was done in `stateFolder`, works in a folder there,
     // and reads the hub's AI from `settingsFile`. Each book's graph is said to
@@ -91,6 +112,7 @@ public:
     //  the hub has no model for it, "last": [{library, book, title, outcome
     //  ("done", "skipped", "failed", "cancelled"), at, said}], the latest first}.
     [[nodiscard]] QJsonObject status() const;
+    [[nodiscard]] Standing standing() const;
     // "work" and "work-cancel".
     void addTo(HubRequests &requests);
 
@@ -106,13 +128,8 @@ private:
         std::optional<Failure> failure;
         bool cancelled = false;
     };
-    struct Kept {
-        QString library, id, title, outcome, said;
-        QDateTime at;
-    };
 
     [[nodiscard]] std::expected<QList<Job>, Failure> due(const QString &model);
-    [[nodiscard]] bool dueNow(const QString &key, const QDateTime &now) const;
     // The job made ready in its library; nothing when there is nothing to do for it.
     [[nodiscard]] std::optional<Started> prepare(const Job &job);
     [[nodiscard]] std::expected<void, Failure> start(const Started &started);
@@ -121,22 +138,21 @@ private:
     // Back on the daemon's thread.
     void finish(const Started &started, const Result &result);
     [[nodiscard]] std::expected<QJsonObject, Failure> lay(const Started &started, const QStringList &answers);
-    void note(const Job &job, const QString &outcome, const QString &said = {});
+    void note(const Job &job, const QString &outcome, const QString &said = {}, const QString &code = {});
+    void failed(const Job &job, const Failure &why);
     // What the library says of the book's graph now: that this hub is building it, built it or stopped.
     [[nodiscard]] GraphBuilt::Mark says(GraphBuilt::State state) const;
-    void read();
-    void write() const;
 
     HubKeeper &m_keeper;
-    QString m_file, m_scratch, m_settings, m_name;
-    std::map<QString, Kept> m_kept;  // by the job's key
+    HubWorkLog m_log; // what it has done
+    QString m_scratch, m_settings, m_name;
     std::unique_ptr<Library> m_copy; // the worker's while it runs
     std::atomic_bool m_stop{false};
     mutable std::mutex m_lock; // guards what the worker tells of its progress, and what status() reads
     std::optional<Started> m_running;
     QDateTime m_since;
     int m_done = 0;
-    int m_waiting = 0;
+    QList<Job> m_waiting; // the others due, as it last looked
     QJsonObject m_unavailable;
     QObject m_context; // the daemon's thread, which the worker hands its result back to
     std::unique_ptr<QThread> m_thread;

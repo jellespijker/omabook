@@ -8,7 +8,8 @@
 # (`omabook hub add`) and syncs a library with it; the hub takes a moment
 # snapshot before the sync that changes a book, and that book's details are
 # restored from it on the hub and synced back. Along the way: the person's key
-# and the computer's key run nothing but the hub's commands, the healthcheck's
+# and the computer's key run nothing but the hub's commands, an observer's key
+# nothing but the report (#335), the healthcheck's
 # `omabook hub status` answers, and the hub runs as omabook, not root. No other
 # program opens a library it keeps, and its container made anew, after a stop
 # or a kill, starts at the first try.
@@ -181,6 +182,57 @@ docker kill "$hub" >/dev/null
 docker rm "$hub" >/dev/null
 start_hub
 computer 'omabook hub status hub' | grep -q "1 books" || fail "the hub made anew doesn't keep the book"
+
+say "an observer, added from the computer, with the hub's host key to pin"
+computer 'ssh-keygen -q -t ed25519 -N "" -C house -f ~/observer' || fail "no observer's key made"
+added=$(computer 'omabook hub observer add hub "$(cat ~/observer.pub)"') || fail "the observer wasn't added: $added"
+host_fingerprint=$(on_hub 'ssh-keygen -l -f ~/ssh/ssh_host_ed25519_key.pub' | cut -d' ' -f2)
+grep -qF "$host_fingerprint" <<<"$added" || fail "the hub's host key fingerprint wasn't shown: $added"
+on_hub "grep -c 'hub observe --key' ~/.ssh/authorized_keys" | grep -qx 1 || fail "no line for the observer"
+on_hub "grep 'hub observe --key' ~/.ssh/authorized_keys" | grep -q '^restrict,command=' || fail "the observer's line isn't restricted"
+on_hub "grep 'hub observe --key' ~/.ssh/authorized_keys" | grep -q ' house$' && fail "the key's comment went into authorized_keys"
+observer='ssh -i ~/observer -o IdentitiesOnly=yes hub'
+report=$(computer "$observer </dev/null") || fail "the observer's key answered no report: $report"
+grep -q '"daemon":"running"' <<<"$report" || fail "the report doesn't say the daemon runs: $report"
+grep -q '"available":true' <<<"$report" || fail "the report has no reading: $report"
+grep -q 'Story' <<<"$report" && fail "a title went to an observer added without them: $report"
+
+say "the observer's key runs the report and nothing else"
+for asked in id 'omabook hub session' 'omabook hub observe --key x' sh; do
+    refused=$(computer "$observer '$asked' </dev/null" || true)
+    grep -q '"only-report"' <<<"$refused" || fail "the observer's key asked for $asked and got: $refused"
+done
+refused=$(computer "echo '{\"request\":\"status\"}' | $observer" || true)
+grep -q '"bad-input"' <<<"$refused" || fail "a request on the observer's input wasn't refused: $refused"
+if computer "ssh -tt -i ~/observer -o IdentitiesOnly=yes hub </dev/null 2>&1" | grep -q 'omabook@'; then
+    fail "the observer's key opened a terminal"
+fi
+computer "ssh -i ~/observer -o IdentitiesOnly=yes -W localhost:2222 hub </dev/null 2>/dev/null" | grep -q SSH-2.0 &&
+    fail "the observer's key forwarded a port"
+
+say "a key has one role: the person's and the computer's are no observer's"
+if computer 'omabook hub observer add hub "$(cat ~/.ssh/id_ed25519.pub)"' >/dev/null 2>&1; then
+    fail "the person's key was added as an observer's"
+fi
+if computer 'omabook hub observer add hub "$(cat ~/.local/share/omabook/hubs/key.pub)"' >/dev/null 2>&1; then
+    fail "the computer's key was added as an observer's"
+fi
+
+say "an observer's key given to the container as the person's is left out"
+observer_key=$(computer 'cat ~/observer.pub')
+docker stop "$hub" >/dev/null
+docker rm "$hub" >/dev/null
+person_keys=$person_key
+person_key=$(printf '%s\n%s' "$person_keys" "$observer_key")
+start_hub
+person_key=$person_keys
+docker logs "$hub" 2>&1 | grep -q "left out a key that is an observer's" || fail "the observer's key was taken as the person's"
+[[ $(on_hub 'grep -c . ~/ssh/admit_keys') == 1 ]] || fail "the gate's keys aren't the person's one"
+
+say "a removed observer is no longer let in"
+fingerprint=$(computer 'ssh-keygen -l -f ~/observer.pub' | cut -d' ' -f2)
+computer "omabook hub observer remove hub '$fingerprint'" >/dev/null || fail "the observer couldn't be removed"
+if computer "$observer </dev/null" >/dev/null 2>&1; then fail "a removed observer still got a report"; fi
 
 say "a computer forgotten on the hub is no longer let in"
 on_hub 'omabook hub forget ci-computer' >/dev/null || fail "the hub couldn't forget the computer"

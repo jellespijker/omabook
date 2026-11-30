@@ -39,11 +39,22 @@ given() {
     done
     return 0
 }
+# A key has one role (ADR 0019): one that is an observer's, added while it wasn't
+# among the person's, is no key of the person's too.
+observers() {
+    local blob=$1
+    grep -F -- " hub observe --key '" "$state/.ssh/authorized_keys" 2>/dev/null | grep -qF -- "$blob"
+}
 keys=0
 : > "$admit.new"
 while IFS= read -r line; do
     [[ -z ${line// /} || $line == \#* ]] && continue
     if [[ $line =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)\ [A-Za-z0-9+/=]+(\ .*)?$ ]]; then
+        read -r _ blob _ <<<"$line"
+        if observers "$blob"; then
+            say "left out a key that is an observer's: a key has one role (omabook hub observer remove): ${line:0:40}..."
+            continue
+        fi
         printf 'restrict,command="/usr/lib/omabook-hub/admit" %s\n' "$line" >> "$admit.new"
         keys=$((keys + 1))
     else

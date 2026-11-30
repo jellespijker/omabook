@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <expected>
 #include <memory>
+#include <utility>
 
 #include "failure.h"
 
@@ -41,9 +42,13 @@ public:
         [[nodiscard]] QByteArray ask(const QByteArray &line);
         // What ssh said last on its standard error.
         [[nodiscard]] QString said() const;
+        // The requests the hub said it takes, in its answer to the hello.
+        [[nodiscard]] bool takes(const QString &request) const { return m_takes.contains(request); }
+        void greeted(QStringList requests) { m_takes = std::move(requests); }
 
     private:
         std::unique_ptr<QProcess> m_ssh;
+        QStringList m_takes;
     };
 
     struct Hub {
@@ -79,6 +84,12 @@ public:
     // Takes the key of another of the person's computers, `computer` as the
     // hub calls it, off the hub at `host` (#189): its name, as the hub said it.
     [[nodiscard]] std::expected<QString, Failure> forget(const QString &host, const QString &computer) const;
+
+    // The hub's answer to a request about its observers (#335,
+    // HubObserverRequests): refused as ask() is, and when the hub's Omabook
+    // has no observers. Adding one is refused too, as linking is, when the hub
+    // lets ssh in without keys, as no key could be held to the report there.
+    [[nodiscard]] std::expected<QJsonObject, Failure> observers(const QString &host, const QJsonObject &request) const;
 
     // The hub's answer to `request`, through this computer's key; refused
     // when the hub turns it down, or this computer isn't linked to it.

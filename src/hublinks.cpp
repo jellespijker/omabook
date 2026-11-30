@@ -200,6 +200,24 @@ std::expected<QString, Failure> HubLinks::forget(const QString &host, const QStr
     return forgotten->value("computer"_L1).toString();
 }
 
+std::expected<QJsonObject, Failure> HubLinks::observers(const QString &host, const QJsonObject &request) const {
+    const QString name = request.value("request"_L1).toString();
+    if (!isLinked(host))
+        return std::unexpected(Failure(Failure::Code::HubNotLinked, {host}));
+    if (name == u"observer-add"_s && letsInWithoutKey(host, m_ssh))
+        return std::unexpected(Failure(Failure::Code::HubKeyNotHeld, {host}));
+    const auto session = open(host);
+    if (!session)
+        return std::unexpected(session.error());
+    if (!(*session)->takes(name))
+        return std::unexpected(Failure(Failure::Code::HubNoObservers, {host}));
+    QJsonObject answer = QJsonDocument::fromJson((*session)->ask(compact(request))).object();
+    if (!answer.value("ok"_L1).toBool())
+        return std::unexpected(answer.isEmpty() ? Failure(Failure::Code::HubSessionEnded, {host})
+                                                : Failure::said(answer.value("error"_L1).toString()));
+    return answer;
+}
+
 std::expected<QJsonObject, Failure> HubLinks::ask(const QString &host, const QJsonObject &request) const {
     const auto answers = exchange(host, {request});
     if (!answers)
@@ -252,6 +270,7 @@ std::expected<std::unique_ptr<HubLinks::Session>, Failure> HubLinks::open(const 
         return std::unexpected(Failure(Failure::Code::HubNotLinked, {host}));
     if (!greeting.value("ok"_L1).toBool())
         return std::unexpected(Failure::said(greeting.value("error"_L1).toString()));
+    session->greeted(greeting.value("requests"_L1).toVariant().toStringList());
     return session;
 }
 

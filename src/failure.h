@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <QtTypes>
 #include <cstdint>
+#include <qobjectdefs.h>
 #include <utility>
 
 // Why something the layers below the front ends were asked couldn't be done,
@@ -15,6 +16,8 @@
 // don't. The sentences are in failure.cpp and the catalogs (src/i18n), so a
 // new code is a row there and in the five catalogs.
 class Failure {
+    Q_GADGET
+
 public:
     enum class Code : std::uint16_t {
         // Words from elsewhere (a plugin, a server, a program), passed on as they were said: {words}.
@@ -249,30 +252,35 @@ public:
         HubUnreachable,     // {host, what ssh said}
         HubNotLinked,       // {host}
         // A computer's sync with its hub (#188, ADR 0011).
-        HubSessionEnded,    // {host}: ssh didn't start, or the session ended before it answered
-        HubKeyNotHeld,      // {host}: ssh lets in without the hub's key, so nothing holds it to the session (#252)
-        HubSyncHubOlder,    // {library, its format there, this computer's}: Omabook on the hub is to be updated
-        HubSyncHubNewer,    // {library, its format there, this computer's}: Omabook on this computer is to be updated
-        HubSyncUnguarded,   // {}: Omabook on the computer is from before the sync guard (#187, #211)
-        HubSyncHubNoPlan,   // {host}: Omabook on the hub sends no plan for the sync guard (#211)
-        HubSyncNotBegun,    // {}: no sync of this computer's is under way on the hub
-        HubSyncNoComputer,  // {}: asked by no computer's key
-        HubSyncRefused,     // {what was asked}
-        HubSyncNotGiven,    // {file}: not a file of the library's books, nor a plugin's file kept for it
-        RemoteNoFolder,     // {computer, what it said}
-        HubSyncUnwritten,   // {the system's reason}
-        HubSyncNoPlace,     // {where}: not in the sync's own folders
-        HubSyncDryRun,      // {}: a dry run writes nothing
-        HubSyncNotYours,    // {}: plugins' files, for a library not one of the hub library's own computers (#212)
-        HubSyncNotPaired,   // {library}: the computer's library isn't paired with the hub's, nor asked to pair (#214)
-        HubWorkCancelled,   // {}: the hub's background work (#192) stopped before it ended, so nothing of it was kept
-        HubWorkChanged,     // {title}: the book's graph changed while the hub worked on it, so it is done again
-        HubWorkNoFolder,    // {folder}: where the hub works on a copy of a library can't be made
-        HubWorkUnfinished,  // {title}: the graph of the book wasn't built to its end
-        HubWorkClaimed,     // {title}: another of the person's hubs claimed the book's graph meanwhile (#196)
-        HubStoreRefused,    // {what was asked}: no file of a restic repository the hub keeps for a computer (#196)
-        HubStoreUnwritable, // {file, the system's reason}
-        HubDevicesChoice,   // {what was chosen, as what}: no choice for phones and e-readers on the hub (#193)
+        HubSessionEnded,     // {host}: ssh didn't start, or the session ended before it answered
+        HubKeyNotHeld,       // {host}: ssh lets in without the hub's key, so nothing holds it to the session (#252)
+        HubSyncHubOlder,     // {library, its format there, this computer's}: Omabook on the hub is to be updated
+        HubSyncHubNewer,     // {library, its format there, this computer's}: Omabook on this computer is to be updated
+        HubSyncUnguarded,    // {}: Omabook on the computer is from before the sync guard (#187, #211)
+        HubSyncHubNoPlan,    // {host}: Omabook on the hub sends no plan for the sync guard (#211)
+        HubSyncNotBegun,     // {}: no sync of this computer's is under way on the hub
+        HubSyncNoComputer,   // {}: asked by no computer's key
+        HubSyncRefused,      // {what was asked}
+        HubSyncNotGiven,     // {file}: not a file of the library's books, nor a plugin's file kept for it
+        RemoteNoFolder,      // {computer, what it said}
+        HubSyncUnwritten,    // {the system's reason}
+        HubSyncNoPlace,      // {where}: not in the sync's own folders
+        HubSyncDryRun,       // {}: a dry run writes nothing
+        HubSyncNotYours,     // {}: plugins' files, for a library not one of the hub library's own computers (#212)
+        HubSyncNotPaired,    // {library}: the computer's library isn't paired with the hub's, nor asked to pair (#214)
+        HubWorkCancelled,    // {}: the hub's background work (#192) stopped before it ended, so nothing of it was kept
+        HubWorkChanged,      // {title}: the book's graph changed while the hub worked on it, so it is done again
+        HubWorkNoFolder,     // {folder}: where the hub works on a copy of a library can't be made
+        HubWorkUnfinished,   // {title}: the graph of the book wasn't built to its end
+        HubWorkClaimed,      // {title}: another of the person's hubs claimed the book's graph meanwhile (#196)
+        HubStoreRefused,     // {what was asked}: no file of a restic repository the hub keeps for a computer (#196)
+        HubStoreUnwritable,  // {file, the system's reason}
+        HubDevicesChoice,    // {what was chosen, as what}: no choice for phones and e-readers on the hub (#193)
+        HubBadObserverKey,   // {}: not an ed25519 public key's type and Base64 alone (#335)
+        HubKeyHasRole,       // {}: the key is a computer's, an observer's or the owner's already
+        HubNoSuchObserver,   // {fingerprint}
+        HubTooManyObservers, // {the most a hub takes}
+        HubNoObservers,      // {host}: its Omabook is from before observers
         // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
         DetailsUnreadable,  // {file}
         DetailsNotAnObject, // {file}
@@ -437,6 +445,7 @@ public:
         ExampleUnknownKey,  // {which case, the key}
         ExampleNameTwice,   // {the name}
     };
+    Q_ENUM(Code)
 
     // An empty one says nothing; it is only there for Qt's containers and signals.
     Failure() = default;
@@ -445,6 +454,8 @@ public:
     [[nodiscard]] static Failure said(const QString &words) { return {Code::Said, {words}}; }
 
     [[nodiscard]] Code code() const { return m_code; }
+    // The code's own name ("HubWorkUnfinished"): what a report tells it by, with none of its words.
+    [[nodiscard]] QString codeName() const;
     [[nodiscard]] const QStringList &arguments() const { return m_arguments; }
     // The sentence, in the language of the translator installed (English without one).
     [[nodiscard]] QString text() const;

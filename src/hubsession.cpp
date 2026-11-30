@@ -5,6 +5,8 @@
 #include <QJsonParseError>
 #include <QRegularExpression>
 
+#include "hubobserverrequests.h"
+#include "hubobservers.h"
 #include "hubrequests.h"
 #include "hubstore.h"
 #include "log.h"
@@ -94,7 +96,7 @@ QJsonObject HubSession::greet(const QJsonObject &asked) {
     noteClaim(asked, computer->name);
     noteOwner(asked, *computer);
     qCInfo(lcHub).noquote() << "A session began for" << computer->name << u"("_s + m_fingerprint + u")."_s;
-    QStringList requests = ownRequests() + relayed();
+    QStringList requests = ownRequests() + relayed() + HubObserverRequests::names();
     if (!m_stores.isEmpty())
         requests << u"store"_s;
     requests.sort();
@@ -127,10 +129,8 @@ QJsonObject HubSession::answerTo(const QJsonObject &asked) {
         qCInfo(lcHub).noquote() << gone->name << "unlinked itself: its key is gone.";
         return ending(succeeded({{"computer", gone->name}}));
     }
-    if (name == u"store"_s && !m_stores.isEmpty()) {
-        const auto stored = HubStore(m_stores).answer(asked, still->name);
-        return stored ? succeeded(*stored) : HubRequests::refusal(stored.error());
-    }
+    if (const auto beside = answeredBeside(name, asked, *still))
+        return *beside;
     if (!relayed().contains(name)) {
         qCWarning(lcHub).noquote() << still->name << "asked for" << (name.isEmpty() ? u"no request"_s : u"the request "_s + shown(name))
                                    << "which the hub doesn't take: refused.";
@@ -143,6 +143,22 @@ QJsonObject HubSession::answerTo(const QJsonObject &asked) {
     const QByteArray answered = m_relay(compact(handed));
     const QJsonDocument document = QJsonDocument::fromJson(answered);
     return document.isObject() ? document.object() : HubRequests::refusal(Failure(Failure::Code::HubBadRequest));
+}
+
+// The observers (#335) and another computer's or hub's snapshots kept here
+// (#196): answered here, beside the daemon.
+std::optional<QJsonObject> HubSession::answeredBeside(const QString &name, const QJsonObject &asked,
+                                                      const HubComputers::Computer &computer) {
+    if (HubObserverRequests::names().contains(name)) {
+        // Only the owner's computers add, list and remove observers.
+        if (!m_computers.isOwner(computer.identity))
+            return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
+        return HubObserverRequests::answer(asked, m_computers.observers(), m_relay);
+    }
+    if (name != u"store"_s || m_stores.isEmpty())
+        return std::nullopt;
+    const auto stored = HubStore(m_stores).answer(asked, computer.name);
+    return stored ? succeeded(*stored) : HubRequests::refusal(stored.error());
 }
 
 QJsonObject HubSession::computers() const {

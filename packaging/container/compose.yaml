@@ -33,7 +33,9 @@ services:
       # ./omabook-hub/keys.
       OMABOOK_HUB_KEYS: |
         ssh-ed25519 AAAA... you@laptop
-      TZ: Europe/Amsterdam # the nightly snapshot is taken at night, here
+      # Your time zone: the nightly snapshot is taken at night there, and what observers are told of your reading
+      # today and your streak counts its days (docs/hub-report.md).
+      TZ: Europe/Amsterdam
     volumes:
       - ./omabook-hub/libraries:/libraries
       # Its state: settings, linked computers, secrets (the snapshots' password),

@@ -182,6 +182,26 @@ private slots:
         QVERIFY(hub.graph().first.isEmpty());
     }
 
+    // The sentence is for the status; the code is what an observer is told (#335), kept across a restart.
+    void aFailedJobKeepsItsFailuresCode() {
+        Hub hub;
+        const QString started = hub.start(u"The Lighthouse"_s);
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        hub.server.answering = [](const FakeServer::Request &request) {
+            if (!request.line.startsWith("POST"))
+                return answered(request);
+            return FakeServer::Reply{.status = "401 Unauthorized", .body = R"({"error": {"message": "no"}})", .type = "application/json"};
+        };
+        QVERIFY(hub.worked());
+        QCOMPARE(outcome(hub.ask({{"request", "work"}})), u"failed"_s);
+        const QList<HubWorkLog::Kept> failed = hub.work->standing().failed;
+        QCOMPARE(failed.size(), 1);
+        QVERIFY2(failed.first().code.startsWith(u"Ai"_s), qPrintable(failed.first().code + u": "_s + failed.first().said));
+        QCOMPARE(failed.first().title, u"The Lighthouse"_s);
+        const HubWork again(hub.keeper, hub.dir.filePath(u"state"_s), hub.dir.filePath(u"state/config.json"_s), u"homehub"_s);
+        QCOMPARE(again.standing().failed.value(0).code, failed.first().code);
+    }
+
     void whatTheHubBuiltReachesAComputerByTheSync() {
         Hub hub;
         const QString started = hub.start();
