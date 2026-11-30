@@ -1,6 +1,7 @@
 #include "spacecommands.h"
 
 #include <QCommandLineParser>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -42,6 +43,7 @@ constexpr auto usage = "Usage: omabook spaces [list|create|invite|remove|join|na
                        "                                            p: graph,questions,ratings,reading,annotations\n"
                        "  invite <space> <person-id> [--role r] [--out f]  Make someone a member (reader or writer; writer\n"
                        "                                            unless said) and write their invite: a file only they can open\n"
+                       "                                            (--keep: never over a file that is there)\n"
                        "  remove <space> <person-id>                What they write from now on is refused; what they had stays theirs\n"
                        "  join <invite-file> [--as name]            Join the space an invite is for; its books go in a collection\n"
                        "  name <space> <name>                       The name you go by in a shared space, as a writer of it: what\n"
@@ -173,6 +175,14 @@ struct Command {
     const auto role = SharedSpace::roleFrom(roleName);
     if (!role || *role == SharedSpace::Role::None)
         return fail(u"--role is reader or writer."_s);
+    // Before anybody is made a member: --keep leaves a file that is there alone.
+    if (command.parser.isSet("keep")) {
+        const auto file = SharedSpaces::inviteFile(library, command.words.at(1), command.words.at(2), command.parser.value("out"));
+        if (!file)
+            return fail(file.error());
+        if (const QFileInfo there(*file); there.exists() || there.isSymLink())
+            return fail(u"There is already a file at %1."_s.arg(*file));
+    }
     const auto invited = SharedSpaces::invite(library, command.words.at(1), command.words.at(2), *role, command.parser.value("out"));
     if (!invited)
         return fail(invited.error());
@@ -405,6 +415,7 @@ int runSpacesCli(const QStringList &arguments) {
     parser.addOption({"parts", "create: more than the collection, by name: " + SpaceParts::names().join(", "_L1) + ".", "parts"});
     parser.addOption({"role", "invite: reader or writer (writer when not given).", "role"});
     parser.addOption({"out", "invite: the file to write the invite to, or a folder for it (this one when not given).", "file"});
+    parser.addOption({"keep", "invite: refuse to write over a file that is there."});
     parser.addOption({"as", "join: the collection here for the space's books (the space's name when not given).", "name"});
     parser.addOption({"folder", "sync: the folder the members' computers share.", "dir"});
     QStringList rest = arguments;

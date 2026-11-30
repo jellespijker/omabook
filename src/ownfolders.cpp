@@ -12,6 +12,7 @@
 #include <vector>
 
 using namespace Qt::StringLiterals;
+using OwnFolders::followed;
 using std::filesystem::path;
 
 namespace {
@@ -21,39 +22,6 @@ constexpr int mostLinks = 40;
 // How far below the config folder the person's own links are looked for:
 // mods/<mod>/<file>.
 constexpr int linksBelow = 3;
-
-// Where `path` leads: every link followed where it stands, so that ".." after
-// one goes up from where it leads. Nothing for a loop of links.
-[[nodiscard]] std::optional<path> followed(const path &given) {
-    std::error_code failed;
-    const path whole = std::filesystem::absolute(given, failed);
-    if (failed)
-        return std::nullopt;
-    std::deque<path> left(whole.begin(), whole.end());
-    path at;
-    for (int links = 0; !left.empty();) {
-        const path part = std::move(left.front());
-        left.pop_front();
-        if (part.empty() || part == ".")
-            continue;
-        if (part == "..") {
-            at = at.parent_path();
-            continue;
-        }
-        const path next = at / part; // a root replaces what was there
-        if (!std::filesystem::is_symlink(std::filesystem::symlink_status(next, failed))) {
-            at = next;
-            continue;
-        }
-        const path target = std::filesystem::read_symlink(next, failed);
-        if (failed || ++links > mostLinks)
-            return std::nullopt;
-        if (target.is_absolute())
-            at.clear();
-        left.insert(left.begin(), target.begin(), target.end());
-    }
-    return at;
-}
 
 [[nodiscard]] path native(const QString &name) { return {QFile::encodeName(name).toStdString()}; }
 
@@ -85,9 +53,40 @@ void addLinked(const path &folder, int below, std::vector<path> &held) {
     return held;
 }
 
-// Whether `path`, followed, is `folder` or below it. The same folder by
-// another name (a file system that doesn't tell cases apart) counts.
-[[nodiscard]] bool within(path where, const path &folder) {
+} // namespace
+
+std::optional<path> OwnFolders::followed(const path &given) {
+    std::error_code failed;
+    const path whole = std::filesystem::absolute(given, failed);
+    if (failed)
+        return std::nullopt;
+    std::deque<path> left(whole.begin(), whole.end());
+    path at;
+    for (int links = 0; !left.empty();) {
+        const path part = std::move(left.front());
+        left.pop_front();
+        if (part.empty() || part == ".")
+            continue;
+        if (part == "..") {
+            at = at.parent_path();
+            continue;
+        }
+        const path next = at / part; // a root replaces what was there
+        if (!std::filesystem::is_symlink(std::filesystem::symlink_status(next, failed))) {
+            at = next;
+            continue;
+        }
+        const path target = std::filesystem::read_symlink(next, failed);
+        if (failed || ++links > mostLinks)
+            return std::nullopt;
+        if (target.is_absolute())
+            at.clear();
+        left.insert(left.begin(), target.begin(), target.end());
+    }
+    return at;
+}
+
+bool OwnFolders::within(path where, const path &folder) {
     while (true) {
         std::error_code missing;
         if (where == folder || std::filesystem::equivalent(where, folder, missing))
@@ -97,8 +96,6 @@ void addLinked(const path &folder, int below, std::vector<path> &held) {
         where = where.parent_path();
     }
 }
-
-} // namespace
 
 bool OwnFolders::holds(const QString &place) {
     const auto where = followed(native(place));

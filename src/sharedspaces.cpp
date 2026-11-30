@@ -79,12 +79,17 @@ using SharedSpaces::Summary;
             .files = SpaceFiles::on(library, space.id)};
 }
 
-[[nodiscard]] std::expected<QString, QString> writeInvite(const QString &out, const SpaceInvite &invite, const QByteArray &bytes) {
+// Where the invite for `to` into the space called `space` goes, `out` being
+// a file or a folder (the current one when empty).
+[[nodiscard]] QString invitePath(const QString &out, const QString &space, const QString &to) {
     QString path = out.isEmpty() ? QDir::currentPath() : out;
-    if (QFileInfo(path).isDir()) {
-        const QString name = invite.name.simplified().replace(u'/', u'-');
-        path = QDir(path).absoluteFilePath(u"%1 for %2%3"_s.arg(name, invite.to.left(8), QLatin1StringView(SpaceInvites::suffix)));
-    }
+    if (!QFileInfo(path).isDir())
+        return path;
+    const QString name = space.simplified().replace(u'/', u'-');
+    return QDir(path).absoluteFilePath(u"%1 for %2%3"_s.arg(name, to.left(8), QLatin1StringView(SpaceInvites::suffix)));
+}
+
+[[nodiscard]] std::expected<QString, QString> writeInvite(const QString &path, const QByteArray &bytes) {
     // What it holds is sealed for its reader alone, so it is an ordinary file: it is made to be sent.
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) < 0 || !file.commit())
@@ -239,6 +244,14 @@ std::expected<SharedSpaces::Created, QString> SharedSpaces::create(Library &libr
     return Created{.space = sharedSummary(library, *space, name), .newCollection = !existing, .operations = *written};
 }
 
+std::expected<QString, QString> SharedSpaces::inviteFile(const Library &library, const QString &which, const QString &person,
+                                                         const QString &out) {
+    const auto space = resolve(library, which);
+    if (!space)
+        return std::unexpected(space.error());
+    return invitePath(out, sharedSummary(library, *space, which).name, person.trimmed());
+}
+
 std::expected<SharedSpaces::Invited, QString> SharedSpaces::invite(Library &library, const QString &which, const QString &person,
                                                                    SharedSpace::Role role, const QString &out) {
     const auto space = resolve(library, which);
@@ -258,7 +271,7 @@ std::expected<SharedSpaces::Invited, QString> SharedSpaces::invite(Library &libr
     const auto bytes = SpaceInvites::write(*me, invite, *keys);
     if (!bytes)
         return std::unexpected(bytes.error());
-    const auto file = writeInvite(out, invite, *bytes);
+    const auto file = writeInvite(invitePath(out, summary.name, invite.to), *bytes);
     if (!file)
         return std::unexpected(file.error());
     return Invited{.space = summary, .person = invite.to, .role = invite.role, .file = *file};

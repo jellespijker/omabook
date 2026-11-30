@@ -1,3 +1,6 @@
+#include <QDir>
+
+#include "agentplaces.h"
 #include "mcp.h"
 #include "spaceparts.h"
 
@@ -41,19 +44,25 @@ const bool registered = [] {
     registerTool({"space_invite", "Invite someone to a shared space",
                   "Makes a person a member of a shared space, as a reader or a writer, and writes their invite: a file "
                   "only they can open, which hands them the space's key. Only a writer invites. Sync the space after, so "
-                  "that they are a member when they join.",
+                  "that they are a member when they join. An invite is never written over a file: for a second one, "
+                  "give another place.",
                   schema({{"space", string("The shared space's name or id.")},
                           {"person", string("The person's id, as omabook identity --export prints theirs.")},
                           {"role", choice("Their role; writer when not given.", {"reader", "writer"})},
-                          {"out", destination("Where to write the invite: a file, or a folder for it.")}},
+                          {"out", destination("Where to write the invite: a file, or a folder for it (the server's own when not given).")}},
                          {"space", "person"}),
                   Changes, [](const QJsonObject &arguments) {
                       QStringList asked{"spaces", "invite", arguments.value("space").toString(), arguments.value("person").toString()};
                       if (arguments.contains("role"))
                           asked << "--role" << arguments.value("role").toString();
-                      if (arguments.contains("out"))
-                          asked << "--out" << arguments.value("out").toString();
-                      return command(asked);
+                      // Without "out" it goes into the server's current folder, held to the same (#346).
+                      QString out = arguments.value("out").toString();
+                      if (out.isEmpty()) {
+                          out = QDir::currentPath();
+                          if (const auto admitted = AgentPlaces::admit(u"out"_s, out); !admitted)
+                              return Result::fail(admitted.error());
+                      }
+                      return command(asked << "--out" << out << "--keep");
                   }});
 
     registerTool(

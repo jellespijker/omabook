@@ -81,11 +81,11 @@ struct Machine {
 class Server {
 public:
     // A library of the test's own is asked for (--create) unless `more` says otherwise.
-    explicit Server(const Machine &machine, const QStringList &more = {"--create"}) {
-        m_process.setProcessEnvironment(machine.environment());
-        m_process.start(OMABOOK_BINARY, QStringList{"mcp", "--library", machine.library} + more);
-        m_process.waitForStarted();
-    }
+    explicit Server(const Machine &machine, const QStringList &more = {"--create"})
+        : Server(AsAsked{QStringList{"--library", machine.library} + more}, machine) {}
+    // `omabook mcp` as a client is set up with it: on the library in use, which it can switch.
+    struct OnLibraryInUse {};
+    Server(OnLibraryInUse, const Machine &machine) : Server(AsAsked{}, machine) {}
     ~Server() {
         m_process.closeWriteChannel();
         if (!m_process.waitForFinished(5000))
@@ -152,6 +152,16 @@ public:
     QStringList noise() const { return m_noise; }
 
 private:
+    // What follows `omabook mcp`.
+    struct AsAsked {
+        QStringList arguments;
+    };
+    Server(const AsAsked &asked, const Machine &machine) {
+        m_process.setProcessEnvironment(machine.environment());
+        m_process.start(OMABOOK_BINARY, QStringList{"mcp"} + asked.arguments);
+        m_process.waitForStarted();
+    }
+
     QProcess m_process;
     int m_id = 0;
     QStringList m_noise;

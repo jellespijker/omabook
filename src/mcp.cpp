@@ -316,7 +316,7 @@ QList<Tool> coreTools() {
                   "Makes another library the one in use, for this server, the command line and the next time the "
                   "window opens (a window that is open keeps its library until switched there with O). The folder "
                   "must be a library already, or an empty or new folder to start one in with create.",
-                  schema({{"folder", destination("The library's folder, as library_list gives it, or a path.")},
+                  schema({{"folder", libraryDestination("The library's folder, as library_list gives it, or a path.")},
                           {"create", boolean("Start a new library in a folder that isn't one yet. False when not given.")}},
                          {"folder"}),
                   Changes, [](const QJsonObject &arguments) {
@@ -515,7 +515,7 @@ QList<Tool> coreTools() {
                   "of the format made goes to the trash. Kindle, Word and other formats Omabook doesn't read itself need "
                   "this before book_text works on them. It can take a minute.",
                   schema({{"id", integer("The book's number.", 1)},
-                          {"to", string("The format to make, as an extension; epub when not given.")},
+                          {"to", extension("The format to make, as an extension; epub when not given.")},
                           {"from", string("Which of the book's formats to convert; the one the reader prefers when not given.")}},
                          {"id"}),
                   Changes, [](const QJsonObject &arguments) {
@@ -893,8 +893,8 @@ QList<Tool> coreTools() {
                   "other too (to the trash) unless it changed there since. Omabook must be installed on both and ssh "
                   "must log in without asking. It can take minutes for a large library. Run it with dry_run first to "
                   "show the user what it would change.",
-                  schema({{"computer", string("The other computer as ssh knows it, optionally with its library folder "
-                                              "(laptop or laptop:Books); the one in the settings when not given.")},
+                  schema({{"computer", otherComputer("The other computer as ssh knows it, optionally with its library folder "
+                                                     "(laptop or laptop:Books); the one in the settings when not given.")},
                           {"dry_run", boolean("Change nothing on either side, and list by title what would be received, "
                                               "sent, updated and removed on each. False when not given.")},
                           {"details", choice("For books whose details differ and no time says which are newer: take this "

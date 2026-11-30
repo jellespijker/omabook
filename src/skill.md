@@ -23,6 +23,8 @@ Read only the part the task is about. Each is a file in `references/` next to th
 
 If you have tools named `books_search`, `book_get`, `book_text` and the like, Omabook's MCP server is connected: **prefer those tools to the commands below**. They work on the same library, return small structured results, page long lists, and mark what is destructive so the user is asked at the right moments. Use the command line when the server is not connected, in a shell script, or for `omabook open`, `omabook skill` and piping a whole book with `omabook text`. Only run `omabook mcp install` when the user asks for it: it changes that agent's configuration.
 
+A tool that writes where you tell it (an export, a copy of a book, an invite, a space's folder, a new library) takes only a new file, or a folder, in the user's home folder or the temporary folder: never over a file that is there, never a hidden file or folder (a name that starts with a dot) or where one leads, and never Omabook's own folders; `~/` is the home folder. Choose another name when a file is there. `library_switch` also takes any library `library_list` gives. `sync_run` with `create` and a computer you name takes a folder named from the home folder there (`laptop:Books/New`) or under `/tmp`. When the user wants something elsewhere (a mounted drive, an e-reader), tell them so and give them the command to run; don't get around it.
+
 ## Find and inspect
 
 ```bash

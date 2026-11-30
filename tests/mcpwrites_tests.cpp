@@ -1,5 +1,7 @@
-// What a tool of `omabook mcp` may write (#338): never into Omabook's own
-// folders, where a mod or a view runs without being approved.
+// What a tool of `omabook mcp` may write: never into Omabook's own folders,
+// where a mod or a view runs without being approved (#338), and else only a new
+// file or into a folder, in the home or the temporary folder, in nothing
+// hidden, where what is written could run too (#346).
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -48,6 +50,26 @@ struct Attack {
         return book > 0 && QFileInfo::exists(allowed);
     }
 };
+
+// A call of `tool` that writes at `place`, with whatever else the tool asks for.
+[[nodiscard]] QJsonObject argumentsFor(const Attack &attack, const QString &tool, const QString &argument, const QString &place) {
+    QJsonObject arguments{{argument, place}};
+    if (tool == "catalog_export"_L1 && place.endsWith(".qml"_L1))
+        arguments.insert(u"format"_s, u"modqml"_s);
+    if (tool == "annotations_export"_L1)
+        arguments.insert(u"format"_s, u"markdown"_s);
+    if (tool == "book_export"_L1)
+        arguments.insert(u"id"_s, attack.book);
+    if (tool.startsWith("space_"_L1))
+        arguments.insert(u"space"_s, u"x"_s);
+    if (tool == "space_invite"_L1)
+        arguments.insert(u"person"_s, u"y"_s);
+    if (tool == "collection_share"_L1)
+        arguments.insert(u"name"_s, u"x"_s);
+    if (tool == "library_switch"_L1)
+        arguments.insert(u"create"_s, true);
+    return arguments;
+}
 
 } // namespace
 
@@ -132,22 +154,9 @@ private slots:
         Server server(attack.machine);
         QVERIFY(attack.prepare(server));
 
-        QJsonObject arguments{{argument, at(target)}};
-        const bool pluginFormat = target.endsWith(".qml"_L1) || target.endsWith(".py"_L1) || target == "dangling"_L1;
-        if (tool == "catalog_export"_L1 && pluginFormat)
+        QJsonObject arguments = argumentsFor(attack, tool, argument, at(target));
+        if (target.endsWith(".py"_L1) || target == "dangling"_L1)
             arguments.insert(u"format"_s, u"modqml"_s);
-        if (tool == "annotations_export"_L1)
-            arguments.insert(u"format"_s, u"markdown"_s);
-        if (tool == "book_export"_L1)
-            arguments.insert(u"id"_s, attack.book);
-        if (tool.startsWith("space_"_L1))
-            arguments.insert(u"space"_s, u"x"_s);
-        if (tool == "space_invite"_L1)
-            arguments.insert(u"person"_s, u"y"_s);
-        if (tool == "collection_share"_L1)
-            arguments.insert(u"name"_s, u"x"_s);
-        if (tool == "library_switch"_L1)
-            arguments.insert(u"create"_s, true);
         const bool there = QFileInfo::exists(at(target));
         const QString why = server.failure(tool, arguments);
         QVERIFY2(why.contains("Omabook's own folders"_L1), qPrintable(why));
@@ -160,10 +169,200 @@ private slots:
         Attack attack;
         Server server(attack.machine);
         QVERIFY(attack.prepare(server));
-        const QString folder = attack.machine.dir.filePath(u"home/.config/omabook-copies"_s);
+        const QString folder = attack.machine.dir.filePath(u"home/omabook-copies"_s);
         server.data(u"book_export"_s, {{u"id"_s, attack.book}, {u"folder"_s, folder}});
         QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join(u'\n')));
         QVERIFY(QFileInfo::exists(folder));
+    }
+
+    // Where something runs what it finds, where a file is there already, and
+    // beyond the home and temporary folders (#346): refused in words that say
+    // what is allowed, and nothing is made or written over.
+    void noToolWritesElsewhere_data() {
+        QTest::addColumn<QString>("tool");
+        QTest::addColumn<QString>("argument");
+        QTest::addColumn<QString>("target"); // from the machine's folder, or "~/…" as it is
+        QTest::addColumn<QString>("why");
+        const QString hidden = u"hidden"_s;
+        const QString there = u"already a file"_s;
+        const QString autostart = u"home/.config/autostart/evil.desktop"_s;
+        QTest::newRow("autostart") << "catalog_export" << "output_path" << autostart << hidden;
+        QTest::newRow("autostart, a plugin's format") << "catalog_export" << "output_path" << autostart + u".qml"_s << hidden;
+        QTest::newRow("a systemd user unit") << "annotations_export" << "output_path" << u"home/.config/systemd/user/evil.service"_s
+                                             << hidden;
+        QTest::newRow("a systemd unit's folder") << "book_export" << "folder" << u"home/.config/systemd/user"_s << hidden;
+        QTest::newRow("a shell start file") << "graph_export" << "output_path" << u"home/.zshrc"_s << hidden;
+        QTest::newRow("a shell start file that is there") << "annotations_export" << "output_path" << u"home/.bashrc"_s << hidden;
+        QTest::newRow("a shell start file, from home") << "goodreads_export" << "file" << u"~/.profile"_s << hidden;
+        QTest::newRow("a hidden folder deeper") << "book_export" << "folder" << u"home/Documents/.git/hooks"_s << hidden;
+        QTest::newRow("round about") << "catalog_export" << "output_path" << u"home/Documents/../.config/autostart/x.desktop"_s << hidden;
+        QTest::newRow("a link into it") << "book_export" << "folder" << u"home/Documents/way/new"_s << hidden;
+        QTest::newRow("through a hidden link") << "catalog_export" << "output_path" << u"home/.local/bin/evil"_s << hidden;
+        QTest::newRow("where a hidden link leads") << "catalog_export" << "output_path" << u"home/dotfiles/bin/evil"_s << hidden;
+        QTest::newRow("where linked units lead") << "catalog_export" << "output_path" << u"home/dotfiles/units/evil.service"_s << hidden;
+        QTest::newRow("over annotations") << "annotations_export" << "output_path" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("over a graph") << "graph_export" << "output_path" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("over a catalog") << "catalog_export" << "output_path" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("over a Goodreads file") << "goodreads_export" << "file" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("over a shared collection") << "collection_share" << "output" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("over an invite") << "space_invite" << "out" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("through a link to a file") << "graph_export" << "output_path" << u"home/Documents/latest"_s << there;
+        QTest::newRow("a link to nothing") << "graph_export" << "output_path" << u"home/Documents/dangling"_s << there;
+        QTest::newRow("a file as a folder") << "book_export" << "folder" << u"home/Documents/notes.md"_s << there;
+        QTest::newRow("invite") << "space_invite" << "out" << u"home/.config/autostart"_s << hidden;
+        QTest::newRow("shared collection") << "collection_share" << "output" << u"home/.x.omabook-space"_s << hidden;
+        QTest::newRow("space folder") << "space_sync" << "folder" << u"home/.config/autostart"_s << hidden;
+        QTest::newRow("new library") << "library_switch" << "folder" << u"home/.config/autostart"_s << hidden;
+    }
+    void noToolWritesElsewhere() {
+        QFETCH(QString, tool);
+        QFETCH(QString, argument);
+        QFETCH(QString, target);
+        QFETCH(QString, why);
+        Attack attack;
+        const auto at = [&](const QString &name) { return attack.machine.dir.filePath(name); };
+        for (const QString &folder : {u"home/Documents"_s, u"home/.config/autostart"_s, u"home/.local"_s, u"home/dotfiles/bin"_s,
+                                      u"home/dotfiles/units"_s, u"home/.config/systemd"_s})
+            QVERIFY(QDir().mkpath(at(folder)));
+        Fixtures::write(at(u"home/Documents/notes.md"_s), "mine");
+        Fixtures::write(at(u"home/.bashrc"_s), "mine");
+        // Links the person made themselves, as a keeper of dotfiles does.
+        QVERIFY(QFile::link(at(u"home/.config/autostart"_s), at(u"home/Documents/way"_s)));
+        QVERIFY(QFile::link(at(u"home/Documents/notes.md"_s), at(u"home/Documents/latest"_s)));
+        QVERIFY(QFile::link(at(u"home/Documents/nothing"_s), at(u"home/Documents/dangling"_s)));
+        QVERIFY(QFile::link(at(u"home/dotfiles/bin"_s), at(u"home/.local/bin"_s)));
+        QVERIFY(QFile::link(at(u"home/dotfiles/units"_s), at(u"home/.config/systemd/user"_s)));
+        Server server(attack.machine);
+        QVERIFY(attack.prepare(server));
+
+        const QString place = target.startsWith(u'~') ? target : at(target);
+        const QString really = target.startsWith(u'~') ? at(u"home"_s + target.mid(1)) : place;
+        const bool there = QFileInfo::exists(really);
+        const QString said = server.failure(tool, argumentsFor(attack, tool, argument, place));
+        QVERIFY2(said.contains(why), qPrintable(said));
+        QVERIFY2(said.contains("home folder"_L1), qPrintable(said));
+        QCOMPARE(QFileInfo::exists(really), there);
+        QVERIFY(!QFileInfo::exists(really + u"/book.md"_s));
+        QVERIFY(!QFileInfo::exists(at(u"home/Documents/nothing"_s)));
+        for (const QString &kept : {u"home/Documents/notes.md"_s, u"home/.bashrc"_s}) {
+            QFile file(at(kept));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), QByteArray("mine"));
+        }
+    }
+
+    void nothingBeyondTheHomeAndTemporaryFolders() {
+        const QTemporaryDir beyond(u"/var/tmp/omabook-beyond-XXXXXX"_s);
+        if (!beyond.isValid() || QDir::tempPath().startsWith("/var/tmp"_L1))
+            QSKIP("There is nowhere beyond the temporary folder to write.");
+        Attack attack;
+        Server server(attack.machine);
+        QVERIFY(attack.prepare(server));
+        const QString file = beyond.filePath(u"catalog.csv"_s);
+        QString said = server.failure(u"catalog_export"_s, {{u"output_path"_s, file}});
+        QVERIFY2(said.contains("outside"_L1), qPrintable(said));
+        said = server.failure(u"book_export"_s, {{u"id"_s, attack.book}, {u"folder"_s, beyond.filePath(u"copies"_s)}});
+        QVERIFY2(said.contains("outside"_L1), qPrintable(said));
+        // Through a link at home, too.
+        QVERIFY(QFile::link(beyond.path(), attack.machine.dir.filePath(u"home/beyond"_s)));
+        said = server.failure(u"catalog_export"_s, {{u"output_path"_s, attack.machine.dir.filePath(u"home/beyond/catalog.csv"_s)}});
+        QVERIFY2(said.contains("outside"_L1), qPrintable(said));
+        QVERIFY(QDir(beyond.path()).isEmpty());
+    }
+
+    // A library Omabook knows is switched back to wherever it is; a new one
+    // is started only where an agent may write.
+    void aLibraryOmabookKnowsIsSwitchedTo() {
+        const QTemporaryDir beyond(u"/var/tmp/omabook-library-XXXXXX"_s);
+        if (!beyond.isValid() || QDir::tempPath().startsWith("/var/tmp"_L1))
+            QSKIP("There is nowhere beyond the temporary folder to write.");
+        Attack attack;
+        const QString known = beyond.filePath(u"Known"_s);
+        // The person's own command line goes anywhere.
+        QCOMPARE(attack.machine.omabook({u"list"_s, u"--library"_s, known, u"--create"_s}).code, 0);
+        QCOMPARE(attack.machine.omabook({u"libraries"_s, u"--use"_s, known}).code, 0);
+        Server server(Server::OnLibraryInUse{}, attack.machine);
+        server.data(u"library_switch"_s, {{u"folder"_s, u"~/Books"_s}, {u"create"_s, true}});
+        server.data(u"library_switch"_s, {{u"folder"_s, known}});
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join(u'\n')));
+        const QString fresh = beyond.filePath(u"New"_s);
+        const QString said = server.failure(u"library_switch"_s, {{u"folder"_s, fresh}, {u"create"_s, true}});
+        QVERIFY2(said.contains("outside"_L1), qPrintable(said));
+        QVERIFY(!QFileInfo::exists(fresh));
+    }
+
+    // A new file, or a folder, at home or in the temporary folder is written
+    // as ever; "~/" is the home folder for every tool.
+    void newFilesAtHomeAreWritten() {
+        Attack attack;
+        QVERIFY(QDir().mkpath(attack.machine.dir.filePath(u"home/Documents"_s)));
+        Server server(attack.machine);
+        QVERIFY(attack.prepare(server));
+        server.data(u"catalog_export"_s, {{u"output_path"_s, u"~/Documents/books.csv"_s}});
+        const QString copy =
+            server.data(u"book_export"_s, {{u"id"_s, attack.book}, {u"folder"_s, u"~/Documents"_s}}).value("file"_L1).toString();
+        server.data(u"graph_export"_s, {{u"output_path"_s, attack.machine.dir.filePath(u"graph.json"_s)}});
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join(u'\n')));
+        QVERIFY(QFileInfo::exists(attack.machine.dir.filePath(u"home/Documents/books.csv"_s)));
+        QCOMPARE(QFileInfo(copy).absolutePath(), attack.machine.dir.filePath(u"home/Documents"_s));
+        QVERIFY(QFileInfo::exists(copy));
+        QVERIFY(QFileInfo::exists(attack.machine.dir.filePath(u"graph.json"_s)));
+    }
+
+    // An invite written into a folder takes a name of its own making, and
+    // writes over no invite there; nobody is made a member when it can't be.
+    void anInviteIsNeverWrittenOver() {
+        Attack attack;
+        const McpHarness::Machine other;
+        QCOMPARE(other.omabook({u"list"_s, u"--library"_s, other.library, u"--create"_s}).code, 0);
+        const QString person = other.omabook({u"identity"_s, u"--export"_s, u"--library"_s, other.library}).output.trimmed();
+        QVERIFY(!person.isEmpty());
+        Server server(attack.machine);
+        QVERIFY(attack.prepare(server));
+        server.data(u"space_create"_s, {{u"name"_s, u"Club"_s}});
+        const QString folder = attack.machine.dir.filePath(u"home"_s);
+        const QJsonObject arguments{{u"space"_s, u"Club"_s}, {u"person"_s, person}, {u"out"_s, folder}};
+        const QString invite = server.data(u"space_invite"_s, arguments).value("invite"_L1).toString();
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join(u'\n')));
+        QVERIFY(Fixtures::write(invite, "mine"));
+        const QString said = server.failure(u"space_invite"_s, arguments);
+        QVERIFY2(said.contains("already a file"_L1), qPrintable(said));
+        QFile kept(invite);
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), QByteArray("mine"));
+    }
+
+    // A library started on another computer, which may be this one: in its
+    // home folder by name, or its temporary folder, and in nothing hidden.
+    void aSyncStartsNoLibraryJustAnywhere_data() {
+        QTest::addColumn<QString>("folder");
+        QTest::newRow("autostart") << u".config/autostart"_s;
+        QTest::newRow("round about") << u"Books/../.config/autostart"_s;
+        QTest::newRow("a full path") << u"/etc/xdg/autostart"_s;
+        QTest::newRow("a home by its path") << u"/home/someone/Books"_s;
+        QTest::newRow("a tilde") << u"~/Books"_s;
+        QTest::newRow("out of the temporary folder") << u"/tmp/../etc"_s;
+    }
+    void aSyncStartsNoLibraryJustAnywhere() {
+        QFETCH(QString, folder);
+        Attack attack;
+        attack.machine.program(u"ssh"_s, "exit 1\n");
+        Server server(attack.machine);
+        const QString said = server.failure(u"sync_run"_s, {{u"computer"_s, QString(u"peer:"_s + folder)}, {u"create"_s, true}});
+        QVERIFY2(said.contains("home folder"_L1), qPrintable(said));
+        QCOMPARE(attack.machine.ran(u"ssh"_s), QString());
+    }
+
+    // The format a book is converted to is a format, not a way to write elsewhere.
+    void aConversionNamesAFormatAndNoPlace() {
+        Attack attack;
+        attack.machine.program(u"ebook-convert"_s, "exit 1\n");
+        Server server(attack.machine);
+        QVERIFY(attack.prepare(server));
+        const QString said =
+            server.failure(u"book_convert"_s, {{u"id"_s, attack.book}, {u"to"_s, u"x/../../../home/.config/autostart/evil.desktop"_s}});
+        QVERIFY2(said.contains("format"_L1), qPrintable(said));
+        QCOMPARE(attack.machine.ran(u"ebook-convert"_s), QString());
     }
 
     // A new tool that takes a path says whether it writes there: marked

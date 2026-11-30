@@ -77,6 +77,10 @@ struct Invited {
     QString role;
     QString file; // the invite written
 };
+// The file invite() would write for `person`, `out` as it takes it.
+[[nodiscard]] std::expected<QString, QString> inviteFile(const Library &library, const QString &which, const QString &person,
+                                                         const QString &out);
+
 // Makes `person` a member with `role` and writes their invite to `out` (a
 // file, or a folder to write it in; the current folder when empty).
 [[nodiscard]] std::expected<Invited, QString> invite(Library &library, const QString &which, const QString &person, SharedSpace::Role role,
