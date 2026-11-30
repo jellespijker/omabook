@@ -159,15 +159,7 @@ bool Library::exec(const QString &sql, const QVariantList &values) const {
     return true;
 }
 
-QSqlQuery Library::query(const QString &sql, const QVariantList &values) const {
-    QSqlQuery query(QSqlDatabase::database(m_connection));
-    query.prepare(sql);
-    // As they are: a null string asks for NULL, which finds nothing.
-    for (const QVariant &value : values)
-        query.addBindValue(value);
-    query.exec();
-    return query;
-}
+QSqlQuery Library::query(const QString &sql, const QVariantList &values) const { return m_statements->ask(sql, values); }
 
 std::expected<qint64, QString> Library::insert(const QString &sql, const QVariantList &values) const {
     std::optional<WriteTurn> turn; // as exec's

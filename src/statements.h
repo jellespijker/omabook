@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QSqlQuery>
 #include <QString>
 #include <QVariant>
 #include <QVariantList>
@@ -9,8 +10,6 @@
 #include <memory>
 #include <optional>
 #include <unordered_map>
-
-class QSqlQuery;
 
 // The statements of one database connection, each prepared once and run
 // again with new values (#104): preparing a statement costs about as much as
@@ -34,6 +33,11 @@ public:
     // (if it added one), or what the database said was wrong. A null string
     // is bound as the empty one, which the NOT NULL columns take.
     [[nodiscard]] std::expected<qint64, QString> run(const QString &sql, const QVariantList &values = {});
+    // A statement of the caller's own, run, to step through once from its first
+    // row: forward only, as else Qt keeps every row stepped over, a second copy
+    // of the answer, for as long as the statement lives (#354). The values are
+    // bound as they are.
+    [[nodiscard]] QSqlQuery ask(const QString &sql, const QVariantList &values = {}) const;
     // Calls `row` for each row a statement that asks something finds, in its
     // order. The values are bound as they are: a null string asks for NULL.
     void each(const QString &sql, const QVariantList &values, const std::function<void(const QSqlQuery &)> &row);

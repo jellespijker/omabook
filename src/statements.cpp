@@ -88,6 +88,17 @@ std::expected<qint64, QString> Statements::run(const QString &sql, const QVarian
     return use.query().lastInsertId().toLongLong();
 }
 
+QSqlQuery Statements::ask(const QString &sql, const QVariantList &values) const {
+    QSqlQuery query(QSqlDatabase::database(m_connection));
+    query.setForwardOnly(true);
+    query.prepare(sql);
+    // As they are: a null string asks for NULL, which finds nothing.
+    for (const QVariant &value : values)
+        query.addBindValue(value);
+    query.exec();
+    return query;
+}
+
 void Statements::each(const QString &sql, const QVariantList &values, const std::function<void(const QSqlQuery &)> &row) {
     Use use(*this, sql, values, false);
     if (!use.exec())
