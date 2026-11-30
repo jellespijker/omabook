@@ -84,9 +84,10 @@ Item {
             id: picture
             anchors.fill: parent
             source: tile.cover
-            // Decoded at the size it is shown, off the GUI thread: a shelf of
-            // hundreds of covers scrolls without a hitch.
-            sourceSize.width: tile.width > 220 ? 720 : 360
+            // Decoded at the pixels it is shown in, off the GUI thread: a
+            // shelf of hundreds of covers scrolls without a hitch. In steps,
+            // so a window being resized decodes a cover again only now and then.
+            sourceSize.width: Math.min(720, 180 * Math.max(1, Math.ceil(tile.width * Screen.devicePixelRatio / 180)))
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
         }
