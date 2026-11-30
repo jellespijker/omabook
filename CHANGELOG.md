@@ -12,6 +12,18 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-30
+
+A small release of two fixes, both worth a look. A window left open for hours could grow to several gigabytes: a sync now holds far less of the change log at once, and the memory background work used is given back to the system when it ends. On a made-up library of 1,500 books and about 90,000 changes, a sync's peak fell from 344–378 MB to 173–182 MB, with 57–69 MB kept after it instead of all of it; this was not measured on a real library or in a live window, and the roughly 700 MB that one real window still held after its free memory was given back by hand is not explained. And an agent over MCP now writes only new files, or into a folder, in your home folder or the temporary folder, never over a file and never in a hidden one. So what you may have asked of an agent before, such as an export or a book copied to a mounted drive or an e-reader, or a space folder there, is now yours to run from the command line, which works as before, and a second invite or snapshot needs a new name or place. This keeps those tools from writing something that runs, but is no sandbox for an agent that can also run a shell or edit your files. There is nothing to set up, your library stays in the same format as in 0.9.0, and computers and hubs on 0.9.0 and 0.9.1 sync with each other; update a hub too, to have it keep less memory. Coming from 0.8.1 or older, read what 0.9.0 says first: the library's format changed there.
+
+### Fixed
+
+- A window left open keeps far less memory, where it could grow to several gigabytes: a sync holds the change log in far less memory, and what a sync or another long job in the background used is given back to the system when it ends (#349).
+
+### Security
+
+- An agent over MCP could write outside Omabook's folders where what is written runs, such as autostart entries, systemd user units and shell start files, and `annotations_export` and `graph_export` wrote over any file. MCP tools now write only a new file, or into a folder, in your home folder or the temporary folder: never over a file that is there, never a hidden file or folder or where one leads. This holds for `space_invite` and `collection_share` too, so a second invite or snapshot needs a new name or place, and a space folder, export or copy on a mounted drive is now the command line's to do. A library Omabook knows is still switched to wherever it is; `sync_run` with `create` takes a folder named from the home folder there; and `book_convert` takes only a format as `to`, which could name any place. The command line works as before, and `omabook spaces invite` has `--keep` to leave a file that is there alone (#346).
+
 ## [0.9.0] - 2026-11-30
 
 Books made before can catch up with newer AI features, real events a book only names get their dates, and building a knowledge graph now also describes how the book is written. Fixes close ways a model could be told what lies past your place, and an agent over MCP could write into Omabook's own folders.

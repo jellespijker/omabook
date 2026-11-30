@@ -4,7 +4,8 @@
 // asks for (#316), Barbarian Units among the plugins (#319), and reports on unless turned off (#326), which
 // only a build with reports has to announce. And the 0.8.1 release's: approval for a plugin's own interface (#331).
 // And the 0.9.0 release's: books brought up to date with newer AI features (#318), real events dated from Wikidata
-// (#321), and how a book is written described as its graph is built (#342, #343).
+// (#321), and how a book is written described as its graph is built (#342, #343). And the 0.9.1 release's: less
+// memory held by a window left open (#349), and where MCP tools write (#346).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -42,5 +43,13 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("Building a graph now also describes how the chapters you read are written, in a few more AI requests. "
                     "{library.style_describe} does it for a book now; {global.settings} switches it off."),
          "", "library.style_describe", "library", ""},
+        {"window-memory", "0.9.1", Manual::tr("A window left open stays smaller"),
+         Manual::tr("A sync now needs far less memory, and what background work used is given back to the system when it "
+                    "ends, where a window left open for hours could grow to several gigabytes."),
+         "", "", "", ""},
+        {"agent-writes", "0.9.1", Manual::tr("Agents write only new files"),
+         Manual::tr("Over MCP, an agent writes only new files or into folders, in your home or temporary folder and never "
+                    "hidden ones. For a mounted drive or an e-reader, use the command line."),
+         "", "", "", ""},
     };
 }

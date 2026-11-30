@@ -1263,6 +1263,10 @@
   "Build": "Aufbauen",
   "Build the knowledge graph for books you have already read": "Den Wissensgraphen für bereits gelesene Bücher aufbauen",
   "Building a graph now also describes how the chapters you read are written, in a few more AI requests. {library.style_describe} does it for a book now; {global.settings} switches it off.": "Beim Aufbau eines Graphen wird nun auch beschrieben, wie die gelesenen Kapitel geschrieben sind, mit ein paar KI-Anfragen mehr. {library.style_describe} tut das für ein Buch sofort; {global.settings} schaltet es ab.",
+  "A window left open stays smaller": "Ein offenes Fenster bleibt kleiner",
+  "A sync now needs far less memory, and what background work used is given back to the system when it ends, where a window left open for hours could grow to several gigabytes.": "Ein Sync braucht jetzt viel weniger Speicher, und was Arbeit im Hintergrund belegt hat, geht danach ans System zurück; ein lange offenes Fenster konnte mehrere Gigabyte groß werden.",
+  "Agents write only new files": "Agenten schreiben nur neue Dateien",
+  "Over MCP, an agent writes only new files or into folders, in your home or temporary folder and never hidden ones. For a mounted drive or an e-reader, use the command line.": "Über MCP schreibt ein Agent nur neue Dateien oder in Ordner, im persönlichen oder temporären Ordner und nie in versteckte. Für ein eingehängtes Laufwerk oder einen E-Reader nimm die Befehlszeile.",
   "%1 things and %2 relations were added from %Ln books.": {
     "one": "%1 Dinge und %2 Beziehungen wurden aus %Ln Buch hinzugefügt.",
     "other": "%1 Dinge und %2 Beziehungen wurden aus %Ln Büchern hinzugefügt."

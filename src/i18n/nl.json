@@ -1263,6 +1263,10 @@
   "Build": "Opbouwen",
   "Build the knowledge graph for books you have already read": "De kennisgraaf opbouwen voor boeken die je al hebt gelezen",
   "Building a graph now also describes how the chapters you read are written, in a few more AI requests. {library.style_describe} does it for a book now; {global.settings} switches it off.": "Een graaf opbouwen beschrijft nu ook hoe de gelezen hoofdstukken geschreven zijn, met een paar AI-verzoeken extra. {library.style_describe} doet dat meteen voor een boek; {global.settings} zet het uit.",
+  "A window left open stays smaller": "Een open venster blijft kleiner",
+  "A sync now needs far less memory, and what background work used is given back to the system when it ends, where a window left open for hours could grow to several gigabytes.": "Een synchronisatie vraagt nu veel minder geheugen, en wat werk op de achtergrond gebruikte gaat daarna terug naar het systeem; een venster dat uren openstond kon enkele gigabytes groot worden.",
+  "Agents write only new files": "Agents schrijven alleen nieuw",
+  "Over MCP, an agent writes only new files or into folders, in your home or temporary folder and never hidden ones. For a mounted drive or an e-reader, use the command line.": "Via MCP schrijft een agent alleen nieuwe bestanden of in mappen, in je persoonlijke of tijdelijke map en nooit in verborgen. Gebruik voor een aangekoppelde schijf of e-reader de opdrachtregel.",
   "%1 things and %2 relations were added from %Ln books.": {
     "one": "%1 dingen en %2 relaties zijn toegevoegd uit %Ln boek.",
     "other": "%1 dingen en %2 relaties zijn toegevoegd uit %Ln boeken."
