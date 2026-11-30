@@ -53,11 +53,11 @@ class Columns {
 public:
     explicit Columns(const QSqlRecord &record) {
         for (std::size_t at = 0; at < names.size(); ++at)
-            m_places[at] = record.indexOf(names[at]);
+            m_places.at(at) = record.indexOf(names.at(at));
     }
 
     [[nodiscard]] QVariant of(const QSqlQuery &row, Column column) const {
-        const int place = m_places[std::to_underlying(column)];
+        const int place = m_places.at(std::to_underlying(column));
         return place < 0 ? QVariant() : row.value(place);
     }
 
