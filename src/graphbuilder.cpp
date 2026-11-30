@@ -11,6 +11,8 @@
 #include "aiversions.h"
 #include "chronology.h"
 #include "graphlinks.h"
+#include "historyjob.h"
+#include "historylookup.h"
 #include "prompts.h"
 
 namespace {
@@ -306,6 +308,24 @@ GraphBuild::Applied GraphBuild::apply(const Library &library, qint64 bookId, con
     return applied;
 }
 
+namespace {
+
+// The events a build named as real history, dated from Wikidata, no further than it went.
+void dateReal(const Library &library, const Document &document, const GraphPlace &upTo, const GraphBuild::Asker &ask,
+              GraphBuild::Built &built) {
+    if (!HistoryLookup::due(library, upTo.bookId, upTo))
+        return;
+    const auto done = HistoryLookup::run(
+        library, upTo.bookId, upTo,
+        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, upTo)), .model = ask, .stop = {}});
+    built.requests += done.requests;
+    built.times.dated += done.dated;
+    built.times.asked += done.asked;
+    built.problems << done.problems;
+}
+
+} // namespace
+
 GraphBuild::Built GraphBuild::build(Library &library, const Document &document, qint64 bookId, const GraphPlace &upTo, const Asker &ask,
                                     const Hooks &hooks) {
     Built built;
@@ -315,6 +335,9 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
     built.upTo = after.value_or(GraphPlace{bookId, 0, 0});
     // Already built this far, or further on an earlier reading.
     if (after && goal.notAfter(*after)) {
+        // What a lookup could not do before is tried again.
+        if (hooks.lookUp)
+            dateReal(library, document, goal, ask, built);
         built.complete = true;
         return built;
     }
@@ -347,6 +370,8 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
     built.upTo = goal;
     setBuiltTo(library, bookId, goal);
     AiVersions::reached(library, bookId, goal.inBook());
+    if (hooks.lookUp)
+        dateReal(library, document, goal, ask, built);
     built.complete = true;
     return built;
 }
@@ -362,6 +387,7 @@ void GraphBuilder::grow(qint64 bookId, const QList<GraphBuild::Passage> &passage
     m_bookId = bookId;
     m_chunks = GraphBuild::chunks(passages).mid(0, qMax(1, most));
     m_connect = connect;
+    m_passages = passages;
     next();
 }
 
@@ -378,6 +404,7 @@ void GraphBuilder::next() {
     std::unique_ptr<AiProvider> provider = m_chunks.isEmpty() ? nullptr : m_factory(&why);
     // Another library, or the book gone from it: what was asked is dropped.
     if (!provider || !library || library->root() != m_root || !library->book(m_bookId)) {
+        lookUp(library);
         m_chunks.clear();
         emit busyChanged();
         if (!why.isEmpty())
@@ -411,6 +438,13 @@ void GraphBuilder::next() {
     });
     emit busyChanged();
     m_call->ask(GraphBuild::request(*library, m_bookId, chunk));
+}
+
+// All that could be read is in: its real events are dated, beside the window.
+void GraphBuilder::lookUp(const Library *library) {
+    if (library && library->root() == m_root)
+        HistoryLookup::inBackground(*library, m_bookId, std::exchange(m_passages, {}), m_factory, this,
+                                    [this, book = m_bookId] { emit grown(book, 0, 0); });
 }
 
 // Asks for the connections across books when there is something new to

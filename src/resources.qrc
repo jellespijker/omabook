@@ -35,6 +35,7 @@
         <file alias="CollectionStrip.qml">CollectionStrip.qml</file>
         <file alias="CommandMenu.qml">CommandMenu.qml</file>
         <file alias="ChronologyCard.qml">ChronologyCard.qml</file>
+        <file alias="ChronologyLookup.qml">ChronologyLookup.qml</file>
         <file alias="ChronologyChip.qml">ChronologyChip.qml</file>
         <file alias="ChronologyEmpty.qml">ChronologyEmpty.qml</file>
         <file alias="ChronologyHeader.qml">ChronologyHeader.qml</file>

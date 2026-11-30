@@ -7,7 +7,10 @@
 #include <QVariantList>
 #include <algorithm>
 
+#include "chronologyhistory.h"
+#include "graphcontext.h"
 #include "library.h"
+#include "settings.h"
 
 using namespace Chronology;
 using namespace Qt::StringLiterals;
@@ -31,7 +34,7 @@ const auto tr = [](const char *text, const char *disambiguation = nullptr) {
     case Contradiction::Kind::Date:
         return tr("An order that its dates say can't be");
     case Contradiction::Kind::Times:
-        return tr("Two books give it times that can't both be");
+        return tr("It has times that can't both be");
     case Contradiction::Kind::Calendars:
         return tr("Two calendars are tied together two ways");
     }
@@ -45,7 +48,7 @@ const auto tr = [](const char *text, const char *disambiguation = nullptr) {
     case Contradiction::Kind::Date:
         return tr("The dates are followed, and the order is set aside.");
     case Contradiction::Kind::Times:
-        return tr("One time is followed: what you put in, else the more precise, else the first book's.");
+        return tr("One time is followed: what you put in, else what a book says, and a looked-up date last.");
     case Contradiction::Kind::Calendars:
         return tr("The first revealed is followed.");
     }
@@ -58,6 +61,8 @@ const auto tr = [](const char *text, const char *disambiguation = nullptr) {
     if (source.fact != 0)
         if (const auto time = EventTime::parse(QStringView(source.said)); time)
             said = ChronologyCard::when(*time);
+    if (source.looked)
+        said = tr("%1, looked up in Wikidata").arg(said);
     return {{"said", said}, {"where", ChronologyCard::where(library, source.revealed)}};
 }
 
@@ -84,6 +89,35 @@ const auto tr = [](const char *text, const char *disambiguation = nullptr) {
     const GraphPlace first = *std::ranges::min_element(event.met, {}, [](const GraphPlace &place) { return revealed(place); });
     const auto moment = event.node.id > 0 ? Graph::ofReader(library, first.bookId).firstMet(event.node.id, first.bookId) : std::nullopt;
     return ChronologyCard::where(library, moment.value_or(GraphMoment{.place = first, .anchor = {}}));
+}
+
+// What was found of an event in Wikidata, as the card shows it.
+[[nodiscard]] QVariantMap foundOf(const History::Item &item) {
+    return {{"id", item.id},         {"label", item.label}, {"description", item.description},
+            {"julian", item.julian}, {"url", item.url()},   {"when", ChronologyCard::when(item.time)}};
+}
+
+// The looked-up date of an event of one's own graph, as far as the reader
+// read, and whether it can be looked up (#321).
+[[nodiscard]] QVariantMap historyOn(const Library &library, qint64 event) {
+    // A shared graph's things are numbered below 0 here, and are not one's to date.
+    if (event <= 0)
+        return {};
+    const auto standing = historyOf(Graph(library).facts(event), GraphContext::readerKnows(library));
+    QVariantMap told;
+    QVariantList candidates;
+    if (standing) {
+        told.insert("state", History::Note::stateName(standing->note.state));
+        if (const auto &item = standing->note.item; item && standing->note.dates())
+            told.insert("item", foundOf(*item));
+        for (const History::Item &candidate : standing->note.candidates)
+            candidates << foundOf(candidate);
+    }
+    const bool canLookUp = Settings().historyLookup() && !told.contains("item") && told.value("state") != u"asked"_s;
+    told.insert("candidates", candidates);
+    told.insert("canLookUp", canLookUp);
+    told.insert("offered", canLookUp || told.contains("state"));
+    return told;
 }
 
 } // namespace
@@ -176,6 +210,7 @@ QVariantMap ChronologyCard::of(const Library &library, const Reading::Read &read
             {"involved", involved},
             {"books", books},
             {"contradictions", contradictions},
+            {"history", historyOn(library, event)},
             {"page", pageOf(library, *found, item)},
             {"graph", QVariantMap{{"node", event}, {"bookId", firstBook.bookId}}}};
 }

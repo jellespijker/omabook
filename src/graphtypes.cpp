@@ -4,6 +4,7 @@
 #include "annotationfinder.h"
 #include "annotationlayerview.h"
 #include "chronologycanvas.h"
+#include "chronologyhistorydesk.h"
 #include "chronologymodel.h"
 #include "chronologyproposals.h"
 #include "dictationkeys.h"
@@ -32,6 +33,8 @@ void registerGraphTypes() {
         qmlRegisterType<ChronologyCanvas>("Omabook", 1, 0, "ChronologyCanvas");
         // The branches the AI proposed, to take or not (#171).
         qmlRegisterType<ChronologyProposals>("Omabook", 1, 0, "ChronologyProposals");
+        // An event's date looked up in Wikidata, and the word on it (#321).
+        qmlRegisterType<ChronologyHistory>("Omabook", 1, 0, "ChronologyHistory");
         // The ink surface, for the window and for plugins' panels (#78).
         registerInkTypes();
         // A page of a PDF, for plugins' views and panels (#304).

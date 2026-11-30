@@ -65,6 +65,7 @@ struct Plan {
 struct Done {
     int books = 0, requests = 0;
     int times = 0, connections = 0, chapters = 0; // events dated, connections made, chapters described
+    int lookedUp = 0;                             // events dated from Wikidata (#321)
     QStringList problems;
     bool stopped = false; // it was asked to stop before the end
 

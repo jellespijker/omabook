@@ -25,7 +25,7 @@ struct Row {
     int version = 0;
 };
 
-constexpr std::array table{Row{Feature::Graph, "graph"_L1, 1}, Row{Feature::Chronology, "chronology"_L1, 1},
+constexpr std::array table{Row{Feature::Graph, "graph"_L1, 1}, Row{Feature::Chronology, "chronology"_L1, 2},
                            Row{Feature::Connections, "connections"_L1, 1}, Row{Feature::Style, "style"_L1, 1}};
 
 // What a version brought.
@@ -44,6 +44,8 @@ public:
         return {
             {Feature::Graph, 1, tr("The people, places and ideas of the book, and how they relate.")},
             {Feature::Chronology, 1, tr("When the book's events happen, on timelines.")},
+            {Feature::Chronology, 2,
+             tr("Events that really happened are dated from Wikidata, looked up by their name alone, which can be switched off.")},
             {Feature::Connections, 1, tr("Connections to the other books you have read.")},
             {Feature::Style, 1, tr("How each chapter is written.")},
         };

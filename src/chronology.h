@@ -11,6 +11,7 @@
 #include "eventtime.h"
 #include "graph.h"
 #include "graphlayers.h"
+#include "historynote.h"
 #include "library.h"
 
 // The chronology (#40): where the events of the books are in the time of
@@ -54,6 +55,9 @@ struct Dated {
     EventTime time;
     GraphMoment revealed;
     qint64 fact = 0;
+    // What was looked up, for a time that was (chronologyhistory.h): not what
+    // a book says, nor put in by hand.
+    std::optional<History::Item> looked = std::nullopt;
 };
 
 // Another event in order with this one. The relation is read from this

@@ -81,6 +81,8 @@ struct Names {
             text += u"  during "_s + names.events.value(within);
         if (item.contains("revealed"))
             text += u"  ("_s + names.where(item.value("revealed").toObject()) + u")"_s;
+        if (item.contains("looked_up"))
+            text += u"  looked up in Wikidata"_s;
         if (item.value("shared").toBool())
             text += u"  shared"_s;
         lines << text;

@@ -52,7 +52,9 @@
 // - **One time per event**: within a book the last revealed (a later page
 //   refines an earlier one); across books what was put in by hand, else the
 //   most precise, else the exact over the approximate, else the first book's
-//   (chosen()). A time of another book that disagrees with it is reported.
+//   (chosen()). A looked-up time (chronologyhistory.h) places an event only
+//   where no book and no hand gives it one. A time of another book, or a
+//   looked-up one, that disagrees with it is reported.
 namespace Chronology {
 
 // What a chronology is made from: the events, the timelines and what is
@@ -88,6 +90,7 @@ struct Source {
     qint64 event = 0; // the event it is of; for a relation, its first
     QString said;     // "The siege before The flood", or the time as kept
     GraphMoment revealed;
+    bool looked = false; // a time that was looked up (chronologyhistory.h)
 
     [[nodiscard]] QJsonObject toJson() const;
 };

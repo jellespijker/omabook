@@ -23,6 +23,9 @@ struct Timed {
     int placed = 0;  // events put on a timeline
     int proposed = 0; // branches proposed (chronologybranch.h)
     int dropped = 0;  // times, orders and branches given that were none, or of no event
+    // Of the events named as real history, once looked up (historylookup.h).
+    int dated = 0;    // placed by a looked-up date
+    int asked = 0;    // waiting for the reader's word on which it is
 
     Timed &operator+=(const Timed &other);
     [[nodiscard]] QJsonObject toJson() const;
@@ -43,5 +46,9 @@ using NodeOf = std::function<qint64(const QString &name)>;
 // (chronologybranch.h), and the events it names are put on it alone.
 [[nodiscard]] Timed applyTimes(Graph &graph, const Library &library, qint64 bookId, const QList<Passage> &passages,
                                const QJsonObject &answer, const NodeOf &nodeOf);
+
+// Notes the events an answer names as real history ("real", the name they are
+// known by), each revealed where the text says it, to be looked up.
+void applyReal(Graph &graph, qint64 bookId, const QList<Passage> &passages, const QJsonObject &answer, const NodeOf &nodeOf);
 
 } // namespace GraphBuild

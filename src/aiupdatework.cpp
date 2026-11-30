@@ -9,6 +9,7 @@
 #include "graphkeep.h"
 #include "graphlinks.h"
 #include "graphtimespass.h"
+#include "historylookup.h"
 #include "styleprofile.h"
 
 namespace {
@@ -142,6 +143,27 @@ void dateEvents(Run &run, const Span &span, const Document &document) {
         run.said();
     }
     advance(run.library, book, Feature::Chronology, span, span.end);
+}
+
+// The events the reading named as real history, dated from Wikidata (#321):
+// no further than what was sent, and any request to the model is the plan's.
+void lookUpReal(Run &run, const Span &span, const Document &document) {
+    const qint64 book = run.item.book;
+    if (run.ended || !HistoryLookup::due(run.library, book, span.cap(book)))
+        return;
+    const HistoryLookup::Model model = [&run](const AiRequest &request, QString *answer, QString *) {
+        const auto got = ask(run, request);
+        *answer = got.value_or(QString());
+        return got.has_value();
+    };
+    const auto done = HistoryLookup::run(
+        run.library, book, span.cap(book),
+        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, span.cap(book))), .model = model, .stop = run.stop});
+    run.done.lookedUp += done.dated;
+    for (const QString &problem : done.problems)
+        if (!problem.isEmpty())
+            run.done.problems << run.item.title + ": " + problem;
+    run.said();
 }
 
 void describeAgain(Run &run, const StyleDescribe::Again &again) {
@@ -286,6 +308,8 @@ void AiUpdateWork::bringUp(Run &run, const Due &due) {
         readAgain(run, *due.graph, due.chronology, *document);
     else if (due.chronology)
         dateEvents(run, *due.chronology, *document);
+    if (const auto &read = due.graph ? due.graph : due.chronology)
+        lookUpReal(run, *read, *document);
     if (due.style && !run.ended)
         describeAgain(run, *due.style);
     if (due.connections && !run.ended)

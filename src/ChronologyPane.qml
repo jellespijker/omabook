@@ -319,6 +319,7 @@ FocusScope {
                 height: pane.cardBeside ? parent.height : body.underHeight
                 beside: pane.cardBeside
                 event: pane.event
+                browser: chronology
                 onPage: pane.backToPage()
                 onGraph: pane.showInGraph()
                 onClose: {

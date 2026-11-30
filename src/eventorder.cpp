@@ -487,7 +487,8 @@ std::optional<Chronology::Source> Arrangement::source(qint64 event) const {
 }
 
 Chronology::Source Arrangement::timeSource(qint64 event, const Dated &dated) {
-    return {.edge = 0, .fact = dated.fact, .event = event, .said = dated.time.written(), .revealed = dated.revealed};
+    return {.edge = 0,           .fact = dated.fact,         .event = event,
+            .said = dated.time.written(), .revealed = dated.revealed, .looked = dated.looked.has_value()};
 }
 
 void Arrangement::report(Contradiction::Kind kind, QList<qint64> events, QList<Source> sources, const Source &setAside) {

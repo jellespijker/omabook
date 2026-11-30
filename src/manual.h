@@ -144,6 +144,7 @@ private:
     static Topic aiTopic();
     // The help's page on the hub and the snapshots (hubtopic.cpp).
     static Topic hubTopic();
+    static Topic chronologyTopic();
     // The help's page on crash reports (reporttopic.cpp).
     static Topic reportTopic();
 

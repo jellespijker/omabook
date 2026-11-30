@@ -11,7 +11,8 @@
 
 Assistant::Assistant(Reader *reader, Factory factory, QObject *parent)
     : QObject(parent), m_reader(reader), m_factory(std::move(factory)),
-      m_graph([this](QString *why) { return m_factory(why); }, [this] { return m_reader->library(); }) {
+      // A copy: the lookup of real events calls it beside the window, which may be gone by then (#321).
+      m_graph(m_factory, [this] { return m_reader->library(); }) {
     // Another book is another conversation.
     // (The same book read anew, because it grew, is the same conversation.)
     connect(m_reader, &Reader::bookChanged, this, [this] {

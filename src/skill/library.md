@@ -36,7 +36,10 @@ omabook chronology set-when "The siege" 1944-06-06 # or a span 1939..1945, --cal
 omabook chronology order "The flood" before "The siege"   # before, after, during, same
 omabook chronology timeline add "The Third Age" --kind world
 omabook chronology place "The siege" on "The Third Age"
+omabook chronology lookup "Battle of Poitiers"      # date a real event from Wikidata (only its name is sent)
 ```
+
+A lookup that finds several events of the name places none: show the user the candidates and, on their word, `lookup <event> --pick <id>` or `--refuse`. `lookup off` switches looking up off.
 
 What is put in by hand is marked `"by_hand"` and wins over what the books say; ask the user before correcting what a book said. An event or a timeline is its number or its name. The AI notes the times as it builds a book's graph; for a book built before, rebuild it (it costs AI calls, so say so first):
 

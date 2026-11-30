@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <optional>
 
@@ -11,20 +12,22 @@
 
 class GraphKeep;
 
-// A book's chronology made for a graph built before it had one (#318): only
-// what is missing is asked for. The model is shown the text again with the
-// names of the events the graph already holds there that have no time, and
-// says only when each happens, in what order and on which timeline. No thing
-// or relation of another kind is made, and a stretch with no such event isn't
-// sent at all.
+// A book's chronology made for a graph built before it had what there is now
+// (#318, #321): only what is missing is asked for. The model is shown the text
+// again with the names of the events the graph already holds there that were
+// not looked at as real history, and says when each happens, in what order and
+// on which timeline, and which really happened. Of an event that has a time,
+// only that last is taken. No thing or relation of another kind is made, and a
+// stretch with no such event isn't sent at all.
 namespace GraphTimesPass {
 
-// One request's passages, and the events first met in them that have no time.
+// One request's passages, and the events first met in them to ask about.
 struct Part {
     QList<GraphBuild::Passage> passages;
     QList<GraphNode> events; // each as its reader knows it at the end of the part
+    QSet<qint64> dated;      // those of them that have a time
 };
-// Whether any event first met between those places has no time.
+// Whether there is an event to ask about first met between those places.
 [[nodiscard]] bool due(const Library &library, qint64 bookId, const std::optional<GraphPlace> &after, const GraphPlace &upTo);
 // What there is to ask between one place (the start when empty) and another.
 // A part without events is among them, to be passed over.

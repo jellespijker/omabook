@@ -97,7 +97,9 @@ struct Built {
     const GraphBuild::Built built = GraphBuild::build(library, document, book, end, ask, {.said = [&said](const GraphBuild::Built &now) {
                                                           if (said)
                                                               said(now.requests);
-                                                      }});
+                                                      },
+                                                      // A hub asks Wikidata nothing (#321).
+                                                      .lookUp = false});
     Built done{.requests = built.requests, .nodes = built.nodes, .edges = built.edges, .complete = built.complete};
     if (!built.complete)
         return done;

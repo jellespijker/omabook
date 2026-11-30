@@ -10,6 +10,8 @@ import QtQuick.Layouts
 Rectangle {
     id: card
     property var event: ({})
+    // The ChronologyBrowser the event is of, for its looked-up date.
+    property var browser
     // Beside the picture (a line on its inner edge), or under it (along its top).
     property bool beside: true
     signal page()
@@ -120,6 +122,11 @@ Rectangle {
                 text: qsTr("During %1").arg(card.event.during || "")
                 color: theme.colors.muted
                 wrapMode: Text.Wrap
+            }
+            ChronologyLookup {
+                Layout.fillWidth: true
+                browser: card.browser
+                event: card.event
             }
             // Who and what it involves: each a filter, a tap away.
             Flow {

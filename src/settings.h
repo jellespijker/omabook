@@ -45,6 +45,7 @@ class Settings : public QObject {
     // Whether the margin column of a book's notes is folded away (#167).
     Q_PROPERTY(bool marginFolded READ marginFolded WRITE setMarginFolded NOTIFY changed)
     // Whether crash reports are sent (#13), and whether it was said what they hold.
+    Q_PROPERTY(bool historyLookup READ historyLookup WRITE setHistoryLookup NOTIFY changed)
     Q_PROPERTY(bool reports READ reports WRITE setReports NOTIFY changed)
     Q_PROPERTY(bool reportsTold READ reportsTold WRITE setReportsTold NOTIFY changed)
     Q_PROPERTY(int pages READ pages WRITE setPages NOTIFY changed)
@@ -140,6 +141,10 @@ public:
     // page takes its room, and a dot beside a line opens the notes on it.
     bool marginFolded() const { return m_values.value("margin_folded").toBool(false); }
     void setMarginFolded(bool on) { set("margin_folded", on); }
+    // Whether the names of real events in the books are looked up in Wikidata
+    // for their dates (#321, "history_lookup"): on unless turned off.
+    bool historyLookup() const { return m_values.value("history_lookup").toBool(true); }
+    void setHistoryLookup(bool on) { set("history_lookup", on); }
     // Whether crash reports are sent (#13, "reports"): on unless turned off,
     // and read before anything is set up by reportconfig.h, which takes
     // anything but true for off. The run that first says what they hold sends

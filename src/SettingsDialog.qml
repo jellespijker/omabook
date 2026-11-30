@@ -133,6 +133,13 @@ AppPopup {
         // Off, each collection at the top of the library is a tenant of the
         // graph, its books' knowledge apart from the others' (ADR 0003).
         WrapCheckBox {
+            objectName: "historyLookup"
+            Layout.fillWidth: true
+            text: qsTr("Chronology: look up the dates of real events in Wikidata, sending only each event's name")
+            checked: settings.historyLookup
+            onToggled: settings.historyLookup = checked
+        }
+        WrapCheckBox {
             objectName: "graphOneTenant"
             Layout.fillWidth: true
             text: qsTr("Knowledge graph: one for the whole library, not one per top-level collection")

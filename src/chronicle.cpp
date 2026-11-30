@@ -1,5 +1,7 @@
 #include "chronicle.h"
 
+#include "chronologyhistory.h"
+
 #include <QJsonArray>
 #include <QMap>
 #include <QSet>
@@ -126,6 +128,8 @@ private:
     for (const GraphFact &fact : facts)
         if (const auto time = fact.when(); time && known(fact.revealed.place))
             times.append({.time = *time, .revealed = fact.revealed, .fact = fact.id});
+    if (const auto looked = Chronology::lookedUp(facts, known))
+        times.append(*looked);
     return times;
 }
 

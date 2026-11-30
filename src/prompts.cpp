@@ -166,7 +166,8 @@ QJsonObject graphShape() {
                                        {"quote", typed("string")},
                                        {"same_as", typed("string")},
                                        {"when", typed("object")},
-                                       {"timeline", typed("string")}},
+                                       {"timeline", typed("string")},
+                                       {"real", typed("string")}},
                                       {"kind", "name", "summary", "section"});
     const QJsonObject edge = objectOf({{"from", typed("string")},
                                        {"to", typed("string")},
@@ -195,7 +196,10 @@ QString Prompts::timeRules() {
                           "event where it goes another way (an event node), \"section\", \"quote\"}, and give the events that happen "
                           "otherwise that name as their \"timeline\", never \"history\". It is only a proposal: the reader decides.\n"
                           "- Events in order: an edge \"before\", \"after\", \"during\" or \"same time as\" between two events, as "
-                          "the text tells it (\"three years later\", a flashback); add \"inferred\": true when you conclude it.\n");
+                          "the text tells it (\"three years later\", a flashback); add \"inferred\": true when you conclude it.\n"
+                          "- An event of our own world's history that the text speaks of is an event node with \"real\": the name it "
+                          "is known by, in the book's language (\"Battle of Poitiers\"). Never for an invented event, or one that "
+                          "goes otherwise in this book. Give no date for it that the text doesn't give.\n");
 }
 
 AiRequest Prompts::graphExtraction(const BookMeta &book, const QString &known, const QString &text, const QString &elsewhere) {

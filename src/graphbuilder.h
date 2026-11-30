@@ -74,6 +74,9 @@ struct Built {
 struct Hooks {
     std::function<void(const Built &)> said; // hears of each request as it is answered
     GraphKeep *keep = nullptr;               // for a build that reads text again
+    // Dates the events named as real history from Wikidata, when the build is
+    // done and the lookup is on (historylookup.h).
+    bool lookUp = true;
 };
 // Brings the graph of a book up to a place, a request at a time, each
 // starting where the last ended. A call that fails stops it there, to be
@@ -113,9 +116,11 @@ signals:
 private:
     void next();
     bool connectNow(Library *library);
+    void lookUp(const Library *library);
 
     Factory m_factory;
     LibraryNow m_library;
+    QList<GraphBuild::Passage> m_passages; // what was read, for the real events it names
     QString m_root; // the library the book is in, by its folder
     qint64 m_bookId = 0;
     QList<QList<GraphBuild::Passage>> m_chunks;

@@ -30,7 +30,7 @@ namespace ChronologyCard {
 [[nodiscard]] QVariantMap where(const Library &library, const GraphMoment &moment);
 
 // What the card shows of an event: {id, name, summary, from, when, said,
-// timelines, during, involved, books, contradictions, page, graph}.
+// timelines, during, involved, books, contradictions, history, page, graph}.
 // `laneName` names a lane of the chart.
 [[nodiscard]] QVariantMap of(const Library &library, const Chronology::Reading::Read &read, const Chronology::Chart::Chart &chart,
                              qint64 event, const std::function<QString(int)> &laneName);

@@ -22,13 +22,14 @@ using Relation = Chronology::Orderer::Relation;
 } // namespace
 
 QList<Dated> Chronology::latestOfEachBook(const QList<Dated> &times) {
-    QMap<qint64, Dated> latest;
+    QMap<std::pair<bool, qint64>, Dated> latest; // what was looked up apart from what the book says
     for (const Dated &dated : times) {
         if (!dated.time.on.any())
             continue;
-        const auto kept = latest.constFind(dated.revealed.place.bookId);
+        const std::pair of{dated.looked.has_value(), dated.revealed.place.bookId};
+        const auto kept = latest.constFind(of);
         if (kept == latest.cend() || std::pair{ofTime(*kept), kept->fact} <= std::pair{ofTime(dated), dated.fact})
-            latest.insert(dated.revealed.place.bookId, dated);
+            latest.insert(of, dated);
     }
     return latest.values();
 }
@@ -82,8 +83,8 @@ std::optional<Dated> Chronology::chosen(const QList<Dated> &times) {
     if (latest.isEmpty())
         return std::nullopt;
     return *std::ranges::min_element(latest, {}, [](const Dated &dated) {
-        return std::tuple{dated.revealed.place.bookId != 0, -static_cast<int>(dated.time.precision()), dated.time.approximate,
-                          dated.revealed.place.bookId, dated.fact};
+        return std::tuple{dated.looked.has_value(), dated.revealed.place.bookId != 0, -static_cast<int>(dated.time.precision()),
+                          dated.time.approximate, dated.revealed.place.bookId, dated.fact};
     });
 }
 
@@ -93,6 +94,8 @@ QJsonObject Chronology::Source::toJson() const {
         object.insert("edge", edge);
     if (fact != 0)
         object.insert("fact", fact);
+    if (looked)
+        object.insert("looked_up", true);
     return object;
 }
 
@@ -117,8 +120,8 @@ QString Chronology::Contradiction::rule() const {
     case Kind::Date:
         return u"The times say otherwise: dates win over relations, and the relation is set aside."_s;
     case Kind::Times:
-        return u"The books give the event times that can't both be: the time put in by hand wins, else the most precise, "
-               "else the first book's."_s;
+        return u"The event has times that can't both be: the time put in by hand wins, else the most precise a book gives, "
+               "else the first book's; a looked-up date comes last."_s;
     case Kind::Calendars:
         return u"Two times tie the same calendars apart by different years: the first revealed is kept."_s;
     }
@@ -143,6 +146,12 @@ QJsonObject Chronology::Item::toJson() const {
         when.insert("precision", EventTime::name(time->time.precision()));
         object.insert("time", when);
         object.insert("revealed", momentJson(time->revealed));
+        if (time->looked) {
+            QJsonObject found = time->looked->toJson();
+            found.insert("source", "Wikidata");
+            found.insert("url", time->looked->url());
+            object.insert("looked_up", found);
+        }
     }
     if (extent && extent->from)
         object.insert("from", *extent->from);

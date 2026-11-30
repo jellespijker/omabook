@@ -12,6 +12,7 @@
 #include "formats.h"
 #include "graphlinks.h"
 #include "graphtimespass.h"
+#include "settings.h"
 #include "styledescribe.h"
 
 namespace {
@@ -40,6 +41,9 @@ void count(const Library &library, const Due &due, const Document &document, AiU
         for (const auto &part : GraphTimesPass::parts(library, book, document, due.chronology->after(book), due.chronology->cap(book)))
             if (!part.events.isEmpty())
                 add(GraphBuild::size(part.passages));
+    // One more at most, to tell real events of the same name apart (#321).
+    if ((due.graph || due.chronology) && Settings().historyLookup())
+        ++item.requests;
     if (due.style)
         if (const auto asked = StyleDescribe::asked(library, book, *due.style))
             for (const auto &chapters : *asked)
@@ -149,6 +153,7 @@ QJsonObject AiUpdate::Done::toJson() const {
     return {{"books", books},
             {"requests", requests},
             {"times", times},
+            {"looked_up", lookedUp},
             {"connections", connections},
             {"chapters", chapters},
             {"stopped", stopped},

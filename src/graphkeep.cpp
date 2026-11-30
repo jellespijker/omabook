@@ -208,10 +208,10 @@ bool GraphKeep::admits(const Graph &graph, qint64 node, const QString &kind, con
     };
     if (kind == "summary"_L1)
         return known && takesSummary(m_mode, *known, facts);
-    // A time it has stays, and so does a word on a branch.
+    // A time it has stays, and so does a word on a branch or on real history.
     if (kind == "when"_L1 && m_mode == Mode::Again)
         return std::ranges::none_of(facts, [](const GraphFact &fact) { return fact.kind == "when"_L1 && fact.revealed.place.bookId == 0; });
-    if (kind == "when"_L1 || kind == Chronology::standingFact())
+    if (kind == "when"_L1 || kind == Chronology::standingFact() || kind == History::factKind())
         return !has(kind);
     return true;
 }

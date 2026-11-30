@@ -210,14 +210,15 @@ private slots:
         // The estimate sends nothing, and a stretch with no event in it isn't counted.
         const AiUpdate::Plan plan = AiUpdate::plan(shelf.library, {shelf.book});
         QCOMPARE(plan.books, 1);
-        QCOMPARE(plan.requests, 3);
+        // Three stretches of text, and one request held for telling real events of the same name apart (#321).
+        QCOMPARE(plan.requests, 4);
         QVERIFY(plan.tokens() > plan.characters / 4);
         QVERIFY(!AiVersions::of(shelf.library, shelf.book, Feature::Chronology));
 
         Model model;
         const AiUpdate::Done done = AiUpdate::run(shelf.library, plan, model.asker());
         QVERIFY2(done.problems.isEmpty(), qPrintable(done.problems.join(u'\n')));
-        QCOMPARE(model.asked.size(), plan.requests);
+        QCOMPARE(model.asked.size(), plan.requests - 1); // no event was named as real
         QVERIFY(std::ranges::all_of(model.asked, Model::datesOnly));
         QCOMPARE(done.times, 3);
         for (const char *event : {"The lamp is lit", "The wardens land", "The harbour freezes"})
@@ -228,7 +229,7 @@ private slots:
         QVERIFY(behindOf(shelf.library, shelf.book).isEmpty());
         // The same plan again sends nothing.
         QCOMPARE(AiUpdate::run(shelf.library, plan, model.asker()).requests, 0);
-        QCOMPARE(model.asked.size(), plan.requests);
+        QCOMPARE(model.asked.size(), plan.requests - 1);
     }
 
     void nothingPastThePlaceIsSent_data() {
@@ -287,7 +288,7 @@ private slots:
         builtBefore(shelf.library, shelf.book);
         readTo(shelf.library, shelf.book, {.section = 0, .fraction = 1.0});
         const AiUpdate::Plan plan = AiUpdate::plan(shelf.library, {shelf.book});
-        QCOMPARE(plan.requests, 1);
+        QCOMPARE(plan.requests, 2); // the text, and the one held for namesakes (#321)
         // Read on between the estimate and the yes: still only what was estimated.
         readTo(shelf.library, shelf.book, {.section = 2, .fraction = 1.0});
         QVERIFY(AiUpdate::plan(shelf.library, {shelf.book}).mark() != plan.mark());
@@ -541,7 +542,7 @@ private slots:
         QVERIFY2(ran.code == 0, qPrintable(ran.errors));
         QVERIFY(ran.output.contains(u"The Keeper of Saltmere"_s));
         ran = machine.omabook(QStringList{u"ai"_s, u"update"_s, u"--behind"_s} + in);
-        QVERIFY(ran.output.contains(u"1 books, 1 requests"_s));
+        QVERIFY(ran.output.contains(u"1 books, 2 requests"_s));
         QVERIFY(ran.output.contains(u"Nothing was sent"_s));
         ran = machine.omabook(QStringList{u"ai"_s, u"update"_s, QString::number(book), u"--estimate"_s, u"--yes"_s, u"--json"_s} + in);
         const QString mark = QJsonDocument::fromJson(ran.output.toUtf8()).object().value("plan").toString();

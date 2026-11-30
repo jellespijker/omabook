@@ -196,6 +196,8 @@ private:
 
 Timed &Timed::operator+=(const Timed &other) {
     proposed += other.proposed;
+    dated += other.dated;
+    asked += other.asked;
     times += other.times;
     orders += other.orders;
     placed += other.placed;
@@ -204,7 +206,8 @@ Timed &Timed::operator+=(const Timed &other) {
 }
 
 QJsonObject Timed::toJson() const {
-    return {{"times", times}, {"orders", orders}, {"placed", placed}, {"proposed", proposed}, {"dropped", dropped}};
+    return {{"times", times}, {"orders", orders}, {"placed", placed}, {"proposed", proposed},
+            {"dropped", dropped}, {"looked_up", dated}, {"asked", asked}};
 }
 
 bool GraphBuild::ofOrder(const QString &relation) { return Chronology::orderRelations().contains(relation.simplified().toLower()); }
@@ -230,5 +233,25 @@ Timed GraphBuild::applyTimes(Graph &graph, const Library &library, qint64 bookId
     for (qsizetype index = 0; index < edges.size() && index < mostEdges; ++index)
         if (const QJsonObject edge = edges.at(index).toObject(); ofOrder(edge.value("relation"_L1).toString()))
             laying.order(edge, nodeOf);
+    applyReal(graph, bookId, passages, answer, nodeOf);
     return laying.timed;
+}
+
+void GraphBuild::applyReal(Graph &graph, qint64 bookId, const QList<Passage> &passages, const QJsonObject &answer, const NodeOf &nodeOf) {
+    const QJsonArray nodes = answer.value("nodes"_L1).toArray();
+    for (qsizetype index = 0; index < nodes.size() && index < mostNodes; ++index) {
+        const QJsonObject node = nodes.at(index).toObject();
+        History::Note note;
+        note.name = node.value("real"_L1).toString().simplified();
+        if (note.name.isEmpty() || note.name.size() > History::mostName)
+            continue;
+        const QString name = node.value("name"_L1).toString().simplified();
+        const qint64 id = nodeOf(name);
+        const auto known = id > 0 ? graph.node(id) : std::nullopt;
+        if (!known || known->kind != "event"_L1)
+            continue;
+        const int section = sectionOf(node.value("section"_L1));
+        const GraphMoment met = placeOf(bookId, passages, section, {name});
+        graph.learn(id, History::factKind(), note.written(), revealedAt(bookId, passages, section, node.value("quote"_L1), met));
+    }
 }

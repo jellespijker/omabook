@@ -17,6 +17,7 @@
 #include "chronologyprint.h"
 #include "graph.h"
 #include "graphtools.h"
+#include "historycommands.h"
 #include "library.h"
 #include "numberoptions.h"
 #include "settings.h"
@@ -50,7 +51,12 @@ constexpr auto usage = "Usage: omabook chronology [book] [options]\n\n"
                        "                                             A timeline the same as another up to an event and its own\n"
                        "                                             after it: alternate history, from real history\n"
                        "  chronology timeline accept|refuse <branch>\n"
-                       "                                             Take a branch the AI proposed, or not\n\n"
+                       "                                             Take a branch the AI proposed, or not\n"
+                       "  chronology lookup [event|--book id]        Date a real event, or a book's, from Wikidata; with neither,\n"
+                       "                                             what waits for your word\n"
+                       "  chronology lookup <event> --pick <id>|--refuse\n"
+                       "                                             Which of what was found it is, or none of them\n"
+                       "  chronology lookup on|off                   Switch looking up on or off\n\n"
                        "An event or a timeline is its number or its name. What is put in by hand wins over what the books say, and is\n"
                        "marked so. Times are Y, Y-MM, Y-MM-DD, Y-MM-DDTHH or Y-MM-DDTHH:MM, on the Gregorian calendar unless --calendar\n"
                        "names the story's own. `omabook graph chronology` is the same command. Every command takes --json and\n"
@@ -100,6 +106,9 @@ void addOptions(QCommandLineParser &parser) {
     parser.addOption({"format", "Write it as a file other tools read: json, csv, graphml or dot.", "format"});
     parser.addOption(
         {"output", "With --format: write to this file instead of printing; its suffix names the format when none is.", "file"});
+    parser.addOption({"book", "lookup: the events of this book, by its number.", "book"});
+    parser.addOption({"pick", "lookup: the one found that the event is, by its id.", "id"});
+    parser.addOption({"refuse", "lookup: the event is none of those found."});
     parser.addOption({"kind", "timeline add: whose it is: book, series, world, history or reader (the default).", "kind"});
 }
 
@@ -170,6 +179,11 @@ void addOptions(QCommandLineParser &parser) {
     return std::nullopt;
 }
 
+// Whether the words name more than the one book there is to read.
+[[nodiscard]] bool tooMany(const QStringList &words, bool writing) {
+    return !writing && words.size() > 1 && words.first() != "lookup"_L1;
+}
+
 // The chronology as a file, printed or written where --output says.
 int exportTo(const QJsonObject &answer, const QCommandLineParser &parser) {
     const QString output = parser.value("output");
@@ -222,11 +236,13 @@ int runChronologyCli(const QStringList &arguments) {
     const QStringList words = parser.positionalArguments();
     static const QStringList writers{"set-when", "order", "place", "timeline"};
     const bool writing = writers.contains(words.value(0));
-    if (!writing && words.size() > 1)
+    if (tooMany(words, writing))
         return failLine(QString::fromLatin1(usage));
     const auto library = openLibrary(parser);
     if (!library)
         return failLine(library.error());
+    if (words.value(0) == "lookup"_L1)
+        return runLookup(**library, words.mid(1), parser);
     Answer answer;
     if (writing) {
         const auto made = written(**library, words, parser);

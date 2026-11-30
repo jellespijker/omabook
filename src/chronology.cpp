@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "booksides.h"
+#include "chronologyhistory.h"
 
 using namespace Qt::StringLiterals;
 
@@ -55,6 +56,10 @@ constexpr auto eventKind = "event"_L1;
     for (const GraphFact &fact : facts)
         if (const auto time = fact.when(); time && fact.node == event && known(fact.revealed.place))
             times.append({.time = *time, .revealed = fact.revealed, .fact = fact.id});
+    QList<GraphFact> own = facts;
+    own.removeIf([event](const GraphFact &fact) { return fact.node != event; });
+    if (const auto looked = Chronology::lookedUp(own, known))
+        times.append(*looked);
     std::ranges::stable_sort(times, {}, [](const Chronology::Dated &dated) {
         const GraphPlace &at = dated.revealed.place;
         return std::tuple{at.bookId == 0, at.bookId, at.section, at.fraction};
@@ -177,7 +182,10 @@ QJsonObject Known::toJson() const {
     for (const Dated &dated : times) {
         QJsonObject time = dated.time.toJson();
         time.insert("precision", EventTime::name(dated.time.precision()));
-        when << withRevealed({{"time", time}}, dated.revealed);
+        QJsonObject told{{"time", time}};
+        if (dated.looked)
+            told.insert("looked_up", dated.looked->toJson());
+        when << withRevealed(told, dated.revealed);
     }
     for (const Ordered &other : order) {
         QJsonObject object{{"relation", other.relation}, {"other", other.other.id}, {"other_name", other.other.name}};

@@ -43,6 +43,7 @@ public:
         // Asking a catalog or a plugin's source for a book's details (services).
         CatalogTurnsAway,   // {catalog}
         CatalogUnreachable, // {catalog, the network's reason}
+        CatalogAnswerStrange, // {catalog}: its answer can't be read
         SourceTooSlow,      // {source}, counted: the seconds it was given
         SourceSaid,         // {source, what it said}
         SourceStopped,      // {source}
@@ -181,6 +182,11 @@ public:
         AiUpdateUpToDate, // {}
         AiUpdateAhead,    // {}: what is behind lies past the reader's place
         AiUpdateNoFile,   // {}
+        // Dating real events from Wikidata (#321).
+        HistoryLookupOff,    // {}
+        HistoryNotKept,      // {}
+        HistoryNoCandidate,  // {the id asked for}
+        HistoryNotLookedUp,  // {}
         MeaningNoText,    // {}: the book has no words to index
         MeaningCancelled, // {}
         // A book's details written into its EPUB (formats, library; #74).
