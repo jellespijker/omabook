@@ -17,17 +17,13 @@ constexpr QLatin1StringView fieldMark{"noted:"};
 
 [[nodiscard]] QJsonObject parseObject(const QString &text) { return QJsonDocument::fromJson(text.toUtf8()).object(); }
 
-// What a relation's "link" says of it: its ends and kind, its own note and
-// the earliest moment it was learned at, and what it carried of the others.
+// What a relation's "link" says of it: its ends and kind, the earliest moment
+// it was learned at, and what it carried of the others.
 void foldLink(ReducedEdge &edge, const SpaceStamp &link) {
     const QJsonObject obj = parseObject(link.value);
     edge.sourceGid = obj.value("source").toString();
     edge.targetGid = obj.value("target").toString();
     edge.kind = obj.value("kind").toString();
-    if (const QString note = obj.value("note").toString(); !note.isEmpty() || edge.note.hlc < 0) {
-        if (const SpaceStamp said{link.hlc, link.device, note.isEmpty() ? 0 : 1, note}; said > edge.note)
-            edge.note = said;
-    }
     const QMap<QString, QString> noted = EdgeNotes::byKey(obj.value("notes").toString());
     for (auto note = noted.cbegin(); note != noted.cend(); ++note)
         EdgeNotes::take(edge.notes, note.key(), {link.hlc, link.device, 0, note.value()});
@@ -37,6 +33,28 @@ void foldLink(ReducedEdge &edge, const SpaceStamp &link) {
         edge.bookGid = bookGid;
         edge.learned = candidate;
         edge.hasLearned = true;
+    }
+}
+
+// What a "link" notes of the relation, once the moment it was learned at is
+// settled. A note goes with its place (#341): the relation's own is the latest
+// said at that place of that book, or at no book's (by hand); one said further
+// on in the book is not told earlier, so not taken; another book's is that
+// book's note of it, as when it is said here (graph.h).
+void noteOfLink(ReducedEdge &edge, const SpaceStamp &link) {
+    const QJsonObject obj = parseObject(link.value);
+    const QString note = obj.value("note").toString();
+    const QString bookGid = obj.value("book").toString();
+    if (!bookGid.isEmpty() && bookGid != edge.bookGid) {
+        if (!note.isEmpty())
+            EdgeNotes::take(edge.notes, u"books:"_s + bookGid, {link.hlc, link.device, 0, note});
+        return;
+    }
+    if (!bookGid.isEmpty() && BookPlace::fromJson(obj) != edge.learned.place)
+        return;
+    if (!note.isEmpty() || edge.note.hlc < 0) {
+        if (const SpaceStamp said{link.hlc, link.device, note.isEmpty() ? 0 : 1, note}; said > edge.note)
+            edge.note = said;
     }
 }
 
@@ -90,12 +108,17 @@ QMap<QString, QString> EdgeNotes::words(const QMap<QString, SpaceStamp> &notes) 
 
 void EdgeNotes::settle(ReducedEdge &edge) {
     const bool gone = SpaceReducer::isRemoved(edge.alive, edge.removed);
+    QList<SpaceStamp> links;
     for (const auto &[field, said] : std::as_const(edge.said)) {
         if (!gone && SpaceReducer::isRemoved(said, edge.removed))
             continue;
-        if (const std::optional<QString> key = keyOf(field))
+        if (const std::optional<QString> key = keyOf(field)) {
             take(edge.notes, *key, {said.hlc, said.device, 1, said.value});
-        else
+        } else {
             foldLink(edge, said);
+            links << said;
+        }
     }
+    for (const SpaceStamp &link : std::as_const(links))
+        noteOfLink(edge, link);
 }

@@ -72,7 +72,11 @@ struct Saying {
 
 // The note, place, anchor and notes of a relation said again. By hand in a
 // tenant, or in another book, it is noted beside what it is, which stays as
-// its own book (or none) says it; in its own book, an earlier place stands.
+// its own book (or none) says it. In its own book an earlier place stands,
+// with its note: a note goes with the place it was learned at, and is never
+// told earlier (#341). Said further on, the relation stays as it was; said
+// before, it is what is said there, a note or none; at the same place, a note
+// said replaces the one there.
 [[nodiscard]] QVariantList again(const Library &library, const GraphEdge &edge, QJsonObject notes, const Saying &saying) {
     const qint64 bookId = saying.place.bookId;
     const bool beside = !saying.tenant.isEmpty() || (bookId > 0 && bookId != edge.learned.bookId);
@@ -80,14 +84,14 @@ struct Saying {
         notes = noted(notes, u"tenants"_s, saying.tenant, saying.said);
     else if (beside)
         notes = noted(notes, u"books"_s, Spaces::bookId(library, bookId), saying.said);
-    const bool earlier = !beside && bookId > 0 && saying.place.notAfter(edge.learned);
-    const GraphPlace place = earlier ? saying.place : edge.learned;
-    return {beside || saying.said.isEmpty() ? edge.note : saying.said,
-            place.bookId,
-            place.section,
-            place.fraction,
-            earlier ? saying.anchor : edge.anchor,
-            notesText(notes)};
+    const bool own = !beside && bookId > 0;
+    const bool further = own && !saying.place.notAfter(edge.learned);
+    const bool before = own && !edge.learned.notAfter(saying.place);
+    const bool there = own && !further;
+    const GraphPlace place = there ? saying.place : edge.learned;
+    const bool kept = beside || further || (!before && saying.said.isEmpty());
+    return {kept ? edge.note : saying.said,      place.bookId,    place.section, place.fraction,
+            there ? saying.anchor : edge.anchor, notesText(notes)};
 }
 
 // A relation's row, with all it is noted.
@@ -102,7 +106,8 @@ struct Row {
 };
 
 // Whether a relation told elsewhere says more than the one here: it was
-// learned earlier in the same book, or it has a note where this has none.
+// learned earlier in the same book, or it has a note where this has none
+// (which link() takes only of a place no further on in its book).
 [[nodiscard]] bool saysMore(const GraphEdge &mine, const GraphTold &told) {
     const GraphPlace &learned = told.learned;
     const bool earlier =

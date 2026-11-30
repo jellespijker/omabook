@@ -339,13 +339,15 @@ QHash<QString, GraphEdge> edgesHere(const Graph &graph) {
 }
 
 // Whether a relation there says more than the same one here: it is new, it
-// was learned earlier in the same book, or it has a note where this has none.
+// was learned earlier in the same book, or it has a note where this has none
+// and isn't of further on in that book, whose note stays there (#341).
 bool saysMore(const std::optional<GraphEdge> &mine, const GraphPlace &learned, const QString &note) {
     if (!mine)
         return true;
     const bool earlier =
         learned.bookId > 0 && (mine->learned.bookId == 0 || (mine->learned.bookId == learned.bookId && !mine->learned.notAfter(learned)));
-    return earlier || (mine->note.isEmpty() && !note.isEmpty());
+    const bool further = learned.bookId > 0 && mine->learned.bookId == learned.bookId && !learned.notAfter(mine->learned);
+    return earlier || (mine->note.isEmpty() && !note.isEmpty() && !further);
 }
 
 void takeEdges(Taking &taking, const QJsonArray &edges, const QJsonObject &ends) {
