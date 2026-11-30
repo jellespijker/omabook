@@ -69,12 +69,16 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
                 AppButton {
+                    wraps: true
+                    width: Math.min(implicitWidth, parent.width)
                     objectName: "chronologyPick"
                     text: qsTr("This one")
                     focusPolicy: Qt.NoFocus
                     onClicked: lookup.pick(section.event.id, candidate.modelData.id)
                 }
                 AppButton {
+                    wraps: true
+                    width: Math.min(implicitWidth, parent.width)
                     text: qsTr("Open in Wikidata")
                     focusPolicy: Qt.NoFocus
                     onClicked: Qt.openUrlExternally(candidate.modelData.url)
@@ -102,6 +106,8 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         AppButton {
+            wraps: true
+            width: Math.min(implicitWidth, parent.width)
             objectName: "chronologySource"
             visible: !!section.history.item
             text: qsTr("Open in Wikidata")
@@ -109,6 +115,8 @@ ColumnLayout {
             onClicked: Qt.openUrlExternally(section.history.item.url)
         }
         AppButton {
+            wraps: true
+            width: Math.min(implicitWidth, parent.width)
             objectName: "chronologyNotThis"
             visible: !!section.history.item || section.history.state === "asked"
             text: qsTr("None of these")
@@ -116,6 +124,8 @@ ColumnLayout {
             onClicked: lookup.refuse(section.event.id)
         }
         AppButton {
+            wraps: true
+            width: Math.min(implicitWidth, parent.width)
             objectName: "chronologyLookUp"
             visible: !!section.history.canLookUp
             enabled: !lookup.busy

@@ -12,6 +12,9 @@ Button {
     // The commands this button is the pointer's way to, by their ids
     // ("library.add"), for the test that every command has one.
     property string runs: ""
+    // Where its row may be narrower than its caption: the caption wraps (give
+    // the button a width no wider than the row).
+    property bool wraps: false
 
     highlighted: primary
     flat: !primary
@@ -39,5 +42,6 @@ Button {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+        wrapMode: button.wraps ? Text.Wrap : Text.NoWrap
     }
 }
