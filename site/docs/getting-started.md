@@ -6,11 +6,25 @@ Omabook is an ebook library and reader for Omarchy. It runs on Arch and Omarchy 
 
 ## Install
 
-Each release has a ready-built package for Arch and Omarchy. Download the newest from the [releases page](https://github.com/jellespijker/omabook/releases), check its SHA-256 against the one listed there, and install it with pacman. The package is downloaded first because pacman asks for a signature file next to a package it fetches from a link, and these packages are not signed.
+Each release has a ready-built, signed package for Arch and Omarchy (signed from 0.9.0). Trust the signing key once, after comparing the fingerprint pacman shows with `BDF4 BA38 4629 45B4 A8D8 857C 8709 0DF8 1504 E05B`:
 
 ```
-sha256sum omabook-*.pkg.tar.zst
-sudo pacman -U omabook-*.pkg.tar.zst
+curl -LO https://github.com/jellespijker/omabook/releases/download/repo/omabook-repo.asc
+sudo pacman-key --add omabook-repo.asc
+sudo pacman-key --finger BDF4BA38462945B4A8D8857C87090DF81504E05B
+sudo pacman-key --lsign-key BDF4BA38462945B4A8D8857C87090DF81504E05B
+```
+
+Add Omabook’s repository to `/etc/pacman.conf`, and updates come with the rest of your system:
+
+```
+[omabook]
+SigLevel = Required TrustedOnly
+Server = https://github.com/jellespijker/omabook/releases/download/repo
+```
+
+```
+sudo pacman -Syu omabook
 ```
 
 Open it from the launcher, or run `omabook open`.

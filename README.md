@@ -801,14 +801,34 @@ The details are in [docs/privacy.md](docs/privacy.md); to build without any of i
 
 ## Install
 
-Each release has a ready-built package for Arch and Omarchy (x86_64), built and tested in a clean container:
+Each release has a ready-built package for Arch and Omarchy (x86_64), built and tested in a clean container, and signed. Trust the signing key once, after comparing the fingerprint pacman shows with `BDF4 BA38 4629 45B4 A8D8  857C 8709 0DF8 1504 E05B`:
 
 ```bash
-curl -LO https://github.com/jellespijker/omabook/releases/download/v0.1.5.1/omabook-0.1.5.1-1-x86_64.pkg.tar.zst
-sudo pacman -U omabook-0.1.5.1-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/jellespijker/omabook/releases/download/repo/omabook-repo.asc
+sudo pacman-key --add omabook-repo.asc
+sudo pacman-key --finger BDF4BA38462945B4A8D8857C87090DF81504E05B
+sudo pacman-key --lsign-key BDF4BA38462945B4A8D8857C87090DF81504E05B
 ```
 
-The package is downloaded first because pacman asks for a signature file next to a package it fetches from a link, and these packages are not signed; the release page lists each file's SHA-256 to check it against (`sha256sum omabook-*.pkg.tar.zst`). Pick the newest release on the [releases page](https://github.com/jellespijker/omabook/releases); installed this way, a newer version is installed the same way. Omabook then appears in the app launcher (`Super + Space`).
+Then add Omabook's repository to `/etc/pacman.conf`, and updates come with the rest of the system:
+
+```ini
+[omabook]
+SigLevel = Required TrustedOnly
+Server = https://github.com/jellespijker/omabook/releases/download/repo
+```
+
+```bash
+sudo pacman -Syu omabook
+```
+
+Or install one release from its link, newest on the [releases page](https://github.com/jellespijker/omabook/releases) (signed from 0.9.0):
+
+```bash
+sudo pacman -U https://github.com/jellespijker/omabook/releases/download/v0.9.0/omabook-0.9.0-1-x86_64.pkg.tar.zst
+```
+
+Omabook then appears in the app launcher (`Super + Space`).
 
 ### The hub in a container (a NAS, a Raspberry Pi)
 

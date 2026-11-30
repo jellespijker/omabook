@@ -6,6 +6,10 @@
 # the content that was reviewed, so a later change is scanned again. Add an
 # entry only after looking at the file (`talisman --checksum <file>`).
 threshold: medium
+# The release signing key's fingerprint (#21), published so that people can check
+# the key they trust: public, and the only thing allowed by pattern.
+allowed_patterns:
+  - BDF4BA38462945B4A8D8857C87090DF81504E05B
 fileignoreconfig:
   # The shared-space sample (#2): made from the tests' fixtures; its hex ids
   # are content hashes and device ids, its base64 the public key of a person
