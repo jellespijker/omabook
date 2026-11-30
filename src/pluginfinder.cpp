@@ -535,9 +535,9 @@ const bool toolRegistered = [] {
         "Finds plugins for Omabook: those in the registry kept with Omabook (marked listed; `reviewed` when the "
         "maintainer looked at one, which is not a guarantee), and repositories on GitHub with the topic "
         "omabook-plugin, each checked to have a valid plugin.json that fits this Omabook (marked not listed, not "
-        "reviewed). Each says what it may do (its permissions), its repository, stars, licence and whether it is "
-        "installed. Install one with plugin_add, giving its name or `address`, and show the user the permissions first. "
-        "With the setting plugin_discovery off, only the registry this Omabook was built with is searched.",
+        "reviewed). Each says the permissions plugin.json asks for (QML files, unseen here, also need \"interface\"), its "
+        "repository, stars, licence and whether it is installed. Install with plugin_add (name or `address`), showing the "
+        "user the permissions first. With plugin_discovery off, only the registry this Omabook was built with is searched.",
         Mcp::schema({{"words", Mcp::string("Words to look for in a plugin's name, title and description; every plugin when not given.")}}),
         Mcp::ReadOnly,
         [](const QJsonObject &arguments) {

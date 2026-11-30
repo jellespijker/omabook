@@ -87,6 +87,22 @@ private slots:
         QTRY_VERIFY(desk.backend->scripts()->plugin("target"));
     }
 
+    // A search sees plugin.json alone, and says that is what it shows: not
+    // that a plugin with QML of its own asks for nothing (#338).
+    void aFoundPluginSaysWhatItsPluginJsonAsks() {
+        Desk desk("en", {}, false);
+        desk.settings->setPluginDiscovery(false);
+        QVERIFY(desk.show());
+        QTest::keyClick(desk.window, Qt::Key_P);
+        QTRY_VERIFY(value(desk, "plugins", "opened").toBool());
+        QTest::qWait(100);
+        QTest::keyClick(desk.window, Qt::Key_I);
+        QTRY_VERIFY(desk.find("pluginFoundAsks_barbarian-units"));
+        QCOMPARE(value(desk, "pluginFoundAsks_barbarian-units", "text").toString(),
+                 QString("Its plugin.json asks to use: nothing beyond the library. If it has an interface of its own too, "
+                         "installing it asks you about that."));
+    }
+
     // Under a name that doesn't say QML, it is no panel at all.
     void aPanelByAnotherNameIsNone() {
         Desk desk("en", {}, false);

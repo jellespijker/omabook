@@ -1475,6 +1475,7 @@
   "Its owner lets the books' files come, but a link carries none: they come only from beside its file.": "Its owner lets the books' files come, but a link carries none: they come only from beside its file.",
   "Its owner lets the books' files come: the file of a book you don't have comes from beside this one when you open it. Yours stay as they are.": "Its owner lets the books' files come: the file of a book you don't have comes from beside this one when you open it. Yours stay as they are.",
   "Its plugin is off, so nothing is asked of it.": "Its plugin is off, so nothing is asked of it.",
+  "Its plugin.json asks to use: %1. If it has an interface of its own too, installing it asks you about that.": "Its plugin.json asks to use: %1. If it has an interface of its own too, installing it asks you about that.",
   "Its plugin.json names it \"%1\", which is written as a path, not as a name.": "Its plugin.json names it \"%1\", which is written as a path, not as a name.",
   "Its relations go with it. No book is touched.": "Its relations go with it. No book is touched.",
   "Its rule finds no book. Change the rule, put a book in with %1, or have the AI sort the books that are in no collection.": "Its rule finds no book. Change the rule, put a book in with %1, or have the AI sort the books that are in no collection.",

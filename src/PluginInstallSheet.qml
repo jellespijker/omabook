@@ -193,9 +193,11 @@ AppPopup {
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     }
                     Label {
+                        objectName: "pluginFoundAsks_" + result.modelData.name
                         Layout.fillWidth: true
+                        // A search sees plugin.json alone, not whether there is QML besides (#338).
                         text: result.modelData.program ? qsTr("It is a program of its own: it can do whatever you can on this computer.")
-                              : qsTr("It may use: %1").arg(sheet.host ? sheet.host.permissionText(result.modelData.permissions || []) : "")
+                              : qsTr("Its plugin.json asks to use: %1. If it has an interface of its own too, installing it asks you about that.").arg(sheet.host ? sheet.host.permissionText(result.modelData.permissions || []) : "")
                         textFormat: Text.PlainText
                         font.pixelSize: 12
                         wrapMode: Text.Wrap

@@ -304,8 +304,8 @@ int runPluginCli(const QStringList &arguments) {
                          + "\t(" + facts.join(", ") + ")";
             lines << "  " + found.value("description").toString();
             lines << "  " + (found.value("program").toBool() ? QString("It is a program of its own: it can do whatever you can on this computer.")
-                             : permissions.isEmpty() ? QString("It asks for nothing beyond the library.")
-                                                     : "It may: " + permissions.join(", ") + ".")
+                             : "Its plugin.json asks for " + (permissions.isEmpty() ? QString("nothing beyond the library") : permissions.join(", "))
+                                   + "; QML of its own, if it has any, asks for \"interface\" besides, said when it is installed.")
                          + (found.value("installed").toBool() ? QString(" It is installed.")
                             : !found.value("installable").toBool() ? " It can't be installed here: " + found.value("problem").toString()
                             : " Install it: omabook plugin add " + (found.value("listed").toBool() ? found.value("name").toString()
