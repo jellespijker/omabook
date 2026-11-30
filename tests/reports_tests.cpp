@@ -411,6 +411,21 @@ private slots:
         QVERIFY(!QJsonDocument(event).toJson().contains("Zebra"));
     }
 
+    // Two kept in the same millisecond wait in the order they were kept, and
+    // so does one kept after the clock was set back (#344).
+    void reportsWaitInTheOrderTheyWereKept() {
+        QTemporaryDir dir;
+        const Reports::Store store(dir.filePath(u"reports"_s));
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        const QStringList kept{u"f"_s, u"b"_s, u"d"_s, u"a"_s};
+        for (const QString &id : kept)
+            QVERIFY(store.keep({{u"event_id"_s, id}}, id, id == u"a"_s ? now.addSecs(-60) : now));
+        QStringList waits;
+        for (const QString &file : store.waiting())
+            waits << Reports::Store::event(file).value_or(QJsonObject()).value("event_id"_L1).toString();
+        QCOMPARE(waits, kept);
+    }
+
     void aPluginsErrorSaysWhichPluginAndNothingItSaid() {
         QTemporaryDir dir;
         Posted posted;

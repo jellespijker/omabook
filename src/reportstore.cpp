@@ -75,8 +75,12 @@ bool Reports::Store::admit(const QString &fingerprint, const QDateTime &now) con
 bool Reports::Store::keep(const QJsonObject &event, const QString &fingerprint, const QDateTime &now) const {
     if (!make() || !admit(fingerprint, now))
         return false;
+    // The files wait in the order of their names, which begin with when each was kept: never before or with the
+    // newest waiting, so that two of the same millisecond, or a clock set back, keep that order (#344).
+    const QStringList before = waiting();
+    const qint64 newest = before.isEmpty() ? 0 : QFileInfo(before.last()).fileName().section(u'-', 0, 0).toLongLong();
     const QString name = u"%1/outbox/%2-%3.json"_s.arg(m_folder)
-                             .arg(now.toMSecsSinceEpoch(), 15, 10, QLatin1Char('0'))
+                             .arg(std::max(now.toMSecsSinceEpoch(), newest + 1), 15, 10, QLatin1Char('0'))
                              .arg(event.value("event_id"_L1).toString());
     if (!writeWhole(name, QJsonDocument(event).toJson(QJsonDocument::Compact)))
         return false;
