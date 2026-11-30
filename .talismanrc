@@ -34,4 +34,8 @@ fileignoreconfig:
   # SHA-256 of the sentry-cli release they download. No secret.
   - filename: packaging/release/sentry-cli.sh
     checksum: 2da93f10070126869d04a483b4a5fc5ae09cc87763721c19f9183b2b667f4f8e
+  # The release signing key's public half (#21), published for pacman to check
+  # packages with: a public key block only, no secret packet in it.
+  - filename: share/omabook/omabook-repo.asc
+    checksum: 663a526601a6003ab0ded27908448b1187b39102f32488f703002666ad075a22
 version: "1.0"
