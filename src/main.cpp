@@ -306,7 +306,8 @@ void beforeAnything() {
     // Omabook themes itself from Omarchy's palette; the desktop's Qt platform
     // theme would only fight it.
     qputenv("QT_QPA_PLATFORMTHEME", "generic");
-    FreedMemory::boundArenas(); // before there is a thread (#349)
+    FreedMemory::boundArenas();       // before there is a thread (#349)
+    FreedMemory::returnLargeBlocks(); // before there is anything large (#358)
 }
 
 // The arguments as the program was given them, before there is an application to ask.

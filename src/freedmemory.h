@@ -14,6 +14,13 @@ namespace FreedMemory {
 // once and share an arena wait for each other, several times as long.
 void boundArenas() noexcept;
 
+// Keeps every block of 128 KB and more outside the arenas, so that freeing it
+// gives it back to the system at once: before any is allocated. Left alone,
+// glibc raises that size to the largest block freed so far, and a window then
+// keeps what its covers and pages took (#358). As the environment says
+// instead, when it says (MALLOC_MMAP_THRESHOLD_, GLIBC_TUNABLES).
+void returnLargeBlocks() noexcept;
+
 // Gives what is free in every arena back to the system.
 void giveBack() noexcept;
 

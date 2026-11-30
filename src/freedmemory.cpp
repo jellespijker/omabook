@@ -18,6 +18,15 @@ void FreedMemory::boundArenas() noexcept {
 #endif
 }
 
+void FreedMemory::returnLargeBlocks() noexcept {
+#ifdef __GLIBC__
+    constexpr int large = 128 * 1024; // glibc's own, before it raises it
+    if (!qEnvironmentVariableIsSet("MALLOC_MMAP_THRESHOLD_") && !qEnvironmentVariableIsSet("GLIBC_TUNABLES"))
+        // Refused, the threshold goes on moving as it did.
+        std::ignore = mallopt(M_MMAP_THRESHOLD, large); // NOLINT(concurrency-mt-unsafe): called before there is a second thread
+#endif
+}
+
 void FreedMemory::giveBack() noexcept {
 #ifdef __GLIBC__
     std::ignore = malloc_trim(0); // whether there was anything to give is no matter
