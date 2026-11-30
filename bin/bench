@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Measures what Omabook takes of time, processor and memory on a made-up library.
+
+    bin/bench make [--books 1500]          write the books and import them (once)
+    bin/bench run [--runs 5] [--out F]     measure; a table, and JSON with --out
+    bin/bench compare BEFORE.json AFTER.json
+
+Everything lives under --work (build/bench), in a home of its own: no run opens
+the person's library or settings. The books are the same on every machine (a
+seeded generator), so two builds compare on the same input.
+"""
+
+import argparse
+import json
+import os
+import random
+import shutil
+import signal
+import statistics
+import struct
+import subprocess
+import sys
+import time
+import zipfile
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SYLLABLES = ("ka", "ro", "men", "ti", "sul", "va", "or", "el", "dan", "qui", "mar", "the", "ing", "sea", "wha", "le")
+
+
+def words(rng: random.Random, vocabulary: list[str], count: int) -> str:
+    out, line = [], []
+    for word in rng.choices(vocabulary, k=count):
+        line.append(word)
+        if len(line) >= rng.randint(8, 18):
+            out.append(" ".join(line).capitalize() + ".")
+            line = []
+    out.append(" ".join(line))
+    return " ".join(out)
+
+
+def png(rng: random.Random, width: int, height: int) -> bytes:
+    """A cover that compresses about as a photograph does: a gradient with grain."""
+    base = [rng.randrange(40, 200) for _ in range(3)]
+    grain = rng.randbytes(width * 3 + 4096)
+    rows = bytearray()
+    for y in range(height):
+        start = rng.randrange(4096)
+        shade = y * 50 // height
+        table = bytes(min(255, base[i % 3] + shade + (i >> 3)) for i in range(256))
+        rows.append(0)
+        rows += grain[start : start + width * 3].translate(table)
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(rows), 1)) + chunk(b"IEND", b"")
+
+
+def epub(path: Path, number: int, rng: random.Random, vocabulary: list[str], cover: bytes) -> None:
+    chapters = 24
+    title = f"The made-up book number {number}"
+    manifest = ['<item id="cover" href="cover.png" media-type="image/png" properties="cover-image"/>']
+    manifest.append('<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>')
+    spine, contents = [], []
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as book:
+        book.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        book.writestr(
+            "META-INF/container.xml",
+            '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+        )
+        book.writestr("cover.png", cover, compress_type=zipfile.ZIP_STORED)
+        for chapter in range(chapters):
+            name = f"c{chapter}.xhtml"
+            paragraphs = "".join(f"<p>{words(rng, vocabulary, 90)}</p>\n" for _ in range(18))
+            book.writestr(
+                name,
+                '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>c</title></head>'
+                f"<body><h1>Chapter {chapter + 1}</h1>\n{paragraphs}</body></html>",
+            )
+            manifest.append(f'<item id="c{chapter}" href="{name}" media-type="application/xhtml+xml"/>')
+            spine.append(f'<itemref idref="c{chapter}"/>')
+            contents.append(f'<li><a href="{name}">Chapter {chapter + 1}</a></li>')
+        book.writestr(
+            "nav.xhtml",
+            '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body>'
+            f'<nav epub:type="toc"><ol>{"".join(contents)}</ol></nav></body></html>',
+        )
+        digits = f"978{number:09d}"
+        check = (10 - sum(int(d) * (1 if at % 2 == 0 else 3) for at, d in enumerate(digits)) % 10) % 10
+        book.writestr(
+            "content.opf",
+            '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">'
+            '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            f'<dc:identifier id="id">urn:isbn:{digits}{check}</dc:identifier><dc:title>{title}</dc:title>'
+            f"<dc:creator>Author {number % 400}</dc:creator><dc:language>en</dc:language>"
+            f"<dc:publisher>A publisher of made-up books</dc:publisher><dc:date>2001-02-03</dc:date>"
+            f"<dc:subject>tag {number % 30}</dc:subject><dc:subject>tag {number % 7}</dc:subject>"
+            f"<dc:description>{words(rng, vocabulary, 80)}</dc:description>"
+            f'<meta name="calibre:series" content="Series {number % 120}"/>'
+            f'<meta name="calibre:series_index" content="{number % 12 + 1}"/></metadata>'
+            f'<manifest>{"".join(manifest)}</manifest><spine>{"".join(spine)}</spine></package>',
+        )
+
+
+class Bench:
+    def __init__(self, work: Path, binary: Path):
+        self.work, self.binary = work.resolve(), binary.resolve()
+        self.books, self.home, self.library = self.work / "books", self.work / "home", self.work / "library"
+
+    def environment(self) -> dict[str, str]:
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "OMABOOK_", "MALLOC_", "GLIBC_"))}
+        env |= {
+            "HOME": str(self.home),
+            "XDG_CONFIG_HOME": str(self.home / ".config"),
+            "XDG_DATA_HOME": str(self.home / ".local/share"),
+            "XDG_CACHE_HOME": str(self.home / ".cache"),
+            "XDG_STATE_HOME": str(self.home / ".local/state"),
+            "QT_QPA_PLATFORM": "offscreen",
+        }
+        return env
+
+    def measure(self, arguments: list[str]) -> dict[str, float]:
+        """One run: seconds, processor seconds, and the most resident memory in MB."""
+        start = time.perf_counter()
+        with open(self.work / "last-run.log", "wb") as log:
+            process = subprocess.Popen(
+                [str(self.binary), *arguments], env=self.environment(), stdout=subprocess.DEVNULL, stderr=log
+            )
+            _, status, usage = os.wait4(process.pid, 0)
+        wall = time.perf_counter() - start
+        process.returncode = os.waitstatus_to_exitcode(status)
+        if process.returncode:
+            text = (self.work / "last-run.log").read_text(errors="replace")[-2000:]
+            sys.exit(f"bench: omabook {' '.join(arguments)} ended with {process.returncode}: {text}")
+        return {"wall_s": wall, "cpu_s": usage.ru_utime + usage.ru_stime, "peak_mb": usage.ru_maxrss / 1024}
+
+    def make(self, count: int) -> None:
+        shutil.rmtree(self.work, ignore_errors=True)
+        self.books.mkdir(parents=True)
+        self.home.mkdir()
+        rng = random.Random(1851)
+        vocabulary = ["".join(rng.choices(SYLLABLES, k=rng.randint(1, 4))) for _ in range(6000)] + ["whale"]
+        covers = [png(rng, 600, 900) for _ in range(48)]
+        for number in range(count):
+            # Bytes after IEND are ignored by readers, and make each cover its own.
+            epub(self.books / f"{number:05d}.epub", number, rng, vocabulary, covers[number % 48] + str(number).encode())
+        result = self.measure(["add", str(self.books), "--library", str(self.library), "--create"])
+        (self.work / "import.json").write_text(json.dumps(result | {"books": count}))
+        print(f"imported {count} books: {result}")
+
+    def idle(self, arguments: list[str], settle: float, watch: float) -> dict[str, float]:
+        """A window left alone: what it holds, and the processor it still takes."""
+        process = subprocess.Popen(
+            [str(self.binary), *arguments], env=self.environment(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        tick = os.sysconf("SC_CLK_TCK")
+
+        def processor() -> float:
+            fields = Path(f"/proc/{process.pid}/stat").read_text().rsplit(")", 1)[1].split()
+            return (int(fields[11]) + int(fields[12])) / tick
+
+        try:
+            time.sleep(settle)
+            before = processor()
+            time.sleep(watch)
+            after = processor()
+            memory = {}
+            for line in Path(f"/proc/{process.pid}/smaps_rollup").read_text().splitlines()[1:]:
+                key, value = line.split()[:2]
+                memory[key.rstrip(":")] = int(value) / 1024
+        finally:
+            process.send_signal(signal.SIGKILL)
+            process.wait()
+        return {
+            "start_cpu_s": before,
+            "idle_cpu_pct": (after - before) / watch * 100,
+            "rss_mb": memory["Rss"],
+            "pss_mb": memory["Pss"],
+            "private_mb": memory["Private_Dirty"] + memory["Private_Clean"],
+        }
+
+    def scenarios(self) -> dict[str, list[str]]:
+        at = ["--library", str(self.library)]
+        return {
+            "version": ["--version"],
+            "list": ["list", *at],
+            "list_json": ["list", "--json", *at],
+            "search": ["search", "whale", *at],
+            "show": ["show", "700", *at],
+            "text": ["text", "700", *at],
+            "find": ["find", "700", "whale", *at],
+            "stats": ["stats", *at],
+            "manifest": ["manifest", *at],
+            "tidy": ["tidy", *at],
+            "catalog": ["catalog", *at],
+            "window_shelf": ["open", *at, "--screenshot", str(self.work / "shelf.png")],
+            "window_reader": ["open", "700", *at, "--screenshot", str(self.work / "reader.png")],
+        }
+
+    def run(self, runs: int, only: list[str]) -> dict:
+        if not self.library.exists():
+            sys.exit("bench: no library yet; run bin/bench make")
+        results = {"import": json.loads((self.work / "import.json").read_text())}
+        for name, arguments in self.scenarios().items():
+            if only and name not in only:
+                continue
+            self.measure(arguments)  # the first run warms the caches
+            taken = [self.measure(arguments) for _ in range(runs)]
+            results[name] = {key: statistics.median(t[key] for t in taken) for key in taken[0]}
+            print(name, {k: round(v, 3) for k, v in results[name].items()}, flush=True)
+        for name, arguments in {
+            "idle_shelf": ["open", "--library", str(self.library)],
+            "idle_reader": ["open", "700", "--library", str(self.library)],
+        }.items():
+            if only and name not in only:
+                continue
+            results[name] = self.idle(arguments, settle=12, watch=20)
+            print(name, {k: round(v, 3) for k, v in results[name].items()}, flush=True)
+        return results
+
+
+def compare(before: Path, after: Path) -> None:
+    old, new = json.loads(before.read_text()), json.loads(after.read_text())
+    print(f"{'scenario':16} {'measure':14} {'before':>10} {'after':>10} {'ratio':>7}")
+    for name in old:
+        for key, value in old[name].items():
+            if name in new and key in new[name] and key != "books":
+                now = new[name][key]
+                ratio = f"{value / now:6.2f}x" if now > 0 else "      -"
+                print(f"{name:16} {key:14} {value:10.3f} {now:10.3f} {ratio}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("action", choices=["make", "run", "compare"])
+    parser.add_argument("files", nargs="*", type=Path)
+    parser.add_argument("--work", type=Path, default=ROOT / "build/bench")
+    parser.add_argument("--binary", type=Path, default=ROOT / "build/omabook")
+    parser.add_argument("--books", type=int, default=1500)
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--only", action="append", default=[])
+    parser.add_argument("--out", type=Path)
+    given = parser.parse_args()
+    if given.action == "compare":
+        compare(*given.files)
+        return
+    bench = Bench(given.work, given.binary)
+    if given.action == "make":
+        bench.make(given.books)
+        return
+    results = bench.run(given.runs, given.only)
+    if given.out:
+        given.out.write_text(json.dumps(results, indent=1))
+
+
+if __name__ == "__main__":
+    main()
