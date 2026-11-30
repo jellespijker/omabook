@@ -13,11 +13,12 @@
 // which on a large library was most of what a sync of nothing took.
 class ManifestFacts {
 public:
-    explicit ManifestFacts(const Library &library);
+    // Of these books of the library; one that has no global id yet is given one.
+    ManifestFacts(const Library &library, const QList<Book> &books);
 
     [[nodiscard]] QList<FormatFile> files(const Book &book) const;
-    // As Spaces::bookId: given to a book that has none yet.
-    [[nodiscard]] QString globalId(const Book &book) const;
+    // As Spaces::bookId gives it.
+    [[nodiscard]] QString globalId(const Book &book) const { return m_ids.value(book.id); }
     // As Library::coverPath, and the hash of it: both empty without a cover.
     struct Cover {
         QString path, hash;
@@ -29,7 +30,7 @@ public:
 private:
     [[nodiscard]] QString folder(const Book &book) const;
 
-    const Library &m_library;
+    QString m_root;
     QHash<qint64, QList<FormatFile>> m_files; // their paths relative to the book's folder
     QHash<qint64, QString> m_ids;
     FileHashes m_hashes;

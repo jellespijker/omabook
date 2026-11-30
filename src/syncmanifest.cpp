@@ -5,7 +5,6 @@
 #include <QSqlQuery>
 #include <algorithm>
 #include <initializer_list>
-#include <tuple>
 
 #include "bookpairing.h"
 #include "changelog.h"
@@ -197,9 +196,7 @@ QJsonObject libraryManifest(const Library &library, ManifestFor peer) {
     const QHash<qint64, QStringList> pairKeys = log ? BookPairing::keysAlone(held) : QHash<qint64, QStringList>();
     const QSet<QString> removed = log ? SyncManifest::removedByThisComputer(library) : QSet<QString>();
     // Before the older peer's facts: a book's id is given before its stamps are looked for.
-    ManifestFacts facts(library);
-    for (const Book &book : held)
-        std::ignore = facts.globalId(book);
+    ManifestFacts facts(library, held);
     const std::optional<OlderPeerFacts> older = log ? std::nullopt : std::optional<OlderPeerFacts>(library);
     for (const Book &book : held) {
         QJsonArray files;

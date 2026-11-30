@@ -9,7 +9,8 @@
 
 using namespace Qt::StringLiterals;
 
-ManifestFacts::ManifestFacts(const Library &library) : m_library(library), m_hashes(FileHashes::ofLibrary(library.root())) {
+ManifestFacts::ManifestFacts(const Library &library, const QList<Book> &books)
+    : m_root(library.root()), m_hashes(FileHashes::ofLibrary(library.root())) {
     for (QSqlQuery found = ChangeLog::query(library, u"SELECT book_id, format, file, hash, size, original FROM formats"_s); found.next();)
         m_files[found.value(0).toLongLong()].append({.format = found.value(1).toString(),
                                                      .path = found.value(2).toString(),
@@ -18,9 +19,12 @@ ManifestFacts::ManifestFacts(const Library &library) : m_library(library), m_has
                                                      .original = found.value(5).toString()});
     for (QSqlQuery found = ChangeLog::query(library, u"SELECT local_id, global_id FROM global_ids WHERE entity = 'book'"_s); found.next();)
         m_ids.insert(found.value(0).toLongLong(), found.value(1).toString());
+    for (const Book &book : books)
+        if (m_ids.value(book.id).isEmpty())
+            m_ids.insert(book.id, Spaces::bookId(library, book.id));
 }
 
-QString ManifestFacts::folder(const Book &book) const { return m_library.root() + u'/' + book.path; }
+QString ManifestFacts::folder(const Book &book) const { return m_root + u'/' + book.path; }
 
 QList<FormatFile> ManifestFacts::files(const Book &book) const {
     QList<FormatFile> files = m_files.value(book.id);
@@ -28,11 +32,6 @@ QList<FormatFile> ManifestFacts::files(const Book &book) const {
     for (FormatFile &file : files)
         file.path.prepend(in);
     return files;
-}
-
-QString ManifestFacts::globalId(const Book &book) const {
-    const QString known = m_ids.value(book.id);
-    return known.isEmpty() ? Spaces::bookId(m_library, book.id) : known;
 }
 
 ManifestFacts::Cover ManifestFacts::cover(const Book &book) {
