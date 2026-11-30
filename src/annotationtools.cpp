@@ -136,7 +136,7 @@ void registerReading() {
                   "output_path). Without output_path the text comes back.",
                   schema({{"id", integer("The book's number; the whole library's when not given.", 1)},
                           {"format", choice("What to export as.", {"markdown", "readwise", "pdf"})},
-                          {"output_path", string("Write it to this file, as an absolute path.")}},
+                          {"output_path", destination("Write it to this file, as an absolute path.")}},
                          {"format"}),
                   Changes, [](const QJsonObject &arguments) {
                       QStringList asked{"annotations", arguments.contains("id") ? bookOf(arguments) : u"all"_s, "--export",

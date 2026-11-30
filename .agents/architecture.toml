@@ -24,6 +24,7 @@ modules = [
   "scriptwarnings",
   "sshkey", "hubowner", "hubcomputers",
   "safename",
+  "ownfolders",
   "numberoptions",
   "trash",
   "searchfold",

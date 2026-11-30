@@ -45,7 +45,7 @@ const bool registered = [] {
                   schema({{"space", string("The shared space's name or id.")},
                           {"person", string("The person's id, as omabook identity --export prints theirs.")},
                           {"role", choice("Their role; writer when not given.", {"reader", "writer"})},
-                          {"out", string("Where to write the invite: a file, or a folder for it.")}},
+                          {"out", destination("Where to write the invite: a file, or a folder for it.")}},
                          {"space", "person"}),
                   Changes, [](const QJsonObject &arguments) {
                       QStringList asked{"spaces", "invite", arguments.value("space").toString(), arguments.value("person").toString()};
@@ -91,7 +91,7 @@ const bool registered = [] {
                   "batch is checked, and what isn't signed by a writer of the space at its time is refused and said. Its "
                   "books go in the user's collection of it; a writer's own edits of that collection go into the space, "
                   "and what is new here into the folder, sealed with the space's key.",
-                  schema({{"space", string("The shared space's name or id.")}, {"folder", string("The folder the members share.")}},
+                  schema({{"space", string("The shared space's name or id.")}, {"folder", destination("The folder the members share.")}},
                          {"space", "folder"}),
                   Changes, [](const QJsonObject &arguments) {
                       return command(

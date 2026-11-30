@@ -32,7 +32,8 @@ class Settings;
 // Not covered: whoever can run a shell or write any file of the person's can
 // say --yes, edit config.json, change the code of a plugin that was approved
 // (which keeps what it was given) or add a mod to the window
-// (~/.config/omabook/mods, which asks nothing). A plugin allowed its
+// (~/.config/omabook/mods, which asks nothing; no tool of `omabook mcp`
+// writes there or anywhere else in Omabook's own folders, ownfolders.h). A plugin allowed its
 // interface can do all the window can with it: approve other plugins, and use
 // the network without "http". Those with QML files that ran before #331 were
 // allowed theirs unasked, whoever had written them. An update from the source

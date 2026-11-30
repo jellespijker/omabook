@@ -115,7 +115,7 @@ const bool registered = [] {
     registerTool({"goodreads_export", "Write a file for Goodreads",
                   "Writes the library's reading (status, stars, dates, ISBNs) as a file Goodreads' own import page "
                   "takes, which is the only way to write to Goodreads; the user uploads it there.",
-                  schema({{"file", string("Where to write it, as an absolute path.")}}, {"file"}), Changes,
+                  schema({{"file", destination("Where to write it, as an absolute path.")}}, {"file"}), Changes,
                   [](const QJsonObject &arguments) { return command({"goodreads", "export", arguments.value("file").toString()}); }});
 
     registerTool({"logs_read", "Read Omabook's log",
@@ -341,7 +341,7 @@ const bool registered = [] {
                           {"graph", boolean("With what the knowledge graph knows of its books.")},
                           {"with", list("The user's own parts to add.", choice("A part.", {"questions", "ratings", "progress", "files"}))},
                           {"as", string("The name the user goes by in the space; needed the first time.")},
-                          {"output", string("The file to write the snapshot to, ending in .omabook-space.")},
+                          {"output", destination("The file to write the snapshot to, ending in .omabook-space.")},
                           {"gist", boolean("Also send the snapshot to a gist and answer its link; sharing again updates it.")},
                           {"public", boolean("With gist: a public gist anyone may find, not a secret one. Only when the user asks.")},
                           {"dry_run", boolean("Only say what would go in and what would stay out; publish and write nothing.")}},

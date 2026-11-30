@@ -669,7 +669,7 @@ const bool registered = [] {
                           {"book", integer("The book whose graph to write; a scope when not given.", 1)},
                           {"up_to_section", integer("With a book: only what was met up to and including this section.", 0)},
                           {"scope", string("Without a book: the scope; the general graph when not given.")},
-                          {"output_path", string("Where to write it, as an absolute path.")}}),
+                          {"output_path", Mcp::destination("Where to write it, as an absolute path.")}}),
                   Changes, [](const QJsonObject &arguments) {
                       QStringList asked{"graph", "export"};
                       if (arguments.contains("book")) asked << numberOf(arguments, "book");

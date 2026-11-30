@@ -316,7 +316,7 @@ QList<Tool> coreTools() {
                   "Makes another library the one in use, for this server, the command line and the next time the "
                   "window opens (a window that is open keeps its library until switched there with O). The folder "
                   "must be a library already, or an empty or new folder to start one in with create.",
-                  schema({{"folder", string("The library's folder, as library_list gives it, or a path.")},
+                  schema({{"folder", destination("The library's folder, as library_list gives it, or a path.")},
                           {"create", boolean("Start a new library in a folder that isn't one yet. False when not given.")}},
                          {"folder"}),
                   Changes, [](const QJsonObject &arguments) {
@@ -841,7 +841,7 @@ QList<Tool> coreTools() {
                   "catalog's text is returned.",
                   schema({{"format", string("csv or bibtex, or a format a plugin adds; csv when not given.")},
                           {"query", string("A search, as books_search takes it; every book when not given.")},
-                          {"output_path", string("Write the catalog to this file, as an absolute path.")}}),
+                          {"output_path", destination("Write the catalog to this file, as an absolute path.")}}),
                   Changes, [](const QJsonObject &arguments) {
                       const Shelf at = shelf(arguments, false);
                       if (!at)
@@ -850,15 +850,15 @@ QList<Tool> coreTools() {
                       const QString format = arguments.value("format").toString("csv");
                       const QByteArray made = Catalog::make(books, format);
                       if (made.isNull()) {
-                          // Not one of Omabook's own: a format a script plugin
-                          // writes, which the command knows how to ask for.
+                          // Not one of Omabook's own but a script plugin's, which the command
+                          // writes; the words searched for follow "--", so none is an option.
                           QStringList asked{"catalog", "--format", format};
                           if (arguments.contains("output_path")) {
                               if (QFileInfo::exists(arguments.value("output_path").toString()))
                                   return Result::fail("There is already a file at " + arguments.value("output_path").toString());
                               asked << "--output" << arguments.value("output_path").toString();
                           }
-                          return command(asked + arguments.value("query").toString().split(' ', Qt::SkipEmptyParts), false);
+                          return command(asked + QStringList{"--"} + arguments.value("query").toString().split(' ', Qt::SkipEmptyParts), false);
                       }
                       if (!arguments.contains("output_path"))
                           return Result::ok({{"format", format}, {"books", books.size()}, {"catalog", QString::fromUtf8(made)}});

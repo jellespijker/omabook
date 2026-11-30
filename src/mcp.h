@@ -83,7 +83,8 @@ bool registerTool(const Tool &tool);
 Result command(const QStringList &arguments, bool json = true);
 // Every registered tool, by name.
 QList<Tool> tools();
-// Runs a tool's handler. A tool whose change config.json couldn't take,
+// Runs a tool's handler, unless an argument that says where to write
+// (destination()) names a place in Omabook's own folders. A tool whose change config.json couldn't take,
 // because it can't be read, fails and says so.
 Result call(const Tool &tool, const QJsonObject &arguments);
 
@@ -99,6 +100,10 @@ QJsonObject choice(const QString &description, const QStringList &values);
 QJsonObject list(const QString &description, const QJsonObject &items);
 // An object whose shape is the tool's own business.
 QJsonObject object(const QString &description);
+// A place the agent chooses that the tool writes to: a file, or a folder. Mark
+// every such argument with this, and call() refuses one in Omabook's own
+// folders (ownfolders.h), where what is written would run unapproved (#338).
+QJsonObject destination(const QString &description);
 
 // The library a tool works on: the one the server was started for
 // (`omabook mcp --library <folder>`), else the one the window has open, which

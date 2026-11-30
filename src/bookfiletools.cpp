@@ -30,7 +30,7 @@ const bool registered = [] {
     registerTool({"book_export", "Copy a book out",
                   "Copies one of a book's files out of the library into a folder. It never overwrites a file there.",
                   schema({{"id", integer("The book's number.", 1)},
-                          {"folder", string("Where to put the copy, as an absolute path.")},
+                          {"folder", destination("Where to put the copy, as an absolute path.")},
                           {"format", string("Which of the book's formats; the one the reader prefers when not given.")}},
                          {"id", "folder"}),
                   Changes, [](const QJsonObject &arguments) {
