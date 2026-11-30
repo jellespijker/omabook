@@ -5,12 +5,14 @@
 #include <QSqlQuery>
 #include <algorithm>
 #include <initializer_list>
+#include <tuple>
 
 #include "bookpairing.h"
 #include "changelog.h"
 #include "collections.h"
 #include "graphsync.h"
 #include "hlc.h"
+#include "manifestfacts.h"
 #include "spacereplay.h"
 #include "spaces.h"
 #include "synclog.h"
@@ -130,33 +132,33 @@ void mergeCoverField(SyncManifest::MergedBookDetails &out, qint64 myCoverAt, qin
 // Of a book named by what this computer removed at some time (`removed`) it says
 // when it was added too ("added_again"): a computer that removed it before then
 // takes it as added again, and fetches it (#290).
-QJsonObject logPeerBook(const Library &library, const Book &book, const QJsonArray &files, const QStringList &pairKeys,
+QJsonObject logPeerBook(ManifestFacts &facts, const Book &book, const QJsonArray &files, const QStringList &pairKeys,
                         const QSet<QString> &removed) {
-    const QString cover = library.coverPath(book.id);
+    const auto [cover, coverHash] = facts.cover(book);
     const QStringList keys = Library::entryKeys(book);
     QJsonObject listed{{"id", book.id},
-                       {"gid", Spaces::bookId(library, book.id)},
+                       {"gid", facts.globalId(book)},
                        {"files", files},
                        {"keys", QJsonArray::fromStringList(keys)},
                        {"pair_keys", QJsonArray::fromStringList(pairKeys)},
                        {"pair_title", book.meta.title},
                        {"cover", cover},
-                       {"cover_hash", cover.isEmpty() ? QString() : Library::hashFile(cover)}};
+                       {"cover_hash", coverHash}};
     if (namedBy(removed, files, keys))
         listed.insert("added_again", book.added);
     return listed;
 }
 
 // A book as an Omabook from before the log needs it: everything of it.
-QJsonObject olderPeerBook(const Library &library, const Book &book, const QJsonArray &files) {
+QJsonObject olderPeerBook(ManifestFacts &facts, const OlderPeerFacts &older, const Book &book, const QJsonArray &files) {
     QJsonObject object = book.toJson();
     object.insert("files", files);
-    const QString cover = library.coverPath(book.id);
+    const auto [cover, coverHash] = facts.cover(book);
     object.insert("cover", cover);
-    object.insert("cover_hash", cover.isEmpty() ? QString() : Library::hashFile(cover));
+    object.insert("cover_hash", coverHash);
     object.insert("added_at", book.added);
-    const QHash<QString, qint64> fieldHlcs = SpaceReplay::bookFieldHlcs(library, book.id);
-    const Progress prog = library.progress(book.id);
+    const QHash<QString, qint64> fieldHlcs = older.stamps(facts.globalId(book));
+    const Progress prog = older.progress(book.id);
     object.insert("progress", toJson(prog, stampedOrNormalizedHlc(prog.updated, fieldHlcs.value(u"progress"_s))));
     object.insert("shelf", book.shelf);
     object.insert("paper", book.paper);
@@ -191,19 +193,26 @@ QJsonObject libraryManifest(const Library &library, ManifestFor peer) {
     const bool log = peer == ManifestFor::LogPeer;
     ChangeLog::reconcile(library);
     QJsonArray books;
-    const QHash<qint64, QStringList> pairKeys = log ? BookPairing::keysAlone(library) : QHash<qint64, QStringList>();
+    const QList<Book> held = library.books();
+    const QHash<qint64, QStringList> pairKeys = log ? BookPairing::keysAlone(held) : QHash<qint64, QStringList>();
     const QSet<QString> removed = log ? SyncManifest::removedByThisComputer(library) : QSet<QString>();
-    for (const Book &book : library.books()) {
+    // Before the older peer's facts: a book's id is given before its stamps are looked for.
+    ManifestFacts facts(library);
+    for (const Book &book : held)
+        std::ignore = facts.globalId(book);
+    const std::optional<OlderPeerFacts> older = log ? std::nullopt : std::optional<OlderPeerFacts>(library);
+    for (const Book &book : held) {
         QJsonArray files;
-        for (const FormatFile &file : library.formatFiles(book.id)) {
+        for (const FormatFile &file : facts.files(book)) {
             QJsonObject listed{{"format", file.format}, {"path", file.path}, {"hash", file.hash}, {"size", file.size}};
             // The hash it came in with, which the other side may still know it by (#74).
             if (!file.original.isEmpty())
                 listed.insert("original", file.original);
             files << listed;
         }
-        books << (log ? logPeerBook(library, book, files, pairKeys.value(book.id), removed) : olderPeerBook(library, book, files));
+        books << (older ? olderPeerBook(facts, *older, book, files) : logPeerBook(facts, book, files, pairKeys.value(book.id), removed));
     }
+    facts.keep();
     QJsonObject manifest{
         {"version", manifestVersion}, {"hlc", Spaces::lastHlc(library)}, {"omabook", QStringLiteral(OMABOOK_VERSION)}, {"books", books}};
     // What travels by the log is left out for an Omabook that speaks it.

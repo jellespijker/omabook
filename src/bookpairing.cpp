@@ -105,8 +105,7 @@ struct Here {
 
 } // namespace
 
-QHash<qint64, QStringList> BookPairing::keysAlone(const Library &library) {
-    const QList<Book> books = library.books();
+QHash<qint64, QStringList> BookPairing::keysAlone(const QList<Book> &books) {
     QHash<QString, int> count;
     for (const Book &book : books)
         for (const QString &key : BookIdentity::strongKeys(book))

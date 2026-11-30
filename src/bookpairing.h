@@ -11,6 +11,7 @@
 #include "spacereplay.h"
 
 class Library;
+struct Book;
 
 // How a sync finds, here, the other computer's copy of a book it never paired
 // before (#158, ADR 0009). Once paired, a book stays paired by its global id
@@ -43,7 +44,7 @@ struct Pairs {
 };
 
 // Of each book of `library` by its id, the strong keys no other book there has.
-[[nodiscard]] QHash<qint64, QStringList> keysAlone(const Library &library);
+[[nodiscard]] QHash<qint64, QStringList> keysAlone(const QList<Book> &books);
 
 // What pairing `theirs` with the books of `library`, whose log is `ops`, would
 // link; `theirGids` are the ids of every book they hold, of which a book here

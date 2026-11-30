@@ -74,6 +74,7 @@ modules = [
   "aiversions", "graphkeep", "graphexport",
   "historynote", "chronologyhistory",
   "bookrows",
+  "filehashes", "booklog",
 ]
 
 [layers.services]
@@ -122,6 +123,7 @@ modules = [
   "synctakereading",
   "aiupdate", "aiupdatework",
   "historyops",
+  "manifestfacts",
 ]
 
 # The two front ends are peers: neither includes the other. What both need

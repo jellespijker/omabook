@@ -399,7 +399,7 @@ QList<Replication::BookNames> Replication::unlinked(const Library &library, cons
     QSet<QString> known;
     for (const QString &gid : theirGids)
         known.insert(standsFor(canonical, gid));
-    const QHash<qint64, QStringList> keys = BookPairing::keysAlone(library);
+    const QHash<qint64, QStringList> keys = BookPairing::keysAlone(library.books());
     QList<BookNames> books;
     for (const Book &book : library.books()) {
         const QString gid = Spaces::bookId(library, book.id);

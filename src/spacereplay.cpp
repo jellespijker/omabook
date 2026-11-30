@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "booklog.h"
 #include "changelog.h"
 #include "edgenotes.h"
 #include "hlc.h"
@@ -329,28 +330,6 @@ void materializeDays(const Library &library, const QMap<QString, ReducedDay> &da
     }
 }
 
-[[nodiscard]] ReducedBook reducedBookFor(const Library &library, const QString &gid) {
-    ReducedBook reduced;
-    for (QSqlQuery query = ChangeLog::query(library,
-                                            "SELECT s.name, d.name, o.seq, o.hlc, a.name, o.entity, i.name, o.field, o.value "
-                                            "FROM live_ops AS o JOIN log_ids AS s ON s.id = o.space JOIN log_ids AS d ON d.id = o.device "
-                                            "JOIN log_ids AS a ON a.id = o.author JOIN log_ids AS i ON i.id = o.id "
-                                            "WHERE o.entity = 'book' AND o.id = (SELECT id FROM log_ids WHERE name = ?)",
-                                            {gid});
-         query.next();) {
-        SpaceReducer::foldBook(reduced, {.space = query.value(0).toString(),
-                                         .device = query.value(1).toString(),
-                                         .seq = query.value(2).toLongLong(),
-                                         .hlc = query.value(3).toLongLong(),
-                                         .author = query.value(4).toString(),
-                                         .entity = query.value(5).toString(),
-                                         .id = query.value(6).toString(),
-                                         .field = query.value(7).toString(),
-                                         .value = query.value(8).toString()});
-    }
-    return reduced;
-}
-
 } // namespace
 
 QList<SpaceOperation> SpaceReplay::operations(const Library &library) {
@@ -440,18 +419,8 @@ bool SpaceReplay::replay(Library &library) {
 }
 
 QHash<QString, qint64> SpaceReplay::bookFieldHlcs(const Library &library, qint64 bookId) {
-    QHash<QString, qint64> hlcs;
     const QString gid = Spaces::bookId(library, bookId);
-    if (gid.isEmpty())
-        return hlcs;
-    const ReducedBook reduced = reducedBookFor(library, gid);
-    for (auto it = reduced.fields.cbegin(); it != reduced.fields.cend(); ++it) {
-        if (it.key() == "details_at"_L1 || it.key() == "reading_at"_L1 || it.key() == "removed_at"_L1)
-            continue;
-        if (const qint64 hlc = SpaceReducer::fieldHlc(reduced, it.key()); hlc > 0)
-            hlcs.insert(it.key(), hlc);
-    }
-    return hlcs;
+    return gid.isEmpty() ? QHash<QString, qint64>() : BookLog::detailStamps(BookLog::reduced(library, gid));
 }
 
 qint64 SpaceReplay::entityHlc(const Library &library, const QString &entity, const QString &globalId) {
@@ -466,7 +435,7 @@ qint64 SpaceReplay::fieldHlc(const Library &library, const QString &entity, cons
     if (globalId.isEmpty())
         return 0;
     if (entity == "book"_L1)
-        return SpaceReducer::fieldHlc(reducedBookFor(library, globalId), field);
+        return SpaceReducer::fieldHlc(BookLog::reduced(library, globalId), field);
     QSqlQuery query = ChangeLog::query(
         library, "SELECT MAX(hlc) FROM live_ops WHERE entity = ? AND id = (SELECT id FROM log_ids WHERE name = ?) AND field = ?",
         {entity, globalId, field});
