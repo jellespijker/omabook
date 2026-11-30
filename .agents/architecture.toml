@@ -48,7 +48,7 @@ modules = [
 summary = "The library and the knowledge graph: storage, books, their sides and marks, catalogs, searching what is known."
 uses = ["formats", "foundation"]
 modules = [
-  "annotationanchors", "annotationschema", "booksides", "catalog", "changelog", "changelogannotations", "changelogcollections", "chronology", "eventtime", "changelogbaseline",
+  "annotationanchors", "annotationschema", "unplacednotes", "booksides", "catalog", "changelog", "changelogannotations", "changelogcollections", "chronology", "eventtime", "changelogbaseline",
   "compaction", "changelogfields", "changelogremovals", "changeloggraph", "graph", "graphcontext", "graphcut", "graphfacts", "graphlayers",
   "graphmatch", "graphsync", "graphwalk", "keyrotation", "knowledgesearch", "libraries", "library",
   "libraryannotations", "librarybatch", "librarymigrations", "libraryschema", "publishedlog", "publishedsnapshot", "publishedspace", "replication",

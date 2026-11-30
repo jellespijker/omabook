@@ -10,6 +10,7 @@
 #include "replication.h"
 #include "strayidentifiers.h"
 #include "syncidentity.h"
+#include "unplacednotes.h"
 
 namespace {
 
@@ -29,6 +30,8 @@ const QList<QStringList> repairs{
     // Not a repair but a column, in the order of the formats (#215, format
     // 47): the machine each of one's own computers says it runs on.
     SyncIdentity::machineColumn(),
+    // The relations' notes there are, listed as of no sure place (#341, format 48).
+    UnplacedNotes::step(),
 };
 // NOLINTEND(bugprone-throwing-static-initialization,cert-err58-cpp)
 

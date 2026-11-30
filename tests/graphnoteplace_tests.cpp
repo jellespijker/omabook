@@ -7,11 +7,13 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "changelog.h"
 #include "edgenotes.h"
 #include "fixtures.h"
 #include "graph.h"
 #include "graphcontext.h"
 #include "library.h"
+#include "librarymigrations.h"
 
 using namespace Qt::StringLiterals;
 
@@ -132,6 +134,27 @@ private slots:
             QCOMPARE(edge.learned.place.section, 0);
             QCOMPARE(edge.note.value, early);
         }
+    }
+    // A graph from before: which of its notes were learned where they are kept
+    // can't be told, so a model is told one only from where the graph had been
+    // built to. Nothing is thrown away.
+    void aNoteFromBeforeWaitsForAllThatWasBuilt() {
+        Story story;
+        story.say(u"LATER they are enemies."_s, 0);
+        story.library->setNotes(story.book, u"graph"_s, {.place = {.section = 1, .fraction = 1.0}, .text = u"built"_s, .updated = 0});
+        // As the Omabook before this one left it.
+        QVERIFY(ChangeLog::exec(*story.library, u"DROP TABLE IF EXISTS unplaced_notes"_s));
+        QVERIFY(ChangeLog::exec(*story.library, u"PRAGMA user_version = %1"_s.arg(LibraryMigrations::currentFormat() - 1)));
+        story.library.reset();
+        story.open();
+        QCOMPARE(story.kept().note, u"LATER they are enemies."_s);
+        QCOMPARE(story.toldIn(0), QString());
+        // The relation itself is told.
+        QCOMPARE(GraphContext::story(Graph(*story.library), story.book, GraphPlace{story.book, 0, 1.0}).edges.size(), 1);
+        QCOMPARE(story.toldIn(1), u"LATER they are enemies."_s);
+        // What is learned from now on is kept with its place.
+        story.say(u"They meet."_s, 0);
+        QCOMPARE(story.toldIn(0), u"They meet."_s);
     }
 };
 
