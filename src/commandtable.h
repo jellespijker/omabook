@@ -59,7 +59,7 @@ inline constexpr auto builtIns = std::to_array<BuiltIn>({
     {"library.transcribe", {"Shift+E"}, tr("Write out the selected recording through speech to text, or stop writing it out")},
     {"library.style_describe",
      {"Shift+H"},
-     tr("Have the AI describe how the selected book is written, as far as you have read it, or stop it")},
+     tr("Have the AI describe how the selected or open book is written, as far as you have read it, or stop it")},
     {"library.export", {"X"}, tr("Save a copy of the selected book elsewhere")},
     {"library.remove", {"D", "Delete"}, tr("Remove the selected book (asks first)")},
     {"library.sort", {"S"}, tr("Change the order of the shelf")},

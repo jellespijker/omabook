@@ -3192,7 +3192,6 @@
   "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.": "Het wachtwoord opent de snapshots in %1 niet: daarvoor is de herstelsleutel nodig die bij het instellen getoond werd.",
   "There are no snapshots in %1: the folder or place isn't there, or holds none. Is its disk plugged in and mounted?": "Er staan geen snapshots in %1: de map of plek is er niet, of bevat er geen. Is de schijf aangesloten en aangekoppeld?",
   "There is no book %1 in this library.": "Er is geen boek %1 in deze bibliotheek.",
-  "Have the AI describe how the selected book is written, as far as you have read it, or stop it": "De AI laten beschrijven hoe het geselecteerde boek geschreven is, tot waar je gelezen hebt, of daarmee stoppen",
   "%1% of the words are spoken by someone.": "%1% van de woorden wordt door iemand gezegd.",
   "%1% told as scenes, the rest as summary.": "%1% verteld als scène, de rest als samenvatting.",
   "As far as you have read.": "Tot waar je gelezen hebt.",
@@ -3372,7 +3371,27 @@
   "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Voorbij de plek waar je bent wordt niets verzonden: lees verder om de rest bij te werken.",
   "It has no file to read from.": "Er is geen bestand om uit te lezen.",
   "It has times that can't both be": "De tijden ervan kunnen niet allebei kloppen",
+  "Already described as far as you have read.": "Al beschreven tot waar je gelezen hebt.",
+  "Already described as far as you have read. Press %1 again to describe it anew.": "Al beschreven tot waar je gelezen hebt. Druk nogmaals op %1 om het opnieuw te laten beschrijven.",
+  "Describe Again": "Opnieuw beschrijven",
+  "Described %Ln chapters of “%1”.": {
+    "one": "%Ln hoofdstuk van “%1” beschreven.",
+    "other": "%Ln hoofdstukken van “%1” beschreven."
+  },
+  "Describing stopped; what was described is kept.": "Beschrijven gestopt; wat beschreven is blijft bewaard.",
+  "Describing stops once the request under way is answered.": "Het beschrijven stopt zodra het lopende verzoek beantwoord is.",
+  "Have the AI describe how the selected or open book is written, as far as you have read it, or stop it": "De AI laten beschrijven hoe het geselecteerde of geopende boek geschreven is, tot waar je gelezen hebt, of dat stoppen",
   "It also describes how the chapters you have read are written, which sends them once more, in part.": "Ze beschrijft ook hoe de gelezen hoofdstukken geschreven zijn, waarvoor die deels nog een keer worden verstuurd.",
   "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)": "Kennisgraaf: de AI ook laten beschrijven hoe de gelezen hoofdstukken geschreven zijn (een paar verzoeken extra)",
-  "Some chapters weren't described; the next build of the graph asks again: %1": "Sommige hoofdstukken zijn niet beschreven; bij de volgende opbouw van de graaf wordt het opnieuw gevraagd: %1"
+  "Omabook can't read the words of this book's files, so there is nothing to describe.": "Omabook kan de tekst van de bestanden van dit boek niet lezen, dus is er niets te beschrijven.",
+  "Select a book, then press %1 to have the AI describe how it is written.": "Selecteer een boek en druk op %1 om de AI te laten beschrijven hoe het geschreven is.",
+  "Some chapters weren't described; the next build of the graph asks again: %1": "Sommige hoofdstukken zijn niet beschreven; bij de volgende opbouw van de graaf wordt het opnieuw gevraagd: %1",
+  "The AI is describing again the chapters you have read of “%1”. %2 stops it.": "De AI beschrijft de gelezen hoofdstukken van “%1” opnieuw. %2 stopt dat.",
+  "The AI is describing how “%1” is written…": "De AI beschrijft hoe “%1” geschreven is…",
+  "The AI is describing the chapters you have read of “%1”. %2 stops it.": "De AI beschrijft de gelezen hoofdstukken van “%1”. %2 stopt dat.",
+  "The AI is describing “%1”. Select or open that book and press %2 to stop it.": "De AI beschrijft “%1”. Selecteer of open dat boek en druk op %2 om te stoppen.",
+  "There is no model for quick work to describe it: %1 Choose one on the AI page of Settings.": "Er is geen model voor snel werk om het te beschrijven: %1 Kies er een op de AI-pagina van Instellingen.",
+  "This is not a book of the library, so there is nothing to describe.": "Dit is geen boek van de bibliotheek, dus is er niets te beschrijven.",
+  "You haven't begun this book. Read a chapter, then press %1.": "Je bent nog niet aan dit boek begonnen. Lees een hoofdstuk en druk dan op %1.",
+  "You haven't finished a chapter of this book yet. Read on, then have it described.": "Je hebt nog geen hoofdstuk van dit boek uitgelezen. Lees verder en laat het dan beschrijven."
 }

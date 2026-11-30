@@ -6,6 +6,7 @@
 #include <QtConcurrent>
 #include <algorithm>
 
+#include "graphcontext.h"
 #include "library.h"
 #include "log.h"
 #include "settings.h"
@@ -24,6 +25,10 @@ namespace {
         key += u'\n' + file.hash;
     return key;
 }
+
+// How long after it was told of a book described already the key describes it
+// again: while the line saying so is still being read.
+constexpr auto offered = std::chrono::seconds(20);
 
 // Whether chapters the reader has finished parts of are still to be described.
 [[nodiscard]] bool undescribed(const StyleProfile::Profile &profile) {
@@ -61,8 +66,9 @@ QVariantMap StyleDesk::book(qint64 bookId) {
     else if (!profile.measured)
         state = waiting ? u"measuring"_s : u"none"_s;
     map.insert(u"state"_s, state);
-    map.insert(u"describable"_s,
-               state == u"ready"_s && undescribed(profile) && AiRegistry::status(*m_settings, Capability::Quick).available);
+    const bool askable = state == u"ready"_s && AiRegistry::status(*m_settings, Capability::Quick).available;
+    map.insert(u"describable"_s, askable && undescribed(profile));
+    map.insert(u"redescribable"_s, askable && !undescribed(profile) && !profile.chapters.isEmpty());
     return map;
 }
 
@@ -158,36 +164,95 @@ void StyleDesk::measureNext() {
     });
 }
 
-void StyleDesk::describe(qint64 bookId) {
+QString StyleDesk::whyNot(qint64 bookId, const QString &key) const {
+    if (m_describing != 0)
+        return tr("The AI is describing “%1”. Select or open that book and press %2 to stop it.").arg(m_title, key);
     const Library *library = m_library ? m_library() : nullptr;
-    if (!library || m_describing != 0)
+    if (!library || bookId == 0)
+        return tr("Select a book, then press %1 to have the AI describe how it is written.").arg(key);
+    if (!library->book(bookId))
+        return tr("This is not a book of the library, so there is nothing to describe.");
+    if (!StyleProfile::readable(*library, bookId))
+        return tr("Omabook can't read the words of this book's files, so there is nothing to describe.");
+    if (!GraphContext::reachOf(*library, bookId).any)
+        return tr("You haven't begun this book. Read a chapter, then press %1.").arg(key);
+    const CapabilityStatus quick = AiRegistry::status(*m_settings, Capability::Quick);
+    if (!quick.available)
+        return tr("There is no model for quick work to describe it: %1 Choose one on the AI page of Settings.").arg(quick.failure.text());
+    return {};
+}
+
+void StyleDesk::toggle(qint64 bookId, const QString &key) {
+    if (m_describing != 0 && m_describing == bookId) {
+        stop();
+        emit said(tr("Describing stops once the request under way is answered."), false);
+        return;
+    }
+    if (const QString why = whyNot(bookId, key); !why.isEmpty()) {
+        emit said(why, false);
+        return;
+    }
+    const bool again = m_again == bookId && !m_offer.hasExpired();
+    describe(bookId, again);
+    m_key = key;
+    emit said(again ? tr("The AI is describing again the chapters you have read of “%1”. %2 stops it.").arg(m_title, key)
+                    : tr("The AI is describing the chapters you have read of “%1”. %2 stops it.").arg(m_title, key),
+              false);
+}
+
+void StyleDesk::describe(qint64 bookId, bool again) {
+    const Library *library = m_library ? m_library() : nullptr;
+    const auto book = library ? library->book(bookId) : std::nullopt;
+    if (!book || m_describing != 0)
         return;
     m_describing = bookId;
+    m_title = book->meta.title;
     m_problem.clear();
+    m_key.clear();
+    m_again = 0;
     m_stop->store(false);
     bump();
     const QString root = library->root();
     const StyleDescribe::Asker ask = StyleDescribe::waiting(m_ai);
     const std::shared_ptr<std::atomic_bool> stop = m_stop;
     const QPointer<StyleDesk> self(this);
-    m_describe = QtConcurrent::run([self, root, bookId, ask, stop] {
+    m_describe = QtConcurrent::run([self, root, bookId, again, ask, stop] {
         // Closing the window meanwhile leaves the app running until the
         // request under way is answered and kept.
         const QEventLoopLocker locker;
         Library own(root);
         QString problem;
-        if (own.open(&problem)) {
-            const auto done = StyleDescribe::describe(own, bookId, false, false, ask, [stop] { return stop->load(); });
-            problem = done ? done->problems.join(u' ') : done.error().text();
-        }
-        QMetaObject::invokeMethod(qApp, [self, problem] {
-            if (!self)
-                return;
-            self->m_describing = 0;
-            self->m_problem = problem;
-            self->bump();
+        std::expected<StyleDescribe::Done, Failure> done = StyleDescribe::Done{};
+        if (own.open(&problem))
+            done = StyleDescribe::describe(own, bookId, false, again, ask, [stop] { return stop->load(); });
+        else
+            done = std::unexpected(Failure::said(problem));
+        QMetaObject::invokeMethod(qApp, [self, bookId, again, done] {
+            if (self)
+                self->tell(bookId, again, done);
         });
     });
+}
+
+void StyleDesk::tell(qint64 bookId, bool again, const std::expected<StyleDescribe::Done, Failure> &done) {
+    m_describing = 0;
+    m_problem = done ? done->problems.join(u' ') : done.error().text();
+    bump();
+    if (!done || !m_problem.isEmpty()) {
+        emit said(m_problem, true);
+    } else if (m_stop->load()) {
+        emit said(tr("Describing stopped; what was described is kept."), false);
+    } else if (done->read == 0) {
+        emit said(tr("You haven't finished a chapter of this book yet. Read on, then have it described."), false);
+    } else if (done->requests == 0 && !again) {
+        m_again = bookId;
+        m_offer.setRemainingTime(offered);
+        emit said(m_key.isEmpty() ? tr("Already described as far as you have read.")
+                                  : tr("Already described as far as you have read. Press %1 again to describe it anew.").arg(m_key),
+                  false);
+    } else {
+        emit said(tr("Described %Ln chapters of “%1”.", "", done->chapters).arg(m_title), false);
+    }
 }
 
 void StyleDesk::stop() { m_stop->store(true); }

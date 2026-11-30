@@ -85,25 +85,10 @@ ApplicationWindow {
     // Escape closes a message that waits for it, before it does anything else (Toast.qml).
     readonly property bool messageTakesEscape: toast.stays && keys
 
-    // Whether anything is being worked on anywhere: the AI, a catalog, an
-    // import, the graph.
-    readonly property bool working: backend.busy || backend.searching || librarian.busy || librarian.answering
-                                    || librarian.changing || assistant.busy || assistant.graphBusy
-                                    || backend.graphJobs.busy || backend.graphJobs.planning || backend.aiUpdates.busy
-                                    || librarian.sites.working
-    // What is at work where it can't be seen, because its dialog or pane is
-    // closed; empty when everything at work is in view.
-    readonly property string workingUnseen: {
-        translator.language
-        if (librarian.answering && !askLibrary.opened) return qsTr("The AI is answering about your library…")
-        if (librarian.changing && !changeIt.opened) return qsTr("The AI is changing Omabook…")
-        if (librarian.busy && !tidyUp.opened) return qsTr("Looking the library over…")
-        if (backend.graphJobs.busy && !graphBuild.opened) return qsTr("Building the knowledge graph…")
-        if (assistant.busy && !(win.inReader && !!readerLoader.item && readerLoader.item.showAssistant)) return qsTr("The AI is answering…")
-        if (librarian.sites.working && !readingSites.opened) return qsTr("Syncing with your reading sites…")
-        if (assistant.graphBusy) return qsTr("Noting what you have read…")
-        return ""
-    }
+    // Whether anything is being worked on, and what where it can't be seen (Working.qml).
+    readonly property bool working: work.busy
+    readonly property string workingUnseen: work.unseen
+    Working { id: work; reading: readerLoader.item; shelf: library }
     function editBook(id) { if (id > 0) edit.show(id) }
     function newBook() { edit.showNew() }
     function lookUpBook(id) { if (id > 0) lookup.show(id) }
@@ -269,6 +254,7 @@ ApplicationWindow {
     Shortcut { sequences: ["?", "F1"]; enabled: help.opened; onActivated: help.close() }
     Key { command: "global.quit"; onActivated: Qt.quit() }
     Key { command: "global.settings"; onActivated: prefs.open() }
+    StyleDescribeKey { reading: readerLoader.item }
     Key { command: "global.change"; onActivated: changeIt.open() }
     // The pane that is open beside the shelf or the page, wider or narrower.
     Key { command: "global.pane_wider"; onActivated: win.resizePane(1) }

@@ -21,12 +21,8 @@ ColumnLayout {
     readonly property var measures: profile.measures || null
     readonly property var described: profile.described || null
     readonly property bool describing: bookId > 0 && backend.styles.describing === bookId
-    // Whether there is something to describe now, or to stop describing.
-    readonly property bool describable: describing || (profile.describable === true && backend.styles.describing === 0)
-    function describe() {
-        if (describing) backend.styles.stop()
-        else if (describable) backend.styles.describe(bookId)
-    }
+    // Whether there is something to describe, or to describe again.
+    readonly property bool offered: profile.describable === true || profile.redescribable === true
     visible: status !== "none"
     spacing: 4
 
@@ -98,14 +94,18 @@ ColumnLayout {
         objectName: "styleDescribe"
         runs: "library.style_describe"
         Layout.topMargin: 4
-        visible: section.describing || section.profile.describable === true
-        enabled: section.describable
-        text: section.describing ? qsTr("Stop Describing") : qsTr("Describe with AI")
+        visible: section.describing || section.offered
+        enabled: section.describing || backend.styles.describing === 0
+        text: section.describing ? qsTr("Stop Describing")
+              : section.profile.redescribable === true ? qsTr("Describe Again") : qsTr("Describe with AI")
         focusPolicy: Qt.NoFocus
-        onClicked: section.describe()
+        onClicked: {
+            if (section.describing) backend.styles.stop()
+            else backend.styles.describe(section.bookId, section.profile.redescribable === true)
+        }
     }
     Caption {
-        visible: section.describing || section.profile.describable === true
+        visible: section.describing || section.offered
         text: section.describing ? qsTr("The AI is describing the chapters you have read…")
                                  : qsTr("Sends the chapters you have read to the model for quick work.")
     }

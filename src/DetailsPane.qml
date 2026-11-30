@@ -369,18 +369,12 @@ Item {
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
-            Key {
-                command: "library.style_describe"
-                when: !win.inReader && !win.graphShown && !win.chronologyShown && style.describable
-                onActivated: style.describe()
-            }
             AiUpdateSection {
                 objectName: "detailsAiUpdate"
                 Layout.fillWidth: true
                 bookId: pane.hasBook && !pane.launcher ? pane.book.bookId : 0
             }
             StyleSection {
-                id: style
                 objectName: "detailsStyle"
                 Layout.fillWidth: true
                 Layout.topMargin: 6

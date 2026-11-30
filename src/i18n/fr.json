@@ -3315,7 +3315,6 @@
   "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.": "Le mot de passe n'ouvre pas les instantanés dans %1 : il faut la clé de récupération affichée lors de leur configuration.",
   "There are no snapshots in %1: the folder or place isn't there, or holds none. Is its disk plugged in and mounted?": "Il n'y a pas d'instantanés dans %1 : le dossier ou l'emplacement n'est pas là, ou n'en contient aucun. Son disque est-il branché et monté ?",
   "There is no book %1 in this library.": "Il n'y a pas de livre %1 dans cette bibliothèque.",
-  "Have the AI describe how the selected book is written, as far as you have read it, or stop it": "Faire décrire par l’IA l’écriture du livre sélectionné, jusqu’où vous avez lu, ou l’arrêter",
   "%1% of the words are spoken by someone.": "%1 % des mots sont prononcés par quelqu’un.",
   "%1% told as scenes, the rest as summary.": "%1 % racontés en scènes, le reste en résumé.",
   "As far as you have read.": "Jusqu’où vous avez lu.",
@@ -3501,7 +3500,28 @@
   "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Rien au-delà de l'endroit où vous en êtes n'est envoyé : poursuivez votre lecture pour mettre le reste à jour.",
   "It has no file to read from.": "Il n'a aucun fichier à lire.",
   "It has times that can't both be": "Ses dates ne peuvent pas être vraies à la fois",
+  "Already described as far as you have read.": "Déjà décrit jusqu’où vous avez lu.",
+  "Already described as far as you have read. Press %1 again to describe it anew.": "Déjà décrit jusqu’où vous avez lu. Appuyez de nouveau sur %1 pour le décrire à neuf.",
+  "Describe Again": "Décrire à nouveau",
+  "Described %Ln chapters of “%1”.": {
+    "one": "%Ln chapitre de « %1 » décrit.",
+    "many": "%Ln chapitres de « %1 » décrits.",
+    "other": "%Ln chapitres de « %1 » décrits."
+  },
+  "Describing stopped; what was described is kept.": "Description arrêtée ; ce qui a été décrit est conservé.",
+  "Describing stops once the request under way is answered.": "La description s’arrête dès que la requête en cours a reçu sa réponse.",
+  "Have the AI describe how the selected or open book is written, as far as you have read it, or stop it": "Faire décrire par l’IA comment le livre sélectionné ou ouvert est écrit, jusqu’où vous l’avez lu, ou arrêter",
   "It also describes how the chapters you have read are written, which sends them once more, in part.": "Elle décrit aussi comment les chapitres lus sont écrits, ce qui les envoie une fois de plus, en partie.",
   "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)": "Graphe de connaissances : faire aussi décrire par l’IA comment les chapitres lus sont écrits (quelques requêtes de plus)",
-  "Some chapters weren't described; the next build of the graph asks again: %1": "Certains chapitres n’ont pas été décrits ; la prochaine construction du graphe les redemandera : %1"
+  "Omabook can't read the words of this book's files, so there is nothing to describe.": "Omabook ne peut pas lire le texte des fichiers de ce livre ; il n’y a donc rien à décrire.",
+  "Select a book, then press %1 to have the AI describe how it is written.": "Sélectionnez un livre, puis appuyez sur %1 pour que l’IA décrive comment il est écrit.",
+  "Some chapters weren't described; the next build of the graph asks again: %1": "Certains chapitres n’ont pas été décrits ; la prochaine construction du graphe les redemandera : %1",
+  "The AI is describing again the chapters you have read of “%1”. %2 stops it.": "L’IA décrit à nouveau les chapitres lus de « %1 ». %2 l’arrête.",
+  "The AI is describing how “%1” is written…": "L’IA décrit comment « %1 » est écrit…",
+  "The AI is describing the chapters you have read of “%1”. %2 stops it.": "L’IA décrit les chapitres lus de « %1 ». %2 l’arrête.",
+  "The AI is describing “%1”. Select or open that book and press %2 to stop it.": "L’IA décrit « %1 ». Sélectionnez ou ouvrez ce livre et appuyez sur %2 pour arrêter.",
+  "There is no model for quick work to describe it: %1 Choose one on the AI page of Settings.": "Aucun modèle pour les tâches rapides ne peut le décrire : %1 Choisissez-en un sur la page IA des réglages.",
+  "This is not a book of the library, so there is nothing to describe.": "Ce n’est pas un livre de la bibliothèque ; il n’y a donc rien à décrire.",
+  "You haven't begun this book. Read a chapter, then press %1.": "Vous n’avez pas commencé ce livre. Lisez un chapitre, puis appuyez sur %1.",
+  "You haven't finished a chapter of this book yet. Read on, then have it described.": "Vous n’avez encore terminé aucun chapitre de ce livre. Poursuivez la lecture, puis faites-le décrire."
 }

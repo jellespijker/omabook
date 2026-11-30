@@ -25,6 +25,7 @@ Backend::Backend(Settings *settings, FilePicker *picker, QObject *parent, AiFact
                  const QString &calibreDebug)
     : QObject(parent), m_settings(settings), m_picker(picker), m_aiFactory(ai ? std::move(ai) : AiRegistry::answerer(*settings)),
       m_catalogs(std::move(catalogs)), m_plugins(settings, pluginFolder, calibreDebug) {
+    connect(&m_styles, &StyleDesk::said, this, &Backend::sayOutcome);
     // The graph views are QML types of the app's own, known before any window loads.
     registerGraphTypes();
     if (!m_catalogs)

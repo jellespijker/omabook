@@ -3192,7 +3192,6 @@
   "The password doesn't open the snapshots in %1: it takes the recovery key shown when they were set up.": "Das Passwort öffnet die Snapshots in %1 nicht: Dafür braucht es den Wiederherstellungsschlüssel, der beim Einrichten angezeigt wurde.",
   "There are no snapshots in %1: the folder or place isn't there, or holds none. Is its disk plugged in and mounted?": "In %1 gibt es keine Snapshots: Der Ordner oder Ort ist nicht da oder enthält keine. Ist seine Festplatte angeschlossen und eingehängt?",
   "There is no book %1 in this library.": "In dieser Bibliothek gibt es kein Buch %1.",
-  "Have the AI describe how the selected book is written, as far as you have read it, or stop it": "Die KI beschreiben lassen, wie das ausgewählte Buch geschrieben ist, so weit du gelesen hast, oder das anhalten",
   "%1% of the words are spoken by someone.": "%1 % der Wörter sind wörtliche Rede.",
   "%1% told as scenes, the rest as summary.": "%1 % als Szene erzählt, der Rest als Zusammenfassung.",
   "As far as you have read.": "So weit, wie du gelesen hast.",
@@ -3372,7 +3371,27 @@
   "Nothing past the place you read to is sent: read on to bring the rest up to date.": "Über die Stelle, bis zu der du gelesen hast, hinaus wird nichts gesendet: Lies weiter, um den Rest zu aktualisieren.",
   "It has no file to read from.": "Es hat keine Datei zum Lesen.",
   "It has times that can't both be": "Seine Zeitangaben können nicht beide stimmen",
+  "Already described as far as you have read.": "Schon beschrieben, so weit du gelesen hast.",
+  "Already described as far as you have read. Press %1 again to describe it anew.": "Schon beschrieben, so weit du gelesen hast. Drücke erneut %1, um es neu beschreiben zu lassen.",
+  "Describe Again": "Neu beschreiben",
+  "Described %Ln chapters of “%1”.": {
+    "one": "%Ln Kapitel von „%1“ beschrieben.",
+    "other": "%Ln Kapitel von „%1“ beschrieben."
+  },
+  "Describing stopped; what was described is kept.": "Beschreiben angehalten; das Beschriebene bleibt erhalten.",
+  "Describing stops once the request under way is answered.": "Das Beschreiben hält an, sobald die laufende Anfrage beantwortet ist.",
+  "Have the AI describe how the selected or open book is written, as far as you have read it, or stop it": "Die KI beschreiben lassen, wie das ausgewählte oder geöffnete Buch geschrieben ist, so weit du gelesen hast, oder das anhalten",
   "It also describes how the chapters you have read are written, which sends them once more, in part.": "Sie beschreibt auch, wie die gelesenen Kapitel geschrieben sind; dafür werden sie in Teilen noch einmal gesendet.",
   "Knowledge graph: also have the AI describe how the chapters you read are written (a few more requests)": "Wissensgraph: die KI auch beschreiben lassen, wie die gelesenen Kapitel geschrieben sind (ein paar Anfragen mehr)",
-  "Some chapters weren't described; the next build of the graph asks again: %1": "Einige Kapitel wurden nicht beschrieben; beim nächsten Aufbau des Graphen wird erneut gefragt: %1"
+  "Omabook can't read the words of this book's files, so there is nothing to describe.": "Omabook kann den Text der Dateien dieses Buchs nicht lesen, also gibt es nichts zu beschreiben.",
+  "Select a book, then press %1 to have the AI describe how it is written.": "Wähle ein Buch aus und drücke %1, damit die KI beschreibt, wie es geschrieben ist.",
+  "Some chapters weren't described; the next build of the graph asks again: %1": "Einige Kapitel wurden nicht beschrieben; beim nächsten Aufbau des Graphen wird erneut gefragt: %1",
+  "The AI is describing again the chapters you have read of “%1”. %2 stops it.": "Die KI beschreibt die gelesenen Kapitel von „%1“ neu. %2 hält das an.",
+  "The AI is describing how “%1” is written…": "Die KI beschreibt, wie „%1“ geschrieben ist …",
+  "The AI is describing the chapters you have read of “%1”. %2 stops it.": "Die KI beschreibt die gelesenen Kapitel von „%1“. %2 hält das an.",
+  "The AI is describing “%1”. Select or open that book and press %2 to stop it.": "Die KI beschreibt gerade „%1“. Wähle oder öffne dieses Buch und drücke %2, um das anzuhalten.",
+  "There is no model for quick work to describe it: %1 Choose one on the AI page of Settings.": "Es gibt kein Modell für schnelle Arbeit, das es beschreiben könnte: %1 Wähle eines auf der KI-Seite der Einstellungen.",
+  "This is not a book of the library, so there is nothing to describe.": "Dies ist kein Buch der Bibliothek, also gibt es nichts zu beschreiben.",
+  "You haven't begun this book. Read a chapter, then press %1.": "Du hast dieses Buch noch nicht begonnen. Lies ein Kapitel und drücke dann %1.",
+  "You haven't finished a chapter of this book yet. Read on, then have it described.": "Du hast noch kein Kapitel dieses Buchs zu Ende gelesen. Lies weiter und lass es dann beschreiben."
 }
