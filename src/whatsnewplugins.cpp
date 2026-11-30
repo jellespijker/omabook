@@ -3,6 +3,8 @@
 // The 0.8.0 release's entries: words a plugin marks in a book (#313), approval before a plugin gets what it
 // asks for (#316), Barbarian Units among the plugins (#319), and reports on unless turned off (#326), which
 // only a build with reports has to announce. And the 0.8.1 release's: approval for a plugin's own interface (#331).
+// And the 0.9.0 release's: books brought up to date with newer AI features (#318), real events dated from Wikidata
+// (#321), and how a book is written described as its graph is built (#342, #343).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -28,5 +30,17 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("A new plugin with a panel or view of its own stays off until you approve its interface in "
                     "{library.plugins}: it can do all the window can. Plugins that already ran keep working."),
          "", "library.plugins", "library", ""},
+        {"ai-update", "0.9.0", Manual::tr("Books that keep up with the AI"),
+         Manual::tr("{library.ai_update} shows which books newer AI features could add to, says what it will send first, and keeps "
+                    "what you changed by hand."),
+         "", "library.ai_update", "library", ""},
+        {"history-dates", "0.9.0", Manual::tr("Real events, dated"),
+         Manual::tr("As a graph is built, a real event a book only names is dated from Wikidata, which is sent its name; "
+                    "{library.chronology_book} shows it. This is on; switch it off in {global.settings}."),
+         "", "library.chronology_book", "library", ""},
+        {"graph-style", "0.9.0", Manual::tr("Tone and style with the graph"),
+         Manual::tr("Building a graph now also describes how the chapters you read are written, in a few more AI requests. "
+                    "{library.style_describe} does it for a book now; {global.settings} switches it off."),
+         "", "library.style_describe", "library", ""},
     };
 }

@@ -12,6 +12,62 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
+Books made before can catch up with newer AI features, real events a book only names get their dates, and building a knowledge graph now also describes how the book is written. Fixes close ways a model could be told what lies past your place, and an agent over MCP could write into Omabook's own folders.
+
+**The library's format changes, to 48.** Omabook brings each library up to date the first time it opens it, after keeping a copy in the library's `.backups/` folder (and taking a snapshot first, where snapshots are set up); a library it can't copy is left as it was. An older Omabook can't open an upgraded library: going back means putting that copy back as `omabook.db`, and losing what changed since. Update all your computers and hubs together. A computer and a hub whose formats differ refuse to sync, saying which one to update. Two computers syncing with each other over ssh are not refused, but the one still on an older release doesn't use all that is new and can still make the mistake with relation notes that this release fixes. Notes of relations that were already in your graphs can't be checked, so a model is told them only once you have read as far as that book's graph had been built.
+
+Two things are on until you switch them off, in the settings or from a terminal. Building a graph also describes the tone, voice, tension, pace, turns and tropes of the chapters you have read, which takes a few more AI requests, counted in the estimate (`omabook graph style with-graph off`; a hub follows its own setting). And as a graph is built, or a book brought up to date, the names of real events are sent to [Wikidata](https://www.wikidata.org) to date them, with the languages they are searched in and then the ids it answers with, never the book's text (`omabook chronology lookup off`; a hub looks nothing up). Books built before are not sent by themselves: Omabook offers the update and waits for your yes.
+
+Release packages are now signed; the key is in `share/omabook/omabook-repo.asc`.
+
+### Added
+
+- Release packages and a pacman repository are signed with the key in `share/omabook/omabook-repo.asc` (fingerprint BDF4 BA38 4629 45B4 A8D8 857C 8709 0DF8 1504 E05B), so that pacman can check what it installs (#21).
+- Books processed before an AI feature learned something new can be brought up to date: Omabook says which
+  are behind and what they would gain, offers it once after such an update, and shows how many books, requests
+  and tokens it takes before anything is sent. In the window (the book's details, its graph, the shelf's
+  command menu) and with `omabook ai behind` and `omabook ai update`; it runs beside the window, can be
+  stopped and goes on where it stopped, never past where you are, and leaves what you added, changed, merged
+  or removed by hand as it is. A book brought up to date on one computer isn't processed again on another
+  that synced it (#318).
+- `omabook graph build --again` no longer brings back what you removed, or replaces what you wrote by hand
+  (#318).
+- An event of real history that a book only names is dated in the chronology and on the real history timeline, though the book gives no date: its name is looked up in Wikidata as the graph is built, as far as you have read. The date is marked as looked up and its page there is yours to open; where several events go by the name and the text doesn't tell which, you are asked and nothing is placed (#321).
+- Only the event's name is sent to Wikidata. Switch looking up off in the settings or with `omabook chronology lookup off` (#321).
+- `omabook chronology lookup` dates one event or a book's, and takes your word on which it is; books built before are brought up to date as for other newer AI features (#321).
+
+### Changed
+
+- How a book is written is now described as its knowledge graph is built: while you read, with
+  `graph build`, for a shelf of books and on a hub, the model for quick work also says each read chapter's
+  tone, voice, tension, pace, turns and tropes, never past where you are. It takes a few more AI requests,
+  which the estimate counts; a description that fails leaves the graph as built and is asked for again by
+  the next build. Switch it off in the settings, or with `omabook graph style with-graph off`, to build the
+  graph alone. Books built before are not sent by themselves: they are listed as behind (`omabook ai behind`,
+  *Update with Newer AI…*), offered once, and described when you say so. *Describe Again* describes the
+  chapters you read anew (#342).
+
+### Fixed
+
+- What the knowledge graph learned of a book past your place in it is no longer sent to a model with another book: not when a graph is built or books are connected (also by a hub), nor with a question, a catch-up, who is who or a suggestion about the whole library (#332).
+- A passage further on in a book no longer replaces a relation's note while the relation keeps its earlier
+  place, so a note is not told before your reader's place in the book. Notes already in your graphs can't be
+  checked: they are kept, but a model is told them only once you have read as far as the book's graph had been
+  built. The library's format goes up by one for it, to 48 (a copy is kept first) (#341).
+- `Shift+H` always answers: it has the selected book, or the one you are reading, described, stops that, or
+  says why it can't and what to do; for a book described as far as you have read, pressing it again
+  describes it anew. While a description runs and its book's details aren't in view, a line says so (#343).
+
+### Security
+
+- An agent over MCP can no longer write into Omabook's own folders (settings, plugins, mods, views, data and
+  cache): with a plugin that asks for no permission it could write a mod, which runs without asking, or
+  overwrite any file by passing an option among the words searched for in `catalog_export` (#338).
+- A plugin search says that it shows what `plugin.json` asks for, not "nothing beyond the library" of a plugin
+  whose QML will ask for its interface when installed (#338).
+
 ## [0.8.1] - 2026-11-29
 
 A plugin with a panel or a view of its own, written by hand or newly installed, now waits for your approval before it runs: what it shows in the window can do all the window can, using the network and approving plugins included. Plugins that already ran under 0.8.0, Storyteller and Notebooks among them, are allowed without a question and keep working. This closes the way a plugin nobody approved could approve itself or another from its panel, but approval is still no sandbox: a plugin whose interface you approved can do all the window can, an update from where it came from keeps what it was given, your own mods ask nothing, and whoever can run a shell or write your files can approve too. Besides that, asking for help or the version now writes nothing, and plugins hear whether a book is private and that it was closed when you quit. There is nothing to set up, your library stays in the same format, and computers and hubs on 0.6.0 to 0.8.0 keep syncing as before.
