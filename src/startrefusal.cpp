@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QUrl>
 #include <algorithm>
+#include <print>
 
 #include "booklink.h"
 #include "failure.h"
@@ -38,4 +39,11 @@ std::optional<QString> startRefusal(const QStringList &given, bool command) {
         return "\"" + *word + "\" is not a command, a book file, a book's number or a link to one. Run omabook for the commands.";
     }
     return std::nullopt;
+}
+
+bool refusedStart(const QStringList &given, bool command) {
+    const auto why = startRefusal(given, command);
+    if (why)
+        std::println(stderr, "omabook: {}", why->toStdString());
+    return why.has_value();
 }

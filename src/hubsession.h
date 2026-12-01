@@ -30,7 +30,8 @@
 //
 // Then each line is a request: `computers`, `unlink` (this computer's own
 // key) and `forget` ({"name": another of the owner's computers}, its key taken
-// away, as `omabook hub forget` does on the hub, #189) are answered here; the hub's own requests the session hands on
+// away, as `omabook hub forget` does on the hub, #189, answered with the observers it had added, which stay) are
+// answered here; the hub's own requests the session hands on
 // (relayed(): `status`, `snapshots` and its warnings (#184), `sync` (HubSync, #188), and the hub's
 // background work, `work` and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
 // `devices-set` (HubDevices, #193)) go to the daemon (ADR 0013) with

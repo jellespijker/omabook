@@ -40,6 +40,7 @@
 #include "helprequest.h"
 #include "hubdesk.h"
 #include "hublinks.h"
+#include "hubobservercommands.h"
 #include "hubstorebridge.h"
 #include "importer.h"
 #include "interface.h"
@@ -366,11 +367,11 @@ int main(int argc, char *argv[]) {
     // Options every command takes may come before the command's name too:
     // `omabook --library ~/Other list` is `omabook list --library ~/Other`.
     const QStringList given = commandFirst(asGiven({argv, static_cast<std::size_t>(argc)}));
+    if (isHubObserveAlone(given)) // an observer's key's command: nothing of the start below is its to cause or to see (#335)
+        return runHubObserveAlone(argc, argv, given);
     const bool command = argc == 1 || isCliCommand(given.value(1));
-    if (const auto why = startRefusal(given, command)) {
-        std::println(stderr, "omabook: {}", why->toStdString());
+    if (refusedStart(given, command))
         return 1;
-    }
     const bool telling = HelpRequest::asked(given);
     beforeTheApplication(given, command, telling, *argv);
 

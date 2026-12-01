@@ -1,6 +1,8 @@
 #include "hubobservercommands.h"
 
 #include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -10,9 +12,11 @@
 #include <tuple>
 #include <unistd.h>
 
+#include "helprequest.h"
 #include "hubcomputers.h"
 #include "hublinks.h"
 #include "hubobserve.h"
+#include "hubobserverrequests.h"
 #include "hubobservers.h"
 #include "hubplace.h"
 #include "hubsession.h"
@@ -50,9 +54,49 @@ void printJson(const QJsonValue &value) {
 }
 
 [[nodiscard]] QString described(const QJsonObject &observer) {
-    return u"%1  reads %2, %3, added %4"_s.arg(observer["fingerprint"_L1].toString(), observer["library"_L1].toString(),
-                                               observer["titles"_L1].toBool() ? u"with titles"_s : u"without titles"_s,
-                                               observer["added"_L1].toString());
+    const QString by = observer["added_by"_L1].toString();
+    return u"%1  reads %2, %3, added %4%5"_s.arg(observer["fingerprint"_L1].toString(), observer["library"_L1].toString(),
+                                                 observer["titles"_L1].toBool() ? u"with titles"_s : u"without titles"_s,
+                                                 observer["added"_L1].toString(), by.isEmpty() ? QString() : u" by "_s + by);
+}
+
+// Whether `list` or `remove` with no hub named means this one: the computer run
+// on is a hub, which is linked to none of its own.
+[[nodiscard]] bool meantHere(const QString &named) {
+    if (!named.isEmpty())
+        return false;
+    const HubPlace place = HubPlace::usual();
+    return !place.libraries().isEmpty() || !HubComputers::usual(place).observers().observers().isEmpty();
+}
+
+// What `list` and `remove` ask: of this hub's own observers, by its own user
+// (its host then empty), or of the hub the words mean, over this computer's
+// session with it.
+struct Asked {
+    QString host;
+    QJsonObject answer;
+
+    [[nodiscard]] QString hub() const { return host.isEmpty() ? u"this hub"_s : u"the hub at "_s + host; }
+};
+
+[[nodiscard]] std::expected<Asked, QString> askHub(const QString &named, const QJsonObject &request) {
+    if (!meantHere(named)) {
+        const auto host = hubMeant(named);
+        if (!host)
+            return std::unexpected(host.error());
+        const auto answer = HubLinks().observers(*host, request);
+        if (!answer)
+            return std::unexpected(answer.error().text());
+        return Asked{.host = *host, .answer = *answer};
+    }
+    // What is removed here is in the hub's log, as what a computer removes, and said by the command alone.
+    const HubPlace place = HubPlace::usual();
+    qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &) {});
+    Log::install(u"hub"_s, place.state());
+    const QJsonObject answer = HubObserverRequests::answer(request, HubComputers::usual(place).observers(), {}, {});
+    if (!answer.value("ok"_L1).toBool())
+        return std::unexpected(answer.value("error"_L1).toString());
+    return Asked{.host = {}, .answer = answer};
 }
 
 // `add [<host>] <key>`: the key as one argument, its public line as its file
@@ -91,19 +135,16 @@ int add(const QStringList &words, const QCommandLineParser &parser) {
 }
 
 int list(const QStringList &words, const QCommandLineParser &parser) {
-    const auto host = hubMeant(words.value(0));
-    if (!host)
-        return failLine(host.error());
-    const auto answer = HubLinks().observers(*host, {{"request", "observers"}});
-    if (!answer)
-        return failLine(answer.error().text());
-    const QJsonArray observers = answer->value("observers"_L1).toArray();
+    const auto asked = askHub(words.value(0), {{"request", "observers"}});
+    if (!asked)
+        return failLine(asked.error());
+    const QJsonArray observers = asked->answer.value("observers"_L1).toArray();
     if (parser.isSet(u"json"_s)) {
         printJson(observers);
         return 0;
     }
     if (observers.isEmpty())
-        printLine(stdout, u"The hub at %1 has no observers."_s.arg(*host));
+        printLine(stdout, (asked->host.isEmpty() ? u"This hub"_s : u"The hub at "_s + asked->host) + u" has no observers."_s);
     for (const auto &observer : observers)
         printLine(stdout, u"  "_s + described(observer.toObject()));
     return 0;
@@ -111,14 +152,13 @@ int list(const QStringList &words, const QCommandLineParser &parser) {
 
 // `remove [<host>] <fingerprint>`.
 int remove(const QStringList &words) {
-    const auto host = hubMeant(words.size() == 2 ? words.first() : QString());
-    if (!host)
-        return failLine(host.error());
-    const auto answer = HubLinks().observers(*host, {{"request", "observer-remove"}, {"fingerprint", words.last()}});
-    if (!answer)
-        return failLine(answer.error().text());
-    printLine(stdout, u"The observer %1 is removed from the hub at %2: it is refused from now on. A report being sent to it "
-                      "already is sent to its end."_s.arg(words.last(), *host));
+    const auto asked =
+        askHub(words.size() == 2 ? words.first() : QString(), {{"request", "observer-remove"}, {"fingerprint", words.last()}});
+    if (!asked)
+        return failLine(asked.error());
+    printLine(stdout, u"The observer %1 is removed from %2: it is refused from now on. A report being sent to it already is sent "
+                      "to its end, and an ssh connection it holds open stays open until it ends (docs/hub-report.md says how to "
+                      "close it)."_s.arg(words.last(), asked->hub()));
     return 0;
 }
 
@@ -128,15 +168,19 @@ int observe(const QString &fingerprint) {
     // However slowly it is read from or written to, it ends: the kernel stops it.
     std::ignore = ::alarm(static_cast<unsigned>(HubObserve::longest.count())); // none was set before
     const HubPlace place = HubPlace::usual();
-    // What it refuses is in the hub's log and only there: its standard error goes back to the client.
-    qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &) {});
+    // What it refuses is in the hub's log and only there.
     Log::install(u"hub"_s, place.state());
     const auto answered = [](const HubObserve::Answer &answer) {
         printLine(stdout, QString::fromUtf8(QJsonDocument(answer.line).toJson(QJsonDocument::Compact)));
         return answer.code;
     };
     const auto refuse = [&](const QString &code, const QString &logged) {
-        qCWarning(lcHub).noquote() << "The observer's key" << HubSession::shown(fingerprint) << logged + u": refused."_s;
+        // One line an hour for each observer, so its refusals don't push the log's history out.
+        if (const auto unwritten = HubObserve::toLog(place.state(), fingerprint, QDateTime::currentDateTimeUtc()))
+            qCWarning(lcHub).noquote() << "The observer's key" << HubSession::shown(fingerprint)
+                                       << logged + u": refused."_s
+                                              + (*unwritten > 0 ? u" Refused %1 more times since the last such line."_s.arg(*unwritten)
+                                                                : QString());
         return answered({.line = HubObserve::refusal(code), .code = 1});
     };
     // Read only to be refused: nothing of it is ever taken as what the observer says.
@@ -164,9 +208,35 @@ int observe(const QString &fingerprint) {
 
 bool isHubObserverCommand(const QString &what) { return what == u"observer"_s || what == u"observe"_s; }
 
+bool isHubObserveAlone(const QStringList &given) {
+    return given.value(1) == u"hub"_s && given.value(2) == u"observe"_s && !HelpRequest::asked(given);
+}
+
+int runHubObserveAlone(int &argc, char **argv, const QStringList &given) {
+    // Before there is an application, which may have something to say as it starts: its standard error goes back to
+    // the client.
+    qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &) {});
+    const QCoreApplication app(argc, argv);
+    QCoreApplication::setApplicationName(u"omabook"_s);
+    // As a key's line writes it, and no other way.
+    if (given.size() != 5 || given.at(3) != u"--key"_s) {
+        printLine(stdout, QString::fromUtf8(QJsonDocument(HubObserve::refusal(u"only-report"_s)).toJson(QJsonDocument::Compact)));
+        return 1;
+    }
+    return observe(given.at(4));
+}
+
+QString observersLeftNote(const QStringList &fingerprints, const QString &host) {
+    if (fingerprints.isEmpty())
+        return {};
+    return u"It had added these observers, which still read the hub's report: %1. omabook hub observer remove %2<fingerprint> "
+           "removes one."_s.arg(fingerprints.join(u", "_s), host.isEmpty() ? QString() : host + u' ');
+}
+
 int runHubObserverCommand(const QString &what, const QStringList &words, const QCommandLineParser &parser) {
+    // `observe` is run alone (isHubObserveAlone): reaching here, it was not asked as a key's line asks it.
     if (what == u"observe"_s)
-        return words.isEmpty() && parser.isSet(u"key"_s) ? observe(parser.value(u"key"_s)) : failLine(parser.helpText().trimmed());
+        return failLine(parser.helpText().trimmed());
     const QString verb = words.value(0);
     const QStringList rest = words.mid(1);
     if (verb == u"add"_s && (rest.size() == 1 || rest.size() == 2))

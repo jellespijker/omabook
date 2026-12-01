@@ -16,6 +16,8 @@
 #include "hubautosync.h"
 #include "hubcomputers.h"
 #include "hublinks.h"
+#include "hubobservercommands.h"
+#include "hubobservers.h"
 #include "hubplace.h"
 #include "hubrequests.h"
 #include "person.h"
@@ -125,7 +127,9 @@ int forget(const QStringList &words) {
         const auto gone = HubLinks().forget(words.first(), words.last());
         if (!gone)
             return failLine(gone.error().text());
-        printLine(stdout, u"The computer %1 is no longer linked to the hub at %2: its key is gone."_s.arg(*gone, words.first()));
+        printLine(stdout, u"The computer %1 is no longer linked to the hub at %2: its key is gone."_s.arg(gone->computer, words.first()));
+        if (const QString note = observersLeftNote(gone->observers, words.first()); !note.isEmpty())
+            printLine(stdout, note);
         return 0;
     }
     const QString &computer = words.first();
@@ -134,6 +138,8 @@ int forget(const QStringList &words) {
     if (!gone)
         return failLine(gone.error().text());
     printLine(stdout, u"The computer %1 is no longer linked to this hub: its key is gone."_s.arg(gone->name));
+    if (const QString note = observersLeftNote(computers.observers().addedBy(gone->name), {}); !note.isEmpty())
+        printLine(stdout, note);
     return 0;
 }
 

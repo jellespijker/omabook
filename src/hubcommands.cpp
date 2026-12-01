@@ -340,7 +340,8 @@ int runHubCli(const QStringList &arguments) {
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
         "line in and one answer a line out, and allow "
         "is what add runs there. observer add <key>, observer list and observer remove <fingerprint> say who may read the hub's "
-        "report and nothing else, such as a home automation system (docs/hub-report.md); observe is what such a key runs there."_s);
+        "report and nothing else, such as a home automation system (docs/hub-report.md); on the hub itself, list and remove "
+        "take no host; observe is what such a key runs there."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(
         u"what"_s, u"run | status [<host>] | cancel [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "

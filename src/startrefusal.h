@@ -10,3 +10,6 @@
 // is a book: a word that is neither is said to be that, before any window,
 // rather than leaving the window to complain about an option a command would take.
 [[nodiscard]] std::optional<QString> startRefusal(const QStringList &given, bool command);
+
+// Whether there is such a refusal, which is then said on standard error.
+[[nodiscard]] bool refusedStart(const QStringList &given, bool command);

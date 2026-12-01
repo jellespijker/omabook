@@ -13,6 +13,8 @@
 #include "library.h"
 #include "log.h"
 #include "person.h"
+#include "pluginprivacy.h"
+#include "scriptplugins.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -138,6 +140,10 @@ SyncSummary HubRemote::sync(Library &library, const QString &target, const Ask &
         refused.unreached = ended;
         return refused;
     }
+    // What a plugin here keeps private is said in the library first, so the hub learns of the kind and leaves its
+    // books out of what it tells its observers (#127, #335).
+    if (!options.dryRun)
+        PluginPrivacy::record(library, ScriptPlugins::defaultFolder());
     SyncSummary summary = syncLibrary(library, hub, progress, options);
     hub.end();
     summary.unreached = ended && !summary.error.isEmpty();

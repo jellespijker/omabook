@@ -13,6 +13,9 @@
 # among them, is refused: no key opens a shell on this hub.
 set -uo pipefail
 
+# Where an observer's two places are locked.
+places=/run/omabook-hub
+
 session="^'/usr/bin/omabook' hub session --key '(SHA256:[A-Za-z0-9+/]+)'$"
 observe="^'/usr/bin/omabook' hub observe --key '(SHA256:[A-Za-z0-9+/]+)'$"
 if [[ $# -eq 2 && $1 == -c ]]; then
@@ -23,7 +26,22 @@ if [[ $# -eq 2 && $1 == -c ]]; then
         exec /usr/bin/omabook hub session --key "${BASH_REMATCH[1]}"
     fi
     if [[ $2 =~ $observe ]]; then
-        exec /usr/bin/omabook hub observe --key "${BASH_REMATCH[1]}"
+        key=${BASH_REMATCH[1]}
+        # One of the observer's two places is taken before omabook starts, and
+        # held by its lock until it ends: one key can't start a small hub full of
+        # them. Its Base64 may hold slashes, which no file's name may.
+        refused=busy
+        for place in 1 2; do
+            if ! { exec 9>"$places/login-${key//\//_}-$place.lock"; } 2>/dev/null; then
+                refused=unavailable
+                break
+            fi
+            if flock -n 9; then
+                exec /usr/bin/omabook hub observe --key "$key"
+            fi
+        done
+        printf '{"report":1,"error":{"code":"%s"}}\n' "$refused"
+        exit 1
     fi
 fi
 echo "This hub runs Omabook's hub session and observers' report, and nothing else." >&2

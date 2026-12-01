@@ -36,6 +36,11 @@ PermitTTY no
 PermitUserRC no
 PermitUserEnvironment no
 DisableForwarding yes
+# One command at a time on a connection: a computer's session and an observer's
+# ask each take one. A client that shares a connection (ControlMaster) opens
+# another for the next. A connection with nothing under way (ssh -N) is closed.
+MaxSessions 1
+UnusedConnectionTimeout 30s
 # No sftp or other subsystem: nothing reaches the files but the hub's session.
 
 LogLevel INFO

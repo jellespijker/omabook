@@ -469,6 +469,21 @@ private slots:
         QVERIFY(coverOf(hub.told(hub.observer(false), id)).isEmpty());
     }
 
+    // A cover is a JPEG and read as one: a file of another format in its place, as a sync could leave there, goes
+    // through no other decoder.
+    void aCoverThatIsNoJpegIsNotRead() {
+        Hub hub;
+        QVERIFY(hub.start([](Library &novels, Library &) {
+            QImage red(600, 900, QImage::Format_RGB32);
+            red.fill(Qt::red);
+            const qint64 id = book(novels, u"Red"_s, 5, 10);
+            return novels.setCover(id, red) && red.save(novels.coverPath(id), "PNG");
+        }));
+        const QJsonObject current = hub.told(hub.observer(true)).value("reading").toObject().value("current").toObject();
+        QCOMPARE(current.value("title").toString(), u"Red"_s);
+        QVERIFY(!current.contains("cover"));
+    }
+
     void aReportIsMadeOnceInAWhile() {
         Hub hub;
         QVERIFY(hub.start([](Library &novels, Library &) { return read(novels); }));

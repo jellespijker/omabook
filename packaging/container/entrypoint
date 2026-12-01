@@ -52,7 +52,8 @@ while IFS= read -r line; do
     if [[ $line =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)\ [A-Za-z0-9+/=]+(\ .*)?$ ]]; then
         read -r _ blob _ <<<"$line"
         if observers "$blob"; then
-            say "left out a key that is an observer's: a key has one role (omabook hub observer remove): ${line:0:40}..."
+            fingerprint=$(printf '%s\n' "$line" | ssh-keygen -l -f - | cut -d' ' -f2) || fingerprint='<fingerprint>'
+            say "left out a key that is an observer's: a key has one role. To give it back to you, on this hub run omabook hub observer remove '$fingerprint' and restart it."
             continue
         fi
         printf 'restrict,command="/usr/lib/omabook-hub/admit" %s\n' "$line" >> "$admit.new"

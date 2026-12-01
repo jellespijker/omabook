@@ -861,6 +861,8 @@ omabook hub observer list
 omabook hub observer remove SHA256:...
 ```
 
+On the hub itself, `list` and `remove` do the same (`docker compose exec hub omabook hub observer list`). Removing an observer refuses its next ask but closes no ssh connection it holds open; `docker compose restart hub` does.
+
 The report's shape and its rules are in [docs/hub-report.md](docs/hub-report.md). Days are counted in the hub's time zone, so set the container's `TZ` to yours.
 
 A hub reached on the port Tailscale SSH answers (22, once `tailscale set --ssh` is on for that computer) can't be linked: Tailscale lets the tailnet in without reading `authorized_keys`, so a computer's key could not be held to the hub's session, and `omabook hub add` refuses before it writes anything there. Turn Tailscale SSH off on the hub (`tailscale set --ssh=false`) so that sshd answers on the tailnet, or reach it by an address sshd answers on.

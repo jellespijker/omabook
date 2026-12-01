@@ -42,6 +42,7 @@
 #include "hubrequests.h"
 #include "hubsession.h"
 #include "library.h"
+#include "log.h"
 #include "person.h"
 #include "sshkey.h"
 
@@ -400,6 +401,10 @@ private slots:
         const QJsonObject listed = answer({{"request", "observers"}});
         QCOMPARE(listed.value("observers").toArray().size(), 1);
         QVERIFY(!listed.value("observers").toArray().first().toObject().contains("key"));
+        // Which computer added it is kept and told.
+        QCOMPARE(listed.value("observers").toArray().first().toObject().value("added_by").toString(), u"laptop"_s);
+        QCOMPARE(hub.observers.addedBy(u"laptop"_s), QStringList{fingerprint});
+        QCOMPARE(hub.observers.addedBy(u"desktop"_s), QStringList());
 
         // Only what is asked as it should be: titles a plain yes or no, a library the hub keeps.
         for (const QJsonObject &bad :
@@ -438,6 +443,50 @@ private slots:
         QVERIFY(!object(session.answer(hello.trimmed())).value("ok").toBool());
         QVERIFY(session.over());
         QVERIFY(!object(session.answer(R"({"request": "observers"})")).value("ok").toBool());
+    }
+
+    // The session is open already, so its hello said nothing of this: each request is checked again.
+    void aSessionWhoseComputerStopsBeingTheOwnersManagesNone() {
+        Hub hub;
+        QVERIFY(hub.linkLaptop());
+        const auto added = hub.observe(hub.key(u"ha"_s));
+        QVERIFY(added);
+        HubSession session(hub.computers, hub.laptop,
+                           [](const QByteArray &) { return QByteArray(R"({"ok": true, "libraries": [{"name": "home"}]})"); });
+        QVERIFY(object(session.answer(hello.trimmed())).value("ok").toBool());
+        QJsonObject kept = object(read(hub.state + u"/computers.json"_s));
+        kept.insert(u"owner"_s, u"p:someone-else"_s);
+        kept.remove(u"owner_ids"_s);
+        QVERIFY(Fixtures::write(hub.state + u"/computers.json"_s, QJsonDocument(kept).toJson()));
+        const QByteArray keys = read(hub.keys);
+        const QByteArray observers = read(hub.state + u"/observers.json"_s);
+        const QJsonValue notOwner = HubRequests::refusal(Failure(Failure::Code::HubNotOwner)).value("error");
+        for (const QJsonObject &request :
+             {QJsonObject{{"request", "observer-add"}, {"key", hub.key(u"second"_s)}}, QJsonObject{{"request", "observers"}},
+              QJsonObject{{"request", "observer-remove"}, {"fingerprint", added->fingerprint}}}) {
+            const QJsonObject refused = object(session.answer(QJsonDocument(request).toJson(QJsonDocument::Compact)));
+            QVERIFY2(!refused.value("ok").toBool() && !refused.contains("observers"), qPrintable(request.value("request").toString()));
+            QCOMPARE(refused.value("error"), notOwner);
+        }
+        QCOMPARE(read(hub.keys), keys);
+        QCOMPARE(read(hub.state + u"/observers.json"_s), observers);
+    }
+
+    // A computer forgotten takes none of the observers it added with it, and says which they are.
+    void aForgottenComputersObserversAreNamed() {
+        Hub hub;
+        QVERIFY(hub.linkLaptop());
+        const auto desktop = hub.link(u"desktop"_s, hub.key(u"desktop"_s));
+        QVERIFY(desktop);
+        const auto added = hub.observers.add({.key = hub.key(u"ha"_s), .library = u"home"_s, .titles = false, .by = u"desktop"_s});
+        QVERIFY(added);
+        QCOMPARE(hub.observers.byFingerprint(added->fingerprint)->addedBy, u"desktop"_s);
+        HubSession session(hub.computers, hub.laptop, [](const QByteArray &) { return QByteArray(); });
+        QVERIFY(object(session.answer(hello.trimmed())).value("ok").toBool());
+        const QJsonObject forgotten = object(session.answer(R"({"request": "forget", "name": "desktop"})"));
+        QVERIFY(forgotten.value("ok").toBool());
+        QCOMPARE(forgotten.value("observers").toArray(), QJsonArray{added->fingerprint});
+        QVERIFY(hub.observers.byFingerprint(added->fingerprint));
     }
 
     void onlyTheReportIsAskedFor_data() {
@@ -530,6 +579,22 @@ private slots:
         QVERIFY(HubObserve::Place::take(state.path(), u"SHA256:one/with+slashes"_s));
     }
 
+    void oneObserversRefusalsAreWrittenOnceAnHour() {
+        const QTemporaryDir state;
+        const QDateTime then = QDateTime::currentDateTimeUtc();
+        const auto logged = [&](const QString &observer, qint64 after) {
+            return HubObserve::toLog(state.path(), observer, then.addSecs(after));
+        };
+        QCOMPARE(logged(u"SHA256:one"_s, 0), std::optional(0));
+        QCOMPARE(logged(u"SHA256:one"_s, 1), std::nullopt);
+        QCOMPARE(logged(u"SHA256:one"_s, 3599), std::nullopt);
+        QCOMPARE(logged(u"SHA256:another"_s, 2), std::optional(0));
+        QCOMPARE(logged(u"SHA256:one"_s, 3600), std::optional(2));
+        QCOMPARE(logged(u"SHA256:one"_s, 3601), std::nullopt);
+        // A clock set back doesn't hold the lines off.
+        QCOMPARE(logged(u"SHA256:one"_s, -60), std::optional(1));
+    }
+
     void aDaemonThatIsDownOrBusyIsAReportAndItsWordsStayThere() {
         const QTemporaryDir nothing;
         const auto down = HubObserve::ask(nothing.filePath(u"none"_s), u"SHA256:x"_s, {});
@@ -580,7 +645,8 @@ private slots:
         QCOMPARE(hub.observe({}, {{u"SSH_ORIGINAL_COMMAND"_s, u"omabook hub observe"_s}}).first, 0);
         // What ssh was asked is never what the observer says: a cover there is refused as any command.
         const QString pwned = hub.dir.filePath(u"pwned"_s);
-        for (const QString &command : {QString(64, u'a'), u"touch '%1'"_s.arg(pwned), u"omabook hub session"_s}) {
+        for (const QString &command :
+             {QString(64, u'a'), u"touch '%1'"_s.arg(pwned), u"omabook hub session"_s, u"omabook hub observer list"_s}) {
             const auto [code, refused] = hub.observe({}, {{u"SSH_ORIGINAL_COMMAND"_s, command}});
             QCOMPARE(code, 1);
             QCOMPARE(errorOf(refused), u"only-report"_s);
@@ -596,6 +662,81 @@ private slots:
         const auto [gone, refused] = hub.observe({});
         QCOMPARE(gone, 1);
         QCOMPARE(errorOf(refused), u"not-an-observer"_s);
+    }
+
+    // However often it is refused, the log's history stays.
+    void manyRefusalsAreOneLineOfTheLog() {
+        HubHome hub;
+        QVERIFY(hub.add());
+        for (int at = 0; at < 6; ++at)
+            QCOMPARE(errorOf(hub.observe(at % 2 == 0 ? "touch x\n" : "y\n").second), u"bad-input"_s);
+        const auto lines = Log::read({.lines = 1000}, hub.home + u"/state/omabook-hub"_s);
+        QCOMPARE(std::ranges::count_if(lines, [](const Log::Entry &entry) { return entry.message.contains(u"refused"_s); }), 1);
+    }
+
+    // The program's own settings are none of an observer's: nothing of them is read out to it, and nothing written,
+    // by a start that would otherwise bring a config.json up to date or keep a log of its own.
+    void theCommandNeitherSaysNorWritesAnythingElse_data() {
+        QTest::addColumn<QByteArray>("config");
+        QTest::newRow("a broken config.json") << QByteArray("{ broken");
+        QTest::newRow("an older config.json") << QByteArray(R"({"ai_provider": "claude"})");
+        QTest::newRow("none yet") << QByteArray();
+    }
+    void theCommandNeitherSaysNorWritesAnythingElse() {
+        QFETCH(QByteArray, config);
+        HubHome hub;
+        QVERIFY(hub.add());
+        const QString file = hub.home + u"/config/omabook/config.json"_s;
+        if (!config.isEmpty())
+            QVERIFY(QDir().mkpath(QFileInfo(file).absolutePath()) && Fixtures::write(file, config));
+        // HubHome::observe fails whatever says something on standard error.
+        const auto [reported, report] = hub.observe({});
+        QCOMPARE(reported, 0);
+        QCOMPARE(report.value("report").toInt(), 1);
+        const auto [code, refused] = hub.observe("nonsense\n");
+        QCOMPARE(code, 1);
+        QCOMPARE(errorOf(refused), u"bad-input"_s);
+        QCOMPARE(QFileInfo::exists(file), !config.isEmpty());
+        QCOMPARE(read(file), config);
+        QVERIFY(!QFileInfo::exists(hub.home + u"/state/omabook/omabook.log"_s));
+    }
+
+    // On the hub itself, by its user: what a computer's session lists and removes, and who added each.
+    void theHubListsAndRemovesItsOwnObservers() {
+        const Computers computers;
+        QCOMPARE(computers.omabook(u"here"_s, {u"hub"_s, u"add"_s, u"hub"_s, u"--name"_s, u"laptop"_s}).first, 0);
+        QProcess daemon;
+        const QString started = startDaemon(daemon, computers.hubHome(), u"Omega"_s);
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        const auto stopping = qScopeGuard([&daemon] { stop(daemon); });
+        const auto key = SshKey::generate(computers.dir.filePath(u"observer"_s), u"observer"_s);
+        QVERIFY(key);
+        const QString fingerprint = SshKey::fingerprint(*key);
+        const auto [added, said] = computers.omabook(u"here"_s, {u"hub"_s, u"observer"_s, u"add"_s, SshKey::line(*key)});
+        QVERIFY2(added == 0, qPrintable(said));
+        // No key's forced command reaches the hub's own commands.
+        const QString removing = u"omabook hub observer remove "_s + fingerprint;
+        QVERIFY(computers.withKey(u"here"_s, removing, {}).first != 0);
+        const auto [listed, there] = computers.omabook(u"there"_s, {u"hub"_s, u"observer"_s, u"list"_s});
+        QVERIFY2(listed == 0 && there.contains(fingerprint) && there.contains(u" by laptop"_s), qPrintable(there));
+        // Forgotten on the hub or from a computer, the computer's observers are named.
+        const auto [forgot, gone] = computers.omabook(u"there"_s, {u"hub"_s, u"forget"_s, u"laptop"_s});
+        QVERIFY2(forgot == 0 && gone.contains(u"omabook hub observer remove <fingerprint>"_s) && gone.contains(fingerprint),
+                 qPrintable(gone));
+        QCOMPARE(computers.omabook(u"here"_s, {u"hub"_s, u"add"_s, u"hub"_s, u"--name"_s, u"laptop"_s}).first, 0);
+        const auto [forgotten, remote] = computers.omabook(u"here"_s, {u"hub"_s, u"forget"_s, u"hub"_s, u"laptop"_s});
+        QVERIFY2(forgotten == 0 && remote.contains(u"omabook hub observer remove hub <fingerprint>"_s) && remote.contains(fingerprint),
+                 qPrintable(remote));
+        // The observer outlived its computer: the hub takes it away.
+        const auto [removed, done] = computers.omabook(u"there"_s, {u"hub"_s, u"observer"_s, u"remove"_s, fingerprint});
+        QVERIFY2(removed == 0 && done.contains(u"is removed from this hub"_s), qPrintable(done));
+        QVERIFY(computers.keyLines().isEmpty());
+        const auto lines = Log::read({.lines = 1000}, computers.hubHome() + u"/state/omabook-hub"_s);
+        for (const QString &line : {u"laptop added an observer: "_s + fingerprint,
+                                    u"The observer "_s + fingerprint + u" that laptop added was removed by the hub itself"_s})
+            QVERIFY2(std::ranges::any_of(lines, [&line](const Log::Entry &entry) { return entry.message.contains(line); }),
+                     qPrintable(line));
+        QCOMPARE(computers.omabook(u"there"_s, {u"hub"_s, u"observer"_s, u"remove"_s, fingerprint}).first, 1);
     }
 
     void theRunningDaemonAnswersItsObservers() {
@@ -704,6 +845,8 @@ private slots:
         const QString omabook = dir.filePath(u"omabook"_s);
         QVERIFY(!Fixtures::script(omabook, "printf '%s|' \"$@\"\n").isEmpty());
         login.replace("exec /usr/bin/omabook", "exec " + omabook.toUtf8());
+        QVERIFY(login.contains("places=/run/omabook-hub\n"));
+        login.replace("places=/run/omabook-hub\n", "places=" + dir.path().toUtf8() + '\n');
         QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
         const auto run = [&dir](const QStringList &arguments) {
             QProcess process;
@@ -721,13 +864,75 @@ private slots:
              {command + u" "_s, command + u"; sh"_s, command + u"\nsh"_s, u"sh\n"_s + command, u" "_s + command,
               command + u" --key 'SHA256:other'"_s, u"'/tmp/omabook' hub observe --key 'SHA256:abc'"_s, u"'/usr/bin/omabook' hub observe"_s,
               u"'/usr/bin/omabook' hub observe --key 'SHA256:a'b'"_s, u"'/usr/bin/omabook' hub observe --key 'SHA256:$(id)'"_s,
-              u"'/usr/bin/omabook' hub run --key 'SHA256:abc'"_s, u"omabook hub observe"_s, u"sh"_s}) {
+              u"'/usr/bin/omabook' hub run --key 'SHA256:abc'"_s, u"'/usr/bin/omabook' hub observer list"_s,
+              u"'/usr/bin/omabook' hub observer remove 'SHA256:abc'"_s, u"omabook hub observe"_s, u"sh"_s}) {
             const auto [code, printed] = run({u"-c"_s, other});
             QVERIFY2(code == 1 && printed.isEmpty(), qPrintable(other));
         }
         QCOMPARE(run({u"-c"_s, command, u"sh"_s}).first, 1);
         QCOMPARE(run({command}).first, 1);
         QCOMPARE(run({}).first, 1);
+    }
+
+    // The two places of an observer are taken by the container's login, before there is an omabook to take memory.
+    void theImagesLoginStartsOnlyTwoOfOneObservers() {
+        const QTemporaryDir dir;
+        QByteArray login = read(QString::fromLatin1(OMABOOK_SOURCE_DIR) + u"/packaging/container/login"_s);
+        const QString omabook = dir.filePath(u"omabook"_s);
+        // A stand-in that goes on until its input ends.
+        QVERIFY(!Fixtures::script(omabook, "echo started\ncat >/dev/null\n").isEmpty());
+        login.replace("exec /usr/bin/omabook", "exec " + omabook.toUtf8());
+        login.replace("places=/run/omabook-hub\n", "places=" + dir.path().toUtf8() + '\n');
+        QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
+        std::vector<std::unique_ptr<QProcess>> running;
+        // What a login for the key says first: "started", or its refusal.
+        const auto ask = [&](const QString &fingerprint) {
+            auto &process = *running.emplace_back(std::make_unique<QProcess>());
+            process.start(u"bash"_s, {dir.filePath(u"login"_s), u"-c"_s, u"'/usr/bin/omabook' hub observe --key '%1'"_s.arg(fingerprint)});
+            std::ignore = QTest::qWaitFor([&process] { return process.canReadLine(); }, 20000);
+            return process.readLine().trimmed();
+        };
+        // Waited for, whether it has ended already or not.
+        const auto ended = [](QProcess &process) {
+            return QTest::qWaitFor([&process] { return process.state() == QProcess::NotRunning; }, 20000);
+        };
+        const auto end = [&ended](QProcess &process) {
+            process.closeWriteChannel();
+            return ended(process);
+        };
+        const QString key = u"SHA256:with/slashes+in/it"_s;
+        QCOMPARE(ask(key), QByteArray("started"));
+        QCOMPARE(ask(key), QByteArray("started"));
+        QCOMPARE(object(ask(key)), HubObserve::refusal(u"busy"_s));
+        QVERIFY(ended(*running.back()));
+        QCOMPARE(running.back()->exitCode(), 1);
+        // Another observer is not held up by it.
+        QCOMPARE(ask(u"SHA256:another"_s), QByteArray("started"));
+        // A place is free again once its command ends.
+        QVERIFY(end(*running.front()));
+        QCOMPARE(ask(key), QByteArray("started"));
+        for (const auto &process : running)
+            QVERIFY(end(*process));
+        // With nowhere to lock a place, none is started.
+        login.replace("places=" + dir.path().toUtf8(), "places=" + dir.path().toUtf8() + "/none");
+        QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
+        QCOMPARE(object(ask(key)), HubObserve::refusal(u"unavailable"_s));
+        QVERIFY(end(*running.back()));
+    }
+
+    // The gate of the person's own keys runs the linking and nothing else, the hub's own commands among the rest.
+    void theImagesGateReachesNoneOfTheHubsOwnCommands() {
+        for (const QString &command :
+             {u"omabook 'hub' 'observer' 'list'"_s, u"omabook 'hub' 'observer' 'remove' 'SHA256:abc'"_s, u"omabook hub observer list"_s}) {
+            QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+            environment.insert(u"SSH_ORIGINAL_COMMAND"_s, command);
+            QProcess process;
+            process.setProcessEnvironment(environment);
+            process.start(u"bash"_s, {QString::fromLatin1(OMABOOK_SOURCE_DIR) + u"/packaging/container/admit"_s});
+            QVERIFY(process.waitForFinished(20000));
+            QCOMPARE(process.exitCode(), 1);
+            QVERIFY2(process.readAllStandardError().contains("does nothing else"), qPrintable(command));
+        }
     }
 
     void aRealSshdRunsNothingButTheReport() {

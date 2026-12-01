@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QJsonObject>
 #include <QString>
 #include <QStringView>
@@ -24,7 +25,7 @@
 //   "unavailable"      the daemon couldn't make the report
 //
 // A daemon that is down, or too busy to answer in time, is a report that says
-// so.
+// so. Of one observer's refusals the hub's log takes one line an hour.
 namespace HubObserve {
 
 // How long the input is waited for, the daemon, and the whole command may take.
@@ -33,6 +34,13 @@ constexpr std::chrono::seconds daemonWait{20};
 constexpr std::chrono::seconds longest{60};
 // How many of one observer's may be answered at once.
 constexpr int atOnce = 2;
+// How often at most one observer's refusals are written in the hub's log.
+constexpr std::chrono::hours logged{1};
+
+// Whether a refusal of the observer `fingerprint` at `now` is to be written in
+// the hub's log, kept in its state: the first, then one every `logged`. How many
+// weren't written since the last that was; nothing when this one isn't to be.
+[[nodiscard]] std::optional<int> toLog(const QString &state, const QString &fingerprint, const QDateTime &now);
 
 // Whether `command`, what the client asked ssh to run there
 // (SSH_ORIGINAL_COMMAND), asks for the report: nothing, or the report itself.

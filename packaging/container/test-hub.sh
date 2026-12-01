@@ -209,6 +209,40 @@ if computer "ssh -tt -i ~/observer -o IdentitiesOnly=yes hub </dev/null 2>&1" | 
 fi
 computer "ssh -i ~/observer -o IdentitiesOnly=yes -W localhost:2222 hub </dev/null 2>/dev/null" | grep -q SSH-2.0 &&
     fail "the observer's key forwarded a port"
+for asked in 'omabook hub observer list' "'/usr/bin/omabook' hub observer list"; do
+    refused=$(computer "$observer \"$asked\" </dev/null" || true)
+    grep -q '"only-report"' <<<"$refused" || fail "the observer's key asked for $asked and got: $refused"
+done
+
+say "one observer has two places, taken by the login: a third ask meanwhile is turned away"
+# The two hold their input open, which their command waits for.
+third=$(computer "(sleep 4 | $observer >/tmp/first) & (sleep 4 | $observer >/tmp/second) & sleep 2
+$observer </dev/null; wait" || true)
+grep -q '"busy"' <<<"$third" || fail "a third ask of one observer wasn't turned away: $third"
+on_hub 'ls /run/omabook-hub/login-*.lock >/dev/null' || fail "the login took no place"
+after=$(computer "$observer </dev/null") || fail "the observer's places weren't let go: $after"
+
+say "the observer's connection runs one command at a time, and is closed with none under way"
+# One connection kept open, a command under way over it, and another asked for over it: sshd refuses the second
+# there, and ssh opens a connection of its own for it.
+over=$(computer "ssh -i ~/observer -o IdentitiesOnly=yes -o ControlPath=/tmp/cm -fMN hub >/dev/null 2>&1
+(sleep 4 | ${observer% hub} -o ControlPath=/tmp/cm hub >/tmp/first) & sleep 2
+${observer% hub} -o ControlPath=/tmp/cm hub </dev/null 2>&1; wait" || true)
+grep -q 'Session open refused by peer' <<<"$over" || fail "sshd takes more than one session a connection: $over"
+idle=0
+computer 'timeout 90 ssh -i ~/observer -o IdentitiesOnly=yes -N hub </dev/null >/dev/null 2>&1' || idle=$?
+[[ $idle != 0 && $idle != 124 ]] || fail "an idle connection wasn't closed (ssh ended with $idle)"
+
+say "a computer whose ssh shares connections still links and syncs"
+computer 'cp ~/.ssh/config ~/ssh-config.alone
+printf "    ControlMaster auto\n    ControlPath ~/.ssh/cm-%%C\n    ControlPersist 20\n" >> ~/.ssh/config'
+shared=$(computer 'omabook hub add hub --name ci-computer >/dev/null && omabook hub sync >/dev/null && omabook hub status hub') ||
+    fail "a computer with a shared connection couldn't link and sync: $shared"
+grep -q "1 books" <<<"$shared" || fail "the shared connection's sync lost the book: $shared"
+# Two at once over the one connection: the second is refused a session there, and ssh opens its own.
+twice=$(computer 'ssh -fN hub 2>/dev/null; ssh hub id >/tmp/a 2>&1 & ssh hub id >/tmp/b 2>&1; wait; cat /tmp/a /tmp/b' || true)
+[[ $(grep -c "links a computer" <<<"$twice") == 2 ]] || fail "two commands at once didn't both reach the gate: $twice"
+computer 'ssh -O exit hub >/dev/null 2>&1; mv ~/ssh-config.alone ~/.ssh/config'
 
 say "a key has one role: the person's and the computer's are no observer's"
 if computer 'omabook hub observer add hub "$(cat ~/.ssh/id_ed25519.pub)"' >/dev/null 2>&1; then
@@ -226,7 +260,11 @@ person_keys=$person_key
 person_key=$(printf '%s\n%s' "$person_keys" "$observer_key")
 start_hub
 person_key=$person_keys
-docker logs "$hub" 2>&1 | grep -q "left out a key that is an observer's" || fail "the observer's key was taken as the person's"
+observer_fingerprint=$(computer 'ssh-keygen -l -f ~/observer.pub' | cut -d' ' -f2)
+docker logs "$hub" 2>&1 | grep "left out a key that is an observer's" | grep -qF "omabook hub observer remove '$observer_fingerprint'" ||
+    fail "the observer's key was taken as the person's, or the hub didn't say how to give it back"
+on_hub 'omabook hub observer list' | grep -F "$observer_fingerprint" | grep -q 'by ci-computer' ||
+    fail "the hub doesn't list the observer and who added it"
 [[ $(on_hub 'grep -c . ~/ssh/admit_keys') == 1 ]] || fail "the gate's keys aren't the person's one"
 
 say "a removed observer is no longer let in"
@@ -234,9 +272,19 @@ fingerprint=$(computer 'ssh-keygen -l -f ~/observer.pub' | cut -d' ' -f2)
 computer "omabook hub observer remove hub '$fingerprint'" >/dev/null || fail "the observer couldn't be removed"
 if computer "$observer </dev/null" >/dev/null 2>&1; then fail "a removed observer still got a report"; fi
 
-say "a computer forgotten on the hub is no longer let in"
-on_hub 'omabook hub forget ci-computer' >/dev/null || fail "the hub couldn't forget the computer"
+say "a computer forgotten on the hub is no longer let in, and the observers it added are named"
+computer 'ssh-keygen -q -t ed25519 -N "" -C shed -f ~/shed && omabook hub observer add hub "$(cat ~/shed.pub)"' >/dev/null ||
+    fail "a second observer wasn't added"
+shed=$(computer 'ssh-keygen -l -f ~/shed.pub' | cut -d' ' -f2)
+forgot=$(on_hub 'omabook hub forget ci-computer') || fail "the hub couldn't forget the computer"
+grep -qF "$shed" <<<"$forgot" || fail "forgetting the computer didn't name its observer: $forgot"
 if computer 'omabook hub status hub' >/dev/null 2>&1; then fail "a forgotten computer still reached the hub"; fi
+
+say "the observer left behind is removed on the hub itself"
+on_hub "omabook hub observer remove '$shed'" >/dev/null || fail "the hub couldn't remove its observer"
+if computer 'ssh -i ~/shed -o IdentitiesOnly=yes hub </dev/null' >/dev/null 2>&1; then
+    fail "an observer removed on the hub still got a report"
+fi
 
 if ((failures > 0)); then
     exit 1

@@ -3541,5 +3541,10 @@
   "That is no observer's key: give one ed25519 public key as its type and its Base64 alone, ssh-ed25519 AAAA...": "Esa no es la clave de un observador: da una sola clave pública ed25519, solo su tipo y su Base64, ssh-ed25519 AAAA...",
   "That key has a role on the hub already, as a computer's, an observer's or one of your own keys there, and a key has only one: use a key of its own.": "Esa clave ya tiene un papel en el hub, como la de una computadora, la de un observador o una de tus propias claves ahí, y una clave tiene solo uno: usa una clave aparte.",
   "The hub has no observer %1.": "El hub no tiene el observador %1.",
-  "The hub takes at most %1 observers: remove one first.": "El hub acepta como máximo %1 observadores: quita uno primero."
+  "The hub takes at most %1 observers: remove one first.": "El hub acepta como máximo %1 observadores: quita uno primero.",
+  "%n observers it added still read the hub's report: omabook hub observer list shows them.": {
+    "one": "%n observador que agregó sigue leyendo el informe del hub: omabook hub observer list lo muestra.",
+    "many": "%n de observadores que agregó siguen leyendo el informe del hub: omabook hub observer list los muestra.",
+    "other": "%n observadores que agregó siguen leyendo el informe del hub: omabook hub observer list los muestra."
+  }
 }

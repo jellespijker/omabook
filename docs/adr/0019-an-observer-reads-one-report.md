@@ -45,6 +45,14 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
   observer's. Writing a key takes the lock the computers' keys are written under, and is refused without it.
 - Limits: the input within 5 seconds, 2 asks of an observer at once, 10 a minute (counted by the daemon), a report
   made at most every 30 seconds, 20 seconds for the daemon, and the command stopped after 60.
+- The container's login takes one of an observer's two places, a lock, before it starts `omabook`; its sshd has
+  `MaxSessions 1` and `UnusedConnectionTimeout 30s`. sshd has no limit on a key's logged-in connections, and removing
+  an observer closes none: restarting the hub does.
+- `hub observe` is run alone, before the program's start: no settings, no log of its own, no crash reports, nothing on
+  standard error. Of one observer's refusals the hub's log takes one line an hour.
+- Each observer keeps which computer added it; forgetting that computer names them. The hub lists and removes its
+  observers itself too (`omabook hub observer list|remove`, by its user), which no key's forced command runs.
+- A sync with a hub first says in the library what the computer's plugins keep private, so the hub knows the kinds.
 - A private book's work is told of as little as the book: while the hub builds its graph, the report says idle.
 - Authors and library names aren't in the report. Its shape is in [docs/hub-report.md](../hub-report.md).
 

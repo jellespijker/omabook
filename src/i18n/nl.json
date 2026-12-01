@@ -3411,5 +3411,9 @@
   "That is no observer's key: give one ed25519 public key as its type and its Base64 alone, ssh-ed25519 AAAA...": "Dat is geen sleutel voor een meekijker: geef één openbare ed25519-sleutel als type en Base64 alleen, ssh-ed25519 AAAA...",
   "That key has a role on the hub already, as a computer's, an observer's or one of your own keys there, and a key has only one: use a key of its own.": "Die sleutel heeft al een rol op de hub, als die van een computer, van een meekijker of als een van je eigen sleutels daar, en een sleutel heeft er maar één: gebruik een eigen sleutel.",
   "The hub has no observer %1.": "De hub heeft geen meekijker %1.",
-  "The hub takes at most %1 observers: remove one first.": "De hub neemt hoogstens %1 meekijkers: verwijder er eerst een."
+  "The hub takes at most %1 observers: remove one first.": "De hub neemt hoogstens %1 meekijkers: verwijder er eerst een.",
+  "%n observers it added still read the hub's report: omabook hub observer list shows them.": {
+    "one": "%n waarnemer die hij had toegevoegd leest het rapport van de hub nog: omabook hub observer list toont hem.",
+    "other": "%n waarnemers die hij had toegevoegd lezen het rapport van de hub nog: omabook hub observer list toont ze."
+  }
 }

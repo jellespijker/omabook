@@ -553,6 +553,10 @@
     "one": "%n made since, which stay",
     "other": "%n made since, which stay"
   },
+  "%n observers it added still read the hub's report: omabook hub observer list shows them.": {
+    "one": "%n observer it added still reads the hub's report: omabook hub observer list shows it.",
+    "other": "%n observers it added still read the hub's report: omabook hub observer list shows them."
+  },
   "%n places went to the sync server.": {
     "one": "%n place went to the sync server.",
     "other": "%n places went to the sync server."

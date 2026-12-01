@@ -82,8 +82,13 @@ public:
     [[nodiscard]] std::expected<Hub, Failure> remove(const QString &host);
 
     // Takes the key of another of the person's computers, `computer` as the
-    // hub calls it, off the hub at `host` (#189): its name, as the hub said it.
-    [[nodiscard]] std::expected<QString, Failure> forget(const QString &host, const QString &computer) const;
+    // hub calls it, off the hub at `host` (#189): its name, as the hub said it,
+    // and the fingerprints of the observers it had added (#335), which stay.
+    struct Forgotten {
+        QString computer;
+        QStringList observers;
+    };
+    [[nodiscard]] std::expected<Forgotten, Failure> forget(const QString &host, const QString &computer) const;
 
     // The hub's answer to a request about its observers (#335,
     // HubObserverRequests): refused as ask() is, and when the hub's Omabook

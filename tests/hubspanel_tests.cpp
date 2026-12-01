@@ -40,6 +40,7 @@
 #include "hubdesk.h"
 #include "hubhere.h"
 #include "hubkeeper.h"
+#include "hubobservers.h"
 #include "hubremote.h"
 #include "hubrequests.h"
 #include "hubsession.h"
@@ -292,6 +293,24 @@ private slots:
         key(desk, Qt::Key_Escape);
         QTRY_VERIFY(!value(desk, "hubs", "opened").toBool());
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The observers a forgotten computer had added stay, and the window says so (#335).
+    void aForgottenComputersObserversAreSaid() {
+        Desk desk("en", {}, false);
+        HubHere *hub = served(desk);
+        QVERIFY(hub);
+        const auto key = SshKey::generate(hub->dir.filePath(u"observer"_s), u"observer"_s);
+        QVERIFY(key);
+        HubObservers observers = hub->computers.observers();
+        QVERIFY(observers.add({.key = SshKey::line(*key), .library = u"home"_s, .titles = false, .by = u"desktop"_s}));
+        QVERIFY(desk.show());
+        QVERIFY(linked(desk));
+        desk.hubsDesk->forget(u"hub"_s, u"desktop"_s);
+        QVERIFY(idle(desk));
+        QCOMPARE(desk.hubsDesk->status(),
+                 u"The computer desktop is no longer linked to the hub at hub: its key is gone. 1 observer it added still "
+                 "reads the hub's report: omabook hub observer list shows it."_s);
     }
 
     // Unlinking asks first: D and Escape leave it, the mouse says yes.

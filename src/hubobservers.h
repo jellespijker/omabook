@@ -33,6 +33,7 @@ public:
         QString library;     // the one whose reading it is told
         bool titles = false; // whether titles and covers go to it
         QDateTime added;
+        QString addedBy = {}; // the computer that added it, by its name then
     };
 
     // What the owner asks an observer to be added with.
@@ -40,6 +41,7 @@ public:
         QString key; // "ssh-ed25519 AAAA...", and nothing else
         QString library;
         bool titles = false;
+        QString by = {}; // the computer that asks
     };
 
     // A key the hub's sshd shows, for the observer to pin.
@@ -60,6 +62,8 @@ public:
 
     [[nodiscard]] QList<Observer> observers() const;
     [[nodiscard]] std::optional<Observer> byFingerprint(const QString &fingerprint) const;
+    // The fingerprints of those the computer `name` added, which stay when it goes.
+    [[nodiscard]] QStringList addedBy(const QString &name) const;
     // Whether `key` (as SshKey::line writes it) is an observer's: by what is
     // kept, or by an observer's line in authorized_keys.
     [[nodiscard]] std::expected<bool, Failure> isObservers(const QString &key) const;

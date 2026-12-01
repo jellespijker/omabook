@@ -29,6 +29,14 @@ constexpr auto connecting = std::chrono::seconds(2);
     return {.line = HubReport::envelope(daemon, QDateTime::currentDateTime()), .code = 0};
 }
 
+// A file of the observer `fingerprint` in the hub's state, `what` its name ends
+// with. A fingerprint's Base64 has slashes: named by its hash.
+[[nodiscard]] QByteArray fileOf(const QString &state, const QString &fingerprint, const QString &what) {
+    QDir().mkpath(state);
+    const QString name = QString::fromLatin1(QCryptographicHash::hash(fingerprint.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+    return QFile::encodeName(QDir(state).filePath(u"observe-%1%2"_s.arg(name, what)));
+}
+
 [[nodiscard]] HubObserve::Answer refused(const QString &code, qint64 retryAfter = 0) {
     return {.line = HubObserve::refusal(code, retryAfter), .code = 1};
 }
@@ -76,12 +84,9 @@ std::optional<QByteArray> HubObserve::readInput(int input, std::chrono::millisec
 }
 
 std::optional<HubObserve::Place> HubObserve::Place::take(const QString &state, const QString &fingerprint) {
-    QDir().mkpath(state);
-    // A fingerprint's Base64 has slashes: named by its hash.
-    const QString name = QString::fromLatin1(QCryptographicHash::hash(fingerprint.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
     for (int place = 0; place < atOnce; ++place) {
-        const QString file = QDir(state).filePath(u"observe-%1-%2.lock"_s.arg(name).arg(place));
-        const int opened = ::open(QFile::encodeName(file).constData(), O_RDWR | O_CREAT | O_CLOEXEC, S_IRUSR | S_IWUSR);
+        const QByteArray file = fileOf(state, fingerprint, u"-%1.lock"_s.arg(place));
+        const int opened = ::open(file.constData(), O_RDWR | O_CREAT | O_CLOEXEC, S_IRUSR | S_IWUSR);
         if (opened < 0)
             continue;
         if (::flock(opened, LOCK_EX | LOCK_NB) == 0)
@@ -94,6 +99,24 @@ std::optional<HubObserve::Place> HubObserve::Place::take(const QString &state, c
 HubObserve::Place::~Place() {
     if (m_file >= 0)
         ::close(m_file);
+}
+
+std::optional<int> HubObserve::toLog(const QString &state, const QString &fingerprint, const QDateTime &now) {
+    // When the last line was written and how many weren't since: "<seconds> <count>".
+    QFile kept(QFile::decodeName(fileOf(state, fingerprint, u".refused"_s)));
+    // Locked while it is read and written, as several may be refused at once. One that can't be kept hides nothing.
+    if (!kept.open(QIODevice::ReadWrite) || ::flock(kept.handle(), LOCK_EX) != 0)
+        return 0;
+    const QList<QByteArray> words = kept.read(64).split(' ');
+    const qint64 last = words.value(0).toLongLong();
+    const int unwritten = words.value(1).toInt();
+    const qint64 since = now.toSecsSinceEpoch() - last;
+    // A clock set back writes again rather than holding the lines off.
+    const bool held = last > 0 && since >= 0 && since < std::chrono::seconds(logged).count();
+    const QByteArray next = QByteArray::number(held ? last : now.toSecsSinceEpoch()) + ' ' + QByteArray::number(held ? unwritten + 1 : 0);
+    if (!kept.seek(0) || kept.write(next) != next.size() || !kept.resize(next.size()))
+        return 0;
+    return held ? std::nullopt : std::optional(unwritten);
 }
 
 QJsonObject HubObserve::refusal(const QString &code, qint64 retryAfter) {

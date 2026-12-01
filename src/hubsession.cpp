@@ -153,7 +153,7 @@ std::optional<QJsonObject> HubSession::answeredBeside(const QString &name, const
         // Only the owner's computers add, list and remove observers.
         if (!m_computers.isOwner(computer.identity))
             return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
-        return HubObserverRequests::answer(asked, m_computers.observers(), m_relay);
+        return HubObserverRequests::answer(asked, m_computers.observers(), m_relay, computer.name);
     }
     if (name != u"store"_s || m_stores.isEmpty())
         return std::nullopt;
@@ -179,8 +179,12 @@ QJsonObject HubSession::forget(const QString &named, const HubComputers::Compute
     if (!gone)
         return HubRequests::refusal(gone.error());
     qCInfo(lcHub).noquote() << asking.name << "took the key of" << gone->name << u"("_s + gone->fingerprint + u") away."_s;
+    // The observers it added stay, and are named, so the person can see to them (#335).
+    const QStringList observers = m_computers.observers().addedBy(gone->name);
+    if (!observers.isEmpty())
+        qCInfo(lcHub).noquote() << gone->name << "had added these observers, which stay:" << observers.join(u", "_s);
     // Its own key gone, nothing more is answered: as unlink.
-    const QJsonObject answer = succeeded({{"computer", gone->name}});
+    const QJsonObject answer = succeeded({{"computer", gone->name}, {"observers", QJsonArray::fromStringList(observers)}});
     return gone->fingerprint == m_fingerprint ? ending(answer) : answer;
 }
 

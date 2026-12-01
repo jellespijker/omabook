@@ -273,6 +273,11 @@ void HubDesk::forget(const QString &host, const QString &computer) {
                         .unpaired = {},
                         .automatic = {},
                         .byHand = {}};
+        // The observers it added stay, and are said, so the person can see to them (#335).
+        if (const auto left = forgotten ? forgotten->value("observers"_L1).toArray().size() : 0; left > 0)
+            outcome.said += u' '
+                            + tr("%n observers it added still read the hub's report: omabook hub observer list shows them.", nullptr,
+                                 static_cast<int>(left));
         outcome.states.insert(host, standing(*hubs, host));
         return outcome;
     });

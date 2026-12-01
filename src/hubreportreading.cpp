@@ -27,8 +27,9 @@ constexpr int largestCover = 12000;
 // The cover made small, as a JPEG within HubReport::coverBytes; empty when
 // there is none to be had.
 [[nodiscard]] QByteArray thumbnail(const QString &file) {
-    QImageReader reader(file);
-    reader.setDecideFormatFromContent(true);
+    // A cover.jpg is read as the JPEG it is named, whatever else a file synced here may hold: one decoder alone.
+    QImageReader reader(file, "jpeg");
+    reader.setAutoDetectImageFormat(false);
     const QSize size = reader.size();
     if (!size.isValid() || size.width() > largestCover || size.height() > largestCover)
         return {};

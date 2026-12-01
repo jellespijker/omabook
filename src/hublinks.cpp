@@ -193,11 +193,12 @@ std::expected<HubLinks::Hub, Failure> HubLinks::remove(const QString &host) {
     return hub;
 }
 
-std::expected<QString, Failure> HubLinks::forget(const QString &host, const QString &computer) const {
+std::expected<HubLinks::Forgotten, Failure> HubLinks::forget(const QString &host, const QString &computer) const {
     const auto forgotten = ask(host, {{"request", "forget"}, {"name", computer}});
     if (!forgotten)
         return std::unexpected(forgotten.error());
-    return forgotten->value("computer"_L1).toString();
+    return Forgotten{.computer = forgotten->value("computer"_L1).toString(),
+                     .observers = forgotten->value("observers"_L1).toVariant().toStringList()};
 }
 
 std::expected<QJsonObject, Failure> HubLinks::observers(const QString &host, const QJsonObject &request) const {

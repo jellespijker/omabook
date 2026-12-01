@@ -43,6 +43,7 @@
 #include "hubsync.h"
 #include "library.h"
 #include "person.h"
+#include "privatebooks.h"
 #include "remote.h"
 #include "snapshots.h"
 #include "spaces.h"
@@ -527,6 +528,36 @@ private slots:
                                                      {"arguments", QJsonArray{u"set"_s, u"1"_s, u"--rating"_s, u"1"_s}}});
         QCOMPARE(refused.value("error").toString(), u"A dry run changes nothing on the hub."_s);
         QCOMPARE(hub.held(), there);
+    }
+
+    // A kind of book a plugin keeps private is said before the sync, though the window never loaded the plugin
+    // here, so the hub knows to leave its books out of what it tells (#127, #335). A dry run says nothing.
+    void aKindAPluginKeepsPrivateReachesTheHub() {
+        Hub hub;
+        const QString started = hub.start();
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        Computer laptop;
+        const QTemporaryDir config;
+        const QByteArray was = qgetenv("XDG_CONFIG_HOME");
+        const auto back = qScopeGuard([&was] { qputenv("XDG_CONFIG_HOME", was); });
+        qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
+        QVERIFY(QDir().mkpath(config.filePath(u"omabook/plugins/notebooks"_s)));
+        QVERIFY(Fixtures::write(config.filePath(u"omabook/plugins/notebooks/plugin.json"_s),
+                                R"({"name": "Notebooks", "private": ["omanotebook"]})"));
+        QVERIFY(laptop.add(u"Alpha"_s) > 0);
+        SyncOptions dry = pairing();
+        dry.dryRun = true;
+        QVERIFY(hub.syncWith(u"laptop"_s, laptop.library, dry).error.isEmpty());
+        QVERIFY(PrivateBooks::kinds(laptop.library).isEmpty());
+        const SyncSummary synced = hub.syncWith(u"laptop"_s, laptop.library, pairing());
+        QVERIFY2(synced.error.isEmpty() && synced.problems.isEmpty(), qPrintable(problems(synced)));
+        QStringList there;
+        QVERIFY(hub.keeper.whole([&there](std::span<Library *const> libraries) -> std::expected<void, Failure> {
+            for (const PrivateBooks::Kind &kind : PrivateBooks::kinds(*libraries.front()))
+                there << kind.format;
+            return {};
+        }));
+        QCOMPARE(there, QStringList{u"omanotebook"_s});
     }
 
     void theHubSnapshotsOnceBeforeASyncWrites() {

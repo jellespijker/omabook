@@ -15,8 +15,11 @@ manage the hub, or read files, settings, highlights or notes. This page is for w
    `--titles` no title and no cover goes to it. Adding the same key again changes both choices.
 3. The command shows the hub's ssh host key fingerprints. The observer pins one and refuses any other.
 
-`omabook hub observer list` shows the observers, `omabook hub observer remove <fingerprint>` removes one. A hub takes
-at most 16. A key has one role: one that is a linked computer's, or one of the owner's own keys on the hub
+`omabook hub observer list` shows the observers and the computer that added each, `omabook hub observer remove
+<fingerprint>` removes one. Run on the hub itself, by its user, the same two commands take no host (in the container:
+`docker compose exec hub omabook hub observer list`); no key of a computer, an observer or the container's
+`OMABOOK_HUB_KEYS` can run them there. An observer stays when the computer that added it is forgotten: `omabook hub
+forget` names the observers that computer added. A hub takes at most 16. A key has one role: one that is a linked computer's, or one of the owner's own keys on the hub
 (`OMABOOK_HUB_KEYS`, `/keys`, `authorized_keys`), is refused, and an observer's key can't link a computer.
 
 A hub whose ssh lets clients in without keys (Tailscale SSH) takes no observer. The observer must reach the hub's own
@@ -38,8 +41,18 @@ The answer is one line of JSON, and the command ends.
 Ask no more often than once a minute. The hub answers one observer at most 10 times a minute and 2 at once. A report
 is made at most every 30 seconds, so figures can be that old. The command is stopped after 60 seconds.
 
+The container's sshd runs one command at a time on a connection and closes a connection with none under way after 30
+seconds, so don't keep one open between asks. Its login starts at most 2 of one observer's commands; a third is answered
+`busy` at once. A hub on your own sshd has that sshd's settings. sshd limits how many connections are not yet logged
+in, not how many a key has open.
+
+Of one observer's refusals, the hub's log takes one line an hour, which counts those left out since the one before.
+The `busy` of the container's login is not in it.
+
 Removing an observer refuses its next ask, also over an ssh connection that is still open. It doesn't close that
-connection, and a report already being sent is sent to its end.
+connection, and a report already being sent is sent to its end. To close what is open, restart the hub's container
+(`docker compose restart hub`); on your own sshd, `sudo pkill -u <the hub's user> sshd` ends that user's connections.
+Your computers connect again at their next sync.
 
 ## The report, version 1
 
@@ -145,14 +158,14 @@ The command exits with status 1 and answers `{"report": 1, "error": {"code": "..
 | `busy` | two of this observer's asks are being answered already |
 | `bad-input` | the line wasn't as above, or didn't arrive in time |
 | `too-often` | over 10 asks in a minute; `retry_after` is in seconds |
-| `unavailable` | the daemon couldn't make the report |
+| `unavailable` | the daemon couldn't make the report, or the container's login couldn't take a place |
 
 ## What is left out
 
 - **Private books**, of a kind a plugin keeps private (as notebooks are), even when let into a shared space: from the
   current book, the days, every count and total, the goal, the work and its failures. So totals can be lower than the
-  person's own statistics. The hub knows a kind once a computer that has the plugin has synced its library; a kind
-  any of the hub's libraries knows counts in all of them. A report can lag such a change by 30 seconds.
+  person's own statistics. The hub knows a kind once a computer that has the plugin has synced its library with it
+  (the sync says the kind first); a kind any of the hub's libraries knows counts in all of them. A report can lag such a change by 30 seconds.
 - Authors, library names, snapshot destinations, paths, models and the words of a failure.
 
 ## The hub's time zone

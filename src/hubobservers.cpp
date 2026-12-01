@@ -36,7 +36,8 @@ constexpr auto observing = "observe"_L1;
             {"key", observer.key},
             {"library", observer.library},
             {"titles", observer.titles},
-            {"added", observer.added.toString(Qt::ISODate)}};
+            {"added", observer.added.toString(Qt::ISODate)},
+            {"added_by", observer.addedBy}};
 }
 
 [[nodiscard]] HubObservers::Observer fromJson(const QJsonObject &object) {
@@ -44,7 +45,8 @@ constexpr auto observing = "observe"_L1;
             .key = object.value("key"_L1).toString(),
             .library = object.value("library"_L1).toString(),
             .titles = object.value("titles"_L1).toBool(),
-            .added = QDateTime::fromString(object.value("added"_L1).toString(), Qt::ISODate)};
+            .added = QDateTime::fromString(object.value("added"_L1).toString(), Qt::ISODate),
+            .addedBy = object.value("added_by"_L1).toString()};
 }
 
 } // namespace
@@ -64,7 +66,8 @@ std::expected<HubObservers::Observer, Failure> HubObservers::add(const Asked &as
                       .key = asked.key,
                       .library = asked.library,
                       .titles = asked.titles,
-                      .added = QDateTime::currentDateTimeUtc()};
+                      .added = QDateTime::currentDateTimeUtc(),
+                      .addedBy = asked.by};
     const auto held = HubKeyFile::hold(m_state);
     if (!held)
         return std::unexpected(held.error());
@@ -145,6 +148,14 @@ std::optional<HubObservers::Observer> HubObservers::byFingerprint(const QString 
         if (!fingerprint.isEmpty() && observer.fingerprint == fingerprint)
             return observer;
     return std::nullopt;
+}
+
+QStringList HubObservers::addedBy(const QString &name) const {
+    QStringList added;
+    for (const Observer &observer : observers())
+        if (!name.isEmpty() && observer.addedBy == name)
+            added << observer.fingerprint;
+    return added;
 }
 
 std::expected<bool, Failure> HubObservers::isObservers(const QString &key) const {
