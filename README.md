@@ -827,7 +827,7 @@ sudo pacman -Syu omabook
 Or install one release from its link, newest on the [releases page](https://github.com/jellespijker/omabook/releases) (signed from 0.9.0):
 
 ```bash
-sudo pacman -U https://github.com/jellespijker/omabook/releases/download/v0.10.0/omabook-0.10.0-1-x86_64.pkg.tar.zst
+sudo pacman -U https://github.com/jellespijker/omabook/releases/download/v0.11.0/omabook-0.11.0-1-x86_64.pkg.tar.zst
 ```
 
 Omabook then appears in the app launcher (`Super + Space`).
