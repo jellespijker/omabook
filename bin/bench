@@ -180,7 +180,9 @@ class Bench:
             "idle_cpu_pct": (after - before) / watch * 100,
             "rss_mb": memory["Rss"],
             "pss_mb": memory["Pss"],
-            "private_mb": memory["Private_Dirty"] + memory["Private_Clean"],
+            # What the process wrote and so holds alone. Not Private_Clean: a library's
+            # pages count there or as shared by what else the machine happens to run.
+            "own_mb": memory["Private_Dirty"] + memory.get("SwapPss", 0.0),
         }
 
     def scenarios(self) -> dict[str, list[str]]:
