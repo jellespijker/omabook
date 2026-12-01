@@ -344,9 +344,9 @@ GraphView Graph::ofBook(qint64 bookId, const std::optional<GraphPlace> &upTo, co
     }
     // What another book of the tenant taught about the same things is part
     // of the picture; what this book teaches later is not, yet.
-    std::ranges::copy_if(edgesAmong(view.nodes), std::back_inserter(view.edges), [bookId, &upTo](const GraphEdge &edge) {
-        return edge.learned.bookId != bookId || !upTo || edge.learned.notAfter(*upTo);
-    });
+    std::ranges::copy_if(
+        this->upTo(bookId, upTo).edgesAmong(view.nodes), std::back_inserter(view.edges),
+        [bookId, &upTo](const GraphEdge &edge) { return edge.learned.bookId != bookId || !upTo || edge.learned.notAfter(*upTo); });
     return view;
 }
 
@@ -388,7 +388,7 @@ GraphView Graph::beyond(qint64 bookId, const std::optional<GraphPlace> &upTo) co
             view.nodes << other;
         }
     }
-    told(view.edges);
+    this->upTo(bookId, upTo).told(view.edges);
     return view;
 }
 

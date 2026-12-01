@@ -10,8 +10,6 @@
 #include <memory>
 #include <ranges>
 
-#include "unplacednotes.h"
-
 namespace {
 
 constexpr qsizetype summaryRoom = 220;
@@ -210,7 +208,7 @@ GraphView GraphContext::asTold(const Graph &graph, GraphView view, qint64 bookId
         node = Graph::asKnown(std::move(node), facts.value(id), bookId, knows);
     }
     view.edges.removeIf([&](const GraphEdge &edge) { return edge.learned.bookId > 0 && !knows(edge.learned); });
-    UnplacedNotes::withhold(graph.library(), view.edges, knows);
+    graph.knowing(knows).told(view.edges);
     return view;
 }
 

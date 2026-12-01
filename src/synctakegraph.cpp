@@ -17,6 +17,7 @@
 #include "graphbuilder.h"
 #include "graphbuilt.h"
 #include "graphmatch.h"
+#include "relationnotes.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -354,6 +355,10 @@ void takeWritten(Taking &taking) {
 // The key of a note as this library names it: a book's by its id here.
 [[nodiscard]] QString notedHere(const Taking &taking, const QString &key) {
     constexpr QLatin1StringView books{"books:"};
+    if (const auto at = EdgeNotes::placedOf(key)) {
+        const qint64 book = taking.books.value(at->book);
+        return book > 0 ? EdgeNotes::placedKey(Spaces::bookId(taking.library, book), at->place) : key;
+    }
     const qint64 book = key.startsWith(books) ? taking.books.value(key.mid(books.size())) : 0;
     return book > 0 ? books + Spaces::bookId(taking.library, book) : key;
 }

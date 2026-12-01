@@ -118,6 +118,10 @@ _Avoid_: Vector store, semantic index, embeddings (for the whole)
 A top-level collection's own part of the knowledge graph, kept entirely apart from every other: nothing in it is shared with, merged into or read from another tenant.
 _Avoid_: Side, book side, partition, scope (for this meaning)
 
+**Relation note**:
+What a book, or a hand, says of a relation between two things of the graph, kept with the place it was said at and told only to a reader who has got there (`RelationNotes`).
+_Avoid_: Edge comment, remark, description
+
 **Tenant membership**:
 Which tenants see a thing, a fact or a relation of the graph, each stored once: those of the books it was learned from.
 _Avoid_: Copy, partition, side

@@ -12,8 +12,11 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr QLatin1StringView fieldMark{"noted:"};
+// A placed note's key is its field too: an Omabook from before them leaves a
+// field it doesn't know in its log and sends it on, and makes nothing of it.
+constexpr QLatin1StringView placedMark{"placed:"};
 
-[[nodiscard]] QStringList parts() { return {u"books"_s, u"tenants"_s}; }
+[[nodiscard]] QStringList parts() { return {u"books"_s, u"tenants"_s, u"placed"_s}; }
 
 [[nodiscard]] QJsonObject parseObject(const QString &text) { return QJsonDocument::fromJson(text.toUtf8()).object(); }
 
@@ -38,9 +41,10 @@ void foldLink(ReducedEdge &edge, const SpaceStamp &link) {
 
 // What a "link" notes of the relation, once the moment it was learned at is
 // settled. A note goes with its place (#341): the relation's own is the latest
-// said at that place of that book, or at no book's (by hand); one said further
-// on in the book is not told earlier, so not taken; another book's is that
-// book's note of it, as when it is said here (graph.h).
+// said at that place of that book, or at no book's for one of none; one said
+// further on in the book is not told earlier, so not taken (its placed note
+// travels by itself); another book's is that book's note of it, as when it is
+// said here (graph.h).
 void noteOfLink(ReducedEdge &edge, const SpaceStamp &link) {
     const QJsonObject obj = parseObject(link.value);
     const QString note = obj.value("note").toString();
@@ -52,6 +56,13 @@ void noteOfLink(ReducedEdge &edge, const SpaceStamp &link) {
     }
     if (!bookGid.isEmpty() && BookPlace::fromJson(obj) != edge.learned.place)
         return;
+    // Said at no place of a relation that has one (another computer's, by
+    // hand): kept as that book's with no place, told only at its end (#347).
+    if (bookGid.isEmpty() && !edge.bookGid.isEmpty()) {
+        if (!note.isEmpty())
+            EdgeNotes::take(edge.notes, u"books:"_s + edge.bookGid, {link.hlc, link.device, 0, note});
+        return;
+    }
     if (!note.isEmpty() || edge.note.hlc < 0) {
         if (const SpaceStamp said{link.hlc, link.device, note.isEmpty() ? 0 : 1, note}; said > edge.note)
             edge.note = said;
@@ -60,9 +71,30 @@ void noteOfLink(ReducedEdge &edge, const SpaceStamp &link) {
 
 } // namespace
 
-QString EdgeNotes::field(const QString &key) { return fieldMark + key; }
+QString EdgeNotes::placedKey(const QString &bookGid, const BookPlace &place) {
+    return placedMark + bookGid + u':' + QString::number(place.section) + u':' + QString::number(place.fraction, 'g', 17);
+}
+
+// A book's global id may hold a colon: the place is read from the end.
+std::optional<EdgeNotes::Placed> EdgeNotes::placedOf(const QString &key) {
+    const qsizetype fraction = key.lastIndexOf(u':');
+    const qsizetype section = fraction > 0 ? key.lastIndexOf(u':', fraction - 1) : -1;
+    if (!key.startsWith(placedMark) || section <= placedMark.size())
+        return std::nullopt;
+    bool whole = false;
+    bool part = false;
+    const BookPlace place{.section = key.sliced(section + 1, fraction - section - 1).toInt(&whole),
+                          .fraction = key.sliced(fraction + 1).toDouble(&part)};
+    if (!whole || !part)
+        return std::nullopt;
+    return Placed{key.sliced(placedMark.size(), section - placedMark.size()), place};
+}
+
+QString EdgeNotes::field(const QString &key) { return key.startsWith(placedMark) ? key : fieldMark + key; }
 
 std::optional<QString> EdgeNotes::keyOf(const QString &field) {
+    if (field.startsWith(placedMark))
+        return field;
     return field.startsWith(fieldMark) ? std::optional(field.mid(fieldMark.size())) : std::nullopt;
 }
 

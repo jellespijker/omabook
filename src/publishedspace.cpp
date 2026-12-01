@@ -25,6 +25,7 @@
 #include "spacereducer.h"
 #include "spaces.h"
 #include "spaceworlds.h"
+#include "unplacednotes.h"
 
 using namespace Qt::StringLiterals;
 
@@ -311,7 +312,26 @@ struct Place {
 // goes without what its data says of the owner's reading of it (each library
 // makes its own), and a question without the row number of the book it was
 // asked of here, which names another book anywhere else.
-[[nodiscard]] std::optional<SpaceOperation> published(SpaceOperation op, const Members &members, const Canon &canon) {
+// A relation's "link" as the space has it: its own note alone, none of what
+// books and tenants noted beside it, and not one of no sure place before the
+// owner is as far as it may have been learned (#347).
+[[nodiscard]] QString linkSaid(const Library &library, const QString &value, const Members &members, const Canon &canon) {
+    QJsonObject link = QJsonDocument::fromJson(value.toUtf8()).object();
+    const QString book = link.value("book").toString();
+    const auto waits = UnplacedNotes::waitsFor(library, Spaces::localId(library, u"book"_s, book), link.value("note").toString());
+    const bool early = waits && !members.met(canon, book, BookPlace{.section = waits->section, .fraction = waits->fraction});
+    if (early)
+        link.insert("note", QString());
+    if (!link.contains("notes") && !early)
+        return value;
+    link.remove("notes");
+    return QString::fromUtf8(QJsonDocument(link).toJson(QJsonDocument::Compact));
+}
+
+[[nodiscard]] std::optional<SpaceOperation> published(const Library &library, SpaceOperation op, const Members &members,
+                                                      const Canon &canon) {
+    if (op.entity == "edge"_L1)
+        op.value = linkSaid(library, op.value, members, canon);
     if (op.entity == "collection"_L1 && op.id == members.root && op.field == "parent"_L1)
         op.value.clear();
     if (op.entity == "book"_L1 && op.field == "formats"_L1)
@@ -420,7 +440,7 @@ std::expected<QList<SpaceOperation>, QString> PublishedSpace::operations(const L
     for (const SpaceOperation &op : std::as_const(personal)) {
         if (!belongs(op, members, canon, parts))
             continue;
-        if (std::optional<SpaceOperation> taken = published(op, members, canon)) {
+        if (std::optional<SpaceOperation> taken = published(library, op, members, canon)) {
             taken->space = space;
             chosen << *taken;
         }

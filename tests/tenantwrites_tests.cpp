@@ -127,6 +127,8 @@ private slots:
 
     void aRelationsNoteIsTheOneItsTenantWasTold() {
         Written split;
+        // Read to their ends, so that no note is held back as a spoiler (#347).
+        QVERIFY(split.library.setReading(split.sea, "read", 0, {}) && split.library.setReading(split.waves, "read", 0, {}));
         Graph whole(split.library);
         const Graph fiction = split.fictionGraph(), study = split.studyGraph();
         // Learned in The Sea Wall (Fiction's), and said again in Wave Mechanics (Study's).
@@ -140,7 +142,10 @@ private slots:
         QCOMPARE(noteOf(fiction, split.bell, tolls), QString("As The Sea Wall tells it."));
         QCOMPARE(noteOf(study, split.bell, tolls), QString("As Wave Mechanics tells it."));
         // Said again in The Sea Wall, or written by hand in Fiction: Study reads what it did.
-        QCOMPARE(whole.link(split.theme, split.bell, "tolls for", "The Sea Wall, again.", GraphPlace{split.sea, 2, 0.1}), tolls);
+        // Of its passages the latest the reader reached is the one told (#347).
+        QCOMPARE(whole.link(split.theme, split.bell, "tolls for", "The Sea Wall, before.", GraphPlace{split.sea, 2, 0.1}), tolls);
+        QCOMPARE(noteOf(fiction, split.bell, tolls), QString("As The Sea Wall tells it."));
+        QCOMPARE(whole.link(split.theme, split.bell, "tolls for", "The Sea Wall, again.", GraphPlace{split.sea, 2, 0.3}), tolls);
         QCOMPARE(noteOf(fiction, split.bell, tolls), QString("The Sea Wall, again."));
         Graph byHand = split.fictionGraph();
         QCOMPARE(byHand.link(split.theme, split.bell, "tolls for", "Fiction's own note."), tolls);
@@ -158,6 +163,7 @@ private slots:
 
     void whatIsWrittenByHandTravelsWithIt() {
         Written split;
+        QVERIFY(split.library.setReading(split.sea, "read", 0, {}) && split.library.setReading(split.waves, "read", 0, {}));
         Graph fiction = split.fictionGraph();
         const qint64 said = fiction.learn(split.theme, "summary", "What the keepers leave.");
         const qint64 rings = fiction.link(split.bell, split.theme, "rings for", "Rung by hand in Fiction.");

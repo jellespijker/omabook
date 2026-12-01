@@ -10,6 +10,7 @@
 #include <optional>
 
 #include "graph.h"
+#include "graphcontext.h"
 #include "graphcut.h"
 #include "graphlayout.h"
 
@@ -296,7 +297,19 @@ private:
 
     const Library *library() const;
     // The graph as the tenant read sees it (tenant()); every read goes through it.
+    // The graph as the window reads it: a relation's note as far as nothing is
+    // a spoiler, as the rest of the window goes. In a book's graph the other
+    // books tell theirs only as far as each was read, so that a sequel not yet
+    // opened says nothing beside the book being read (#347).
     [[nodiscard]] Graph graph() const {
+        const GraphKnown open = GraphContext::unspoiled(*library());
+        if (m_what != What::Book)
+            return ofShown().knowing(open);
+        return ofShown().knowing([shown = m_bookId, open, reader = GraphContext::readerKnows(*library())](const GraphPlace &at) {
+            return at.bookId == shown ? open(at) : reader(at);
+        });
+    }
+    [[nodiscard]] Graph ofShown() const {
         if (!m_tenant.isEmpty())
             return Graph::forTenant(*library(), Tenant::fromGlobalId(m_tenant));
         if (m_what == What::Book)

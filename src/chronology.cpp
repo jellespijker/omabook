@@ -205,7 +205,7 @@ std::optional<Known> Chronology::of(const Graph &graph, qint64 event, const Grap
     const auto node = graph.node(event);
     if (!node || node->kind != eventKind || !met(graph, event, known))
         return std::nullopt;
-    const GraphView near = graph.around(event, 1, 1000);
+    const GraphView near = graph.knowing(known).around(event, 1, 1000);
     const auto ids = near.nodes | std::views::transform(&GraphNode::id) | std::ranges::to<QList<qint64>>();
     const QHash<qint64, QList<GraphFact>> facts = graph.factsOf(ids);
     QHash<qint64, GraphNode> others;

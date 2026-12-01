@@ -347,7 +347,7 @@ Chronology::Chronicle Chronology::chronicle(const Facts &facts) {
 Facts Chronology::read(const Library &library, const GraphKnown &known, const Tenant &tenant) {
     const Graph graph = Graph::forTenant(library, tenant.in);
     // The whole scope at once: its things and the relations among them, read in a few statements.
-    const GraphView whole = graph.whole(kept(tenant.scope), everyThing);
+    const GraphView whole = graph.knowing(known).whole(kept(tenant.scope), everyThing);
     const QList<GraphNode> things =
         whole.nodes | std::views::filter([](const GraphNode &node) { return node.kind == eventKind || node.kind == timelineKind(); })
         | std::ranges::to<QList<GraphNode>>();

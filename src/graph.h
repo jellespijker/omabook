@@ -176,16 +176,8 @@ struct GraphReveal {
     QJsonObject toJson() const;
 };
 
-// A relation as another computer tells it, its ends here: its own note and
-// where it was learned, and what each book and tenant noted of it (EdgeNotes).
-struct GraphTold {
-    qint64 source = 0, target = 0;
-    QString kind;
-    QString note;
-    GraphPlace learned;
-    QString anchor;
-    QMap<QString, QString> noted;
-};
+// A relation as another computer tells it (relationnotes.h).
+struct GraphTold;
 
 // Whether what was revealed at a place is known to whoever asks: a reader
 // at some place of a book, say, knows what came before it.
@@ -248,7 +240,7 @@ public:
     // sequel's world is met in its first story's book too, #112); the general
     // graph, Tenancy::preferred's.
     [[nodiscard]] static Graph ofScope(const Library &library, const QString &scope) {
-        return scope.isEmpty() ? ofLibrary(library) : Graph(library);
+        return scope.isEmpty() ? ofLibrary(library) : Graph(library).knowing({});
     }
     // The graph read from a collection's view: its tenant's, or for none (the
     // whole shelf) Tenancy::preferred's, until the window says which (#96).
@@ -259,6 +251,13 @@ public:
     [[nodiscard]] static Graph ofReader(const Library &library, qint64 bookId) {
         return forTenant(library, Tenancy::ofReader(library, bookId));
     }
+    // The graph read by one who knows what `knows` says, for the relations'
+    // notes (told()); a tenant's graph is read by the books' reader otherwise.
+    [[nodiscard]] Graph knowing(GraphKnown knows) const;
+    // Relations as the graph's tenant and reader are told them: each with the
+    // note written there by hand or said by its books no further than the
+    // reader knows (#109, #347). A graph of neither leaves them as kept.
+    void told(QList<GraphEdge> &edges) const;
     [[nodiscard]] const std::optional<Tenant> &tenant() const noexcept { return m_tenant; }
     [[nodiscard]] const Library &library() const noexcept { return *m_library; }
     // The condition that keeps a query to the tenant (TenantFilter); none
@@ -287,10 +286,10 @@ public:
     qint64 upsert(const QString &scope, const QString &kind, const QString &name, const QString &summary = {},
                   const QJsonObject &data = {}, const std::optional<GraphPlace> &seen = std::nullopt,
                   const QString &anchor = {}, const std::optional<GraphMoment> &revealed = std::nullopt);
-    // Relates two things; saying the same again only updates the note, and
-    // keeps the earlier place it was learned at in its book (with its
-    // anchor). Said in another book, it keeps that book's note beside its
-    // own; written by hand in a tenant, that tenant's (#109).
+    // Relates two things; saying the same again keeps the earlier place it
+    // was learned at in its book (with its anchor), and each note with the
+    // place it was said at (#347). Said in another book, it keeps that book's
+    // note beside its own; written by hand in a tenant, that tenant's (#109).
     qint64 link(qint64 source, qint64 target, const QString &kind, const QString &note = {},
                 const std::optional<GraphPlace> &learned = std::nullopt, const QString &anchor = {});
     // Keeps a fact of a node: a summary (which becomes its summary now),
@@ -465,9 +464,10 @@ private:
     // (a name of the tenant's own, #110), and of its own name otherwise.
     bool editHere(const GraphNode &shown, const QString &called, const QString &said);
     bool editOwn(qint64 id, const QString &called, const QString &said);
-    // Relations as the tenant knows them: each with the note it was told
-    // there, by hand or by one of its books, never another tenant's (#109).
-    void told(QList<GraphEdge> &edges) const;
+    // This graph, knowing a book no further than a place, when one is given.
+    [[nodiscard]] Graph upTo(qint64 bookId, const std::optional<GraphPlace> &place) const;
+    // A relation as it is kept, made anew between two other things.
+    void copyRelation(const GraphEdge &edge, qint64 source, qint64 target);
     // A relation of one thing moved to others (merge), with all it was noted.
     void relink(const GraphEdge &edge, qint64 source, qint64 target);
     // " AND " the tenant's condition on a column (TenantFilter), or nothing
@@ -493,6 +493,7 @@ private:
     const Library *m_library;
     GraphKeep *m_keep = nullptr; // what a re-read leaves alone, when this is one's graph
     std::optional<Tenant> m_tenant;
+    std::optional<GraphKnown> m_known; // set: relations are told as to a reader; empty: the books' own
     mutable std::optional<TenantFilter> m_within;
     mutable std::optional<QSet<qint64>> m_books;
 };

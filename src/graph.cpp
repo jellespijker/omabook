@@ -409,7 +409,7 @@ bool Graph::copyScope(const QString &from, const QString &to) {
                         {copy, node.id});
     }
     for (const GraphEdge &edge : source.edges)
-        link(copies.value(edge.source), copies.value(edge.target), edge.kind, edge.note, learnedIn(edge), edge.anchor);
+        copyRelation(edge, copies.value(edge.source), copies.value(edge.target));
     return !source.nodes.isEmpty();
 }
 

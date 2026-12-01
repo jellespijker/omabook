@@ -256,6 +256,28 @@ private slots:
         QVERIFY(!related(third.library));
     }
 
+    // Each passage's note travels with the place it was said at (#347).
+    void aSyncCarriesEachNotesPlace() {
+        TwoTenants two;
+        QVERIFY(two.open());
+        QVERIFY(two.sync().problems.isEmpty());
+        const qint64 book = two.here.books().first().id;
+        Graph graph(two.here);
+        for (const auto &[note, section] : {std::pair{"Named in the will.", 1}, std::pair{"Struck from it later.", 3}})
+            QVERIFY(graph.link(aldoIn(two.here), themeIn(two.here), "heir of", note, GraphPlace{book, section, 0.5}) > 0);
+        const SyncSummary summary = two.sync();
+        QVERIFY2(summary.problems.isEmpty(), qPrintable(summary.problems.join('\n')));
+        const qint64 there = two.there.books().first().id;
+        for (const auto &[section, note] : {std::pair{2, "Named in the will."}, std::pair{4, "Struck from it later."}}) {
+            QVERIFY(two.there.setProgress(there, {.place = {.section = section, .fraction = 0.0}, .percent = 10 * section, .updated = 0}));
+            QCOMPARE(noteIn(two.there, "Fiction"), QString(note));
+        }
+        const SyncSummary again = two.sync();
+        QVERIFY2(again.problems.isEmpty(), qPrintable(again.problems.join('\n')));
+        QCOMPARE(again.graphTaken, 0);
+        QCOMPARE(again.graphSent, 0);
+    }
+
     // The same of a fact (#176): said again it is back, and taken away again it goes.
     void aFactTakenAwayAgainStaysAway() {
         TwoTenants two;

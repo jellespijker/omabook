@@ -39,7 +39,7 @@ QList<Entry> graphEntries() {
              "answers its number. With `book` it is marked as met there, at `section` or where the book was read to."},
             {"graph.link", "graph.link(source, target, relation, {note, book, section, fraction})", "",
              "Relates two nodes with a short verb phrase read from the first to the second (`\"mentor of\"`); answers the "
-             "relation's number. Saying the same again only updates the note."},
+             "relation's number. Saying the same again keeps each note with the place it was said at."},
             {"graph.unlink", "graph.unlink(edge)", "", "Removes one relation, by its number."},
             {"graph.bookNode", "graph.bookNode(id)", "",
              "The node that stands for a book in the general graph (kind `book`, with its authors, series and tags related "

@@ -172,6 +172,30 @@ read, merged or shown within it. Books in no top-level collection are the **Unfi
   stays gone. A fact or a relation said again can be removed again.
 - **Not yet**: a removal still doesn't take the other computer's row away at a sync.
 
+### As built (#347)
+
+- **Every note a book says is kept with the place it was said at**, a later passage's and another book's
+  included: `"placed"` of `graph_edges.notes`, by book global id, section and fraction, beside the
+  `"books"` that tenancy and an earlier Omabook read. A later passage no longer loses its note; the row's
+  own note stays that of the earliest place (#341).
+- **A tenant's graph tells each relation's note as to a reader** (`Graph::told`, `RelationNotes`): the one
+  written there by hand; else the latest of its own book up to the place that reader is known to have
+  reached; else that of the first of the tenant's other books that has one reached. The command line,
+  the MCP tools, plugins and what a model is told read as far as the reader of each book got, and no
+  further than a place asked about. The window reads as far as nothing is a spoiler
+  (`GraphContext::unspoiled`: a book never opened here has none), as it shows the rest of the graph;
+  but in one book's graph the other books tell theirs only as far as each was read. A graph of no
+  tenant, which writes and carries it, reads the rows as they are. A thing's world is read like a
+  tenant's graph.
+- **A note with no place is told only at its book's end**: another book's from before, one the log holds
+  of a relation of a book said at none. One listed from before format 48 waits as it did (#341). One
+  written by hand at no place and of no tenant is placed at the furthest its book's reader got.
+- **No format change.** A placed note travels as a field of its own (`placed:<book>:<section>:<fraction>`);
+  an earlier Omabook keeps it in its log, sends it on, and makes nothing of it, so it stays as careful as
+  it was and no more. A computer that updates learns the places from the next sync that carries them.
+- **A published or shared space says a relation's own note alone**, none of `"notes"`, and none of no
+  sure place before its owner has read that far.
+
 ## Considered options
 
 - **Filtering at read time** (until now): one graph, no duplication; but every reader has to remember

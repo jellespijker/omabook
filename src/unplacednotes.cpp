@@ -17,17 +17,12 @@ QStringList UnplacedNotes::step() {
             "WHERE e.book_id > 0 AND e.note <> '' ORDER BY b.section IS NULL, b.section, b.fraction"_s};
 }
 
-void UnplacedNotes::withhold(const Library &library, QList<GraphEdge> &edges, const GraphKnown &knows) {
-    for (GraphEdge &edge : edges) {
-        if (edge.learned.bookId <= 0 || edge.note.isEmpty())
-            continue;
-        QSqlQuery listed = ChangeLog::query(library, u"SELECT section, fraction FROM unplaced_notes WHERE note = ?"_s, {edge.note});
-        if (!listed.next())
-            continue;
-        const GraphPlace built = listed.value(0).isNull()
-                                     ? GraphPlace{edge.learned.bookId, std::numeric_limits<int>::max(), 1.0}
-                                     : GraphPlace{edge.learned.bookId, listed.value(0).toInt(), listed.value(1).toDouble()};
-        if (!knows(built))
-            edge.note.clear();
-    }
+std::optional<GraphPlace> UnplacedNotes::waitsFor(const Library &library, qint64 bookId, const QString &note) {
+    if (bookId <= 0 || note.isEmpty())
+        return std::nullopt;
+    QSqlQuery listed = ChangeLog::query(library, u"SELECT section, fraction FROM unplaced_notes WHERE note = ?"_s, {note});
+    if (!listed.next())
+        return std::nullopt;
+    return listed.value(0).isNull() ? GraphPlace{bookId, std::numeric_limits<int>::max(), 1.0}
+                                    : GraphPlace{bookId, listed.value(0).toInt(), listed.value(1).toDouble()};
 }

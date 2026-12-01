@@ -347,7 +347,8 @@ bool saysMore(const std::optional<GraphEdge> &mine, const GraphPlace &learned, c
     const bool earlier =
         learned.bookId > 0 && (mine->learned.bookId == 0 || (mine->learned.bookId == learned.bookId && !mine->learned.notAfter(learned)));
     const bool further = learned.bookId > 0 && mine->learned.bookId == learned.bookId && !learned.notAfter(mine->learned);
-    return earlier || (mine->note.isEmpty() && !note.isEmpty() && !further);
+    const bool unplaced = learned.bookId == 0 && mine->learned.bookId > 0;
+    return earlier || (mine->note.isEmpty() && !note.isEmpty() && !further && !unplaced);
 }
 
 void takeEdges(Taking &taking, const QJsonArray &edges, const QJsonObject &ends) {

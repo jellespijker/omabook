@@ -54,8 +54,8 @@ GraphKnown unspoiled(const Library &library);
 // has reached (readerKnows), except of `bookId` up to `upTo`, the place asked
 // about, when one is given. Things met only further on and relations learned
 // there are left out, and each thing has the summary and the other names it
-// had by then; a relation's note from before notes were kept with their places
-// waits (unplacednotes.h, #341). What is of no book stays. Whatever of the graph goes into a
+// had by then; each relation has the note told to that reader, none learned
+// further on (relationnotes.h, #347). What is of no book stays. Whatever of the graph goes into a
 // request is cut here: a view up to a place in one book (Graph::ofBook) still
 // holds what every other book said.
 GraphView asTold(const Graph &graph, GraphView view, qint64 bookId = 0, const std::optional<GraphPlace> &upTo = std::nullopt);

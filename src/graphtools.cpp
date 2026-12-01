@@ -606,7 +606,7 @@ const bool registered = [] {
 
     registerTool({"graph_link", "Relate two nodes",
                   "Says how one thing relates to another, as a short verb phrase read from the first to the second: "
-                  "\"mentor of\", \"member of\", \"alludes to\". Saying the same again only updates the note.",
+                  "\"mentor of\", \"member of\", \"alludes to\". Saying the same again keeps each note with the place it was said at.",
                   schema({{"collection", collection()}, {"source", nodeNumber}, {"target", nodeNumber}, {"relation", string("The relation, read from source to target.")},
                           {"note", string("A remark on it.")},
                           {"book", integer("The book it was learned in, by its number.", 1)},

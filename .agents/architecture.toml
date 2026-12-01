@@ -55,7 +55,7 @@ modules = [
   "sharedspace", "signedops", "spacediff", "booklinks", "bookidentity", "bookpairing", "strayidentifiers", "spacelinks", "spacereducer", "spacereplay", "spaces", "calendars",
   "chronicle", "chroniclefilter", "chronologyorder", "eventorder", "spacesnapshot", "spaceworlds", "subscribedspace",
   "textmarks", "pluginmarks", "pluginmarkmatch", "worldlayers", "chronologychart", "chronologyread", "chronologybranch", "tenancy", "tenancyschema", "tenancyleave",
-  "statements", "graphviews", "graphrows", "graphpicture", "graphnotes", "graphindex", "graphsearch", "plugindata", "pluginfiles", "pluginnews", "highlights", "bookink", "librarydiff", "bookrestore",
+  "statements", "graphviews", "graphrows", "graphpicture", "graphnotes", "relationnotes", "graphindex", "graphsearch", "plugindata", "pluginfiles", "pluginnews", "highlights", "bookink", "librarydiff", "bookrestore",
   "annotationink", "lineink", "opkinds", "keptops",
   "booksearch", "annotationwords", "meaningindex", "bookwords",
   "readinglog", "readingstats", "readinggoal",

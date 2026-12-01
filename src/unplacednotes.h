@@ -1,7 +1,8 @@
 #pragma once
 
-#include <QList>
+#include <QString>
 #include <QStringList>
+#include <optional>
 
 #include "graph.h"
 
@@ -22,8 +23,10 @@ namespace UnplacedNotes {
 
 // The library's step to the format that lists them.
 [[nodiscard]] QStringList step();
-// Takes the note off each of `edges` that is listed and of whose book `knows`
-// doesn't reach as far as its graph had been built. The relation stays.
-void withhold(const Library &library, QList<GraphEdge> &edges, const GraphKnown &knows);
+// For a note of a relation learned in `bookId` that is listed, the place a
+// reader of that book must know before being told it: how far its graph had
+// been built, or past its end where that isn't known. Nothing for a note that
+// isn't listed.
+[[nodiscard]] std::optional<GraphPlace> waitsFor(const Library &library, qint64 bookId, const QString &note);
 
 } // namespace UnplacedNotes

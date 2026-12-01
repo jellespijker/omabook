@@ -4,17 +4,30 @@
 #include <QString>
 #include <optional>
 
+#include "bookplace.h"
 #include "spacereducer.h"
 
 // What a relation was noted in each book that said it and by hand in each
 // tenant (graph_edges.notes, #109, ADR 0003), as it is kept in the row,
 //
-//   {"books": {book's global id: note}, "tenants": {tenant's global id: note}}
+//   {"books": {book's global id: note}, "tenants": {tenant's global id: note},
+//    "placed": {"<book's global id>:<section>:<fraction>": note}}
 //
-// and as it travels: whole in the relation's "link", and each note in a field
-// of its own (#306), so that of two computers' words on one the later stands
-// and neither takes the other's away. By key, "books:<gid>" or "tenants:<gid>".
+// where "placed" holds each note a book said with the place it was learned at
+// (#347); "books" says which other books said the relation, and of one said
+// before places were kept it is all there is. As it travels: whole in the
+// relation's "link", and each note in a field of its own (#306), so that of
+// two computers' words on one the later stands and neither takes the other's
+// away. By key, "books:<gid>", "tenants:<gid>" or "placed:<gid>:<s>:<f>".
 namespace EdgeNotes {
+
+// A note's key by the place it was learned at, and the place a key says.
+struct Placed {
+    QString book;
+    BookPlace place;
+};
+[[nodiscard]] QString placedKey(const QString &bookGid, const BookPlace &place);
+[[nodiscard]] std::optional<Placed> placedOf(const QString &key);
 
 // The field of a relation's operation that says the note of `key`.
 [[nodiscard]] QString field(const QString &key);
