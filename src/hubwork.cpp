@@ -22,6 +22,7 @@
 #include "hubgraphjob.h"
 #include "hubkeeper.h"
 #include "hubrequests.h"
+#include "hubsettings.h"
 #include "library.h"
 #include "log.h"
 #include "settings.h"
@@ -33,13 +34,8 @@ namespace {
 
 // How many of the jobs done the status tells of.
 constexpr qsizetype told = 10;
-
-// The hub's settings, local from the start (ADR 0008): a hub's config.json is
-// never carried over from the older keys, which would allow hosted answers.
-void startLocal(const QString &file) {
-    if (Settings settings(file); !settings.hasCapabilities())
-        settings.setCapabilities(Capabilities::fresh());
-}
+// How many of the books that wait are opened to reckon what they would send.
+constexpr qsizetype reckoned = 12;
 
 // What the settings say now, to tell when they change (#329).
 [[nodiscard]] QByteArray digest(const QString &file) {
@@ -102,10 +98,50 @@ std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
     return jobs;
 }
 
+std::expected<HubAi::Waiting, Failure> HubWork::waiting() {
+    // No model's name in the key: nothing is logged under it, so every book with a file is listed.
+    const auto jobs = due({});
+    if (!jobs)
+        return std::unexpected(jobs.error());
+    QList<Job> left;
+    for (const Job &job : *jobs)
+        if (!m_log.settled(job.id + u'|' + job.hash + u'|'))
+            left << job;
+    HubAi::Waiting waiting{.books = left.size(), .requests = 0, .characters = 0};
+    qint64 opened = 0;
+    const bool describes = Settings(m_settings).graphDescribes();
+    for (qsizetype at = 0, step = std::max<qsizetype>(1, left.size() / reckoned); at < left.size() && opened < reckoned; at += step) {
+        const Job &job = left.at(at);
+        const auto counted =
+            m_keeper.write(job.library, HubKeeper::Moment::None, [&](Library &library) -> std::expected<QJsonObject, Failure> {
+                const GraphBatch::Plan plan =
+                    GraphBatch::plan(library, {.books = {job.book}, .whole = true, .again = false, .describes = describes});
+                waiting.requests += plan.requests;
+                waiting.characters += plan.characters;
+                return QJsonObject();
+            });
+        if (!counted)
+            return std::unexpected(counted.error());
+        ++opened;
+    }
+    if (opened > 0) {
+        waiting.requests = waiting.requests * waiting.books / opened;
+        waiting.characters = waiting.characters * waiting.books / opened;
+    }
+    return waiting;
+}
+
+void HubWork::stopForChange() {
+    if (!busy())
+        return;
+    m_dropped = true;
+    m_stop = true;
+}
+
 std::expected<void, Failure> HubWork::look() {
     if (busy())
         return {};
-    startLocal(m_settings);
+    HubSettings::startLocal(m_settings);
     const Settings settings(m_settings);
     const CapabilityStatus quick = AiRegistry::status(settings, Capability::Quick);
     {
@@ -277,7 +313,10 @@ void HubWork::finish(const Started &started, const Result &result) {
     QDir(m_scratch).removeRecursively();
     bool goOn = false;
     bool done = false;
-    if (result.cancelled) {
+    if (result.cancelled && std::exchange(m_dropped, false)) {
+        // Let go of for a change to the AI: taken up again by what is set now.
+        goOn = true;
+    } else if (result.cancelled) {
         note(started.job, u"cancelled"_s, Failure(Failure::Code::HubWorkCancelled).english());
     } else if (result.failure) {
         failed(started.job, *result.failure);
@@ -295,6 +334,7 @@ void HubWork::finish(const Started &started, const Result &result) {
         }
         goOn = done = true;
     }
+    m_dropped = false;
     // Not built here after all: a computer may build it as it is read.
     if (!done)
         std::ignore =

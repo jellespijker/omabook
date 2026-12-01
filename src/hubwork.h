@@ -17,6 +17,7 @@
 #include "failure.h"
 #include "graph.h"
 #include "graphbuilt.h"
+#include "hubai.h"
 #include "hublinks.h"
 #include "hubschedule.h"
 #include "hubstreak.h"
@@ -112,6 +113,11 @@ public:
     bool cancel();
     // Forgets what failed and goes on at once (#329): how many failures were forgotten.
     int retryNow();
+    // The hub's AI is about to change (#329): the job under way is let go of, unrecorded, so nothing more goes the old way.
+    void stopForChange();
+    // What waits for its graph, and about how much that sends, for a yes to hosted work: every book with a file
+    // no model has done or skipped, its requests and characters reckoned from a few of them.
+    [[nodiscard]] std::expected<HubAi::Waiting, Failure> waiting();
     [[nodiscard]] bool busy() const;
 
     // {"running": {library, book, title, kind: "graph", capability: "quick",
@@ -161,6 +167,7 @@ private:
     QString m_scratch, m_settings, m_name;
     std::unique_ptr<Library> m_copy; // the worker's while it runs
     std::atomic_bool m_stop{false};
+    bool m_dropped = false;    // the job under way was let go of for a change to the AI
     mutable std::mutex m_lock; // guards what the worker tells of its progress, and what status() reads
     std::optional<Started> m_running;
     QDateTime m_since;

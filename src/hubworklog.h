@@ -36,6 +36,8 @@ public:
     [[nodiscard]] bool due(const QString &key, const QDateTime &now) const;
     // Notes how it went, and writes the file.
     void note(const QString &key, Kept kept);
+    // Whether a job whose key begins `prefix` was done or skipped, by any model.
+    [[nodiscard]] bool settled(const QString &prefix) const;
     // Forgets the failures, of `code` alone unless it is empty, so that those jobs are due at once (#329); how many.
     int forgive(const QString &code = {});
     // Those left alone for failing HubStreak::attempts times the same way, in no order (#329).

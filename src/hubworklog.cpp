@@ -70,6 +70,12 @@ void HubWorkLog::note(const QString &key, Kept kept) {
     write();
 }
 
+bool HubWorkLog::settled(const QString &prefix) const {
+    return std::ranges::any_of(m_kept, [&prefix](const auto &job) {
+        return job.first.startsWith(prefix) && (job.second.outcome == "done"_L1 || job.second.outcome == "skipped"_L1);
+    });
+}
+
 int HubWorkLog::forgive(const QString &code) {
     const auto forgiven = std::erase_if(
         m_kept, [&code](const auto &job) { return job.second.outcome == "failed"_L1 && (code.isEmpty() || job.second.code == code); });

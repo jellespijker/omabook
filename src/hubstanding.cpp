@@ -59,6 +59,9 @@ QVariantMap HubStanding::of(const HubDesk::Hubs &hubs, const QString &host) {
     // Its phones and e-readers (#193), which a hub of before it doesn't serve.
     if (const auto devices = hubs.ask(host, {{"request", "devices"}}); devices)
         shown.insert(u"devices"_s, devicesShown(*devices));
+    // Its AI (#329), which a hub of before it can't have set from here.
+    if (const auto ai = hubs.ask(host, {{"request", "ai"}}); ai)
+        shown.insert(u"ai"_s, ai->toVariantMap());
     // A hub of before #184 has no word of its snapshots: nothing is shown of them.
     if (const auto snapshots = hubs.ask(host, {{"request", "snapshots"}}); snapshots) {
         shown.insert(u"snapshots"_s, snapshots->value("set_up"_L1).toBool());

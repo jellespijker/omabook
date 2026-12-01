@@ -18,7 +18,7 @@
 //
 //   computer: {"request": "hello", "protocol": 1}
 //   hub:      {"ok": true, "protocol": 1, "computer": "laptop", "version": "0.10.0",
-//              "requests": ["computers", "devices", "devices-set", "forget", "hello", "observer-add",
+//              "requests": ["ai", "ai-set", "ai-test", "computers", "devices", "devices-set", "forget", "hello", "observer-add",
 //                           "observer-remove", "observers", "snapshots", "status", "sync", "unlink", "work",
 //                           "work-cancel", "work-retry"]}
 //
@@ -34,7 +34,8 @@
 // answered here; the hub's own requests the session hands on
 // (relayed(): `status`, `snapshots` and its warnings (#184), `sync` (HubSync, #188), and the hub's
 // background work, `work`, `work-retry` (#329) and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
-// `devices-set` (HubDevices, #193)) go to the daemon (ADR 0013) with
+// `devices-set` (HubDevices, #193), and its AI, `ai`, `ai-set` and `ai-test` (HubAi, #329; those and
+// `work-retry` for the owner's computers alone, asked at each)) go to the daemon (ADR 0013) with
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is
 // answered here too, beside the daemon, where the session was given a place

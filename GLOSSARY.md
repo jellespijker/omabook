@@ -259,6 +259,10 @@ _Avoid_: Server (an own server is an AI's), headless Omabook, NAS, cloud
 Something the owner lets read a hub's report and nothing else, such as a home automation system. It is not one of their computers: it neither syncs nor manages the hub.
 _Avoid_: Linked computer (for this), client, viewer, subscriber
 
+**Stopped work**:
+A hub's background work after jobs failed one after another for a reason that is the hub's, not a book's: no more are started until a person says to try again, its settings change or a single try some hours on succeeds (`HubStreak`).
+_Avoid_: Paused, disabled
+
 **Hub report**:
 What a hub tells an observer: how the hub and its work and backups stand, and what the owner has been reading in one library, private books left out and titles only if the owner allowed them.
 _Avoid_: Status (that is what the owner's computers are told), feed, statistics

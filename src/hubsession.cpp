@@ -23,6 +23,11 @@ const QStringList &ownRequests() {
 
 [[nodiscard]] QByteArray compact(const QJsonObject &object) { return QJsonDocument(object).toJson(QJsonDocument::Compact); }
 
+// The requests that set the hub up or send from it (#329): its owner's computers alone, asked at each.
+[[nodiscard]] bool forTheOwner(const QString &request) {
+    return request == "ai"_L1 || request == "ai-set"_L1 || request == "ai-test"_L1 || request == "work-retry"_L1;
+}
+
 // The longest piece of what a client sent that the log keeps.
 constexpr qsizetype longestShown = 120;
 
@@ -45,8 +50,8 @@ QString HubSession::shown(QStringView said) {
 QJsonObject HubSession::hello() { return {{"request", "hello"}, {"protocol", protocol}}; }
 
 const QStringList &HubSession::relayed() {
-    static const QStringList relayed{u"devices"_s, u"devices-set"_s, u"snapshots"_s,   u"status"_s,
-                                     u"sync"_s,    u"work"_s,        u"work-cancel"_s, u"work-retry"_s};
+    static const QStringList relayed{u"ai"_s,     u"ai-set"_s, u"ai-test"_s, u"devices"_s,     u"devices-set"_s, u"snapshots"_s,
+                                     u"status"_s, u"sync"_s,   u"work"_s,    u"work-cancel"_s, u"work-retry"_s};
     return relayed;
 }
 
@@ -61,9 +66,11 @@ QByteArray HubSession::answer(const QByteArray &line) {
     QJsonParseError error{};
     const QJsonDocument document = QJsonDocument::fromJson(line, &error);
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
-        qCWarning(lcHub).noquote() << "A session for the key" << m_fingerprint
-                                   << u"sent a line that is no JSON object ("_s + shown(QString::fromUtf8(line))
-                                          + (m_computer ? u"): refused."_s : u"): refused, and the session ended."_s);
+        qCWarning(lcHub).noquote() << "A session for the key"
+                                   << m_fingerprint
+                                   // Never the line itself, which may hold a key (#329).
+                                   << u"sent a line that is no JSON object ("_s + QString::number(line.size())
+                                          + (m_computer ? u" bytes): refused."_s : u" bytes): refused, and the session ended."_s);
         const QJsonObject refused = HubRequests::refusal(Failure(Failure::Code::HubBadRequest));
         return compact(m_computer ? refused : ending(refused));
     }
@@ -80,8 +87,8 @@ QJsonObject HubSession::greet(const QJsonObject &asked) {
     if (asked.value("request"_L1).toString() != u"hello"_s || asked.value("protocol"_L1).toInt() != protocol) {
         qCWarning(lcHub).noquote() << "A session for the key" << m_fingerprint << "began with something other than a hello in protocol"
                                    << protocol
-                                   << u"("_s + shown(QString::fromUtf8(QJsonDocument(asked).toJson(QJsonDocument::Compact)))
-                                          + "): refused, and the session ended.";
+                                   // The request's name alone: what it carries may hold a key (#329).
+                                   << u"("_s + shown(asked.value("request"_L1).toString()) + u"): refused, and the session ended."_s;
         return ending(HubRequests::refusal(Failure(Failure::Code::HubProtocol, {QString::number(protocol)})));
     }
     const auto computer = m_computers.byFingerprint(m_fingerprint);
@@ -137,6 +144,10 @@ QJsonObject HubSession::answerTo(const QJsonObject &asked) {
                                    << "which the hub doesn't take: refused.";
         return HubRequests::refusal(name.isEmpty() ? Failure(Failure::Code::HubBadRequest)
                                                    : Failure(Failure::Code::HubUnknownRequest, {name}));
+    }
+    if (forTheOwner(name) && !m_computers.isOwner(still->identity)) {
+        qCWarning(lcHub).noquote() << still->name << "isn't the hub owner's: its request" << name << "was refused.";
+        return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
     }
     // Who asks is the key's computer, never what the line says.
     QJsonObject handed = asked;

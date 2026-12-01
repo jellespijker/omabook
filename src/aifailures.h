@@ -27,7 +27,7 @@ struct Reply {
     QString errorString; // the network's reason
     ServerSaid said;
     QString model; // the model it was asked for
-    bool keySet = false;
+    QString key;   // the one it was asked with, empty for none: blanked from what the server or the network says
 };
 [[nodiscard]] Failure ofServer(const Reply &reply);
 

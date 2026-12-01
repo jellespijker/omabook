@@ -166,7 +166,7 @@ std::expected<Embeddings::Vectors, Failure> Embeddings::embed(const Route &route
                                                      .errorString = reply->errorString(),
                                                      .said = AiFailures::serverSaid(body),
                                                      .model = route.model,
-                                                     .keySet = !route.server.currentKey().isEmpty()}));
+                                                     .key = route.server.currentKey()}));
     Vectors vectors = vectorsOf(body);
     const bool whole = std::cmp_equal(vectors.size(), texts.size()) && !vectors.front().empty()
                        && std::ranges::all_of(vectors, [&vectors](const auto &one) { return one.size() == vectors.front().size(); });

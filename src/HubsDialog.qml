@@ -19,7 +19,7 @@ AppPopup {
     objectName: "hubs"
     widest: 680
 
-    // What is shown: "list", "computers" or "phones" (of `chosen`, a host), or "link".
+    // What is shown: "list", "computers", "phones" or "ai" (of `chosen`, a host), or "link".
     property string page: "list"
     property string chosen: ""
     // The hub in the list the keys act on.
@@ -46,6 +46,8 @@ AppPopup {
             linking.begin()
         else if (which === "phones")
             phones.begin()
+        else if (which === "ai")
+            aiPage.begin()
         if (which !== "link")
             keyboard.forceActiveFocus()
     }
@@ -104,7 +106,7 @@ AppPopup {
             const entered = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
             let taken = true
             if (event.key === Qt.Key_Escape) dialog.back()
-            else if (dialog.page === "link" || dialog.page === "phones") taken = false
+            else if (dialog.page === "link" || dialog.page === "phones" || dialog.page === "ai") taken = false
             else if (asking && entered) dialog.sure()
             else if (dialog.page === "computers") taken = computers.key(event)
             else if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && plain)) dialog.pick(dialog.at + 1)
@@ -116,6 +118,8 @@ AppPopup {
             else if (event.key === Qt.Key_C && plain && dialog.idle && dialog.picked && dialog.picked.work
                      && dialog.picked.work.running)
                 hubsDesk.cancelWork(dialog.picked.host)
+            else if (event.key === Qt.Key_I && plain && dialog.picked && dialog.picked.state === "reachable" && dialog.picked.ai)
+                dialog.show("ai", dialog.picked.host)
             else if (event.key === Qt.Key_T && plain && dialog.idle && dialog.picked && dialog.picked.work
                      && (dialog.picked.work.stopped || dialog.picked.work.given_up))
                 hubsDesk.retryWork(dialog.picked.host)
@@ -144,6 +148,7 @@ AppPopup {
                 text: dialog.page === "link" ? qsTr("Link a hub")
                     : dialog.page === "computers" ? qsTr("The computers linked to %1").arg(dialog.chosen)
                     : dialog.page === "phones" ? qsTr("Phones and e-readers through %1").arg(dialog.chosen)
+                    : dialog.page === "ai" ? qsTr("The AI %1 works with").arg(dialog.chosen)
                     : qsTr("Hubs")
                 font.pixelSize: 16
                 font.bold: true
@@ -159,6 +164,8 @@ AppPopup {
                 : hubsDesk.doing === "forget" ? qsTr("Taking the computer's key off %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "sync" ? qsTr("Syncing with %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "preview" ? qsTr("Seeing what a sync with %1 would do…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "ai" ? qsTr("Setting the AI on %1…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "aitest" ? qsTr("%1 is testing its AI…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "retry" ? qsTr("Asking %1 to try its work again…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "cancel" ? qsTr("Stopping the work under way on %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "auto" ? qsTr("Syncing with %1 by itself…").arg(hubsDesk.doingHost)
@@ -247,6 +254,7 @@ AppPopup {
                 }
                 onComputersWanted: dialog.show("computers", modelData.host)
                 onPhonesWanted: dialog.show("phones", modelData.host)
+                onAiWanted: dialog.show("ai", modelData.host)
                 onSyncWanted: (dryRun) => hubsDesk.syncNow(modelData.host, dryRun)
                 onUnlinkWanted: dialog.unlinking = modelData.host
                 onUnlinkLeft: dialog.unlinking = ""
@@ -283,6 +291,14 @@ AppPopup {
             id: phones
             Layout.fillWidth: true
             visible: dialog.page === "phones"
+            hub: dialog.current
+            busy: !dialog.idle
+        }
+
+        HubAiPage {
+            id: aiPage
+            Layout.fillWidth: true
+            visible: dialog.page === "ai"
             hub: dialog.current
             busy: !dialog.idle
         }

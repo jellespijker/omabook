@@ -100,14 +100,20 @@ inline constexpr auto hub = std::to_array<Wording>({
         "lines in authorized_keys that run hub observe, and add them again.")},
     {Failure::Code::HubWorkNoCopy, tr("The hub couldn't make or open its copy of the library %1 to work on: %2")},
     {Failure::Code::HubNoObservers, tr("Omabook on the hub at %1 has no observers: update Omabook on the hub.")},
+    {Failure::Code::HubAiField, tr("The hub doesn't take %1 as it was given in a change to its AI, so nothing was changed.")},
+    {Failure::Code::HubAiAddress,
+     tr("The hub takes an AI server's address only as an http or https address with a host, with no user name, password or query, "
+        "and not a link-local one.")},
+    {Failure::Code::HubAiUnrecorded, tr("The hub can't record who changes its AI in %1, so nothing was changed.")},
+    {Failure::Code::HubAiTooOld, tr("Omabook on the hub at %1 can't have its AI set from here: update Omabook on the hub.")},
     {Failure::Code::HubFixReach,
-     tr("Check that the AI server is running and that the hub can reach it at the address in its config.json: inside a container, "
-        "localhost is the container itself.")},
-    {Failure::Code::HubFixKey, tr("Give the hub a key its AI server accepts.")},
+     tr("Check that the AI server is running and that the hub can reach it at the address set for its AI (AI… in the Hubs panel, or "
+        "omabook hub ai): inside a container, localhost is the container itself.")},
+    {Failure::Code::HubFixKey, tr("Give the hub a key its AI server accepts: AI… in the Hubs panel, or omabook hub ai set --read-key.")},
     {Failure::Code::HubFixModel,
-     tr("Choose a model in the hub's config.json that its AI server has, and that can answer with the JSON asked for.")},
+     tr("Choose a model its AI server has, and that can answer with the JSON asked for: AI… in the Hubs panel, or omabook hub ai.")},
     {Failure::Code::HubFixLimit, tr("Wait until the AI service takes requests again, or see to its quota.")},
-    {Failure::Code::HubFixAi, tr("Check the AI set in the hub's config.json; the hub's log says more.")},
+    {Failure::Code::HubFixAi, tr("Test the hub's AI (AI… in the Hubs panel, or omabook hub ai test); the hub's log says more.")},
     {Failure::Code::HubFixDisk, tr("See that the hub's disk has room and that its state folder can be written.")},
 });
 

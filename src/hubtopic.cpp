@@ -9,9 +9,8 @@
 namespace {
 
 // The hub (#179), a computer linked to it (#180, #189) and synced with it (#188), by itself (#191), its library
-// paired (#214, #217), the plugins' files (#212), its background work (#192), its phones and e-readers (#193), several
-// hubs (#196), its observers (#335) and the hub in a container (#195).
-QList<Manual::Section> hubSections() {
+// paired (#214, #217) and the plugins' files (#212).
+QList<Manual::Section> linkSections() {
     return {
         {Manual::tr("The hub"),
          Manual::tr("A hub is a computer that stays on, a small server or one at home, and keeps your libraries "
@@ -51,18 +50,36 @@ QList<Manual::Section> hubSections() {
          Manual::tr("A sync with the hub carries the plugins' files too, such as Notebooks' recordings and "
                     "Storyteller's stories. The hub keeps every plugin's, installed there or not, and gives them only "
                     "to your own computers. A file with something in it is never emptied by a sync.")},
+    };
+}
+
+// Its background work (#192), its AI and the work that keeps failing (#329).
+QList<Manual::Section> workSections() {
+    return {
         {Manual::tr("Work in the background"),
          Manual::tr("The hub builds the knowledge graph of each new book by itself, one at a time, with the quick "
                     "model of its own settings (`config.json` in its state folder); nothing goes to someone else's "
                     "computer unless hosted quick work is allowed there. The graph reaches your computers by the next "
                     "sync, and nothing past your place shows. {library.hubs} and `omabook hub status` say how far it "
                     "got; Cancel Work, or `omabook hub cancel`, stops it, keeping nothing of that book's job.")},
+        {Manual::tr("The hub's AI"),
+         Manual::tr("AI… beside a hub in {library.hubs}, or `omabook hub ai set <host>`, sets the AI the hub works with, from a "
+                    "computer of its owner's: the provider, the server's address as the hub reaches it, the model and a key, "
+                    "which is never shown back. Test on the Hub, or `omabook hub ai test <host>`, has the hub send one small "
+                    "request. Allowing the work to go to someone else's computer says first how many books wait and about how "
+                    "much would be sent, and asks. Each change is recorded with the computer that made it.")},
         {Manual::tr("When the hub's work keeps failing"),
          Manual::tr("After three books fail in a row for the same reason that is no book's own, such as an AI server the "
                     "hub can't reach, the work stops. It is said once, with why and what to do, on the shelf, in "
                     "{library.hubs} and by `omabook hub status`. Try Again there, or `omabook hub retry`, takes it up at "
                     "once; the hub also tries one book every six hours, and goes on when its settings change. A book that "
                     "fails three times for a reason of its own is left alone until you try again.")},
+    };
+}
+
+// Its phones and e-readers (#193), its observers (#335), several hubs (#196) and the hub in a container (#195).
+QList<Manual::Section> servingSections() {
+    return {
         {Manual::tr("Phones and e-readers from the hub"),
          Manual::tr("Phones… in {library.hubs} has the hub serve one of its libraries to KOReader and other apps "
                     "that read a catalog, always, with no computer awake. Choose where it may be reached (off until you "
@@ -137,5 +154,6 @@ QList<Manual::Section> snapshotSections() {
 
 Manual::Topic Manual::hubTopic() {
     return {"hub", Manual::tr("The hub and snapshots"),
-            Manual::tr("A computer that is always on for your books, and snapshots to go back to."), hubSections() + snapshotSections()};
+            Manual::tr("A computer that is always on for your books, and snapshots to go back to."),
+            linkSections() + workSections() + servingSections() + snapshotSections()};
 }

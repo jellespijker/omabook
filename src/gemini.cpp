@@ -316,7 +316,7 @@ Failure Gemini::failureOf(const Api &api, int status, const QNetworkReply &reply
                                  .errorString = reply.errorString(),
                                  .said = AiFailures::serverSaid(body),
                                  .model = bare(model),
-                                 .keySet = true});
+                                 .key = api.key});
 }
 
 std::expected<std::vector<std::vector<float>>, Failure> Gemini::embed(const Api &api, const QString &model, const QStringList &texts,

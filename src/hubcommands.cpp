@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
+#include <QScopeGuard>
 #include <QTime>
 #include <chrono>
 #include <cstdio>
@@ -17,6 +18,8 @@
 #include <tuple>
 #include <unistd.h>
 
+#include "hubai.h"
+#include "hubaicommands.h"
 #include "hubcomputers.h"
 #include "hubdaemon.h"
 #include "hubdevices.h"
@@ -29,6 +32,7 @@
 #include "hubreport.h"
 #include "hubrequests.h"
 #include "hubschedule.h"
+#include "hubsecrets.h"
 #include "hubsession.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
@@ -36,6 +40,7 @@
 #include "hubsync.h"
 #include "hubwork.h"
 #include "log.h"
+#include "secretstore.h"
 #include "snapshotdestinations.h"
 #include "snapshothealth.h"
 #include "snapshotretention.h"
@@ -118,10 +123,22 @@ int run(const QCommandLineParser &parser) {
     schedule.every(u"check-data"_s, std::chrono::days(30), HubSnapshots::check(health, SnapshotHealth::Depth::Data));
     schedule.every(u"warnings"_s, std::chrono::hours(1), HubSnapshots::warn(health));
     requests.add(u"snapshots"_s, HubSnapshots::status(health));
+    // The AI's keys: the hub's own secrets, where its owner's computers put them (#329).
+    HubSecrets secrets(place, Secrets::shared());
+    Secrets::useInstead(&secrets);
+    const auto restored = qScopeGuard([] { Secrets::useInstead(nullptr); });
     // The libraries' long work, by the hub's own AI, a job at a time beside the requests (#192).
     HubWork work(keeper, place.state(), place.settings());
     work.addTo(requests);
     schedule.every(u"work"_s, std::chrono::minutes(10), work.job());
+    // Its AI, as its owner's computers see, set and test it (#329); a change takes up the work again.
+    HubAi ai({.settings = place.settings(),
+              .state = place.state(),
+              .secrets = secrets,
+              .waiting = [&work] { return work.waiting(); },
+              .changing = [&work] { work.stopForChange(); },
+              .changed = [&work] { std::ignore = work.retryNow(); }});
+    ai.addTo(requests);
     // Phones and e-readers, served by the hub itself as a computer chose (#193).
     HubDevices devices(keeper, place);
     devices.addTo(requests);
@@ -349,6 +366,25 @@ int retry(const QStringList &words) {
     return 0;
 }
 
+// The commands that ask a running hub, this one or the one at <host>; none when `what` is none of them.
+std::optional<int> askingAHub(const QString &what, const QStringList &words, const QCommandLineParser &parser) {
+    if (what == u"ai"_s)
+        return runHubAiCommand(words, parser, [](const QString &host) {
+            return HubAiClient::Ask([words = host.isEmpty() ? QStringList() : QStringList{host}](const QJsonObject &request) {
+                return askedOf(words, request);
+            });
+        });
+    if (words.size() > 1)
+        return std::nullopt;
+    if (what == u"status"_s)
+        return status(parser, words);
+    if (what == u"cancel"_s)
+        return cancel(words);
+    if (what == u"retry"_s)
+        return retry(words);
+    return std::nullopt;
+}
+
 } // namespace
 
 int runHubCli(const QStringList &arguments) {
@@ -364,6 +400,9 @@ int runHubCli(const QStringList &arguments) {
         "<computer> takes another of them off. On the hub, computers lists them and forget <computer> takes one's key away; "
         "cancel [<host>] stops the hub's background work under way (status says what it is doing), keeping nothing of it; "
         "retry [<host>] takes up work that failed or stopped again at once; "
+        "ai [<host>] shows the AI the hub works with, ai set [<host>] changes it (--provider, --address, --model, --hosted on|off, "
+        "--read-key, --forget-key; hosted work on the books waiting is allowed only with --yes), and ai test [<host>] has the hub "
+        "send it one small request; "
         "sync [<host>] syncs this library with the hub, as omabook sync <host> does (--dry-run first, to see what it would "
         "do; --pair, once, for a library the hub's isn't paired with yet; --auto on|off to sync with it by itself, and --background on|off "
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
@@ -372,12 +411,12 @@ int runHubCli(const QStringList &arguments) {
         "report and nothing else, such as a home automation system (docs/hub-report.md); on the hub itself, list and remove "
         "take no host; observe is what such a key runs there."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(
-        u"what"_s,
-        u"run | status [<host>] | cancel [<host>] | retry [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "
-        "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+    parser.addPositionalArgument(u"what"_s, u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | add "
+                                            u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
+                                            "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+    addHubAiOptions(parser);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
-    parser.addOption({u"json"_s, u"With status, computers or observer add or list: print it as JSON."_s});
+    parser.addOption({u"json"_s, u"With status, ai, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});
     parser.addOption(
         {u"key"_s, u"With session or observe: the fingerprint of the key it runs for (the hub writes it)."_s, u"fingerprint"_s});
@@ -396,12 +435,8 @@ int runHubCli(const QStringList &arguments) {
         return runHubLink(what, words, parser);
     if (isHubObserverCommand(what))
         return runHubObserverCommand(what, words, parser);
-    if (what == u"status"_s && words.size() <= 1)
-        return status(parser, words);
-    if (what == u"cancel"_s && words.size() <= 1)
-        return cancel(words);
-    if (what == u"retry"_s && words.size() <= 1)
-        return retry(words);
+    if (const auto asked = askingAHub(what, words, parser))
+        return *asked;
     if (!words.isEmpty() || !QStringList{u"run"_s, u"session"_s}.contains(what))
         return failLine(parser.helpText().trimmed());
     if (what == u"run"_s)

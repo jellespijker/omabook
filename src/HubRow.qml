@@ -26,6 +26,7 @@ Rectangle {
     signal cancelWanted()
     signal retryWanted()
     signal phonesWanted()
+    signal aiWanted()
 
     readonly property var hub: modelData
     readonly property var libraries: hub.libraries || []
@@ -139,6 +140,11 @@ Rectangle {
                 text: row.givenUp === null ? ""
                     : qsTr("%Ln books are left alone, having failed the same way each time. The last, %1: %2", "", row.givenUp.count).arg(row.givenUp.title).arg(row.givenUp.said)
             }
+            Detail {
+                objectName: "hubAiTooOld"
+                visible: row.hub.state === "reachable" && row.hub.ai === undefined
+                text: qsTr("Its AI can't be set from this computer: update Omabook on the hub.")
+            }
             Repeater {
                 model: row.hub.state === "reachable" ? row.warnings : []
                 Label {
@@ -242,6 +248,12 @@ Rectangle {
                     enabled: !row.busy
                     text: qsTr("Cancel Work")
                     onClicked: row.cancelWanted()
+                }
+                AppButton {
+                    objectName: "hubShowAi"
+                    visible: !row.unlinking && row.hub.state === "reachable" && row.hub.ai !== undefined
+                    text: qsTr("AI…")
+                    onClicked: row.aiWanted()
                 }
                 AppButton {
                     objectName: "hubRetryWork"

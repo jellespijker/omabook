@@ -23,6 +23,18 @@ using Code = Failure::Code;
            || (reply.status == 404 && (message.isEmpty() || message.contains("model"_L1, Qt::CaseInsensitive)));
 }
 
+// A key shorter than this is no secret worth blanking words for.
+constexpr qsizetype shortestKey = 6;
+
+// Some servers say the key back to whoever used it: never on into a log, a file or another computer (#329).
+[[nodiscard]] AiFailures::Reply withoutItsKey(AiFailures::Reply reply) {
+    if (reply.key.size() >= shortestKey) {
+        reply.said.message.replace(reply.key, u"***"_s);
+        reply.errorString.replace(reply.key, u"***"_s);
+    }
+    return reply;
+}
+
 } // namespace
 
 AiFailures::ServerSaid AiFailures::serverSaid(const QJsonObject &body) {
@@ -35,14 +47,15 @@ AiFailures::ServerSaid AiFailures::serverSaid(const QJsonObject &body) {
             .code = code.isString() ? code.toString() : object.value("type"_L1).toString()};
 }
 
-Failure AiFailures::ofServer(const Reply &reply) {
+Failure AiFailures::ofServer(const Reply &asked) {
+    const Reply reply = withoutItsKey(asked);
     if (reply.status == 0) {
         // A transfer timeout aborts the reply; a cancel() never gets here.
         const bool slow = reply.error == QNetworkReply::TimeoutError || reply.error == QNetworkReply::OperationCanceledError;
         return slow ? Failure(Code::AiTimedOut, {reply.where}) : Failure(Code::AiUnreachable, {reply.where, reply.errorString});
     }
     if (reply.status == 401 || reply.status == 403)
-        return {reply.keySet ? Code::AiRefusedKey : Code::AiWantsKey, {reply.where}};
+        return {reply.key.isEmpty() ? Code::AiWantsKey : Code::AiRefusedKey, {reply.where}};
     const QString &message = reply.said.message;
     if (noSuchModel(reply))
         return message.isEmpty() ? Failure(Code::AiNoModel, {reply.where, reply.model})

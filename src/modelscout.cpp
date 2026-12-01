@@ -44,7 +44,7 @@ constexpr qsizetype shownAtMost = 24;
                                  .errorString = reply.errorString(),
                                  .said = AiFailures::serverSaid(QJsonDocument::fromJson(body).object()),
                                  .model = model,
-                                 .keySet = !server.currentKey().isEmpty()});
+                                 .key = server.currentKey()});
 }
 
 [[nodiscard]] bool answered(const QNetworkReply &reply) {

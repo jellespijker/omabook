@@ -46,6 +46,7 @@ class HubDesk : public QObject {
     // "work": its background work, as the request "work" answers (HubWork::status, #192),
     // "devices": its phones and e-readers, as the request "devices" answers (HubDevices::status, #193),
     // with "said": why it can't serve them as chosen, in the window's language,
+    // "ai": its AI, as the request "ai" answers (HubAi, #329), and "aiConfirm" while it asks for a yes,
     // and with automatic sync: "auto" (switched on), "autoLast" (when its last sync began), "autoRefused" (what
     // it was refused with, and what to do), "autoUnreached" (its last try didn't reach the hub), "autoWaiting"
     // ("battery", "metered": why it waits now, SyncWait)}.
@@ -150,6 +151,13 @@ public:
     Q_INVOKABLE void setDevices(const QString &host, const QVariantMap &options, const QString &password, bool newToken);
     // Stops the background work under way on the hub at `host` (#192), keeping nothing of it.
     Q_INVOKABLE void cancelWork(const QString &host);
+    // The hub's AI (#329) changed as `choice` says (HubAiRequest's fields); where the hub asks for a yes to hosted
+    // work first, its state says what for ("aiConfirm": {"books", "requests", "characters", "to"}) and nothing changed.
+    Q_INVOKABLE void setAi(const QString &host, const QVariantMap &choice);
+    // A Test of its AI run on the hub, with `hostedOnce` after a yes to this one going to someone else's computer.
+    Q_INVOKABLE void testAi(const QString &host, bool hostedOnce);
+    // No yes after all.
+    Q_INVOKABLE void leaveAiConfirm(const QString &host);
     // Has the hub at `host` try its failed work again (#329).
     Q_INVOKABLE void retryWork(const QString &host);
     // What `troubles` lists now is said on the shelf no more; a new stop is.
@@ -176,6 +184,8 @@ public:
 
 signals:
     void changed();
+    // The hub at `host` took a change to its AI.
+    void aiApplied(const QString &host);
     // A sync brought books, or what is said of them, into the library in use.
     void booksChanged();
 

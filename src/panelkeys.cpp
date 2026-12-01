@@ -127,6 +127,7 @@ QList<Manual::Panel> Manual::libraryPanels() {
           {"O", tr("Switch automatic sync with the selected hub on or off")},
           {"C", tr("Stop the selected hub's background work, keeping nothing of the book it was on")},
           {"T", tr("Have the selected hub try its failed work again")},
+          {"I", tr("Set and test the AI the selected hub works with")},
           {"D  Delete", tr("Unlink the selected hub, or forget the selected computer (asks first)")},
           {"Escape", tr("Back a step, then close")}}},
         {"message", tr("A message that waits to be closed"), {{"Escape", tr("Close it")}}},

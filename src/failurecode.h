@@ -312,6 +312,11 @@ enum class Code : std::uint16_t {
     HubFixLimit, // {}: over a rate or a quota
     HubFixAi,    // {}: anything else of the AI
     HubFixDisk,  // {}: the hub can't write where it works
+    // A hub's AI set from a linked computer (#329).
+    HubAiField,      // {the field}: not taken as it was given
+    HubAiAddress,    // {}: no address the hub takes for an AI server
+    HubAiUnrecorded, // {the file}: the change can't be recorded, so it isn't made
+    HubAiTooOld,     // {host}: its Omabook is from before
     // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
     DetailsUnreadable,  // {file}
     DetailsNotAnObject, // {file}

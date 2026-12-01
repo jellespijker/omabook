@@ -39,7 +39,7 @@ QNetworkRequest httpRequest(const AiServer &server, const QString &path, std::ch
                                  .errorString = reply.errorString(),
                                  .said = AiFailures::serverSaid(body),
                                  .model = model,
-                                 .keySet = !server.currentKey().isEmpty()});
+                                 .key = server.currentKey()});
 }
 
 // The models in a reply to GET /api/tags: {"models": [{"name": ...}, ...]}.

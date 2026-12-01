@@ -212,7 +212,7 @@ void AnthropicProvider::done() {
                              .errorString = reply->errorString(),
                              .said = AiFailures::serverSaid(status == 200 ? m_streamError : QJsonDocument::fromJson(m_body).object()),
                              .model = m_sent.isEmpty() ? m_model : m_sent,
-                             .keySet = true});
+                             .key = m_apiKey});
     if (const auto next = !m_answered ? modelToRetry(m_sent, problem) : std::nullopt) {
         emit noted(retryNote(m_sent, *next, m_request));
         send(*next);
