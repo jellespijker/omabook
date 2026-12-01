@@ -12,6 +12,25 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+A smaller and quicker Omabook. Measured against 0.9.1 on a made-up library of 1,500 books, with the window drawn off screen: an idle window holds about half as much memory of its own, starting it takes about half the processor time (1.86 to 1.95 times less), its peak memory is about 1.45 times lower, and the file list a sync starts with is made about 3.5 times faster, for about 4% more memory at that step; other commands are 1.1 to 1.35 times quicker. A real library on a real screen was not measured, and numbers there will differ. There is nothing to set up: the library stays in the same format as in 0.9.0, and 0.11.0 syncs with 0.9.x and 0.10.0. Coming from 0.9.x, read what 0.10.0 says first: relation notes changed there.
+
+### Changed
+
+- Opening a library and reading its books takes less time: every command and the window no longer read all books a second time when nothing moved.
+- A sync starts sooner: what it says of each book is read once for all of them, and a cover is only read again when its file changed.
+- The window needs less memory for a large library: each book is kept once, and what the shelf shows of it is made when it is shown.
+- Shelf covers need less memory: each is read at the size the screen shows it in.
+- A window left open keeps less memory: what covers and pages took is given back to the system when they are let go of.
+- The window opens sooner and needs less memory: its dialogs are made when you first open them.
+- The window opens sooner: books are only made ready for plugins when one is installed.
+- The window opens sooner: the reading statistics are only counted at start when a goal is set.
+
+### Fixed
+
+- Stopping the window with `pkill`, Ctrl+C in its terminal or a hang-up now quits it as usual, so a book open then is closed and plugins hear of it. The same signal a second time ends it at once.
+
 ## [0.10.0] - 2026-12-01
 
 A hub can now be watched without being trusted with your library, and relation notes keep to your place in the books they came from. A home automation system, or anything else you give a key, can read one report of the hub's health and your reading over ssh, and nothing else; there are none until you add one.

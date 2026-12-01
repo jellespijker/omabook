@@ -1303,6 +1303,8 @@
   "Build": "Construire",
   "Build the knowledge graph for books you have already read": "Construire le graphe de connaissances pour les livres déjà lus",
   "Building a graph now also describes how the chapters you read are written, in a few more AI requests. {library.style_describe} does it for a book now; {global.settings} switches it off.": "Construire un graphe décrit désormais aussi comment les chapitres lus sont écrits, avec quelques requêtes d’IA de plus. {library.style_describe} le fait tout de suite pour un livre ; {global.settings} le désactive.",
+  "A smaller, quicker Omabook": "Un Omabook plus léger et plus rapide",
+  "The window holds less memory and opens with less work, and a sync starts sooner. There is nothing to set up.": "La fenêtre occupe moins de mémoire et s’ouvre avec moins de travail, et une synchronisation démarre plus tôt. Il n’y a rien à régler.",
   "A hub can be watched": "Un hub peut être suivi",
   "Give a home automation system a key of its own, and it reads one report of the hub's health and your reading, and nothing else. `omabook hub observer add <key>` adds it; titles go only if you say so.": "Donnez à votre domotique une clé à elle : elle lit un seul rapport sur le hub et vos lectures, et rien d’autre. `omabook hub observer add <key>` l’ajoute ; les titres ne partent que si vous le demandez.",
   "Notes keep to your place": "Les notes suivent votre lecture",

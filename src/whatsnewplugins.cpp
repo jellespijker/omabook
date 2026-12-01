@@ -6,7 +6,8 @@
 // And the 0.9.0 release's: books brought up to date with newer AI features (#318), real events dated from Wikidata
 // (#321), and how a book is written described as its graph is built (#342, #343). And the 0.9.1 release's: less
 // memory held by a window left open (#349), and where MCP tools write (#346). And the 0.10.0 release's: observers of
-// a hub (#335), and relation notes kept to the place they were said at (#347).
+// a hub (#335), and relation notes kept to the place they were said at (#347). And the 0.11.0 release's: less
+// memory and a quicker start (#353).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -59,6 +60,10 @@ QList<Manual::Step> pluginWordsRelease() {
         {"note-places", "0.10.0", Manual::tr("Notes keep to your place"),
          Manual::tr("A relation shows only what you have read up to, other books' notes included. Some older notes stay "
                     "hidden until you have read far enough in the book that said them."),
+         "", "", "", ""},
+        {"smaller-quicker", "0.11.0", Manual::tr("A smaller, quicker Omabook"),
+         Manual::tr("The window holds less memory and opens with less work, and a sync starts sooner. There is "
+                    "nothing to set up."),
          "", "", "", ""},
     };
 }
