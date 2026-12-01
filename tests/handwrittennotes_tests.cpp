@@ -288,8 +288,8 @@ private slots:
         bench.desk.settings->setRecognitionHosted(true);
         const std::optional<qint64> other = notes.writeInk(shown, start, end, writing(20), 0.5);
         QVERIFY(other);
-        QTRY_VERIFY_WITH_TIMEOUT(!notes.readingOf(*other).isEmpty(), 5000);
-        QVERIFY2(notes.readingOf(*other).contains("only where you chose it"), qPrintable(notes.readingOf(*other)));
+        // The note says it is being read until the refusal comes: wait for that.
+        QTRY_VERIFY2_WITH_TIMEOUT(notes.readingOf(*other).contains("only where you chose it"), qPrintable(notes.readingOf(*other)), 5000);
         QCOMPARE(readings(server), 2);
         QVERIFY(bench.library().annotations(bench.ids.first(), "margin-note").last().note.isEmpty());
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
