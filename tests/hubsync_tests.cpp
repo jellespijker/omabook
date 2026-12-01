@@ -233,6 +233,58 @@ void stockUp(Computer &laptop, Computer &desktop) {
     QVERIFY(desktop.add(u"Gamma"_s) > 0);
 }
 
+// This computer's plugins, for the length of a test: one, "notebooks", with `manifest`.
+struct PluginsAt {
+    QTemporaryDir config;
+    QByteArray was = qgetenv("XDG_CONFIG_HOME");
+    QByteArray dataWas = qgetenv("XDG_DATA_HOME");
+    QString plugins = config.filePath(u"omabook/plugins"_s);
+    QString folder = plugins + u"/notebooks"_s;
+    QString manifestFile = folder + u"/plugin.json"_s;
+    bool made = false;
+
+    explicit PluginsAt(const QByteArray &manifest) {
+        qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
+        qputenv("XDG_DATA_HOME", config.filePath(u"data"_s).toUtf8()); // linked to no hub
+        made = QDir().mkpath(folder) && Fixtures::write(manifestFile, manifest);
+    }
+    ~PluginsAt() {
+        allow();
+        qputenv("XDG_CONFIG_HOME", was);
+        qputenv("XDG_DATA_HOME", dataWas);
+    }
+    PluginsAt(const PluginsAt &) = delete;
+    PluginsAt &operator=(const PluginsAt &) = delete;
+    PluginsAt(PluginsAt &&) = delete;
+    PluginsAt &operator=(PluginsAt &&) = delete;
+
+    // Takes away the person's own right to read "plugin.json", the plugin's "folder" or the "plugins" folder.
+    [[nodiscard]] bool forbid(const QString &what) const {
+        const QString path = what == u"plugin.json"_s ? manifestFile : what == u"folder"_s ? folder : plugins;
+        return QFile::setPermissions(path, {});
+    }
+    void allow() const {
+        for (const QString &path : {plugins, folder, manifestFile})
+            QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    }
+};
+
+// Has the library's change log refuse what says a book's privacy, as a full disk would.
+[[nodiscard]] bool refusesPrivate(const Library &library) {
+    const QString name = u"refuses-private"_s;
+    bool done = false;
+    {
+        QSqlDatabase database = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
+        database.setDatabaseName(Library::databaseIn(library.root()));
+        done = database.open()
+               && QSqlQuery(database).exec(u"CREATE TRIGGER refuse_private BEFORE INSERT ON ops WHEN NEW.entity = 'private' "
+                                           "BEGIN SELECT RAISE(ABORT, 'refused'); END"_s);
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(name);
+    return done;
+}
+
 } // namespace
 
 class HubSyncTests : public QObject {
@@ -558,6 +610,46 @@ private slots:
             return {};
         }));
         QCOMPARE(there, QStringList{u"omanotebook"_s});
+    }
+
+    // A kind that can't be said would leave its books to be told: nothing is synced then, as nothing is known of
+    // what a manifest that can't be read keeps private (#335).
+    void aKindThatCantBeSaidStopsTheSync_data() {
+        QTest::addColumn<QByteArray>("manifest");
+        QTest::addColumn<QString>("spoilt");
+        const QByteArray good = R"({"name": "Notebooks", "private": ["omanotebook"]})";
+        QTest::newRow("a manifest that can't be read") << good << u"plugin.json"_s;
+        QTest::newRow("a plugin's folder that can't be looked into") << good << u"folder"_s;
+        QTest::newRow("plugins that can't be listed") << good << u"plugins"_s;
+        QTest::newRow("a manifest that is no JSON") << QByteArray(R"({"private": ["omanotebook"],)") << QString();
+        QTest::newRow("private that is no list") << QByteArray(R"({"private": "omanotebook"})") << QString();
+        QTest::newRow("a kind that is no word") << QByteArray(R"({"private": [7]})") << QString();
+        QTest::newRow("a kind that can't be kept") << QByteArray(R"({"private": ["oma-notes"]})") << QString();
+        QTest::newRow("a library that doesn't take it") << good << u"library"_s;
+    }
+
+    void aKindThatCantBeSaidStopsTheSync() {
+        QFETCH(QByteArray, manifest);
+        QFETCH(QString, spoilt);
+        Hub hub;
+        const QString started = hub.start();
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        Computer laptop;
+        QVERIFY(laptop.add(u"Alpha"_s) > 0);
+        const PluginsAt plugins(manifest);
+        QVERIFY(plugins.made);
+        const auto allowed = qScopeGuard([&plugins] { plugins.allow(); });
+        if (spoilt == u"library"_s)
+            QVERIFY(refusesPrivate(laptop.library));
+        else if (!spoilt.isEmpty())
+            QVERIFY(plugins.forbid(spoilt));
+        const SyncSummary refused = hub.syncWith(u"laptop"_s, laptop.library, pairing());
+        QVERIFY2(refused.error.contains(u"private"_s) && !refused.unreached, qPrintable(refused.error + problems(refused)));
+        QVERIFY(hub.held().isEmpty());
+        QCOMPARE(hub.syncMoments(), 0);
+        // Between two computers too, whose other side may sync with the hub: ssh is never asked.
+        const SyncSummary between = HubRemote::syncWith(laptop.library, u"desktop"_s, {}, {}, {u"false"_s});
+        QCOMPARE(between.error, refused.error);
     }
 
     void theHubSnapshotsOnceBeforeASyncWrites() {

@@ -22,6 +22,9 @@ services:
   hub:
     image: ghcr.io/jellespijker/omabook-hub:latest
     restart: unless-stopped
+    # Far more processes and threads than the hub needs, so that nothing in it can
+    # use up the computer's.
+    pids_limit: 512
     # The name its snapshots are made under.
     hostname: omabook-hub
     ports:

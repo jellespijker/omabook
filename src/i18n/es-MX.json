@@ -3546,5 +3546,9 @@
     "one": "%n observador que agregó sigue leyendo el informe del hub: omabook hub observer list lo muestra.",
     "many": "%n de observadores que agregó siguen leyendo el informe del hub: omabook hub observer list los muestra.",
     "other": "%n observadores que agregó siguen leyendo el informe del hub: omabook hub observer list los muestra."
-  }
+  },
+  "What the plugin %1 keeps private couldn't be noted in this library, so nothing is synced until it can be: see to %2": "No se pudo anotar en esta biblioteca lo que el complemento %1 mantiene privado, así que no se sincroniza nada hasta que se pueda: revisa %2",
+  "The hub couldn't make or open its copy of the library %1 to work on: %2": "El hub no pudo crear o abrir su copia de trabajo de la biblioteca %1: %2",
+  "The hub can't read its list of observers in %1, so it changes none. Repair or restore the file; or remove it, and the lines in authorized_keys that run hub observe, and add them again.": "El hub no puede leer su lista de observadores en %1, así que no cambia ninguno. Repara o restaura el archivo; o elimínalo, junto con las líneas de authorized_keys que ejecutan hub observe, y vuelve a agregarlos.",
+  "The plugins in %1 can't be looked through, so what they keep private isn't known, and nothing is synced until they can be.": "No se pueden revisar los complementos de %1, así que no se sabe qué mantienen privado y no se sincroniza nada hasta que se pueda."
 }

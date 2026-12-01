@@ -174,6 +174,8 @@ public:
         FactNotKept,            // {}
         NotAName,               // {the longest a name may be, in characters} (#124)
         NotKeptPrivate,         // {book's title}: no plugin keeps its kind private (#127)
+        PrivateKindUnsaid,      // {the plugin, its manifest or folder}: what it keeps private couldn't be noted (#335)
+        PluginsUnlisted,        // {the plugin folder}
         // A book's text found by what it means (services, operations; #72).
         MeaningHosted,      // {where}: someone else's computer, and hosted servers aren't allowed for it
         MeaningNoVectors,   // {where, model}: it answered without the embeddings asked for
@@ -280,6 +282,8 @@ public:
         HubKeyHasRole,       // {}: the key is a computer's, an observer's or the owner's already
         HubNoSuchObserver,   // {fingerprint}
         HubTooManyObservers, // {the most a hub takes}
+        HubObserversUnread,  // {the file}: the list of observers is there and can't be read
+        HubWorkNoCopy,          // {library, why}: the copy the hub works on couldn't be made or opened
         HubNoObservers,      // {host}: its Omabook is from before observers
         // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
         DetailsUnreadable,  // {file}

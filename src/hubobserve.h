@@ -78,7 +78,7 @@ private:
 };
 
 // The line a command refuses with.
-[[nodiscard]] QJsonObject refusal(const QString &code, qint64 retryAfter = 0);
+[[nodiscard]] QJsonObject refusal(const QString &code, std::chrono::seconds retryAfter = {});
 
 // What is printed, and the exit code it ends with.
 struct Answer {

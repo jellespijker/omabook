@@ -37,7 +37,7 @@ constexpr auto connecting = std::chrono::seconds(2);
     return QFile::encodeName(QDir(state).filePath(u"observe-%1%2"_s.arg(name, what)));
 }
 
-[[nodiscard]] HubObserve::Answer refused(const QString &code, qint64 retryAfter = 0) {
+[[nodiscard]] HubObserve::Answer refused(const QString &code, std::chrono::seconds retryAfter = {}) {
     return {.line = HubObserve::refusal(code, retryAfter), .code = 1};
 }
 
@@ -119,10 +119,10 @@ std::optional<int> HubObserve::toLog(const QString &state, const QString &finger
     return held ? std::nullopt : std::optional(unwritten);
 }
 
-QJsonObject HubObserve::refusal(const QString &code, qint64 retryAfter) {
+QJsonObject HubObserve::refusal(const QString &code, std::chrono::seconds retryAfter) {
     QJsonObject error{{"code", code}};
-    if (retryAfter > 0)
-        error.insert("retry_after"_L1, retryAfter);
+    if (retryAfter > std::chrono::seconds::zero())
+        error.insert("retry_after"_L1, static_cast<qint64>(retryAfter.count()));
     return {{"report", HubReport::version}, {"error", error}};
 }
 
@@ -149,7 +149,7 @@ HubObserve::Answer HubObserve::ask(const QString &socket, const QString &fingerp
         return refused(u"unavailable"_s);
     const QString why = answer.value("refused"_L1).toString();
     if (why == u"too-often"_s)
-        return refused(why, answer.value("retry_after"_L1).toInteger());
+        return refused(why, std::chrono::seconds(answer.value("retry_after"_L1).toInteger()));
     if (why == u"not-an-observer"_s)
         return refused(why);
     const QJsonObject report = answer.value("report"_L1).toObject();

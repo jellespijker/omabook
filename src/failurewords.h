@@ -95,6 +95,10 @@ inline constexpr auto hub = std::to_array<Wording>({
         "only one: use a key of its own.")},
     {Failure::Code::HubNoSuchObserver, tr("The hub has no observer %1.")},
     {Failure::Code::HubTooManyObservers, tr("The hub takes at most %1 observers: remove one first.")},
+    {Failure::Code::HubObserversUnread,
+     tr("The hub can't read its list of observers in %1, so it changes none. Repair or restore the file; or remove it, and the "
+        "lines in authorized_keys that run hub observe, and add them again.")},
+    {Failure::Code::HubWorkNoCopy, tr("The hub couldn't make or open its copy of the library %1 to work on: %2")},
     {Failure::Code::HubNoObservers, tr("Omabook on the hub at %1 has no observers: update Omabook on the hub.")},
 });
 

@@ -134,14 +134,14 @@ void HubReport::addTo(HubRequests &requests) {
     requests.add(u"report"_s, [this](const QJsonObject &asked, HubKeeper &keeper) { return answer(asked, keeper); });
 }
 
-qint64 HubReport::wait(const QString &observer, const QDateTime &now) {
+std::chrono::seconds HubReport::wait(const QString &observer, const QDateTime &now) {
     QList<QDateTime> &asked = m_asked[observer];
     // Those of the last minute; a clock set back forgets them rather than holding the observer off.
     asked.removeIf([&now](const QDateTime &at) { return at > now || at.secsTo(now) >= window.count(); });
     if (asked.size() >= asksPerMinute)
-        return window.count() - asked.first().secsTo(now);
+        return window - std::chrono::seconds(asked.first().secsTo(now));
     asked << now;
-    return 0;
+    return std::chrono::seconds::zero();
 }
 
 std::expected<QJsonObject, Failure> HubReport::answer(const QJsonObject &asked, HubKeeper &keeper) {
@@ -150,8 +150,8 @@ std::expected<QJsonObject, Failure> HubReport::answer(const QJsonObject &asked, 
     if (!observer)
         return QJsonObject{{"refused", "not-an-observer"}};
     const QDateTime now = m_sources.now();
-    if (const qint64 seconds = wait(observer->fingerprint, now); seconds > 0)
-        return QJsonObject{{"refused", "too-often"}, {"retry_after", seconds}};
+    if (const auto held = wait(observer->fingerprint, now); held > std::chrono::seconds::zero())
+        return QJsonObject{{"refused", "too-often"}, {"retry_after", static_cast<qint64>(held.count())}};
     auto report = made(*observer, keeper, now);
     if (!report)
         return std::unexpected(report.error());

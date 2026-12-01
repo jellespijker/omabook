@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <algorithm>
@@ -70,8 +71,8 @@ private slots:
         const QString plugins = dir.filePath("plugins");
         // One of Omabook's own formats is no plugin's to keep, nor is a name that is no extension.
         plugin(plugins, "notebooks", {"OmaNotebook", "epub", "../x"});
-        QCOMPARE(PluginPrivacy::record(library, plugins), 1);
-        QCOMPARE(PluginPrivacy::record(library, plugins), 0);
+        QCOMPARE(PluginPrivacy::record(library, plugins).value_or(-1), 1);
+        QCOMPARE(PluginPrivacy::record(library, plugins).value_or(-1), 0);
         const QList<PrivateBooks::Kind> kinds = PrivateBooks::kinds(library);
         QCOMPARE(kinds.size(), 1);
         QCOMPARE(kinds.first().format, QString("omanotebook"));
@@ -86,11 +87,47 @@ private slots:
         QVERIFY(OpKinds::known(*kind));
         // The plugin removed, its books stay private.
         QVERIFY(QDir(plugins + "/notebooks").removeRecursively());
-        QCOMPARE(PluginPrivacy::record(library, plugins), 0);
+        QCOMPARE(PluginPrivacy::record(library, plugins).value_or(-1), 0);
         QCOMPARE(PrivateBooks::kinds(library).size(), 1);
         const qint64 notebook = Fixtures::privateNotebook(library, dir.path(), "Ideas");
         QVERIFY(notebook > 0);
         QCOMPARE(PrivateBooks::withheld(library, library.books()), QSet<qint64>{notebook});
+    }
+
+    // The side of a sync between two computers that is asked says its own kinds before its log goes, and gives
+    // nothing when it can't: its books may go on to the hub (#335).
+    void aComputerAskedForItsLogSaysItsKindsFirst() {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("Library");
+        QVERIFY(Library(root).open());
+        plugin(dir.filePath("config/omabook/plugins"), "notebooks", {"omanotebook"});
+        const auto asked = [&](bool dryRun) {
+            const QString request = dir.filePath("request.json");
+            if (!Fixtures::write(request, QJsonDocument(QJsonObject{{"dry_run", dryRun}}).toJson()))
+                return std::pair{-1, QString()};
+            QProcess process;
+            QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+            environment.insert("HOME", dir.path());
+            for (const char *folder : {"config", "data", "cache", "state"})
+                environment.insert("XDG_" + QString::fromLatin1(folder).toUpper() + "_HOME", dir.filePath(folder));
+            process.setProcessEnvironment(environment);
+            process.start(QString::fromLatin1(OMABOOK_BINARY), {"sync", "--replicate", request, "--library", root});
+            process.waitForFinished(60000);
+            return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardError())};
+        };
+        const auto kinds = [&root] {
+            Library library(root);
+            return library.open() ? PrivateBooks::kinds(library).size() : -1;
+        };
+        // A dry run changes nothing.
+        QCOMPARE(asked(true).first, 0);
+        QCOMPARE(kinds(), 0);
+        QCOMPARE(asked(false).first, 0);
+        QCOMPARE(kinds(), 1);
+        QVERIFY(Fixtures::write(dir.filePath("config/omabook/plugins/notebooks/plugin.json"), "{"));
+        const auto [code, why] = asked(false);
+        QCOMPARE(code, 1);
+        QVERIFY2(why.contains("notebooks"), qPrintable(why));
     }
 
     void onlyABookAPluginKeepsPrivateIsChosenFor() {

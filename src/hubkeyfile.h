@@ -38,6 +38,9 @@ struct Line {
 };
 [[nodiscard]] std::expected<QString, Failure> forced(const QString &file, const Line &line);
 
+// The words every line that runs `hub <what>` holds, before the fingerprint.
+// The container's entrypoint and login spell the observers' the same.
+[[nodiscard]] QString marker(const QString &what);
 // What such a line says, by which the hub knows it again.
 [[nodiscard]] QString mark(const QString &what, const QString &fingerprint);
 

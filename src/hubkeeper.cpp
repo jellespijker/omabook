@@ -155,7 +155,7 @@ std::expected<std::unique_ptr<Library>, Failure> HubKeeper::copy(const QString &
     if (QDir place(folder); !place.removeRecursively() || !QDir().mkpath(folder))
         return std::unexpected(Failure(Failure::Code::HubWorkNoFolder, {folder}));
     if (const auto copied = (*library)->copyInto(Library::databaseIn(folder)); !copied)
-        return std::unexpected(Failure::said(copied.error()));
+        return std::unexpected(Failure(Failure::Code::HubWorkNoCopy, {QFileInfo((*library)->root()).fileName(), copied.error()}));
     return std::make_unique<Library>(folder);
 }
 

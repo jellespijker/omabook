@@ -8,10 +8,10 @@
 #include <QJsonObject>
 #include <cstdio>
 #include <expected>
-#include <print>
 #include <tuple>
 #include <unistd.h>
 
+#include "clioutput.h"
 #include "helprequest.h"
 #include "hubcomputers.h"
 #include "hublinks.h"
@@ -26,21 +26,6 @@
 using namespace Qt::StringLiterals;
 
 namespace {
-
-void printLine(FILE *stream, const QString &text) {
-    std::println(stream, "{}", qPrintable(text));
-    std::ignore = fflush(stream); // Nothing better to do when the terminal is gone.
-}
-
-int failLine(const QString &why) {
-    printLine(stderr, why);
-    return 1;
-}
-
-void printJson(const QJsonValue &value) {
-    const QJsonDocument document = value.isArray() ? QJsonDocument(value.toArray()) : QJsonDocument(value.toObject());
-    printLine(stdout, QString::fromUtf8(document.toJson(QJsonDocument::Indented)).trimmed());
-}
 
 // The hub meant: the one named, or the one this computer is linked to.
 [[nodiscard]] std::expected<QString, QString> hubMeant(const QString &named) {
@@ -66,7 +51,9 @@ void printJson(const QJsonValue &value) {
     if (!named.isEmpty())
         return false;
     const HubPlace place = HubPlace::usual();
-    return !place.libraries().isEmpty() || !HubComputers::usual(place).observers().observers().isEmpty();
+    // A list that can't be read is this hub's too: the command says so.
+    const auto kept = HubComputers::usual(place).observers().kept();
+    return !place.libraries().isEmpty() || !kept || !kept->isEmpty();
 }
 
 // What `list` and `remove` ask: of this hub's own observers, by its own user
@@ -104,49 +91,51 @@ struct Asked {
 int add(const QStringList &words, const QCommandLineParser &parser) {
     const auto key = SshKey::parse(words.last());
     if (!key)
-        return failLine(Failure(Failure::Code::HubBadObserverKey).text());
+        return CliOutput::fail(Failure(Failure::Code::HubBadObserverKey).text());
     const auto host = hubMeant(words.size() == 2 ? words.first() : QString());
     if (!host)
-        return failLine(host.error());
+        return CliOutput::fail(host.error());
     QJsonObject request{{"request", "observer-add"}, {"key", SshKey::line(*key)}, {"titles", parser.isSet(u"titles"_s)}};
     if (parser.isSet(u"library"_s))
         request.insert("library"_L1, parser.value(u"library"_s));
     const auto answer = HubLinks().observers(*host, request);
     if (!answer)
-        return failLine(answer.error().text());
+        return CliOutput::fail(answer.error().text());
     if (parser.isSet(u"json"_s)) {
-        printJson(*answer);
+        CliOutput::printJson(*answer);
         return 0;
     }
     const QJsonObject observer = answer->value("observer"_L1).toObject();
-    printLine(stdout, u"The observer is added to the hub at %1. It may read the hub's report and nothing else, with the reading "
-                      "of %2, %3."_s.arg(*host, observer["library"_L1].toString(),
-                                         observer["titles"_L1].toBool() ? u"titles and the current book's cover included"_s
-                                                                        : u"without titles or covers"_s));
-    printLine(stdout, u"Its key: %1"_s.arg(observer["fingerprint"_L1].toString()));
+    CliOutput::print(stdout, u"The observer is added to the hub at %1. It may read the hub's report and nothing else, with the reading "
+                             "of %2, %3."_s.arg(*host, observer["library"_L1].toString(),
+                                                observer["titles"_L1].toBool() ? u"titles and the current book's cover included"_s
+                                                                               : u"without titles or covers"_s));
+    CliOutput::print(stdout, u"Its key: %1"_s.arg(observer["fingerprint"_L1].toString()));
     const QJsonArray hostKeys = answer->value("host_keys"_L1).toArray();
-    printLine(stdout, hostKeys.isEmpty()
-                          ? u"The hub couldn't read its ssh host key. On the hub, ssh-keygen -lf on its sshd's public host key "
-                            "shows the fingerprint for the observer to pin."_s
-                          : u"Give the observer the hub's address as ssh reaches it, and have it pin the hub's host key:"_s);
+    CliOutput::print(stdout, hostKeys.isEmpty()
+                                 ? u"The hub couldn't read its ssh host key. On the hub, ssh-keygen -lf on its sshd's public host key "
+                                   "shows the fingerprint for the observer to pin."_s
+                                 : u"Give the observer the hub's address as ssh reaches it, and have it pin the hub's host key:"_s);
     for (const auto &hostKey : hostKeys)
-        printLine(stdout, u"  %1 %2"_s.arg(hostKey["type"_L1].toString(), hostKey["fingerprint"_L1].toString()));
+        CliOutput::print(stdout, u"  %1 %2"_s.arg(hostKey["type"_L1].toString(), hostKey["fingerprint"_L1].toString()));
+    CliOutput::print(stdout, u"Update Omabook on every computer that syncs with this hub: an older one may not say what its plugins "
+                             "keep private, and those books would count in the report (docs/hub-report.md)."_s);
     return 0;
 }
 
 int list(const QStringList &words, const QCommandLineParser &parser) {
     const auto asked = askHub(words.value(0), {{"request", "observers"}});
     if (!asked)
-        return failLine(asked.error());
+        return CliOutput::fail(asked.error());
     const QJsonArray observers = asked->answer.value("observers"_L1).toArray();
     if (parser.isSet(u"json"_s)) {
-        printJson(observers);
+        CliOutput::printJson(observers);
         return 0;
     }
     if (observers.isEmpty())
-        printLine(stdout, (asked->host.isEmpty() ? u"This hub"_s : u"The hub at "_s + asked->host) + u" has no observers."_s);
+        CliOutput::print(stdout, (asked->host.isEmpty() ? u"This hub"_s : u"The hub at "_s + asked->host) + u" has no observers."_s);
     for (const auto &observer : observers)
-        printLine(stdout, u"  "_s + described(observer.toObject()));
+        CliOutput::print(stdout, u"  "_s + described(observer.toObject()));
     return 0;
 }
 
@@ -155,10 +144,10 @@ int remove(const QStringList &words) {
     const auto asked =
         askHub(words.size() == 2 ? words.first() : QString(), {{"request", "observer-remove"}, {"fingerprint", words.last()}});
     if (!asked)
-        return failLine(asked.error());
-    printLine(stdout, u"The observer %1 is removed from %2: it is refused from now on. A report being sent to it already is sent "
-                      "to its end, and an ssh connection it holds open stays open until it ends (docs/hub-report.md says how to "
-                      "close it)."_s.arg(words.last(), asked->hub()));
+        return CliOutput::fail(asked.error());
+    CliOutput::print(stdout, u"The observer %1 is removed from %2: it is refused from now on. A report being sent to it already is sent "
+                             "to its end, and an ssh connection it holds open stays open until it ends (docs/hub-report.md says how to "
+                             "close it)."_s.arg(words.last(), asked->hub()));
     return 0;
 }
 
@@ -171,7 +160,7 @@ int observe(const QString &fingerprint) {
     // What it refuses is in the hub's log and only there.
     Log::install(u"hub"_s, place.state());
     const auto answered = [](const HubObserve::Answer &answer) {
-        printLine(stdout, QString::fromUtf8(QJsonDocument(answer.line).toJson(QJsonDocument::Compact)));
+        CliOutput::print(stdout, QString::fromUtf8(QJsonDocument(answer.line).toJson(QJsonDocument::Compact)));
         return answer.code;
     };
     const auto refuse = [&](const QString &code, const QString &logged) {
@@ -220,7 +209,7 @@ int runHubObserveAlone(int &argc, char **argv, const QStringList &given) {
     QCoreApplication::setApplicationName(u"omabook"_s);
     // As a key's line writes it, and no other way.
     if (given.size() != 5 || given.at(3) != u"--key"_s) {
-        printLine(stdout, QString::fromUtf8(QJsonDocument(HubObserve::refusal(u"only-report"_s)).toJson(QJsonDocument::Compact)));
+        CliOutput::print(stdout, QString::fromUtf8(QJsonDocument(HubObserve::refusal(u"only-report"_s)).toJson(QJsonDocument::Compact)));
         return 1;
     }
     return observe(given.at(4));
@@ -236,7 +225,7 @@ QString observersLeftNote(const QStringList &fingerprints, const QString &host) 
 int runHubObserverCommand(const QString &what, const QStringList &words, const QCommandLineParser &parser) {
     // `observe` is run alone (isHubObserveAlone): reaching here, it was not asked as a key's line asks it.
     if (what == u"observe"_s)
-        return failLine(parser.helpText().trimmed());
+        return CliOutput::fail(parser.helpText().trimmed());
     const QString verb = words.value(0);
     const QStringList rest = words.mid(1);
     if (verb == u"add"_s && (rest.size() == 1 || rest.size() == 2))
@@ -245,5 +234,5 @@ int runHubObserverCommand(const QString &what, const QStringList &words, const Q
         return list(rest, parser);
     if (verb == u"remove"_s && (rest.size() == 1 || rest.size() == 2))
         return remove(rest);
-    return failLine(parser.helpText().trimmed());
+    return CliOutput::fail(parser.helpText().trimmed());
 }

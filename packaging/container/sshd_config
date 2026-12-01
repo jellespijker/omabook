@@ -41,6 +41,9 @@ DisableForwarding yes
 # another for the next. A connection with nothing under way (ssh -N) is closed.
 MaxSessions 1
 UnusedConnectionTimeout 30s
+# A session asked for and given no command counts as nothing under way. One whose
+# command has run keeps the connection while its client reads nothing, which sshd
+# doesn't time: the login closes an observer's.
 # No sftp or other subsystem: nothing reaches the files but the hub's session.
 
 LogLevel INFO

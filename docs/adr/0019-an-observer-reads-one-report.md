@@ -15,9 +15,10 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
 - **An observer is a role of its own**, not a linked computer: it can ask a hub for its report and nothing else.
   It doesn't sync, manage, or read files, settings, highlights or notes. Anything that lets it change something
   needs a separate grant and a new decision.
-- **Only the owner adds, lists and removes observers**, from a linked computer, through the hub session. The
-  observer makes its own key and the private half never leaves it; adding it answers the hub's host key
-  fingerprint, which the observer pins.
+- **Only the owner adds observers**, from a linked computer, through the hub session, and lists and removes them
+  there. The hub's own user may also list and remove them on the hub itself, the way out should observers lock the
+  owner out; adding stays from a linked computer. The observer makes its own key and the private half never leaves
+  it; adding it answers the hub's host key fingerprint, which the observer pins.
 - **Its key runs one forced command**, `omabook hub observe --key <fingerprint>`, on the port computers already
   use. A container's login lets that command through beside the session's, matched whole, as strictly as the
   owner's gate matches its own.
@@ -41,18 +42,27 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
 - The key's line is `restrict,command="'<omabook>' hub observe --key '<fingerprint>'" ssh-ed25519 <Base64>`, with no
   comment; what the observer was added with is in the state folder's `observers.json`. At most 16.
 - A role is refused by what the hub can see: its computers, its observers, and every line of `authorized_keys`,
-  `authorized_keys2` and the container's `~/ssh/admit_keys`. The container's start leaves out a given key that is an
-  observer's. Writing a key takes the lock the computers' keys are written under, and is refused without it.
+  `authorized_keys2`, the container's `~/ssh/admit_keys` and the key files in its `/keys` (linked at `~/ssh/given`),
+  which may have changed since it started. The container's start leaves out a given key that is an observer's.
+  Writing a key takes the lock the computers' keys are written under, and is refused without it.
+- A list of observers that is there and can't be read is not an empty one: nothing is added to it or removed.
 - Limits: the input within 5 seconds, 2 asks of an observer at once, 10 a minute (counted by the daemon), a report
   made at most every 30 seconds, 20 seconds for the daemon, and the command stopped after 60.
-- The container's login takes one of an observer's two places, a lock, before it starts `omabook`; its sshd has
-  `MaxSessions 1` and `UnusedConnectionTimeout 30s`. sshd has no limit on a key's logged-in connections, and removing
-  an observer closes none: restarting the hub does.
+- sshd has no limit on a key's logged-in connections, and one goes on after its command while its client reads
+  nothing. So the container's login takes one of an observer's two places, a lock, before it starts `omabook`, holds
+  it until the connection ends, and closes the connection after 90 seconds (5 for one it turned away). Its sshd has
+  `MaxSessions 1` and `UnusedConnectionTimeout 30s`, which also closes a session given no command, and
+  `compose.yaml` limits the container's processes. A hub on the person's own sshd has none of the login's limits.
+  Removing an observer closes no connection by itself.
 - `hub observe` is run alone, before the program's start: no settings, no log of its own, no crash reports, nothing on
   standard error. Of one observer's refusals the hub's log takes one line an hour.
 - Each observer keeps which computer added it; forgetting that computer names them. The hub lists and removes its
   observers itself too (`omabook hub observer list|remove`, by its user), which no key's forced command runs.
-- A sync with a hub first says in the library what the computer's plugins keep private, so the hub knows the kinds.
+- A sync, with a hub or between two computers, first says in the library what the computer's plugins keep private
+  (the computer asked for its log too), so the hub knows the kinds. When that can't be done, a manifest unreadable
+  or wrong, a name no kind can be kept by, a library that doesn't take it, nothing is synced. Holding the figures
+  back instead would still send the books, and need the hub to be told to say nothing, which a hub can't check and
+  an older one ignores. An Omabook from before this may say no kind: the person updates every computer.
 - A private book's work is told of as little as the book: while the hub builds its graph, the report says idle.
 - Authors and library names aren't in the report. Its shape is in [docs/hub-report.md](../hub-report.md).
 
@@ -65,6 +75,7 @@ far more than it needs: sync, unlink computers, change settings. ADR 0012 left n
 - The report's days are the hub's: its time zone has to be the person's.
 - Totals can be lower than the person's own statistics, which count private books.
 - A hub older than this has no observers; adding one says so.
+- A plugin whose manifest is broken stops every sync until it is fixed or removed.
 
 ## Alternatives considered
 

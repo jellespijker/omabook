@@ -2,7 +2,9 @@
 
 #include <QList>
 #include <QString>
+#include <expected>
 
+#include "failure.h"
 #include "privatebooks.h"
 
 class Library;
@@ -17,10 +19,12 @@ class Library;
 // (PrivateBooks::declare), where it stays after the plugin is removed.
 namespace PluginPrivacy {
 
-// The kinds the plugins in `folder` keep private.
-[[nodiscard]] QList<PrivateBooks::Kind> listed(const QString &folder);
-
-// Says each of those in the library that wasn't said yet. How many were news.
-qsizetype record(const Library &library, const QString &folder);
+// Says in the library each kind the plugins in `folder` keep private that
+// wasn't said yet. How many were news; or, logged too, why one of them may not
+// be known there: the folder or a plugin's manifest can't be read or says it
+// wrongly, a name no kind can be kept by, a library that didn't take it. All
+// that could be said is said either way. A sync gives nothing while this
+// fails (HubRemote, #335), as those books would go as any other.
+std::expected<qsizetype, Failure> record(const Library &library, const QString &folder);
 
 } // namespace PluginPrivacy

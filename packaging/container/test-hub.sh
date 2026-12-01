@@ -41,7 +41,7 @@ cleanup() {
     fi
     [[ ${keep_hub:-0} == 1 ]] && return
     docker rm -f "$hub" >/dev/null 2>&1 || true
-    docker volume rm -f "$name-state" "$name-libraries" "$name-destinations" "$name-computer" >/dev/null 2>&1 || true
+    docker volume rm -f "$name-state" "$name-libraries" "$name-destinations" "$name-computer" "$name-keys" >/dev/null 2>&1 || true
     docker network rm "$name" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -93,6 +93,7 @@ start_hub() {
     docker run -d --name "$hub" --hostname omabook-hub --network "$name" --network-alias hub \
         -e OMABOOK_HUB_KEYS="$person_key" \
         -v "$name-state:/var/lib/omabook-hub" -v "$name-libraries:/libraries" -v "$name-destinations:/destinations" \
+        -v "$name-keys:/keys:ro" \
         "$image" >/dev/null
     wait_for_hub
 }
@@ -222,6 +223,24 @@ grep -q '"busy"' <<<"$third" || fail "a third ask of one observer wasn't turned 
 on_hub 'ls /run/omabook-hub/login-*.lock >/dev/null' || fail "the login took no place"
 after=$(computer "$observer </dev/null") || fail "the observer's places weren't let go: $after"
 
+say "an observer whose client stops reading holds no connections for long"
+connections() { on_hub "pgrep -fc '^sshd-session: omabook@' || true"; }
+# Six asks, each of a client stopped once its command is under way, spaced so that its command has ended and
+# let its place go before the next. The clients live as long as their container.
+computer "for i in 1 2 3 4 5 6; do
+    sleep 300 | $observer >/dev/null 2>&1 &
+    sleep 1.5; kill -STOP \$! 2>/dev/null; sleep 6
+done; sleep 100" >/dev/null 2>&1 &
+stalled=$!
+sleep 50
+held=$(connections)
+((held <= 2)) || fail "$held connections of one observer's are held open"
+computer 'omabook hub status hub' >/dev/null 2>&1 || fail "the computer can't reach the hub meanwhile"
+sleep 62
+held=$(connections)
+((held == 0)) || fail "$held connections of an observer's are still open after their time"
+wait "$stalled" || true
+
 say "the observer's connection runs one command at a time, and is closed with none under way"
 # One connection kept open, a command under way over it, and another asked for over it: sshd refuses the second
 # there, and ssh opens a connection of its own for it.
@@ -266,6 +285,14 @@ docker logs "$hub" 2>&1 | grep "left out a key that is an observer's" | grep -qF
 on_hub 'omabook hub observer list' | grep -F "$observer_fingerprint" | grep -q 'by ci-computer' ||
     fail "the hub doesn't list the observer and who added it"
 [[ $(on_hub 'grep -c . ~/ssh/admit_keys') == 1 ]] || fail "the gate's keys aren't the person's one"
+
+say "a key put in /keys while the hub runs is the person's, and no observer's"
+computer 'ssh-keygen -q -t ed25519 -N "" -C late -f ~/late' || fail "no late key made"
+docker run --rm -i --user root --entrypoint bash -v "$name-keys:/keys" "$image" -c 'cat > /keys/late.pub' \
+    <<<"$(computer 'cat ~/late.pub')"
+if computer 'omabook hub observer add hub "$(cat ~/late.pub)"' >/dev/null 2>&1; then
+    fail "a key given in /keys was added as an observer's"
+fi
 
 say "a removed observer is no longer let in"
 fingerprint=$(computer 'ssh-keygen -l -f ~/observer.pub' | cut -d' ' -f2)

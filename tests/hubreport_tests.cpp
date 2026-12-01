@@ -14,8 +14,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <ctime>
 #include <memory>
 #include <optional>
 #include <span>
@@ -509,6 +511,69 @@ private slots:
         const QJsonObject tomorrow = hub.told(observer).value("reading").toObject();
         QCOMPARE(tomorrow.value("date").toString(), day(-1));
         QCOMPARE(tomorrow.value("today_seconds").toInt(), 0);
+    }
+
+    // "Today" and the streak are of the hub's time zone (TZ): two zones a day apart from each other.
+    void todayAndTheStreakAreOfTheHubsTimeZone_data() {
+        QTest::addColumn<QByteArray>("zone");
+        QTest::addColumn<int>("ahead"); // hours from UTC
+        QTest::newRow("far ahead of UTC") << QByteArray("AHEAD-14") << 14;
+        QTest::newRow("far behind UTC") << QByteArray("BEHIND+12") << -12;
+    }
+    void todayAndTheStreakAreOfTheHubsTimeZone() {
+        QFETCH(QByteArray, zone);
+        QFETCH(int, ahead);
+        const bool had = qEnvironmentVariableIsSet("TZ");
+        const QByteArray was = qgetenv("TZ");
+        const auto back = qScopeGuard([&] {
+            if (had)
+                qputenv("TZ", was);
+            else
+                qunsetenv("TZ");
+            ::tzset();
+        });
+        qputenv("TZ", zone);
+        ::tzset();
+        const QDate today = QDateTime::currentDateTimeUtc().addSecs(ahead * 3600).date();
+        Hub hub;
+        QVERIFY(hub.start([today](Library &novels, Library &) {
+            Graph graph(novels);
+            const qint64 dune = book(novels, u"Dune"_s);
+            graph.logReading(dune, 0, 10, today.addDays(-1).toString(Qt::ISODate), 600);
+            graph.logReading(dune, 10, 20, today.toString(Qt::ISODate), 700);
+            return dune > 0;
+        }));
+        // The hub's own clock, not the test's.
+        HubReport report({.observers = hub.observers, .work = [&hub] { return hub.work; }, .health = *hub.health});
+        const auto answered = report.answer({{"observer", hub.observer()}}, *hub.keeper);
+        QVERIFY2(answered, qPrintable(whyNot(answered)));
+        const QJsonObject reading = answered->value("report").toObject().value("reading").toObject();
+        QCOMPARE(reading.value("date").toString(), today.toString(Qt::ISODate));
+        QCOMPARE(reading.value("today_seconds").toInt(), 700);
+        QCOMPARE(reading.value("streak_days").toInt(), 2);
+    }
+
+    // The newest snapshot of the hub's own repository, and a warning of it by its kind of place.
+    void theBackupsSayWhenTheLastSnapshotWas() {
+        Hub hub;
+        QVERIFY(hub.snapshots.setUp(hub.dir.filePath(u"repository"_s)));
+        hub.health = std::make_unique<SnapshotHealth>(hub.snapshots);
+        QDateTime taken;
+        QVERIFY(hub.start([&](Library &novels, Library &) {
+            if (!read(novels) || !hub.snapshots.take(novels, SnapshotReason::Asked))
+                return false;
+            taken = QDateTime::currentDateTimeUtc();
+            return true;
+        }));
+        hub.health->look(taken);
+        hub.now = taken.toLocalTime().addDays(3);
+        const QJsonObject backups = hub.told(hub.observer()).value("backups").toObject();
+        QCOMPARE(backups.value("set_up").toBool(), true);
+        const QString last = backups.value("last_snapshot").toString();
+        const QDateTime at = QDateTime::fromString(last, Qt::ISODate);
+        QVERIFY2(last.endsWith(u'Z') && at.isValid() && qAbs(at.secsTo(taken)) < 120, qPrintable(last));
+        QVERIFY2(backups.value("warnings").toArray().contains(QJsonObject{{"kind", "snapshot-old"}, {"medium", "own"}}),
+                 text(backups).constData());
     }
 
     void anObserverIsAnsweredOnlySoOften() {

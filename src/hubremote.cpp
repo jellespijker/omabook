@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <optional>
 #include <tuple>
 #include <utility>
 
@@ -18,6 +19,25 @@
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
+
+namespace {
+
+// What a plugin here keeps private is said in the library before anything of it
+// goes anywhere, so the hub learns of the kind and leaves its books out of what
+// it tells its observers (#127, #335). A sync that can't say it gives nothing,
+// whether to a hub or to a computer that may sync with one. Why not, if so.
+[[nodiscard]] std::optional<SyncSummary> keptBack(const Library &library, bool dryRun) {
+    if (dryRun)
+        return std::nullopt;
+    const auto said = PluginPrivacy::record(library, ScriptPlugins::defaultFolder());
+    if (said)
+        return std::nullopt;
+    SyncSummary refused;
+    refused.error = said.error().text();
+    return refused;
+}
+
+} // namespace
 
 HubRemote::HubRemote(const QString &target, Ask ask)
     : Remote(target), m_ask(std::move(ask)), m_library(target.contains(u':') ? target.section(u':', 1).trimmed() : QString()) {}
@@ -122,6 +142,8 @@ void HubRemote::dropFolder(const QString &folder) const {
 }
 
 SyncSummary HubRemote::sync(Library &library, const QString &target, const Ask &ask, const Progress &progress, const SyncOptions &options) {
+    if (auto refused = keptBack(library, options.dryRun))
+        return *std::move(refused);
     // A session that ended before the sync did is a hub gone out of reach, not one that refused.
     bool ended = false;
     HubRemote hub(target, [&ask, &ended](const QByteArray &line) {
@@ -140,10 +162,6 @@ SyncSummary HubRemote::sync(Library &library, const QString &target, const Ask &
         refused.unreached = ended;
         return refused;
     }
-    // What a plugin here keeps private is said in the library first, so the hub learns of the kind and leaves its
-    // books out of what it tells its observers (#127, #335).
-    if (!options.dryRun)
-        PluginPrivacy::record(library, ScriptPlugins::defaultFolder());
     SyncSummary summary = syncLibrary(library, hub, progress, options);
     hub.end();
     summary.unreached = ended && !summary.error.isEmpty();
@@ -183,7 +201,9 @@ SyncSummary HubRemote::syncLinked(Library &library, const HubLinks &links, const
 SyncSummary HubRemote::syncWith(Library &library, const QString &target, const Progress &progress, const SyncOptions &options,
                                 const QStringList &ssh) {
     const HubLinks links;
-    if (!links.isLinked(Remote(target).host()))
-        return syncLibrary(library, Remote(target, ssh).creating(options.createThere), progress, options);
-    return syncLinked(library, links, target, progress, options);
+    if (links.isLinked(Remote(target).host()))
+        return syncLinked(library, links, target, progress, options);
+    if (auto refused = keptBack(library, options.dryRun))
+        return *std::move(refused);
+    return syncLibrary(library, Remote(target, ssh).creating(options.createThere), progress, options);
 }

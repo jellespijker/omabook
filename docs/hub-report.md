@@ -6,6 +6,8 @@ manage the hub, or read files, settings, highlights or notes. This page is for w
 
 ## Adding one
 
+Update Omabook on every computer that syncs with the hub first: see [What is left out](#what-is-left-out).
+
 1. The observer makes an ed25519 ssh key of its own and shows its public half. The private half never leaves it.
 2. On a computer linked to the hub, the owner adds it:
 
@@ -20,7 +22,12 @@ manage the hub, or read files, settings, highlights or notes. This page is for w
 `docker compose exec hub omabook hub observer list`); no key of a computer, an observer or the container's
 `OMABOOK_HUB_KEYS` can run them there. An observer stays when the computer that added it is forgotten: `omabook hub
 forget` names the observers that computer added. A hub takes at most 16. A key has one role: one that is a linked computer's, or one of the owner's own keys on the hub
-(`OMABOOK_HUB_KEYS`, `/keys`, `authorized_keys`), is refused, and an observer's key can't link a computer.
+(`OMABOOK_HUB_KEYS`, `/keys`, `authorized_keys`), is refused, also one put in `/keys` since the container started, and
+an observer's key can't link a computer.
+
+The hub keeps its observers in `observers.json` in its state. While that file is there and can't be read, no observer
+is answered, and none is listed, added or removed. Restore it; or delete it together with the lines of
+`~/.ssh/authorized_keys` that run `hub observe`, and add the observers again.
 
 A hub whose ssh lets clients in without keys (Tailscale SSH) takes no observer. The observer must reach the hub's own
 sshd: the same address and port the linked computers use (port 2222 for the container).
@@ -41,10 +48,21 @@ The answer is one line of JSON, and the command ends.
 Ask no more often than once a minute. The hub answers one observer at most 10 times a minute and 2 at once. A report
 is made at most every 30 seconds, so figures can be that old. The command is stopped after 60 seconds.
 
-The container's sshd runs one command at a time on a connection and closes a connection with none under way after 30
-seconds, so don't keep one open between asks. Its login starts at most 2 of one observer's commands; a third is answered
-`busy` at once. A hub on your own sshd has that sshd's settings. sshd limits how many connections are not yet logged
-in, not how many a key has open.
+Open a connection for each ask, and close it with the answer. In the container, sshd runs one command at a time on a
+connection and closes one with no command after 30 seconds. Its login holds one of an observer's 2 places for as long
+as the connection that took it lasts, not only the command, and closes that connection after 90 seconds; a third ask
+meanwhile is answered `busy`, and its connection closed after 5 seconds. So a client that stops reading its answer
+holds a place until then. sshd limits how many connections are not yet logged in, not how many a key has open: one
+that logs in and asks for nothing lasts those 30 seconds. `compose.yaml` limits the container's processes
+(`pids_limit`), which keeps the computer safe, though not the hub reachable.
+
+A hub on your own sshd has none of the login's limits: nothing bounds an observer's connections before `omabook` has
+started, nor one whose client stops reading once its command has ended, so give an observer's key only to something
+you trust with that. In a `Match User <the hub's user>` block of `sshd_config`, these close the ones with no command
+(they hold for all of that user's keys, so your own ssh as that user too):
+
+    MaxSessions 1
+    UnusedConnectionTimeout 30s
 
 Of one observer's refusals, the hub's log takes one line an hour, which counts those left out since the one before.
 The `busy` of the container's login is not in it.
@@ -104,7 +122,7 @@ Times ending in `Z` are UTC. `date` is the hub's day.
 
 | Field | Meaning |
 |---|---|
-| `state` | `idle`, `running` or `unavailable` (the hub has no model it may use) |
+| `state` | `idle`, `running` or `unavailable` (the hub has no model it may use). A job under way is `running`, also when the hub has since found it has no model for the next |
 | `waiting` | how many more books are due |
 | `kind`, `done`, `total` | only while `running`: what is built (`graph`) and how many of its requests are done |
 | `title` | only while `running`, and only with `--titles` |
@@ -139,7 +157,7 @@ Times ending in `Z` are UTC. `date` is the hub's day.
 | `current.percent` | how far it is read, 0 to 100 |
 | `current.last_read` | when |
 | `current.title` | only with `--titles` |
-| `current.cover` | only with `--titles`, when the book has a cover. `data` (Base64 JPEG, within 240 by 360 pixels and 48 KiB) is left out when the observer's line named this `id` |
+| `current.cover` | optional: only with `--titles`, when the book has a cover that is a JPEG, at most 12000 pixels each way, and can be made to fit 48 KiB. `data` (Base64 JPEG, within 240 by 360 pixels and 48 KiB) is left out when the observer's line named this `id` |
 | `books_being_read` | books on the reading shelf, or partly read and on no shelf |
 | `today_seconds`, `year_seconds` | time read today and this year |
 | `streak_days` | days read in a row up to today or yesterday |
@@ -165,7 +183,14 @@ The command exits with status 1 and answers `{"report": 1, "error": {"code": "..
 - **Private books**, of a kind a plugin keeps private (as notebooks are), even when let into a shared space: from the
   current book, the days, every count and total, the goal, the work and its failures. So totals can be lower than the
   person's own statistics. The hub knows a kind once a computer that has the plugin has synced its library with it
-  (the sync says the kind first); a kind any of the hub's libraries knows counts in all of them. A report can lag such a change by 30 seconds.
+  (the sync says the kind first); a kind any of the hub's libraries knows counts in all of them. A report can lag such
+  a change by 30 seconds. A sync that can't say a kind sends nothing, to a hub or another computer: Omabook names the
+  plugin to fix or remove.
+- **A computer with an older Omabook** (from before observers) may never say a kind: it does only when its window had
+  the plugin open on that library, or a command that shares a space ran there, and one from before private books
+  (#127) not at all. Its private books and their days then **count in the report**, titles and cover included with
+  `--titles`, until an up-to-date computer that has the plugin syncs with the hub. The hub can't tell such a computer
+  apart, so update all of them before adding an observer.
 - Authors, library names, snapshot destinations, paths, models and the words of a failure.
 
 ## The hub's time zone

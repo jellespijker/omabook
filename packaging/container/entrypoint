@@ -24,6 +24,9 @@ if [[ ! -w $state ]]; then
 fi
 umask 0077
 mkdir -p "$state/ssh" "$state/.ssh"
+# Where the hub looks for the keys given in /keys: one put there while it runs is
+# the person's already, and is refused as an observer's (ADR 0019).
+ln -sfn /keys "$state/ssh/given"
 if [[ ! -f $state/ssh/ssh_host_ed25519_key ]]; then
     ssh-keygen -q -t ed25519 -N '' -C 'omabook hub' -f "$state/ssh/ssh_host_ed25519_key"
 fi

@@ -16,7 +16,9 @@
 #include "librarymigrations.h"
 #include "pluginfiles.h"
 #include "pluginfilesync.h"
+#include "pluginprivacy.h"
 #include "remote.h"
+#include "scriptplugins.h"
 #include "settings.h"
 #include "sync.h"
 #include "syncidentity.h"
@@ -260,6 +262,11 @@ int answerReplication(const QCommandLineParser &parser) {
     const auto library = openCliLibrary(parser);
     if (!library)
         return failLine(library.error());
+    // The log asked for carries what this computer's plugins keep private, or doesn't go: the books may go on
+    // from the computer that asks to a hub with observers (#335).
+    if (!request.value("dry_run").toBool())
+        if (const auto said = PluginPrivacy::record(**library, ScriptPlugins::defaultFolder()); !said)
+            return failLine(said.error().text());
     printJsonObject(SyncLog::answer(**library, request));
     return 0;
 }

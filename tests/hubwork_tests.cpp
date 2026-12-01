@@ -11,6 +11,8 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QtTest>
 #include <optional>
 
@@ -200,6 +202,28 @@ private slots:
         QCOMPARE(failed.first().title, u"The Lighthouse"_s);
         const HubWork again(hub.keeper, hub.dir.filePath(u"state"_s), hub.dir.filePath(u"state/config.json"_s), u"homehub"_s);
         QCOMPARE(again.standing().failed.value(0).code, failed.first().code);
+    }
+
+    // A copy the worker can't open fails the job with a code of its own, not with words alone.
+    void aWorkCopyThatCantBeOpenedKeepsAFailuresCode() {
+        Hub hub;
+        const QString started = hub.start(u"The Lighthouse"_s);
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        // The library the hub holds says it is of a format to come, and so does its copy.
+        const QString name = u"to-come"_s;
+        {
+            QSqlDatabase database = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
+            database.setDatabaseName(Library::databaseIn(hub.dir.filePath(u"libraries/home"_s)));
+            QVERIFY(database.open() && QSqlQuery(database).exec(u"PRAGMA user_version = 9999"_s));
+            database.close();
+        }
+        QSqlDatabase::removeDatabase(name);
+        QVERIFY(hub.worked());
+        QCOMPARE(outcome(hub.ask({{"request", "work"}})), u"failed"_s);
+        const QList<HubWorkLog::Kept> failed = hub.work->standing().failed;
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed.first().code, u"HubWorkNoCopy"_s);
+        QVERIFY2(failed.first().said.contains(u"home"_s), qPrintable(failed.first().said));
     }
 
     void whatTheHubBuiltReachesAComputerByTheSync() {

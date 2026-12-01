@@ -271,7 +271,7 @@ HubWork::Result HubWork::run(const Started &started) {
     const auto closed = qScopeGuard([this] { m_copy.reset(); });
     QString error;
     if (!m_copy->open(&error)) {
-        result.failure = Failure::said(error);
+        result.failure = Failure(Failure::Code::HubWorkNoCopy, {started.job.library, error});
         return result;
     }
     auto document = Formats::opened(started.path);

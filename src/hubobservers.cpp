@@ -9,6 +9,7 @@
 #include <QLockFile>
 #include <QSaveFile>
 #include <algorithm>
+#include <cerrno>
 #include <utility>
 
 #include "hubcomputers.h"
@@ -73,7 +74,10 @@ std::expected<HubObservers::Observer, Failure> HubObservers::add(const Asked &as
         return std::unexpected(held.error());
     if (const auto spare = unclaimed(observer.key, observer.fingerprint); !spare)
         return std::unexpected(spare.error());
-    QList<Observer> now = observers();
+    auto listed = kept();
+    if (!listed)
+        return std::unexpected(listed.error());
+    QList<Observer> &now = *listed;
     now.removeIf([&observer](const Observer &other) { return other.fingerprint == observer.fingerprint; });
     if (now.size() >= most)
         return std::unexpected(Failure(Failure::Code::HubTooManyObservers, {QString::number(most)}));
@@ -98,8 +102,19 @@ std::expected<void, Failure> HubObservers::unclaimed(const QString &key, const Q
             return computer.fingerprint == fingerprint || computer.key == key;
         }))
         return std::unexpected(taken);
-    // Every file the hub's sshd may take a key from.
-    const QStringList files{m_authorizedKeys, m_authorizedKeys + u"2"_s, QDir(home()).filePath(u"ssh/admit_keys"_s)};
+    // Every file the hub's sshd may take a key from, and those the container's
+    // next start takes the owner's keys from (/keys, linked at ~/ssh/given), as
+    // a key put there since it started is theirs already.
+    QStringList files{m_authorizedKeys, m_authorizedKeys + u"2"_s, QDir(home()).filePath(u"ssh/admit_keys"_s)};
+    const QFileInfo given(QDir(home()).filePath(u"ssh/given"_s));
+    if (given.exists()) {
+        if (!given.isReadable() || !given.isExecutable())
+            return std::unexpected(Failure(Failure::Code::HubKeysUnwritable, {given.filePath(), qt_error_string(EACCES)}));
+        const QDir folder(given.filePath());
+        for (const QString &name : folder.entryList({u"*.pub"_s}, QDir::Files))
+            files << folder.filePath(name);
+        files << folder.filePath(u"authorized_keys"_s);
+    }
     const QString blob = base64Of(key);
     for (const QString &file : files) {
         const auto lines = HubKeyFile::lines(file);
@@ -117,7 +132,10 @@ std::expected<HubObservers::Observer, Failure> HubObservers::remove(const QStrin
     const auto held = HubKeyFile::hold(m_state);
     if (!held)
         return std::unexpected(held.error());
-    QList<Observer> now = observers();
+    auto listed = kept();
+    if (!listed)
+        return std::unexpected(listed.error());
+    QList<Observer> &now = *listed;
     const auto found = std::ranges::find(now, fingerprint, &Observer::fingerprint);
     if (fingerprint.isEmpty() || found == now.end())
         return std::unexpected(Failure(Failure::Code::HubNoSuchObserver, {fingerprint.left(64)}));
@@ -133,13 +151,23 @@ std::expected<HubObservers::Observer, Failure> HubObservers::remove(const QStrin
     return gone;
 }
 
-QList<HubObservers::Observer> HubObservers::observers() const {
+std::expected<QList<HubObservers::Observer>, Failure> HubObservers::kept() const {
     QFile file(QDir(m_state).filePath(u"observers.json"_s));
+    if (!file.exists())
+        return QList<Observer>();
+    const Failure unreadable(Failure::Code::HubObserversUnread, {file.fileName()});
     if (!file.open(QIODevice::ReadOnly))
-        return {};
+        return std::unexpected(unreadable);
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+    if (!document.isArray())
+        return std::unexpected(unreadable);
     QList<Observer> observers;
-    for (const auto &observer : QJsonDocument::fromJson(file.readAll()).array())
-        observers << fromJson(observer.toObject());
+    for (const auto &each : document.array()) {
+        const Observer observer = fromJson(each.toObject());
+        if (observer.fingerprint.isEmpty() || observer.key.isEmpty())
+            return std::unexpected(unreadable);
+        observers << observer;
+    }
     return observers;
 }
 
@@ -164,8 +192,9 @@ std::expected<bool, Failure> HubObservers::isObservers(const QString &key) const
     const auto lines = HubKeyFile::lines(m_authorizedKeys);
     if (!lines)
         return std::unexpected(lines.error());
-    return std::ranges::any_of(
-        *lines, [blob = base64Of(key)](const QString &line) { return line.contains(u" hub observe --key '"_s) && line.contains(blob); });
+    return std::ranges::any_of(*lines, [blob = base64Of(key), marker = u' ' + HubKeyFile::marker(observing)](const QString &line) {
+        return line.contains(marker) && line.contains(blob);
+    });
 }
 
 std::expected<void, Failure> HubObservers::keep(const QList<Observer> &observers) const {

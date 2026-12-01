@@ -77,8 +77,8 @@ private:
         QJsonObject report;
     };
 
-    // Seconds until `observer` may ask again; 0 when it may now, which counts as asked.
-    [[nodiscard]] qint64 wait(const QString &observer, const QDateTime &now);
+    // How long until `observer` may ask again; none when it may now, which counts as asked.
+    [[nodiscard]] std::chrono::seconds wait(const QString &observer, const QDateTime &now);
     [[nodiscard]] std::expected<QJsonObject, Failure> made(const HubObservers::Observer &observer, HubKeeper &keeper, const QDateTime &now);
 
     Sources m_sources;

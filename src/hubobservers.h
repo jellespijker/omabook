@@ -19,9 +19,10 @@
 // observers.json in the hub's state.
 //
 // A key has one role. One that authorized_keys, authorized_keys2 or the
-// container's keys of the owner's (~/ssh/admit_keys) hold already, or that is
-// a linked computer's, is refused here, and an observer's is refused as a
-// computer's (HubComputers::link).
+// container's keys of the owner's (~/ssh/admit_keys, and the files in its
+// /keys, linked at ~/ssh/given) hold already, or that is a linked computer's,
+// is refused here, and an observer's is refused as a computer's
+// (HubComputers::link).
 class HubObservers {
 public:
     // How many a hub takes: each may keep the daemon busy a little.
@@ -60,7 +61,11 @@ public:
     // Takes its key away: the next time it asks, it is refused.
     [[nodiscard]] std::expected<Observer, Failure> remove(const QString &fingerprint);
 
-    [[nodiscard]] QList<Observer> observers() const;
+    // Those kept. Refused when the list is there and can't be read or isn't one:
+    // that is not an empty list, and nothing is written over it.
+    [[nodiscard]] std::expected<QList<Observer>, Failure> kept() const;
+    // The same, none for a list that can't be read: what is then told or let in is nobody.
+    [[nodiscard]] QList<Observer> observers() const { return kept().value_or(QList<Observer>()); }
     [[nodiscard]] std::optional<Observer> byFingerprint(const QString &fingerprint) const;
     // The fingerprints of those the computer `name` added, which stay when it goes.
     [[nodiscard]] QStringList addedBy(const QString &name) const;

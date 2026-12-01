@@ -48,7 +48,9 @@ std::expected<QStringList, Failure> HubKeyFile::lines(const QString &file) {
     return lines;
 }
 
-QString HubKeyFile::mark(const QString &what, const QString &fingerprint) { return u"hub %1 --key '%2'\""_s.arg(what, fingerprint); }
+QString HubKeyFile::marker(const QString &what) { return u"hub %1 --key '"_s.arg(what); }
+
+QString HubKeyFile::mark(const QString &what, const QString &fingerprint) { return marker(what) + fingerprint + u"'\""_s; }
 
 std::expected<QString, Failure> HubKeyFile::forced(const QString &file, const Line &line) {
     QStringList command;

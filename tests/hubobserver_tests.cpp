@@ -37,6 +37,7 @@
 #include "hubkeeper.h"
 #include "hublinks.h"
 #include "hubobserve.h"
+#include "hubobserverrequests.h"
 #include "hubobservers.h"
 #include "hubreal.h"
 #include "hubrequests.h"
@@ -251,6 +252,9 @@ private slots:
         QTest::newRow("the container's") << u"home/ssh/admit_keys"_s << u"restrict,command=\"/usr/lib/omabook-hub/admit\" "_s;
         QTest::newRow("a bare line") << u"home/.ssh/authorized_keys"_s << QString();
         QTest::newRow("authorized_keys2") << u"home/.ssh/authorized_keys2"_s << QString();
+        // Put in the container's /keys after it started, so in no admit_keys yet.
+        QTest::newRow("a key file given the container") << u"home/ssh/given/laptop.pub"_s << QString();
+        QTest::newRow("the keys given the container") << u"home/ssh/given/authorized_keys"_s << QString();
         QTest::newRow("a line that looks like an observer's") << u"home/.ssh/authorized_keys"_s << u"command=\"sh\" "_s;
         QTest::newRow("a commented line") << u"home/.ssh/authorized_keys"_s << u"# "_s;
     }
@@ -277,6 +281,46 @@ private slots:
         QVERIFY(!refused);
         QCOMPARE(refused.error().code(), Failure::Code::HubKeysUnwritable);
         QVERIFY(!QFileInfo::exists(hub.keys));
+    }
+
+    // A list that can't be read is not an empty one: written over, the others' keys would stay on the hub, listed
+    // nowhere and removed by no command.
+    void aListOfObserversThatCantBeReadIsNotWrittenOver_data() {
+        QTest::addColumn<QByteArray>("spoilt"); // empty for one that may not be read
+        QTest::newRow("no JSON") << QByteArray("[{\"fingerprint\": ");
+        QTest::newRow("empty") << QByteArray("\n");
+        QTest::newRow("no list") << QByteArray("{}");
+        QTest::newRow("no record") << QByteArray("[7]");
+        QTest::newRow("a record with no key") << QByteArray(R"([{"fingerprint": "SHA256:a", "library": "home"}])");
+        QTest::newRow("a record with no fingerprint") << QByteArray(R"([{"key": "ssh-ed25519 AAAA", "library": "home"}])");
+        QTest::newRow("not readable") << QByteArray();
+    }
+    void aListOfObserversThatCantBeReadIsNotWrittenOver() {
+        QFETCH(QByteArray, spoilt);
+        Hub hub;
+        const auto first = hub.observe(hub.key(u"ha"_s));
+        QVERIFY(first);
+        const QString list = hub.state + u"/observers.json"_s;
+        const QByteArray keys = read(hub.keys);
+        if (spoilt.isEmpty())
+            QVERIFY(QFile::setPermissions(list, {}));
+        else
+            QVERIFY(Fixtures::write(list, spoilt));
+        const auto added = hub.observe(hub.key(u"shed"_s));
+        QVERIFY(!added);
+        const auto removed = hub.observers.remove(first->fingerprint);
+        QVERIFY(!removed);
+        QVERIFY2(removed.error().english().contains(list), qPrintable(whyNot(removed)));
+        QCOMPARE(added.error(), removed.error());
+        const QJsonObject listed = HubObserverRequests::answer({{"request", "observers"}}, hub.observers, {}, {});
+        QVERIFY(!listed.value("ok").toBool());
+        QVERIFY(QFile::setPermissions(list, QFile::ReadOwner | QFile::WriteOwner));
+        if (!spoilt.isEmpty())
+            QCOMPARE(read(list), spoilt);
+        QCOMPARE(read(hub.keys), keys);
+        // Nobody is answered by a list that says nothing.
+        if (!spoilt.isEmpty())
+            QVERIFY(!hub.observers.byFingerprint(first->fingerprint));
     }
 
     void anObserversKeyIsNoComputers() {
@@ -833,105 +877,6 @@ private slots:
             const auto answer = hubs.observers(u"hub"_s, {{"request", request}});
             QVERIFY(!answer);
             QCOMPARE(answer.error().code(), Failure::Code::HubNoObservers);
-        }
-    }
-
-    // The container's login, the account's shell, lets through the forced
-    // command as the hub writes it, matched whole, and nothing near it.
-    void theImagesLoginRunsOnlyTheHubsCommands() {
-        const QTemporaryDir dir;
-        QByteArray login = read(QString::fromLatin1(OMABOOK_SOURCE_DIR) + u"/packaging/container/login"_s);
-        QVERIFY(!login.isEmpty());
-        const QString omabook = dir.filePath(u"omabook"_s);
-        QVERIFY(!Fixtures::script(omabook, "printf '%s|' \"$@\"\n").isEmpty());
-        login.replace("exec /usr/bin/omabook", "exec " + omabook.toUtf8());
-        QVERIFY(login.contains("places=/run/omabook-hub\n"));
-        login.replace("places=/run/omabook-hub\n", "places=" + dir.path().toUtf8() + '\n');
-        QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
-        const auto run = [&dir](const QStringList &arguments) {
-            QProcess process;
-            process.start(u"bash"_s, QStringList{dir.filePath(u"login"_s)} + arguments);
-            process.waitForFinished(20000);
-            return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput())};
-        };
-        // The line the hub writes, as sshd hands it to the shell.
-        HubObservers observers(dir.filePath(u"state"_s), dir.filePath(u"home/.ssh/authorized_keys"_s), {u"/usr/bin/omabook"_s});
-        const auto key = SshKey::generate(dir.filePath(u"key"_s), u"ha"_s);
-        QVERIFY(key && observers.add({.key = SshKey::line(*key), .library = u"home"_s}));
-        const QString command = QString::fromUtf8(read(dir.filePath(u"home/.ssh/authorized_keys"_s))).section(u'"', 1, 1);
-        QCOMPARE(run({u"-c"_s, command}), (std::pair{0, u"hub|observe|--key|%1|"_s.arg(SshKey::fingerprint(*key))}));
-        for (const QString &other :
-             {command + u" "_s, command + u"; sh"_s, command + u"\nsh"_s, u"sh\n"_s + command, u" "_s + command,
-              command + u" --key 'SHA256:other'"_s, u"'/tmp/omabook' hub observe --key 'SHA256:abc'"_s, u"'/usr/bin/omabook' hub observe"_s,
-              u"'/usr/bin/omabook' hub observe --key 'SHA256:a'b'"_s, u"'/usr/bin/omabook' hub observe --key 'SHA256:$(id)'"_s,
-              u"'/usr/bin/omabook' hub run --key 'SHA256:abc'"_s, u"'/usr/bin/omabook' hub observer list"_s,
-              u"'/usr/bin/omabook' hub observer remove 'SHA256:abc'"_s, u"omabook hub observe"_s, u"sh"_s}) {
-            const auto [code, printed] = run({u"-c"_s, other});
-            QVERIFY2(code == 1 && printed.isEmpty(), qPrintable(other));
-        }
-        QCOMPARE(run({u"-c"_s, command, u"sh"_s}).first, 1);
-        QCOMPARE(run({command}).first, 1);
-        QCOMPARE(run({}).first, 1);
-    }
-
-    // The two places of an observer are taken by the container's login, before there is an omabook to take memory.
-    void theImagesLoginStartsOnlyTwoOfOneObservers() {
-        const QTemporaryDir dir;
-        QByteArray login = read(QString::fromLatin1(OMABOOK_SOURCE_DIR) + u"/packaging/container/login"_s);
-        const QString omabook = dir.filePath(u"omabook"_s);
-        // A stand-in that goes on until its input ends.
-        QVERIFY(!Fixtures::script(omabook, "echo started\ncat >/dev/null\n").isEmpty());
-        login.replace("exec /usr/bin/omabook", "exec " + omabook.toUtf8());
-        login.replace("places=/run/omabook-hub\n", "places=" + dir.path().toUtf8() + '\n');
-        QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
-        std::vector<std::unique_ptr<QProcess>> running;
-        // What a login for the key says first: "started", or its refusal.
-        const auto ask = [&](const QString &fingerprint) {
-            auto &process = *running.emplace_back(std::make_unique<QProcess>());
-            process.start(u"bash"_s, {dir.filePath(u"login"_s), u"-c"_s, u"'/usr/bin/omabook' hub observe --key '%1'"_s.arg(fingerprint)});
-            std::ignore = QTest::qWaitFor([&process] { return process.canReadLine(); }, 20000);
-            return process.readLine().trimmed();
-        };
-        // Waited for, whether it has ended already or not.
-        const auto ended = [](QProcess &process) {
-            return QTest::qWaitFor([&process] { return process.state() == QProcess::NotRunning; }, 20000);
-        };
-        const auto end = [&ended](QProcess &process) {
-            process.closeWriteChannel();
-            return ended(process);
-        };
-        const QString key = u"SHA256:with/slashes+in/it"_s;
-        QCOMPARE(ask(key), QByteArray("started"));
-        QCOMPARE(ask(key), QByteArray("started"));
-        QCOMPARE(object(ask(key)), HubObserve::refusal(u"busy"_s));
-        QVERIFY(ended(*running.back()));
-        QCOMPARE(running.back()->exitCode(), 1);
-        // Another observer is not held up by it.
-        QCOMPARE(ask(u"SHA256:another"_s), QByteArray("started"));
-        // A place is free again once its command ends.
-        QVERIFY(end(*running.front()));
-        QCOMPARE(ask(key), QByteArray("started"));
-        for (const auto &process : running)
-            QVERIFY(end(*process));
-        // With nowhere to lock a place, none is started.
-        login.replace("places=" + dir.path().toUtf8(), "places=" + dir.path().toUtf8() + "/none");
-        QVERIFY(Fixtures::write(dir.filePath(u"login"_s), login));
-        QCOMPARE(object(ask(key)), HubObserve::refusal(u"unavailable"_s));
-        QVERIFY(end(*running.back()));
-    }
-
-    // The gate of the person's own keys runs the linking and nothing else, the hub's own commands among the rest.
-    void theImagesGateReachesNoneOfTheHubsOwnCommands() {
-        for (const QString &command :
-             {u"omabook 'hub' 'observer' 'list'"_s, u"omabook 'hub' 'observer' 'remove' 'SHA256:abc'"_s, u"omabook hub observer list"_s}) {
-            QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-            environment.insert(u"SSH_ORIGINAL_COMMAND"_s, command);
-            QProcess process;
-            process.setProcessEnvironment(environment);
-            process.start(u"bash"_s, {QString::fromLatin1(OMABOOK_SOURCE_DIR) + u"/packaging/container/admit"_s});
-            QVERIFY(process.waitForFinished(20000));
-            QCOMPARE(process.exitCode(), 1);
-            QVERIFY2(process.readAllStandardError().contains("does nothing else"), qPrintable(command));
         }
     }
 

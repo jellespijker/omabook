@@ -28,8 +28,11 @@ namespace {
 }
 
 [[nodiscard]] QJsonObject listed(const HubObservers &observers) {
+    const auto kept = observers.kept();
+    if (!kept)
+        return HubRequests::refusal(kept.error());
     QJsonArray list;
-    for (const HubObservers::Observer &observer : observers.observers())
+    for (const HubObservers::Observer &observer : *kept)
         list.append(shown(observer));
     return succeeded({{"observers", list}});
 }

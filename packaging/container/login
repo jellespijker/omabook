@@ -15,6 +15,28 @@ set -uo pipefail
 
 # Where an observer's two places are locked.
 places=/run/omabook-hub
+# How long, in seconds, an observer's connection may last: longer than its
+# command, which is stopped after 60; and one that was turned away.
+longest=90
+turned_away=5
+
+# Closes this observer's connection, sshd's process that runs this shell, once
+# $1 seconds are up, unless it ended by itself before. It runs beside the
+# command and keeps what it was started with, the place's lock among it: a
+# connection goes on after its command while its client reads nothing or never
+# closes it, and sshd has no limit on how many a key has.
+close_after() {
+    local connection=$PPID name='' end=$((SECONDS + $1))
+    { read -r name < "/proc/$connection/comm"; } 2>/dev/null || return 0
+    [[ $name == sshd* ]] || return 0
+    while kill -0 "$connection" 2>/dev/null; do
+        if ((SECONDS >= end)); then
+            kill "$connection" 2>/dev/null
+            return 0
+        fi
+        sleep 0.2
+    done
+}
 
 session="^'/usr/bin/omabook' hub session --key '(SHA256:[A-Za-z0-9+/]+)'$"
 observe="^'/usr/bin/omabook' hub observe --key '(SHA256:[A-Za-z0-9+/]+)'$"
@@ -28,8 +50,9 @@ if [[ $# -eq 2 && $1 == -c ]]; then
     if [[ $2 =~ $observe ]]; then
         key=${BASH_REMATCH[1]}
         # One of the observer's two places is taken before omabook starts, and
-        # held by its lock until it ends: one key can't start a small hub full of
-        # them. Its Base64 may hold slashes, which no file's name may.
+        # held by its lock until its connection ends: one key can't start, or
+        # keep open, a small hub full of them. Its Base64 may hold slashes, which
+        # no file's name may.
         refused=busy
         for place in 1 2; do
             if ! { exec 9>"$places/login-${key//\//_}-$place.lock"; } 2>/dev/null; then
@@ -37,9 +60,12 @@ if [[ $# -eq 2 && $1 == -c ]]; then
                 break
             fi
             if flock -n 9; then
+                close_after "$longest" </dev/null >/dev/null 2>&1 &
                 exec /usr/bin/omabook hub observe --key "$key"
             fi
         done
+        exec 9>&-
+        close_after "$turned_away" </dev/null >/dev/null 2>&1 &
         printf '{"report":1,"error":{"code":"%s"}}\n' "$refused"
         exit 1
     fi
