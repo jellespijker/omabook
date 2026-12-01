@@ -66,6 +66,7 @@
 #include "snapshotdesk.h"
 #include "snapshotdestinations.h"
 #include "startrefusal.h"
+#include "stopsignals.h"
 #include "syncwait.h"
 #include "theme.h"
 #include "themechoice.h"
@@ -329,9 +330,10 @@ void nameForUsage(const QStringList &given, char *&program) {
     program = named.data();
 }
 
-// Runs the window until it is quit. A book open then is closed first, so the
-// plugins hear of it (#334).
+// Runs the window until quit, by a stop signal too (#366). A book open then is closed first, so the plugins hear of it (#334).
 int untilQuit(const Interface &interface, Reader &reader) {
+    if (const auto watching = StopSignals::quitWindowOnStop(); !watching)
+        qCWarning(lcApp).noquote() << "A stop signal will end the window at once:" << watching.error().english();
     const int result = QGuiApplication::exec();
     if (interface.window())
         interface.window()->hide();

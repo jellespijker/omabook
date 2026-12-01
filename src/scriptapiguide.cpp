@@ -67,11 +67,12 @@ checks it and says nothing of such a book. The other events about books
 `book.closed` is sent when the reader goes back to the shelf, when another
 book is opened over the open one (`book.closed` for that one first, then
 `book.opened`), when the open book leaves the library, and when Omabook quits
-with a book open. On quitting, the window is gone at once and what the handler
-started (a request, a program) has three seconds to finish. Suspending the
-computer sends nothing, since the book stays open, and neither does a crash,
-a power cut or Omabook being killed: don't count on a `book.closed` for every
-`book.opened`.
+with a book open, a stop signal (SIGTERM, SIGINT, SIGHUP: `pkill`, say)
+included. On quitting, the window is gone at once and what the handler started
+(a request, a program) has three seconds to finish. Suspending the computer
+sends nothing, since the book stays open, and neither does a crash, a power cut
+or Omabook being killed outright (SIGKILL, or the same stop signal twice):
+don't count on a `book.closed` for every `book.opened`.
 )guide");
 }
 
