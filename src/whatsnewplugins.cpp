@@ -5,7 +5,8 @@
 // only a build with reports has to announce. And the 0.8.1 release's: approval for a plugin's own interface (#331).
 // And the 0.9.0 release's: books brought up to date with newer AI features (#318), real events dated from Wikidata
 // (#321), and how a book is written described as its graph is built (#342, #343). And the 0.9.1 release's: less
-// memory held by a window left open (#349), and where MCP tools write (#346).
+// memory held by a window left open (#349), and where MCP tools write (#346). And the 0.10.0 release's: observers of
+// a hub (#335), and relation notes kept to the place they were said at (#347).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -50,6 +51,14 @@ QList<Manual::Step> pluginWordsRelease() {
         {"agent-writes", "0.9.1", Manual::tr("Agents write only new files"),
          Manual::tr("Over MCP, an agent writes only new files or into folders, in your home or temporary folder and never "
                     "hidden ones. For a mounted drive or an e-reader, use the command line."),
+         "", "", "", ""},
+        {"hub-observers", "0.10.0", Manual::tr("A hub can be watched"),
+         Manual::tr("Give a home automation system a key of its own, and it reads one report of the hub's health and your"
+                    " reading, and nothing else. `omabook hub observer add <key>` adds it; titles go only if you say so."),
+         "", "", "", ""},
+        {"note-places", "0.10.0", Manual::tr("Notes keep to your place"),
+         Manual::tr("A relation shows only what you have read up to, other books' notes included. Some older notes stay "
+                    "hidden until you have read far enough in the book that said them."),
          "", "", "", ""},
     };
 }

@@ -12,6 +12,26 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+A hub can now be watched without being trusted with your library, and relation notes keep to your place in the books they came from. A home automation system, or anything else you give a key, can read one report of the hub's health and your reading over ssh, and nothing else; there are none until you add one.
+
+**Some relation notes you see today go quiet for a while.** A note kept before this release that another book said has no place recorded, so Omabook can't tell whether it would spoil that book: it shows again once you have read far enough in it. Notes lost before this release don't come back.
+
+**Update all your computers and hubs.** The library stays in the same format as in 0.9.0, and 0.9.x and 0.10.0 sync with each other, but one still on an older release shows notes as before, may keep a different shelf or rating after a tie, and may not say what its plugins keep private, which observers rely on. A sync now stops, naming the plugin, if what a plugin keeps private can't be noted, such as a broken `plugin.json`: fix or remove that plugin and sync again. A hub in a container needs the new image; take `pids_limit` and check `TZ` from the new `compose.yaml`.
+
+### Added
+
+- A hub can have observers, such as a home automation system: each reads one report over ssh, with a key of its own that runs nothing else. It says how the hub, its work and its backups stand, and your reading in one library (current book's progress, books being read, time today and this year, streak, books finished and the year's goal). Add one on a linked computer with `omabook hub observer add <key>`, with `list` and `remove` beside it; titles and the current book's cover go only with `--titles`, and private books are left out of every figure. `hub forget` names the observers the forgotten computer had added, and `omabook hub observer list` and `remove` also run on the hub itself. A hub in a container needs the new image, and its `TZ` set to your time zone. Update Omabook on every computer that syncs with the hub: an older one may not say what its plugins keep private (#335).
+- A sync, with a hub or another computer, now stops with the plugin's name when what a plugin keeps private can't be noted in the library, such as a `plugin.json` that can't be read, so such books don't go as any other (#335).
+
+### Fixed
+
+- A relation's notes are kept with the place each was said at, other books' notes and later passages' included, and the window, the command line, the MCP tools, plugins and the chronology show only the latest note you have read up to, never one from further on or from a book you haven't reached.
+- A note kept before places were (another book's, or one built by an older Omabook) shows once you have read far enough for it to be no spoiler.
+- A note written by hand without a place no longer replaces the note of an earlier place, and shared and published collections no longer carry what other books and top-level collections noted of a relation.
+- Two computers or hubs that happened to record a book's shelf, stars or finished day at the very same moment no longer keep different ones for good: each field ends the same everywhere. Libraries this had already set apart agree again at their next syncs once all of them run this version.
+
 ## [0.9.1] - 2026-11-30
 
 A small release of two fixes, both worth a look. A window left open for hours could grow to several gigabytes: a sync now holds far less of the change log at once, and the memory background work used is given back to the system when it ends. On a made-up library of 1,500 books and about 90,000 changes, a sync's peak fell from 344–378 MB to 173–182 MB, with 57–69 MB kept after it instead of all of it; this was not measured on a real library or in a live window, and the roughly 700 MB that one real window still held after its free memory was given back by hand is not explained. And an agent over MCP now writes only new files, or into a folder, in your home folder or the temporary folder, never over a file and never in a hidden one. So what you may have asked of an agent before, such as an export or a book copied to a mounted drive or an e-reader, or a space folder there, is now yours to run from the command line, which works as before, and a second invite or snapshot needs a new name or place. This keeps those tools from writing something that runs, but is no sandbox for an agent that can also run a shell or edit your files. There is nothing to set up, your library stays in the same format as in 0.9.0, and computers and hubs on 0.9.0 and 0.9.1 sync with each other; update a hub too, to have it keep less memory. Coming from 0.8.1 or older, read what 0.9.0 says first: the library's format changed there.
