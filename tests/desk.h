@@ -175,6 +175,29 @@ struct Desk {
         QCoreApplication::removeTranslator(&*translator);
     }
 
+    // What the window warned of, for a failure to say, with each item whose
+    // containment mask Qt can't ask now: it says "Exception occurred during
+    // compilation of function: contains(QPointF)" and no more (#360), and the
+    // mask answers no everywhere.
+    [[nodiscard]] QString warned() {
+        QStringList said = warnings;
+        QList<QQuickItem *> items{window->contentItem()};
+        for (qsizetype at = 0; at < items.size(); ++at) {
+            QQuickItem *item = items.at(at);
+            items << item->childItems();
+            const qsizetype before = warnings.size();
+            if (item->property("containmentMask").value<QObject *>() != nullptr)
+                std::ignore = item->contains({});
+            if (warnings.size() > before)
+                said << QString("no answer from the mask of %1 %2, visible %3, enabled %4, under %5")
+                            .arg(item->metaObject()->className(), item->objectName())
+                            .arg(item->isVisible())
+                            .arg(item->isEnabled())
+                            .arg(item->parentItem() ? item->parentItem()->metaObject()->className() : "nothing");
+        }
+        return said.join('\n');
+    }
+
     bool show() {
         engine.emplace();
         QObject::connect(&*engine, &QQmlEngine::warnings, &*engine, [this](const QList<QQmlError> &errors) {

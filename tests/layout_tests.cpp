@@ -942,7 +942,7 @@ private slots:
         Survey survey{desk.window, false, {}};
         survey.walk();
         QVERIFY2(survey.problems.isEmpty(), qPrintable(survey.problems.join('\n')));
-        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warned()));
     }
 
     void inEnglish() {
