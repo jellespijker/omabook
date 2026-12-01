@@ -33,6 +33,7 @@
 #include "fixtures.h"
 #include "graph.h"
 #include "graphbuilder.h"
+#include "hlc.h"
 #include "hubautorun.h"
 #include "hubautosync.h"
 #include "hubcomputers.h"
@@ -44,6 +45,7 @@
 #include "hubwork.h"
 #include "library.h"
 #include "person.h"
+#include "spacereducer.h"
 #include "spacereplay.h"
 #include "spaces.h"
 #include "sshkey.h"
@@ -342,6 +344,83 @@ private slots:
         for (const auto &[name, hub] : hubs.hubs)
             after.emplace(name, opsIn(hub->library()));
         QCOMPARE(after, before);
+    }
+
+    void aReadingSaidTwiceAtOneStampEndsTheSame_data() {
+        QTest::addColumn<bool>("paired");
+        QTest::newRow("of a book both have synced") << true;
+        QTest::newRow("before the two ever synced") << false;
+    }
+
+    // Two computers' clocks can give a reading each says of a book the very
+    // same stamp (#351). Each field then ends as the larger of the two values
+    // on every computer and hub, whichever it met first, keeping that stamp,
+    // and nothing goes back and forth after.
+    void aReadingSaidTwiceAtOneStampEndsTheSame() {
+        QFETCH(const bool, paired);
+        Hubs hubs;
+        const QString started = hubs.start({u"north"_s, u"south"_s});
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        Computer laptop;
+        Computer desktop;
+        const qint64 mine = laptop.add(u"Gamma"_s);
+        const qint64 theirs = desktop.add(u"Gamma"_s);
+        QVERIFY(mine > 0 && theirs > 0);
+        // The laptop begins with north, the desktop with south.
+        const std::array turns{std::tuple{u"north"_s, u"laptop"_s, &laptop.library}, std::tuple{u"south"_s, u"desktop"_s, &desktop.library},
+                               std::tuple{u"south"_s, u"laptop"_s, &laptop.library},
+                               std::tuple{u"north"_s, u"desktop"_s, &desktop.library}};
+        int taken = 0;
+        const auto round = [&] {
+            taken = 0;
+            for (const auto &[hub, name, library] : turns) {
+                const SyncSummary synced = hubs[hub].syncWith(name, *library);
+                QVERIFY2(synced.error.isEmpty() && synced.problems.isEmpty(),
+                         qPrintable(name + u" with "_s + hub + u": "_s + problems(synced)));
+                taken += moved(synced);
+            }
+        };
+        if (paired)
+            round();
+        // Both clocks at one time, ahead of every clock here: what each says next is stamped alike.
+        const qint64 clock = Hlc::pack(QDateTime::currentSecsSinceEpoch() + 60);
+        Spaces::observeHlc(laptop.library, clock);
+        Spaces::observeHlc(desktop.library, clock);
+        QVERIFY(laptop.library.setReading(mine, u"reading"_s, 2, u"2026-11-01"_s));
+        QVERIFY(desktop.library.setReading(theirs, u"read"_s, 5, u"2026-11-02"_s));
+        const QString gid = Spaces::bookId(laptop.library, mine);
+        const QStringList fields{u"shelf"_s, u"rating"_s, u"finished"_s};
+        const QStringList made = stampsIn(laptop.library, gid, fields);
+        QCOMPARE(stampsIn(desktop.library, gid, fields), made);
+        round();
+        round();
+        const auto said = [&](const Library &library) {
+            const Book book = *library.book(Spaces::localId(library, u"book"_s, gid));
+            return QStringList{book.shelf, QString::number(book.rating), book.finished} + stampsIn(library, gid, fields);
+        };
+        const QStringList expected = QStringList{u"reading"_s, u"5"_s, u"2026-11-02"_s} + made;
+        QCOMPARE(said(laptop.library), expected);
+        QCOMPARE(said(desktop.library), expected);
+        for (const QString &hub : {u"north"_s, u"south"_s})
+            std::ignore = hubs[hub].keeper.whole([&](std::span<Library *const> libraries) -> std::expected<void, Failure> {
+                [&] { QCOMPARE(said(*libraries.front()), expected); }();
+                return {};
+            });
+        round();
+        QCOMPARE(taken, 0);
+    }
+
+    // A computer that joined another's space (#216) between saying a reading and
+    // taking another computer's, said at that very stamp (#351): its log holds
+    // the one it took, the larger, in whatever order the two are read.
+    void aReadingTakenAtItsOwnStampInAnotherSpaceIsTheOneHeld() {
+        const auto stars = [](const QString &space, qint64 seq, const QString &value) {
+            return SpaceOperation{space, u"laptop"_s, seq, Hlc::pack(100), u"laptop"_s, u"book"_s, u"b:one"_s, u"rating"_s, value};
+        };
+        const SpaceOperation own = stars(u"personal:b"_s, 7, u"2"_s);
+        const SpaceOperation taken = stars(u"personal:a"_s, 1, u"5"_s);
+        for (const QList<SpaceOperation> &ops : {QList{own, taken}, QList{taken, own}})
+            QCOMPARE(SpaceReducer::reduce(ops, u"laptop"_s).books.value(u"b:one"_s).fields.value(u"rating"_s).value, u"5"_s);
     }
 
     // A change one computer made, passed on by the other through one hub to

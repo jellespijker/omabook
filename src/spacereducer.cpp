@@ -285,8 +285,12 @@ QHash<QString, QString> SpaceReducer::sameAs(std::span<const SpaceOperation> ops
     return canonical;
 }
 
+bool SpaceReducer::tieByValue(const QString &entity, const QString &field) {
+    return entity == "book"_L1 && (field == "shelf"_L1 || field == "rating"_L1 || field == "finished"_L1);
+}
+
 bool SpaceReducer::writtenAfter(const Written &op, const Written &before) {
-    return op.space == before.space ? op.seq > before.seq : op.hlc > before.hlc;
+    return op.space == before.space ? op.seq > before.seq : std::tie(op.hlc, op.tie) > std::tie(before.hlc, before.tie);
 }
 
 bool SpaceReducer::grows(const QString &field) {
@@ -322,8 +326,10 @@ void SpaceWritten::add(const SpaceOperation &op) {
         m_written << op;
         return;
     }
-    if (const SpaceOperation &before = m_written.at(*at);
-        SpaceReducer::writtenAfter({op.space, op.seq, op.hlc}, {before.space, before.seq, before.hlc}))
+    const auto written = [](const SpaceOperation &one) {
+        return SpaceReducer::Written{one.space, one.seq, one.hlc, SpaceReducer::tieByValue(one.entity, one.field) ? one.value : QString()};
+    };
+    if (SpaceReducer::writtenAfter(written(op), written(m_written.at(*at))))
         m_written[*at] = op;
 }
 

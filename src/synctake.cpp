@@ -253,16 +253,19 @@ void takeRemovals(Taking &taking, const QList<Book> &books) {
 
 // The fields of a book's reading their device said later than this one's,
 // of a book paired by its global id: a field's latest wins (ADR 0001), of one
-// book (ADR 0009, #213). Never an empty one: no stars are written whenever a
-// shelf is, so a clear can't be told from saying nothing.
+// book (ADR 0009, #213), and of two said at one stamp the larger value, so
+// that both sides keep the same one (#351). Never an empty one: no stars are
+// written whenever a shelf is, so a clear can't be told from saying nothing.
 [[nodiscard]] QSet<QString> newerReading(const Taking &taking, const QString &gid) {
     QSet<QString> newer;
     const ReducedBook mine = taking.mine.books.value(gid);
     const ReducedBook theirs = taking.theirs.books.value(gid);
+    const auto stamped = [](const ReducedBook &book, const QString &field) {
+        return std::pair{SpaceReducer::fieldHlc(book, field), book.fields.value(field).value};
+    };
     for (const QString &field : {u"shelf"_s, u"rating"_s, u"finished"_s})
         if (const QString said = theirs.fields.value(field).value;
-            !pairedWeakly(taking, gid) && said != ""_L1 && said != "0"_L1
-            && SpaceReducer::fieldHlc(theirs, field) > SpaceReducer::fieldHlc(mine, field))
+            !pairedWeakly(taking, gid) && said != ""_L1 && said != "0"_L1 && stamped(theirs, field) > stamped(mine, field))
             newer.insert(field);
     return newer;
 }

@@ -172,15 +172,23 @@ void foldBook(ReducedBook &book, const SpaceOperation &op);
 // met where, what was learned, how things relate, the days read, the
 // links that line up ids, and the changes of a plugin's sets (PluginData).
 [[nodiscard]] bool grows(const QString &field);
-// Where a device wrote an operation: its space, its sequence there, its stamp.
+// Of a book's shelf, stars and finished day: two computers can say them at
+// one stamp, and a sync then takes the larger value, on every side alike
+// (#351). Not the larger device id, as a value passed on is written again by
+// each computer that takes it.
+[[nodiscard]] bool tieByValue(const QString &entity, const QString &field);
+// Where a device wrote an operation: its space, its sequence there, its
+// stamp, and of a field tied by its value (tieByValue) that value.
 struct Written {
     QString space;
     qint64 seq = 0;
     qint64 hlc = 0;
+    QString tie;
 };
 // Whether a device wrote `op` after `before`, of one field: by sequence in
 // one space, else by stamp, as a device that joined another's space (#51)
-// numbers its operations there from 1 again, after those of its own (#216).
+// numbers its operations there from 1 again, after those of its own (#216);
+// at one stamp, the value it took since, the larger one.
 [[nodiscard]] bool writtenAfter(const Written &op, const Written &before);
 // Where two computers name one book by different ids, a same-as operation
 // (entity "book", field "same_as", the one id and the other as its value)

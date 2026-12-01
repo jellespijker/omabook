@@ -69,6 +69,10 @@ the same operations hold the same state (the data types of CRDTs):
 | A graph fact, where a thing was met | a growing set; of the same fact, the earliest revealed moment |
 | A removal | a tombstone with its `hlc`; a later change brings the thing back |
 
+A sync takes a book's shelf, stars and finished day another way at a tie: the larger value wins,
+as a value passed on is written again by whichever computer takes it, under that computer's
+device id (#351).
+
 The graph already merges this way today (#30); it is the model the rest follows.
 
 ### Global ids, derived from content where they can be
