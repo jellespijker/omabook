@@ -11,6 +11,7 @@
 #include "freedmemory.h"
 #include "hubcomputers.h"
 #include "hubremote.h"
+#include "hubstanding.h"
 #include "library.h"
 #include "person.h"
 
@@ -57,26 +58,6 @@ private:
     QString m_folder;
 };
 
-// The texts of the snapshots' warnings, as the hub says them (#184).
-[[nodiscard]] QStringList warningsOf(const QJsonObject &snapshots) {
-    QStringList said;
-    for (const auto &warning : snapshots.value("warnings"_L1).toArray())
-        said << warning["text"_L1].toString();
-    return said;
-}
-
-// The hub's phones and e-readers as the panel shows them, why it can't serve them said here, in the window's language.
-[[nodiscard]] QVariantMap devicesShown(const QJsonObject &devices) {
-    QVariantMap shown = devices.toVariantMap();
-    const QString problem = devices.value("problem"_L1).toString();
-    const QString port = QString::number(devices.value("options"_L1).toObject().value("port"_L1).toInt());
-    if (problem == u"no-tailnet"_s)
-        shown.insert(u"said"_s, HubDesk::tr("The hub isn't on a tailnet yet. Start Tailscale there, or choose another reach."));
-    else if (problem == u"port-taken"_s)
-        shown.insert(u"said"_s, HubDesk::tr("Another program on the hub is using port %1. Choose another port.").arg(port));
-    return shown;
-}
-
 } // namespace
 
 std::unique_ptr<HubDesk::Hubs> HubDesk::linkedHere(std::function<QString()> root, QString folder) {
@@ -90,12 +71,14 @@ HubDesk::HubDesk(std::unique_ptr<Hubs> hubs, Automatic automatic, QObject *paren
       m_auto(std::make_unique<HubAutoSync>(m_automatic.folder, m_automatic.times)) {
     m_ticking.setInterval(m_automatic.every);
     connect(&m_ticking, &QTimer::timeout, this, &HubDesk::tick);
+    connect(&m_ticking, &QTimer::timeout, this, &HubDesk::checkWork);
     m_ticking.start();
 }
 
 HubDesk::~HubDesk() {
     // A job still asking a hub uses the hubs this owns: let it finish first.
     m_job.waitForFinished();
+    m_check.waitForFinished();
 }
 
 QString HubDesk::thisComputer() { return HubLinks::thisComputer(); }
@@ -121,31 +104,6 @@ QVariantList HubDesk::hubs() const {
         hubs << shown;
     }
     return hubs;
-}
-
-QVariantMap HubDesk::standing(const Hubs &hubs, const QString &host) {
-    const auto status = hubs.ask(host, {{"request", "status"}});
-    if (!status) {
-        const bool unlinked = status.error().code() == Failure::Code::HubNotLinked;
-        return {{u"state"_s, unlinked ? u"unlinked"_s : u"unreachable"_s}, {u"why"_s, status.error().text()}};
-    }
-    QVariantMap shown{{u"state"_s, u"reachable"_s},
-                      {u"version"_s, status->value("version"_L1).toString()},
-                      {u"libraries"_s, status->value("libraries"_L1).toArray().toVariantList()}};
-    if (const auto computers = hubs.ask(host, {{"request", "computers"}}); computers)
-        shown.insert(u"computers"_s, computers->value("computers"_L1).toArray().toVariantList());
-    // Its background work (#192), which a hub of before it doesn't do.
-    if (const auto work = hubs.ask(host, {{"request", "work"}}); work)
-        shown.insert(u"work"_s, work->toVariantMap());
-    // Its phones and e-readers (#193), which a hub of before it doesn't serve.
-    if (const auto devices = hubs.ask(host, {{"request", "devices"}}); devices)
-        shown.insert(u"devices"_s, devicesShown(*devices));
-    // A hub of before #184 has no word of its snapshots: nothing is shown of them.
-    if (const auto snapshots = hubs.ask(host, {{"request", "snapshots"}}); snapshots) {
-        shown.insert(u"snapshots"_s, snapshots->value("set_up"_L1).toBool());
-        shown.insert(u"warnings"_s, warningsOf(*snapshots));
-    }
-    return shown;
 }
 
 void HubDesk::work(const QString &doing, const QString &host, std::function<Outcome()> job) {
@@ -214,7 +172,7 @@ void HubDesk::refresh() {
     work(u"status"_s, {}, [hubs = m_hubs.get(), hosts] {
         Outcome outcome;
         for (const QString &host : hosts)
-            outcome.states.insert(host, standing(*hubs, host));
+            outcome.states.insert(host, HubStanding::of(*hubs, host));
         return outcome;
     });
 }
@@ -238,7 +196,7 @@ void HubDesk::link(const QString &host, const QString &computer) {
                            tr("This computer is linked to the hub at %1 as %2. Its key there opens only the hub's session, never a shell.")
                                .arg(reached, linked->computer),
                        .failed = false,
-                       .states = {{reached, standing(*hubs, reached)}},
+                       .states = {{reached, HubStanding::of(*hubs, reached)}},
                        .synced = {},
                        .unpaired = {},
                        .automatic = {},
@@ -278,7 +236,7 @@ void HubDesk::forget(const QString &host, const QString &computer) {
             outcome.said += u' '
                             + tr("%n observers it added still read the hub's report: omabook hub observer list shows them.", nullptr,
                                  static_cast<int>(left));
-        outcome.states.insert(host, standing(*hubs, host));
+        outcome.states.insert(host, HubStanding::of(*hubs, host));
         return outcome;
     });
 }
@@ -293,7 +251,7 @@ void HubDesk::cancelWork(const QString &host) {
             outcome.said = tr("The work under way on the hub at %1 is stopped; nothing of it is kept.").arg(host);
         else
             outcome.said = tr("The hub at %1 has no work under way.").arg(host);
-        outcome.states.insert(host, standing(*hubs, host));
+        outcome.states.insert(host, HubStanding::of(*hubs, host));
         return outcome;
     });
 }
@@ -313,8 +271,69 @@ void HubDesk::setDevices(const QString &host, const QVariantMap &options, const 
                         .unpaired = {},
                         .automatic = {},
                         .byHand = {}};
-        outcome.states.insert(host, standing(*hubs, host));
+        outcome.states.insert(host, HubStanding::of(*hubs, host));
         return outcome;
+    });
+}
+
+void HubDesk::retryWork(const QString &host) {
+    work(u"retry"_s, host, [hubs = m_hubs.get(), host] {
+        const auto retried = hubs->ask(host, {{"request", "work-retry"}});
+        Outcome outcome{.said = retried ? tr("The hub at %1 takes up its work again.").arg(host) : retried.error().text(),
+                        .failed = !retried,
+                        .states = {},
+                        .synced = {},
+                        .unpaired = {},
+                        .automatic = {},
+                        .byHand = {}};
+        outcome.states.insert(host, HubStanding::of(*hubs, host));
+        return outcome;
+    });
+}
+
+QVariantList HubDesk::troubles() const {
+    QVariantList troubles;
+    for (const HubLinks::Hub &hub : m_linked) {
+        const QVariantMap told = m_states.value(hub.host).value(u"work"_s).toMap();
+        const QVariantMap stopped = told.value(u"stopped"_s).toMap();
+        const QString since = stopped.value(u"since"_s).toString();
+        if (stopped.isEmpty() || m_putAway.value(hub.host) == since)
+            continue;
+        troubles << QVariantMap{{u"host"_s, hub.host},
+                                {u"since"_s, since},
+                                {u"waiting"_s, stopped.value(u"waiting"_s).toInt()},
+                                {u"why"_s, told.value(u"stoppedWhy"_s)},
+                                {u"todo"_s, told.value(u"stoppedTodo"_s)}};
+    }
+    return troubles;
+}
+
+void HubDesk::putTroublesAway() {
+    for (const QVariant &trouble : troubles())
+        m_putAway.insert(trouble.toMap().value(u"host"_s).toString(), trouble.toMap().value(u"since"_s).toString());
+    emit changed();
+}
+
+void HubDesk::checkWork() {
+    if (!m_auto || m_linked.isEmpty() || m_check.isRunning())
+        return;
+    const QDateTime now = m_automatic.now();
+    if (m_checked.isValid() && m_checked.addSecs(std::chrono::seconds(m_automatic.workEvery).count()) > now)
+        return;
+    if (m_automatic.wait() != SyncWait::Reason::None)
+        return;
+    m_checked = now;
+    QStringList hosts;
+    for (const HubLinks::Hub &hub : std::as_const(m_linked))
+        hosts << hub.host;
+    m_check = QtConcurrent::run([this, hubs = m_hubs.get(), hosts] {
+        // A hub that doesn't answer, or does no such work, says nothing: what was known stays.
+        for (const QString &host : hosts)
+            if (const auto asked = hubs->ask(host, {{"request", "work"}}))
+                QMetaObject::invokeMethod(this, [this, host, told = HubStanding::work(*asked)] {
+                    m_states[host].insert(u"work"_s, told);
+                    emit changed();
+                });
     });
 }
 
@@ -356,7 +375,7 @@ void HubDesk::sync(const QString &host, bool dryRun, bool pair) {
             outcome.byHand = began;
         // The hub's libraries as the sync left them.
         if (!dryRun)
-            outcome.states.insert(host, standing(*hubs, host));
+            outcome.states.insert(host, HubStanding::of(*hubs, host));
         return outcome;
     });
 }

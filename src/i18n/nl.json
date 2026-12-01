@@ -3577,5 +3577,23 @@
   "Bringing back from an e-reader": "Terughalen van een e-reader",
   "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Met de e-reader gekoppeld haalt Terughalen in {library.devices} de markeringen, notities en bladwijzers die erop zijn gemaakt naar de bibliotheek, uit KOReader, de eigen lezer van een Kobo of de clippings van een Kindle, met de plek tot waar elk boek is gelezen. Elk komt één keer, en een die je hier hebt verwijderd komt niet terug. `omabook device take <map>` doet hetzelfde vanuit een terminal.",
   "Bring back what you read on an e-reader": "Terughalen wat je op een e-reader las",
-  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Met een e-reader gekoppeld haalt Terughalen in {library.devices} zijn markeringen, notities en bladwijzers naar de bibliotheek, uit KOReader, een Kobo of een Kindle, met hoe ver je elk boek las."
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Met een e-reader gekoppeld haalt Terughalen in {library.devices} zijn markeringen, notities en bladwijzers naar de bibliotheek, uit KOReader, een Kobo of een Kindle, met hoe ver je elk boek las.",
+  "%Ln books are left alone, having failed the same way each time. The last, %1: %2": {
+    "one": "%Ln boek wordt overgeslagen, omdat het elke keer op dezelfde manier mislukte. Het laatste, %1: %2",
+    "other": "%Ln boeken worden overgeslagen, omdat ze elke keer op dezelfde manier mislukten. Het laatste, %1: %2"
+  },
+  "After three books fail in a row for the same reason that is no book's own, such as an AI server the hub can't reach, the work stops. It is said once, with why and what to do, on the shelf, in {library.hubs} and by `omabook hub status`. Try Again there, or `omabook hub retry`, takes it up at once; the hub also tries one book every six hours, and goes on when its settings change. A book that fails three times for a reason of its own is left alone until you try again.": "Als drie boeken na elkaar mislukken om dezelfde reden, die niet aan een boek ligt, zoals een AI-server die de hub niet bereikt, stopt het werk. Dat wordt één keer gezegd, met de reden en wat je kunt doen, op de plank, in {library.hubs} en door `omabook hub status`. Opnieuw proberen daar, of `omabook hub retry`, pakt het meteen weer op; de hub probeert ook elke zes uur één boek en gaat verder als zijn instellingen veranderen. Een boek dat drie keer om een eigen reden mislukt, wordt overgeslagen tot je het opnieuw probeert.",
+  "Asking %1 to try its work again…": "%1 vragen zijn werk opnieuw te proberen…",
+  "Background work has stopped, as it kept failing: %1": "Het werk op de achtergrond is gestopt, omdat het steeds mislukte: %1",
+  "Check that the AI server is running and that the hub can reach it at the address in its config.json: inside a container, localhost is the container itself.": "Controleer of de AI-server draait en of de hub hem bereikt op het adres in zijn config.json: in een container is localhost de container zelf.",
+  "Check the AI set in the hub's config.json; the hub's log says more.": "Controleer de AI die in de config.json van de hub is ingesteld; het logboek van de hub zegt meer.",
+  "Choose a model in the hub's config.json that its AI server has, and that can answer with the JSON asked for.": "Kies in de config.json van de hub een model dat zijn AI-server heeft en dat met de gevraagde JSON kan antwoorden.",
+  "Give the hub a key its AI server accepts.": "Geef de hub een sleutel die zijn AI-server accepteert.",
+  "Have the selected hub try its failed work again": "De gekozen hub zijn mislukte werk opnieuw laten proberen",
+  "Hubs…": "Hubs…",
+  "See that the hub's disk has room and that its state folder can be written.": "Kijk of er ruimte is op de schijf van de hub en of zijn statusmap beschrijfbaar is.",
+  "The hub %1 has stopped its background work: %2": "De hub %1 is gestopt met zijn werk op de achtergrond: %2",
+  "The hub at %1 takes up its work again.": "De hub op %1 pakt zijn werk weer op.",
+  "Wait until the AI service takes requests again, or see to its quota.": "Wacht tot de AI-dienst weer verzoeken aanneemt, of kijk naar zijn quotum.",
+  "When the hub's work keeps failing": "Als het werk van de hub blijft mislukken"
 }

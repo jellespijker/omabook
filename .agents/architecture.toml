@@ -138,6 +138,7 @@ modules = [
   "loanops",
   "asread", "scansettling",
   "copyops",
+  "hubgraphjob", "hubstreak",
 ]
 
 # The two front ends are peers: neither includes the other. What both need
@@ -163,6 +164,7 @@ modules = [
   "aiupdatedesk",
   "chronologyhistorydesk",
   "copydesk",
+  "hubstanding",
 ]
 
 [layers.app]

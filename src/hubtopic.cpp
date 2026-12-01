@@ -57,6 +57,12 @@ QList<Manual::Section> hubSections() {
                     "computer unless hosted quick work is allowed there. The graph reaches your computers by the next "
                     "sync, and nothing past your place shows. {library.hubs} and `omabook hub status` say how far it "
                     "got; Cancel Work, or `omabook hub cancel`, stops it, keeping nothing of that book's job.")},
+        {Manual::tr("When the hub's work keeps failing"),
+         Manual::tr("After three books fail in a row for the same reason that is no book's own, such as an AI server the "
+                    "hub can't reach, the work stops. It is said once, with why and what to do, on the shelf, in "
+                    "{library.hubs} and by `omabook hub status`. Try Again there, or `omabook hub retry`, takes it up at "
+                    "once; the hub also tries one book every six hours, and goes on when its settings change. A book that "
+                    "fails three times for a reason of its own is left alone until you try again.")},
         {Manual::tr("Phones and e-readers from the hub"),
          Manual::tr("Phones… in {library.hubs} has the hub serve one of its libraries to KOReader and other apps "
                     "that read a catalog, always, with no computer awake. Choose where it may be reached (off until you "

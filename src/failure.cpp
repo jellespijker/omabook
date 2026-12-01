@@ -461,6 +461,12 @@ constexpr auto wordings = std::to_array<Wording>({
 
 QString Failure::codeName() const { return QString::fromLatin1(QMetaEnum::fromType<Code>().valueToKey(static_cast<int>(m_code))); }
 
+std::optional<Failure> Failure::named(const QString &name, const QStringList &arguments) {
+    bool known = false;
+    const int code = QMetaEnum::fromType<Code>().keyToValue(name.toLatin1().constData(), &known);
+    return known ? std::optional(Failure(static_cast<Code>(code), arguments)) : std::nullopt;
+}
+
 QString Failure::text() const {
     // Said words are not Omabook's, so there is nothing to translate.
     const Wording *const wording = wordingOf(m_code);

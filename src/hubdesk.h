@@ -69,6 +69,9 @@ class HubDesk : public QObject {
     // this computer's (#214): {"host", "there" (the hub's library), "here" (this computer's),
     // "dryRun"}, for pair() to pair them (#217); empty otherwise.
     Q_PROPERTY(QVariantMap unpaired READ unpaired NOTIFY changed)
+    // The hubs whose background work has stopped (#329), for the shelf to say, but for those put away:
+    // [{"host", "since", "waiting", "why", "todo"}].
+    Q_PROPERTY(QVariantList troubles READ troubles NOTIFY changed)
 
 public:
     // The hubs as this computer reaches them: HubLinks, or a test's hub.
@@ -100,6 +103,8 @@ public:
         ServeService::Where service = ServeService::usual();
         std::chrono::milliseconds every = std::chrono::seconds(30);
         HubAutoSync::Times times = {};
+        // How often each hub is asked how its background work goes, for the shelf to say when it stopped (#329).
+        std::chrono::minutes workEvery = std::chrono::minutes(15);
     };
 
     // This computer's links, kept in `folder`, signed by the person kept for the library at `root`.
@@ -123,6 +128,7 @@ public:
     [[nodiscard]] QVariantMap unpaired() const { return m_unpaired; }
     [[nodiscard]] bool automatic() const noexcept { return m_auto != nullptr; }
     [[nodiscard]] bool background() const;
+    [[nodiscard]] QVariantList troubles() const;
 
     // Each hub asked again how it stands.
     Q_INVOKABLE void refresh();
@@ -144,6 +150,10 @@ public:
     Q_INVOKABLE void setDevices(const QString &host, const QVariantMap &options, const QString &password, bool newToken);
     // Stops the background work under way on the hub at `host` (#192), keeping nothing of it.
     Q_INVOKABLE void cancelWork(const QString &host);
+    // Has the hub at `host` try its failed work again (#329).
+    Q_INVOKABLE void retryWork(const QString &host);
+    // What `troubles` lists now is said on the shelf no more; a new stop is.
+    Q_INVOKABLE void putTroublesAway();
     // What was said is said no more.
     Q_INVOKABLE void clear();
     // Automatic sync with the hub at `host` switched on or off; on, it syncs at once when due.
@@ -153,6 +163,10 @@ public:
 
     // Syncs with the hub that is due, if one is, nothing else is being done and nothing says to wait.
     void tick();
+    // Asks each hub how its background work goes, when it is time to and nothing says to wait (#329): quietly,
+    // beside whatever else is being done.
+    void checkWork();
+    [[nodiscard]] bool checking() const { return m_check.isRunning(); }
     // The library in use changed; the person did something in the window; the network is back.
     void libraryChanged();
     void touched();
@@ -179,13 +193,13 @@ private:
     void sync(const QString &host, bool dryRun, bool pair);
     void work(const QString &doing, const QString &host, std::function<Outcome()> job);
     void finish(const QString &doing, const QString &host, const Outcome &outcome);
-    // How the hub at `host` stands, asked on the worker.
-    [[nodiscard]] static QVariantMap standing(const Hubs &hubs, const QString &host);
 
     std::unique_ptr<Hubs> m_hubs;
     QList<HubLinks::Hub> m_linked;
     QMap<QString, QVariantMap> m_states; // by host
-    QFuture<void> m_job;
+    QFuture<void> m_job, m_check;
+    QDateTime m_checked;
+    QMap<QString, QString> m_putAway; // by host, the "since" of the stop put away
     QVariantMap m_synced, m_unpaired;
     QString m_doing, m_doingHost, m_status;
     bool m_failed = false;

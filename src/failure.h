@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include <QtTypes>
+#include <optional>
 #include <utility>
 
 #include "failurecode.h"
@@ -24,6 +25,8 @@ public:
     Failure(Code code, QStringList arguments, qint64 count = -1) : m_code(code), m_arguments(std::move(arguments)), m_count(count) {}
     explicit Failure(Code code) : m_code(code) {}
     [[nodiscard]] static Failure said(const QString &words) { return {Code::Said, {words}}; }
+    // The failure of the code named `name` (codeName()) with these arguments, as another Omabook told it; none for a name unknown here.
+    [[nodiscard]] static std::optional<Failure> named(const QString &name, const QStringList &arguments);
 
     [[nodiscard]] Code code() const { return m_code; }
     // The code's own name ("HubWorkUnfinished"): what a report tells it by, with none of its words.

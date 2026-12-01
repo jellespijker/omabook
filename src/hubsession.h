@@ -20,7 +20,7 @@
 //   hub:      {"ok": true, "protocol": 1, "computer": "laptop", "version": "0.10.0",
 //              "requests": ["computers", "devices", "devices-set", "forget", "hello", "observer-add",
 //                           "observer-remove", "observers", "snapshots", "status", "sync", "unlink", "work",
-//                           "work-cancel"]}
+//                           "work-cancel", "work-retry"]}
 //
 // The first line must be that hello, in the protocol the hub speaks; anything
 // else ends the session with {"ok": false, "error": ..., "protocol": 1}. The
@@ -33,7 +33,7 @@
 // away, as `omabook hub forget` does on the hub, #189, answered with the observers it had added, which stay) are
 // answered here; the hub's own requests the session hands on
 // (relayed(): `status`, `snapshots` and its warnings (#184), `sync` (HubSync, #188), and the hub's
-// background work, `work` and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
+// background work, `work`, `work-retry` (#329) and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
 // `devices-set` (HubDevices, #193)) go to the daemon (ADR 0013) with
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is

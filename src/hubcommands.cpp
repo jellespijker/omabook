@@ -10,6 +10,7 @@
 #include <QTime>
 #include <chrono>
 #include <cstdio>
+#include <expected>
 #include <functional>
 #include <optional>
 #include <print>
@@ -31,6 +32,7 @@
 #include "hubsession.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
+#include "hubstreak.h"
 #include "hubsync.h"
 #include "hubwork.h"
 #include "log.h"
@@ -235,10 +237,20 @@ void printSnapshots(const QJsonObject &snapshots) {
 }
 
 // What the hub's background work is doing (#192): the job under way and how far it got, what waits, or why nothing can be done.
-void printWork(const QJsonObject &work) {
+void printWork(const QJsonObject &work, const QString &host) {
     if (work.isEmpty())
         return;
     const int waiting = work.value("waiting"_L1).toInt();
+    // Stopped (#329): why and what to do, once, rather than each book's failure.
+    if (const QJsonObject stopped = work.value("stopped"_L1).toObject(); !stopped.isEmpty()) {
+        const HubStreak::Told told = HubStreak::told(stopped);
+        printLine(stdout, u"Work: stopped since %1, as jobs keep failing, with %2 books waiting: %3"_s.arg(
+                              stopped["since"_L1].toString(), QString::number(waiting), told.why));
+        printLine(stdout, u"  What to do: %1"_s.arg(told.todo));
+        printLine(stdout, u"  Then omabook hub retry%1; it also tries one book again by itself at %2."_s.arg(
+                              host.isEmpty() ? QString() : u' ' + host, stopped["next"_L1].toString()));
+        return;
+    }
     const QString more = waiting > 0 ? u", and %1 more waiting"_s.arg(waiting) : QString();
     if (const QJsonObject running = work.value("running"_L1).toObject(); !running.isEmpty())
         printLine(stdout, u"Work: building the graph of %1 (%2 of %3 requests, by %4)%5. omabook hub cancel stops it."_s.arg(
@@ -251,6 +263,10 @@ void printWork(const QJsonObject &work) {
     for (const auto &done : work.value("last"_L1).toArray())
         if (const QString outcome = done["outcome"_L1].toString(); outcome == "failed"_L1)
             printLine(stdout, u"  - The graph of %1 failed: %2"_s.arg(done["title"_L1].toString(), done["said"_L1].toString()));
+    if (const QJsonObject givenUp = work.value("given_up"_L1).toObject(); !givenUp.isEmpty())
+        printLine(stdout, u"  Books left alone after failing the same way %1 times: %2 (omabook hub retry%3 tries them again)."_s.arg(
+                              QString::number(HubStreak::attempts), QString::number(givenUp["count"_L1].toInt()),
+                              host.isEmpty() ? QString() : u' ' + host));
 }
 
 // What the hub keeps, as its status says, and how to make the first library when it keeps none (#294).
@@ -296,28 +312,40 @@ int status(const QCommandLineParser &parser, const QStringList &words) {
         return 0;
     printLibraries(answer);
     printSnapshots(answer.value("snapshots"_L1).toObject());
-    printWork(answer.value("work"_L1).toObject());
+    printWork(answer.value("work"_L1).toObject(), words.value(0));
     return 0;
+}
+
+// One request of the hub at <host>, or of this one without: its answer, or why it wasn't done.
+[[nodiscard]] std::expected<QJsonObject, Failure> askedOf(const QStringList &words, const QJsonObject &request) {
+    if (!words.isEmpty())
+        return HubLinks().ask(words.first(), request);
+    Asking daemon(HubPlace::usual().socket());
+    if (!daemon.connected())
+        return std::unexpected(Failure(Failure::Code::HubNotRunning, {HubPlace::usual().socket()}));
+    QJsonObject answer = QJsonDocument::fromJson(daemon.ask(compact(request))).object();
+    if (!answer.value("ok"_L1).toBool())
+        return std::unexpected(Failure::said(answer.value("error"_L1).toString()));
+    return answer;
 }
 
 // The job under way on the hub stopped (#192), on this hub or the one at <host>.
 int cancel(const QStringList &words) {
-    QJsonObject answer;
-    if (!words.isEmpty()) {
-        const auto asked = HubLinks().ask(words.first(), {{"request", "work-cancel"}});
-        if (!asked)
-            return failLine(asked.error().text());
-        answer = *asked;
-    } else {
-        Asking daemon(HubPlace::usual().socket());
-        if (!daemon.connected())
-            return failLine(Failure(Failure::Code::HubNotRunning, {HubPlace::usual().socket()}).text());
-        answer = QJsonDocument::fromJson(daemon.ask(compact({{"request", "work-cancel"}}))).object();
-    }
-    if (!answer.value("ok"_L1).toBool())
-        return failLine(answer.value("error"_L1).toString());
-    printLine(stdout, answer.value("cancelled"_L1).toBool() ? u"The hub's work under way is stopped; nothing of it is kept."_s
-                                                            : u"The hub has no work under way."_s);
+    const auto answer = askedOf(words, {{"request", "work-cancel"}});
+    if (!answer)
+        return failLine(answer.error().text());
+    printLine(stdout, answer->value("cancelled"_L1).toBool() ? u"The hub's work under way is stopped; nothing of it is kept."_s
+                                                             : u"The hub has no work under way."_s);
+    return 0;
+}
+
+// The hub's failed work taken up again at once (#329), once what was wrong is mended.
+int retry(const QStringList &words) {
+    const auto answer = askedOf(words, {{"request", "work-retry"}});
+    if (!answer)
+        return failLine(answer.error().text());
+    printLine(stdout, u"The hub takes up its work again; failures forgotten: %1. omabook hub status says how it goes."_s.arg(
+                          answer->value("retried"_L1).toInt()));
     return 0;
 }
 
@@ -335,6 +363,7 @@ int runHubCli(const QStringList &arguments) {
         "the hub's session; remove <host> takes it off again, computers <host> lists the hub's computers, and forget <host> "
         "<computer> takes another of them off. On the hub, computers lists them and forget <computer> takes one's key away; "
         "cancel [<host>] stops the hub's background work under way (status says what it is doing), keeping nothing of it; "
+        "retry [<host>] takes up work that failed or stopped again at once; "
         "sync [<host>] syncs this library with the hub, as omabook sync <host> does (--dry-run first, to see what it would "
         "do; --pair, once, for a library the hub's isn't paired with yet; --auto on|off to sync with it by itself, and --background on|off "
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
@@ -344,8 +373,9 @@ int runHubCli(const QStringList &arguments) {
         "take no host; observe is what such a key runs there."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(
-        u"what"_s, u"run | status [<host>] | cancel [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "
-                   "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+        u"what"_s,
+        u"run | status [<host>] | cancel [<host>] | retry [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "
+        "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
     parser.addOption({u"json"_s, u"With status, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});
@@ -370,6 +400,8 @@ int runHubCli(const QStringList &arguments) {
         return status(parser, words);
     if (what == u"cancel"_s && words.size() <= 1)
         return cancel(words);
+    if (what == u"retry"_s && words.size() <= 1)
+        return retry(words);
     if (!words.isEmpty() || !QStringList{u"run"_s, u"session"_s}.contains(what))
         return failLine(parser.helpText().trimmed());
     if (what == u"run"_s)

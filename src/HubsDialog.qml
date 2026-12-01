@@ -116,6 +116,9 @@ AppPopup {
             else if (event.key === Qt.Key_C && plain && dialog.idle && dialog.picked && dialog.picked.work
                      && dialog.picked.work.running)
                 hubsDesk.cancelWork(dialog.picked.host)
+            else if (event.key === Qt.Key_T && plain && dialog.idle && dialog.picked && dialog.picked.work
+                     && (dialog.picked.work.stopped || dialog.picked.work.given_up))
+                hubsDesk.retryWork(dialog.picked.host)
             else if ((event.key === Qt.Key_S || event.key === Qt.Key_P) && plain && dialog.idle && dialog.picked
                      && dialog.picked.state === "reachable")
                 hubsDesk.syncNow(dialog.picked.host, event.key === Qt.Key_P)
@@ -156,6 +159,7 @@ AppPopup {
                 : hubsDesk.doing === "forget" ? qsTr("Taking the computer's key off %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "sync" ? qsTr("Syncing with %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "preview" ? qsTr("Seeing what a sync with %1 would do…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "retry" ? qsTr("Asking %1 to try its work again…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "cancel" ? qsTr("Stopping the work under way on %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "auto" ? qsTr("Syncing with %1 by itself…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "background" ? qsTr("Asking systemd for the background service…")
@@ -248,6 +252,7 @@ AppPopup {
                 onUnlinkLeft: dialog.unlinking = ""
                 onUnlinkSure: dialog.sure()
                 onCancelWanted: hubsDesk.cancelWork(modelData.host)
+                onRetryWanted: hubsDesk.retryWork(modelData.host)
             }
         }
 

@@ -22,6 +22,7 @@ public:
         QString said;               // why, in English
         QString code;               // the failure's (Failure::codeName); empty for none, and from before it was kept
         QDateTime at;
+        int attempts = 0; // how often it failed with that code, one after the other (#329); counted by note()
     };
 
     static constexpr std::chrono::hours retry{1};
@@ -35,6 +36,10 @@ public:
     [[nodiscard]] bool due(const QString &key, const QDateTime &now) const;
     // Notes how it went, and writes the file.
     void note(const QString &key, Kept kept);
+    // Forgets the failures, of `code` alone unless it is empty, so that those jobs are due at once (#329); how many.
+    int forgive(const QString &code = {});
+    // Those left alone for failing HubStreak::attempts times the same way, in no order (#329).
+    [[nodiscard]] QList<Kept> givenUp() const;
 
     // The latest `most`, the latest first, as the status tells them.
     [[nodiscard]] QJsonArray latest(qsizetype most) const;

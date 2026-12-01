@@ -19,6 +19,7 @@
 #include "graphbuilt.h"
 #include "hublinks.h"
 #include "hubschedule.h"
+#include "hubstreak.h"
 #include "hubworklog.h"
 
 class HubKeeper;
@@ -45,8 +46,13 @@ class Library;
 // in one turn. So a job cancelled, failed or overtaken by a change to the
 // same book leaves nothing of itself behind.
 //
+// Jobs that keep failing for a reason that is the hub's, not the book's, stop
+// the work (HubStreak, #329), and a book that keeps failing for one of its own
+// is left alone; both until a person says to try again or the settings change.
+//
 // Asked over the daemon's socket, and through a computer's session:
 //   {"request": "work"}: what it is doing and has done (status());
+//   {"request": "work-retry"}: the failures forgotten and the work taken up again ({"retried": how many failed});
 //   {"request": "work-cancel"}: the job under way stopped ({"cancelled": whether there was one}).
 class HubWork {
 public:
@@ -104,16 +110,20 @@ public:
     [[nodiscard]] HubSchedule::Job job();
     // Stops the job under way, keeping nothing of it; false when none was.
     bool cancel();
+    // Forgets what failed and goes on at once (#329): how many failures were forgotten.
+    int retryNow();
     [[nodiscard]] bool busy() const;
 
     // {"running": {library, book, title, kind: "graph", capability: "quick",
     //  model, done, total, started} while a job is under way, "waiting": how
     //  many more are due, "unavailable": the quick capability's status when
     //  the hub has no model for it, "last": [{library, book, title, outcome
-    //  ("done", "skipped", "failed", "cancelled"), at, said}], the latest first}.
+    //  ("done", "skipped", "failed", "cancelled"), at, said}], the latest first,
+    //  "stopped" while the work is stopped (HubStreak::toJson, with "waiting"),
+    //  "given_up": {count, title and said of the latest} for books left alone}.
     [[nodiscard]] QJsonObject status() const;
     [[nodiscard]] Standing standing() const;
-    // "work" and "work-cancel".
+    // "work", "work-retry" and "work-cancel".
     void addTo(HubRequests &requests);
 
 private:
@@ -140,11 +150,14 @@ private:
     [[nodiscard]] std::expected<QJsonObject, Failure> lay(const Started &started, const QStringList &answers);
     void note(const Job &job, const QString &outcome, const QString &said = {}, const QString &code = {});
     void failed(const Job &job, const Failure &why);
+    // The stop and the failures forgotten.
+    int forgetFailures();
     // What the library says of the book's graph now: that this hub is building it, built it or stopped.
     [[nodiscard]] GraphBuilt::Mark says(GraphBuilt::State state) const;
 
     HubKeeper &m_keeper;
     HubWorkLog m_log; // what it has done
+    HubStreak m_streak;
     QString m_scratch, m_settings, m_name;
     std::unique_ptr<Library> m_copy; // the worker's while it runs
     std::atomic_bool m_stop{false};

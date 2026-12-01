@@ -3712,5 +3712,24 @@
   "Bringing back from an e-reader": "Rapporter d'une liseuse",
   "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Liseuse montée, Rapporter dans {library.devices} ramène dans la bibliothèque les surlignements, notes et signets qui y ont été faits, depuis KOReader, le lecteur d'une Kobo ou les coupures d'une Kindle, avec l'endroit où chaque livre a été lu. Chacun vient une fois, et un que vous avez retiré ici ne revient pas. `omabook device take <dossier>` fait de même depuis un terminal.",
   "Bring back what you read on an e-reader": "Rapporter ce que vous avez lu sur une liseuse",
-  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Liseuse montée, Rapporter dans {library.devices} ramène ses surlignements, notes et signets dans la bibliothèque, depuis KOReader, une Kobo ou une Kindle, avec jusqu'où vous avez lu chaque livre."
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Liseuse montée, Rapporter dans {library.devices} ramène ses surlignements, notes et signets dans la bibliothèque, depuis KOReader, une Kobo ou une Kindle, avec jusqu'où vous avez lu chaque livre.",
+  "%Ln books are left alone, having failed the same way each time. The last, %1: %2": {
+    "one": "%Ln livre est laissé de côté, ayant échoué chaque fois de la même façon. Le dernier, %1 : %2",
+    "many": "%Ln de livres sont laissés de côté, ayant échoué chaque fois de la même façon. Le dernier, %1 : %2",
+    "other": "%Ln livres sont laissés de côté, ayant échoué chaque fois de la même façon. Le dernier, %1 : %2"
+  },
+  "After three books fail in a row for the same reason that is no book's own, such as an AI server the hub can't reach, the work stops. It is said once, with why and what to do, on the shelf, in {library.hubs} and by `omabook hub status`. Try Again there, or `omabook hub retry`, takes it up at once; the hub also tries one book every six hours, and goes on when its settings change. A book that fails three times for a reason of its own is left alone until you try again.": "Quand trois livres échouent de suite pour la même raison, qui ne tient à aucun livre, par exemple un serveur d'IA que le hub n'atteint pas, le travail s'arrête. C'est dit une seule fois, avec la raison et quoi faire, sur l'étagère, dans {library.hubs} et par `omabook hub status`. Réessayer, là ou avec `omabook hub retry`, le reprend aussitôt ; le hub essaie aussi un livre toutes les six heures et continue quand ses réglages changent. Un livre qui échoue trois fois pour une raison qui lui est propre est laissé de côté jusqu'à ce que vous réessayiez.",
+  "Asking %1 to try its work again…": "Demande à %1 de réessayer son travail…",
+  "Background work has stopped, as it kept failing: %1": "Le travail en arrière-plan s'est arrêté, car il échouait sans cesse : %1",
+  "Check that the AI server is running and that the hub can reach it at the address in its config.json: inside a container, localhost is the container itself.": "Vérifiez que le serveur d'IA tourne et que le hub l'atteint à l'adresse indiquée dans son config.json : dans un conteneur, localhost est le conteneur lui-même.",
+  "Check the AI set in the hub's config.json; the hub's log says more.": "Vérifiez l'IA réglée dans le config.json du hub ; son journal en dit plus.",
+  "Choose a model in the hub's config.json that its AI server has, and that can answer with the JSON asked for.": "Choisissez dans le config.json du hub un modèle que son serveur d'IA possède et qui sait répondre avec le JSON demandé.",
+  "Give the hub a key its AI server accepts.": "Donnez au hub une clé que son serveur d'IA accepte.",
+  "Have the selected hub try its failed work again": "Faire réessayer au hub sélectionné son travail échoué",
+  "Hubs…": "Hubs…",
+  "See that the hub's disk has room and that its state folder can be written.": "Vérifiez que le disque du hub a de la place et que son dossier d'état est accessible en écriture.",
+  "The hub %1 has stopped its background work: %2": "Le hub %1 a arrêté son travail en arrière-plan : %2",
+  "The hub at %1 takes up its work again.": "Le hub à %1 reprend son travail.",
+  "Wait until the AI service takes requests again, or see to its quota.": "Attendez que le service d'IA accepte à nouveau les requêtes, ou voyez son quota.",
+  "When the hub's work keeps failing": "Quand le travail du hub échoue sans cesse"
 }

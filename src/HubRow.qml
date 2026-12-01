@@ -24,6 +24,7 @@ Rectangle {
     signal unlinkLeft()
     signal unlinkSure()
     signal cancelWanted()
+    signal retryWanted()
     signal phonesWanted()
 
     readonly property var hub: modelData
@@ -32,6 +33,9 @@ Rectangle {
     readonly property var warnings: hub.warnings || []
     // The job under way on the hub, when there is one.
     readonly property var working: hub.work && hub.work.running ? hub.work.running : null
+    // Its background work stopped for jobs failing (#329), and the books left alone for failing on their own.
+    readonly property var stopped: hub.state === "reachable" && hub.work && hub.work.stopped ? hub.work.stopped : null
+    readonly property var givenUp: hub.state === "reachable" && hub.work && hub.work.given_up ? hub.work.given_up : null
     // The last sync with this hub, or its preview, when there was one.
     readonly property var synced: hubsDesk.synced.host === hub.host ? hubsDesk.synced : null
     readonly property bool refused: !!hub.autoRefused
@@ -108,11 +112,32 @@ Rectangle {
             }
             Detail {
                 objectName: "hubWork"
-                visible: row.hub.state === "reachable" && row.hub.work !== undefined
+                visible: row.hub.state === "reachable" && row.hub.work !== undefined && row.stopped === null
                 text: row.working ? qsTr("Building the graph of %1: %2 of %3 requests.").arg(row.working.title).arg(row.working.done).arg(row.working.total)
                     : row.hub.work && row.hub.work.unavailable ? qsTr("No background work: the hub has no model for quick work. %1").arg(row.hub.work.unavailable.message)
                     : row.hub.work && row.hub.work.waiting > 0 ? qsTr("%Ln books wait for their graph.", "", row.hub.work.waiting)
                     : qsTr("No background work under way.")
+            }
+            Label {
+                objectName: "hubWorkStopped"
+                visible: row.stopped !== null
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: theme.colors.red
+                font.bold: true
+                text: row.stopped === null ? ""
+                    : qsTr("Background work has stopped, as it kept failing: %1").arg(row.hub.work.stoppedWhy)
+                      + "\n" + row.hub.work.stoppedTodo
+                      + "\n" + qsTr("%Ln books wait for their graph.", "", row.stopped.waiting)
+            }
+            Detail {
+                objectName: "hubWorkGivenUp"
+                visible: row.givenUp !== null
+                textFormat: Text.PlainText
+                color: theme.colors.orange
+                text: row.givenUp === null ? ""
+                    : qsTr("%Ln books are left alone, having failed the same way each time. The last, %1: %2", "", row.givenUp.count).arg(row.givenUp.title).arg(row.givenUp.said)
             }
             Repeater {
                 model: row.hub.state === "reachable" ? row.warnings : []
@@ -217,6 +242,13 @@ Rectangle {
                     enabled: !row.busy
                     text: qsTr("Cancel Work")
                     onClicked: row.cancelWanted()
+                }
+                AppButton {
+                    objectName: "hubRetryWork"
+                    visible: !row.unlinking && (row.stopped !== null || row.givenUp !== null)
+                    enabled: !row.busy
+                    text: qsTr("Try Again")
+                    onClicked: row.retryWanted()
                 }
                 AppButton {
                     objectName: "hubShowComputers"

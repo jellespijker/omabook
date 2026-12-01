@@ -305,6 +305,13 @@ enum class Code : std::uint16_t {
     HubObserversUnread,  // {the file}: the list of observers is there and can't be read
     HubWorkNoCopy,       // {library, why}: the copy the hub works on couldn't be made or opened
     HubNoObservers,      // {host}: its Omabook is from before observers
+    // What to do when the hub's background work stopped (#329).
+    HubFixReach, // {}: its AI server doesn't answer
+    HubFixKey,   // {}: no key, or one refused
+    HubFixModel, // {}: no such model, or one that can't do the work
+    HubFixLimit, // {}: over a rate or a quota
+    HubFixAi,    // {}: anything else of the AI
+    HubFixDisk,  // {}: the hub can't write where it works
     // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
     DetailsUnreadable,  // {file}
     DetailsNotAnObject, // {file}

@@ -1,29 +1,25 @@
 #include "hubwork.h"
 
+#include <QCryptographicHash>
 #include <QDir>
-#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QScopeGuard>
-#include <QTimer>
 #include <algorithm>
 #include <ranges>
 #include <span>
 #include <tuple>
 #include <utility>
 
-#include "aicall.h"
 #include "aicapability.h"
 #include "airegistry.h"
-#include "bookops.h"
 #include "formats.h"
 #include "graphbatch.h"
 #include "graphbuilder.h"
-#include "graphdescribe.h"
-#include "graphlinks.h"
 #include "hubclaims.h"
+#include "hubgraphjob.h"
 #include "hubkeeper.h"
 #include "hubrequests.h"
 #include "library.h"
@@ -45,89 +41,10 @@ void startLocal(const QString &file) {
         settings.setCapabilities(Capabilities::fresh());
 }
 
-// How often a request under way looks whether the job was cancelled.
-constexpr auto looking = std::chrono::milliseconds(200);
-
-// One request answered by the model the settings give quick work, waited
-// for, unless `stop` comes first: then it is let go of, unanswered.
-[[nodiscard]] std::expected<QString, Failure> asked(const Settings &settings, const AiRequest &request, const std::atomic_bool &stop) {
-    auto provider = AiRegistry::answers(settings);
-    if (!provider)
-        return std::unexpected(provider.error());
-    AiCall call(std::move(*provider));
-    QEventLoop loop;
-    std::expected<QString, Failure> answer = std::unexpected(Failure(Failure::Code::HubWorkCancelled));
-    bool over = false; // it may be told before the loop runs
-    QObject::connect(&call, &AiCall::done, &loop, [&](const QString &text) {
-        answer = text;
-        over = true;
-        loop.quit();
-    });
-    QObject::connect(&call, &AiCall::failed, &loop, [&](const Failure &failure) {
-        answer = std::unexpected(failure);
-        over = true;
-        loop.quit();
-    });
-    QTimer watch;
-    QObject::connect(&watch, &QTimer::timeout, &loop, [&] {
-        if (!stop)
-            return;
-        call.cancel();
-        answer = std::unexpected(Failure(Failure::Code::HubWorkCancelled));
-        loop.quit();
-    });
-    watch.start(looking);
-    call.ask(request);
-    if (!over)
-        loop.exec();
-    return answer;
-}
-
-struct Built {
-    int requests = 0, nodes = 0, edges = 0;
-    bool complete = false;
-};
-
-// Then the chapters of it read are described, as the hub's setting says (#342).
-// Last, so that a description that fails, or asks otherwise when its answers are
-// laid in, costs the graph nothing; the next build asks again.
-[[nodiscard]] int describe(const Library &library, const Document &document, qint64 book, const GraphBuild::Asker &ask, bool describes) {
-    const auto upTo = GraphBuild::builtTo(library, book);
-    return upTo ? GraphDescribe::after(library, document, *upTo, ask, describes).requests : 0;
-}
-
-// The graph of a book built whole in `library`, then compared with the other
-// books: the same for the copy the model is asked over and for the library
-// its answers are laid into, so both ask the same things in the same order.
-[[nodiscard]] Built buildWhole(Library &library, const Document &document, qint64 book, const GraphBuild::Asker &ask,
-                               const std::function<void(int requests)> &said = {}) {
-    const GraphPlace end{book, document.count() - 1, 1.0};
-    const GraphBuild::Built built = GraphBuild::build(library, document, book, end, ask, {.said = [&said](const GraphBuild::Built &now) {
-                                                          if (said)
-                                                              said(now.requests);
-                                                      },
-                                                      // A hub asks Wikidata nothing (#321).
-                                                      .lookUp = false});
-    Built done{.requests = built.requests, .nodes = built.nodes, .edges = built.edges, .complete = built.complete};
-    if (!built.complete)
-        return done;
-    const GraphLinks::Connected connected = GraphLinks::connect(library, book, ask);
-    done.requests += connected.asked ? 1 : 0;
-    done.nodes += connected.topics;
-    done.edges += connected.links + 2 * connected.topics;
-    return done;
-}
-
-// The file a book is read from, and its hash; nothing for a book with none Omabook reads.
-[[nodiscard]] std::optional<std::pair<QString, QString>> fileOf(const Library &library, qint64 book) {
-    QString error;
-    const QString path = BookOps::readableFile(library, book, &error);
-    if (path.isEmpty())
-        return std::nullopt;
-    const QList<FormatFile> files = library.formatFiles(book);
-    const auto file = std::ranges::find_if(
-        files, [&path](const FormatFile &one) { return QFileInfo(one.path).canonicalFilePath() == QFileInfo(path).canonicalFilePath(); });
-    return std::pair{path, file != files.end() && !file->hash.isEmpty() ? file->hash : Library::hashFile(path)};
+// What the settings say now, to tell when they change (#329).
+[[nodiscard]] QByteArray digest(const QString &file) {
+    QFile read(file);
+    return read.open(QIODevice::ReadOnly) ? QCryptographicHash::hash(read.readAll(), QCryptographicHash::Sha256).toHex() : QByteArray();
 }
 
 [[nodiscard]] QJsonValue placeJson(const std::optional<GraphPlace> &place) {
@@ -139,8 +56,8 @@ struct Built {
 QString HubWork::Job::key() const { return QStringList{id, hash, Capabilities::name(Capability::Quick), model}.join(u'|'); }
 
 HubWork::HubWork(HubKeeper &keeper, QString stateFolder, QString settingsFile, QString name)
-    : m_keeper(keeper), m_log(QDir(stateFolder).filePath(u"work.json"_s)), m_scratch(QDir(stateFolder).filePath(u"work"_s)),
-      m_settings(std::move(settingsFile)), m_name(std::move(name)) {}
+    : m_keeper(keeper), m_log(QDir(stateFolder).filePath(u"work.json"_s)), m_streak(QDir(stateFolder).filePath(u"work-stopped.json"_s)),
+      m_scratch(QDir(stateFolder).filePath(u"work"_s)), m_settings(std::move(settingsFile)), m_name(std::move(name)) {}
 
 HubWork::~HubWork() {
     // The worker's copy of a library is its own to close: let it finish first.
@@ -166,7 +83,7 @@ std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
             for (const Book &book : library->books()) {
                 if (book.formats.isEmpty())
                     continue;
-                const auto file = fileOf(*library, book.id);
+                const auto file = HubGraphJob::fileOf(*library, book.id);
                 if (!file)
                     continue;
                 Job job{.library = QFileInfo(library->root()).fileName(),
@@ -195,12 +112,21 @@ std::expected<void, Failure> HubWork::look() {
         const std::scoped_lock lock(m_lock);
         m_unavailable = quick.available ? QJsonObject() : quick.toJson();
     }
+    // Settings changed since the work stopped: whatever was wrong may be mended.
+    if (m_streak.settingsChanged(digest(m_settings)))
+        std::ignore = forgetFailures();
     // Nothing is asked of a model the hub may not use: the status says why.
     if (!quick.available)
         return {};
     const auto jobs = due(quick.model.isEmpty() ? quick.provider : quick.provider + u'/' + quick.model);
     if (!jobs)
         return std::unexpected(jobs.error());
+    // Stopped, and not yet time to try one again: they all wait.
+    if (!m_streak.mayStart(QDateTime::currentDateTime())) {
+        const std::scoped_lock lock(m_lock);
+        m_waiting = *jobs;
+        return {};
+    }
     for (const auto &[index, job] : std::views::enumerate(*jobs)) {
         const auto started = prepare(job);
         if (!started)
@@ -226,7 +152,7 @@ std::optional<HubWork::Started> HubWork::prepare(const Job &job) {
         const GraphBatch::Plan plan = GraphBatch::plan(
             library, {.books = {job.book}, .whole = true, .again = false, .describes = Settings(m_settings).graphDescribes()});
         const GraphBatch::Plan::Item item = plan.items.value(0);
-        const auto file = fileOf(library, job.book);
+        const auto file = HubGraphJob::fileOf(library, job.book);
         if (!item.skipped.isEmpty() || !file) {
             note(job, u"skipped"_s, item.skipped);
             return QJsonObject();
@@ -286,7 +212,7 @@ HubWork::Result HubWork::run(const Started &started) {
             *why = Failure(Failure::Code::HubWorkCancelled).text();
             return false;
         }
-        const auto got = asked(settings, request, m_stop);
+        const auto got = HubGraphJob::asked(settings, request, m_stop);
         if (!got) {
             result.failure = got.error();
             *why = got.error().text();
@@ -296,12 +222,12 @@ HubWork::Result HubWork::run(const Started &started) {
         *answer = *got;
         return true;
     };
-    const Built built = buildWhole(*m_copy, **document, started.job.book, ask, [this](int requests) {
+    const auto built = HubGraphJob::buildWhole(*m_copy, **document, started.job.book, ask, [this](int requests) {
         const std::scoped_lock lock(m_lock);
         m_done = requests;
     });
     if (built.complete && !result.failure && !result.cancelled) {
-        const int more = describe(*m_copy, **document, started.job.book, ask, settings.graphDescribes());
+        const int more = HubGraphJob::describe(*m_copy, **document, started.job.book, ask, settings.graphDescribes());
         // What the description couldn't do is not the job's failure.
         result.failure.reset();
         const std::scoped_lock lock(m_lock);
@@ -335,8 +261,8 @@ std::expected<QJsonObject, Failure> HubWork::lay(const Started &started, const Q
             return true;
         };
         const Library::Batch batch(library);
-        const Built built = buildWhole(library, **document, started.job.book, again);
-        const int described = describe(library, **document, started.job.book, again, Settings(m_settings).graphDescribes());
+        const auto built = HubGraphJob::buildWhole(library, **document, started.job.book, again);
+        const int described = HubGraphJob::describe(library, **document, started.job.book, again, Settings(m_settings).graphDescribes());
         GraphBuilt::Mark mark = says(GraphBuilt::State::Built);
         if (const auto upTo = GraphBuild::builtTo(library, started.job.book))
             mark.to = upTo->inBook();
@@ -362,6 +288,11 @@ void HubWork::finish(const Started &started, const Result &result) {
         qCInfo(lcHub).noquote() << "The graph of" << started.job.title << "took in" << laid->value("nodes"_L1).toInt() << "things and"
                                 << laid->value("edges"_L1).toInt() << "ties.";
         note(started.job, u"done"_s);
+        // Back after a stop: what failed for that reason is due again at once.
+        if (const auto stoppedBy = m_streak.succeeded()) {
+            qCInfo(lcHub) << "The hub's background work goes on again.";
+            m_log.forgive(*stoppedBy);
+        }
         goOn = done = true;
     }
     // Not built here after all: a computer may build it as it is read.
@@ -388,10 +319,35 @@ bool HubWork::cancel() {
     return true;
 }
 
-void HubWork::failed(const Job &job, const Failure &why) { note(job, u"failed"_s, why.english(), why.codeName()); }
+void HubWork::failed(const Job &job, const Failure &why) {
+    note(job, u"failed"_s, why.english(), why.codeName());
+    // Said once: when the work stops, or stops for another reason.
+    if (m_streak.failed(why, digest(m_settings), QDateTime::currentDateTime()))
+        qCWarning(lcHub).noquote() << "The hub's background work has stopped, as jobs keep failing:" << why.english()
+                                   << "What to do:" << HubStreak::advice(why.code()).english();
+}
+
+int HubWork::forgetFailures() {
+    m_streak.resume();
+    return m_log.forgive();
+}
+
+int HubWork::retryNow() {
+    const int forgiven = forgetFailures();
+    // After the request is answered: looking goes through every library.
+    QMetaObject::invokeMethod(
+        &m_context,
+        [this] {
+            if (const auto looked = look(); !looked)
+                qCWarning(lcHub).noquote() << "The hub's work can't go on:" << looked.error().english();
+        },
+        Qt::QueuedConnection);
+    return forgiven;
+}
 
 void HubWork::note(const Job &job, const QString &outcome, const QString &said, const QString &code) {
-    if (outcome != "done"_L1 && outcome != "skipped"_L1)
+    // While stopped, a try that fails again is not said again.
+    if (outcome != "done"_L1 && outcome != "skipped"_L1 && !m_streak.stopped())
         qCWarning(lcHub).noquote() << "The graph of" << job.title << "in" << job.library << outcome << "-" << said;
     m_log.note(job.key(), {.library = job.library,
                            .id = job.id,
@@ -421,8 +377,18 @@ GraphBuilt::Mark HubWork::says(GraphBuilt::State state) const {
 
 QJsonObject HubWork::status() const {
     const QJsonArray last = m_log.latest(told);
+    const QList<HubWorkLog::Kept> givenUp = m_log.givenUp();
+    QJsonObject stopped = m_streak.toJson();
     const std::scoped_lock lock(m_lock);
     QJsonObject status{{"waiting", m_waiting.size()}, {"last", last}};
+    if (!stopped.isEmpty()) {
+        stopped.insert("waiting"_L1, m_waiting.size());
+        status.insert("stopped"_L1, stopped);
+    }
+    if (!givenUp.isEmpty()) {
+        const auto latest = std::ranges::max(givenUp, {}, &HubWorkLog::Kept::at);
+        status.insert("given_up"_L1, QJsonObject{{"count", givenUp.size()}, {"title", latest.title}, {"said", latest.said}});
+    }
     if (!m_unavailable.isEmpty())
         status.insert("unavailable"_L1, m_unavailable);
     if (m_running)
@@ -441,6 +407,10 @@ QJsonObject HubWork::status() const {
 
 void HubWork::addTo(HubRequests &requests) {
     requests.add(u"work"_s, [this](const QJsonObject &, HubKeeper &) -> std::expected<QJsonObject, Failure> { return status(); });
+    requests.add(u"work-retry"_s, [this](const QJsonObject &asked, HubKeeper &) -> std::expected<QJsonObject, Failure> {
+        qCInfo(lcHub).noquote() << asked.value("computer"_L1).toString(u"This hub"_s) << "asked for the work to be tried again.";
+        return QJsonObject{{"retried", retryNow()}};
+    });
     requests.add(u"work-cancel"_s, [this](const QJsonObject &, HubKeeper &) -> std::expected<QJsonObject, Failure> {
         return QJsonObject{{"cancelled", cancel()}};
     });

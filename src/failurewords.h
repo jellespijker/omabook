@@ -100,6 +100,15 @@ inline constexpr auto hub = std::to_array<Wording>({
         "lines in authorized_keys that run hub observe, and add them again.")},
     {Failure::Code::HubWorkNoCopy, tr("The hub couldn't make or open its copy of the library %1 to work on: %2")},
     {Failure::Code::HubNoObservers, tr("Omabook on the hub at %1 has no observers: update Omabook on the hub.")},
+    {Failure::Code::HubFixReach,
+     tr("Check that the AI server is running and that the hub can reach it at the address in its config.json: inside a container, "
+        "localhost is the container itself.")},
+    {Failure::Code::HubFixKey, tr("Give the hub a key its AI server accepts.")},
+    {Failure::Code::HubFixModel,
+     tr("Choose a model in the hub's config.json that its AI server has, and that can answer with the JSON asked for.")},
+    {Failure::Code::HubFixLimit, tr("Wait until the AI service takes requests again, or see to its quota.")},
+    {Failure::Code::HubFixAi, tr("Check the AI set in the hub's config.json; the hub's log says more.")},
+    {Failure::Code::HubFixDisk, tr("See that the hub's disk has room and that its state folder can be written.")},
 });
 
 // Of the snapshots and their destinations (#181 to #185, #292).
