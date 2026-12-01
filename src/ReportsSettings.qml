@@ -50,8 +50,8 @@ ColumnLayout {
             text: qsTr("What Is Sent")
             onClicked: {
                 prefs.close()
-                help.show()
-                help.goTo("reports")
+                help.need().show()
+                help.need().goTo("reports")
             }
         }
         AppButton {

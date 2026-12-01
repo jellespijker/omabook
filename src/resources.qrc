@@ -5,6 +5,7 @@
         <file alias="AppButton.qml">AppButton.qml</file>
         <file alias="WrapCheckBox.qml">WrapCheckBox.qml</file>
         <file alias="AppPopup.qml">AppPopup.qml</file>
+        <file alias="LazyDialog.qml">LazyDialog.qml</file>
         <file alias="BackButton.qml">BackButton.qml</file>
         <file alias="DialogActions.qml">DialogActions.qml</file>
         <file alias="DialogBody.qml">DialogBody.qml</file>

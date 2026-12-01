@@ -89,9 +89,9 @@ ApplicationWindow {
     readonly property bool working: work.busy
     readonly property string workingUnseen: work.unseen
     Working { id: work; reading: readerLoader.item; shelf: library }
-    function editBook(id) { if (id > 0) edit.show(id) }
-    function newBook() { edit.showNew() }
-    function lookUpBook(id) { if (id > 0) lookup.show(id) }
+    function editBook(id) { if (id > 0) edit.need().show(id) }
+    function newBook() { edit.need().showNew() }
+    function lookUpBook(id) { if (id > 0) lookup.need().show(id) }
     function removeBook(id) { if (id !== 0) removal.show(id) }
     function showLibraries() { libraries.open() }
     // The knowledge graph in place of the shelf: of one book, or of the
@@ -127,7 +127,7 @@ ApplicationWindow {
     }
     function showSettings() { prefs.open() }
     function showAiSettings() { aiSettings.open() }
-    function showHelp() { help.show() }
+    function showHelp() { help.need().show() }
     // The tour of the window ("tour"), or of what a release brought ("news"
     // since the version last seen, "allnews" for the newest again).
     readonly property bool touring: tour.running
@@ -206,8 +206,8 @@ ApplicationWindow {
     // Only the tidy's pass that sorts books into collections.
     function showCollectionSort() { tidyUp.show("collections") }
     // A new collection, its rule filled in when one is given; or one to change.
-    function newCollection(rule, parent) { collectionEditor.create(rule, parent || 0) }
-    function editCollection(id) { if (id) collectionEditor.change(id) }
+    function newCollection(rule, parent) { collectionEditor.need().create(rule, parent || 0) }
+    function editCollection(id) { if (id) collectionEditor.need().change(id) }
     // A collection published for others (the one shown when none is named), and one of theirs subscribed to.
     function showPublish(id) { publishing.show(id || backend.collection) }
     function showSubscribe() { subscribing.show() }
@@ -216,7 +216,7 @@ ApplicationWindow {
     function showSnapshots() { snapshotsPanel.open() }
     function showHubs() { hubs.open() }
     function showThemes() { if (theme.themes) themePicker.open() }
-    function showGraphBuild(id) { graphBuild.show(id) }
+    function showGraphBuild(id) { graphBuild.need().show(id) }
     function showAiUpdate(id) { aiUpdate.show(id) }
     function showAskLibrary() { askLibrary.open() }
     // The AI finds books for a question (a leading "?" is let go of).
@@ -249,7 +249,7 @@ ApplicationWindow {
         librarian.suggest()
     }
 
-    Key { command: "global.help"; onActivated: help.opened ? help.close() : help.show() }
+    Key { command: "global.help"; onActivated: help.opened ? help.close() : help.need().show() }
     // The help closes on the key that opened it, though it is a dialog.
     Shortcut { sequences: ["?", "F1"]; enabled: help.opened; onActivated: help.close() }
     Key { command: "global.quit"; onActivated: Qt.quit() }
@@ -262,7 +262,7 @@ ApplicationWindow {
     Key { command: "library.publish"; when: library.visible && backend.collections.length > 0; onActivated: win.showPublish(0) }
     Key { command: "library.subscribe"; when: library.visible; onActivated: win.showSubscribe() }
     // Shift+R, as over a book, stops a plugin reading aloud over the library (#147) while one does.
-    Key { command: "library.stats"; when: library.visible && !backend.audio.speaking; onActivated: readingStats.show() }
+    Key { command: "library.stats"; when: library.visible && !backend.audio.speaking; onActivated: readingStats.need().show() }
     Key { command: "reader.read_aloud_stop"; when: !win.inReader && backend.audio.speaking; onActivated: backend.audio.stopSpeaking() }
 
     // Right-to-left languages mirror the window; the Translator sets the
@@ -447,37 +447,37 @@ ApplicationWindow {
         }
     }
 
-    HelpOverlay { id: help }
+    LazyDialog { id: help; HelpOverlay {} }
     CommandMenu { id: commandMenu }
-    EditDialog { id: edit }
-    LookupDialog { id: lookup }
-    SettingsDialog { id: prefs }
-    LibrariesPopup { id: libraries }
-    PluginsDialog { id: pluginList }
+    LazyDialog { id: edit; EditDialog {} }
+    LazyDialog { id: lookup; LookupDialog {} }
+    LazyDialog { id: prefs; SettingsDialog {} }
+    LazyDialog { id: libraries; LibrariesPopup {} }
+    LazyDialog { id: pluginList; PluginsDialog {} }
     PluginAsk { id: pluginAsk }
     PluginForm { id: pluginForm }
     TidyDialog { id: tidyUp }
-    ReadingStatsDialog { id: readingStats }
-    CollectionDialog { id: collectionEditor }
+    LazyDialog { id: readingStats; ReadingStatsDialog {} }
+    LazyDialog { id: collectionEditor; CollectionDialog {} }
     PublishDialog { id: publishing }
     SubscribeDialog { id: subscribing }
-    ReadingSitesDialog { id: readingSites }
-    PhonesDialog { id: phones }
+    LazyDialog { id: readingSites; ReadingSitesDialog {} }
+    LazyDialog { id: phones; PhonesDialog {} }
     Key { command: "library.devices"; when: library.visible; onActivated: phones.open() }
-    SnapshotsDialog { id: snapshotsPanel }
+    LazyDialog { id: snapshotsPanel; SnapshotsDialog {} }
     Key { command: "library.snapshots"; when: library.visible; onActivated: snapshotsPanel.open() }
-    HubsDialog { id: hubs }
+    LazyDialog { id: hubs; HubsDialog {} }
     Key { command: "library.hubs"; when: library.visible; onActivated: hubs.open() }
-    AiSettingsDialog { id: aiSettings }
+    LazyDialog { id: aiSettings; AiSettingsDialog {} }
     ThemePicker { id: themePicker }
-    GraphBuildDialog { id: graphBuild }
+    LazyDialog { id: graphBuild; GraphBuildDialog {} }
     AiUpdateLayer { id: aiUpdate }
-    AskLibraryDialog { id: askLibrary }
+    LazyDialog { id: askLibrary; AskLibraryDialog {} }
     AiSearchDialog {
         id: aiSearch
         objectName: "aiSearch"
     }
-    ChangeItDialog { id: changeIt }
+    LazyDialog { id: changeIt; ChangeItDialog {} }
 
     RemovalDialog { id: removal }
     VoiceInstallDialog {}

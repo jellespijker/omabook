@@ -319,7 +319,7 @@ private slots:
         QCOMPARE(bench.property("editTitle", "text").toString(), QString("The Salt Road X"));
         QVERIFY(bench.other->books().isEmpty());
         // Another book's dialog starts afresh.
-        bench.call("edit", "showNew");
+        bench.desk.call("newBook");
         QVERIFY(bench.property("editSave", "enabled").toBool());
         QVERIFY(!bench.property("editChanged", "visible").toBool());
     }
@@ -330,9 +330,11 @@ private slots:
         const auto made = bench.desk.backend->library()->addCollection("Harbours", "tag:harbour");
         QVERIFY(made.has_value());
         bench.desk.backend->reload();
+        // Made the first time it is asked for, not with the window (#361).
+        QVERIFY(!bench.desk.find("collectionDialog"));
+        bench.desk.call("editCollection", *made);
         QObject *dialog = bench.desk.find("collectionDialog");
         QVERIFY(dialog);
-        QMetaObject::invokeMethod(dialog, "change", Q_ARG(QVariant, *made));
         QTRY_VERIFY(dialog->property("opened").toBool());
         QVERIFY(bench.other->renameCollection(*made, "Ports"));
         QTRY_COMPARE(dialog->property("editing").toMap().value("name").toString(), QString("Ports"));
@@ -383,9 +385,9 @@ private slots:
         const auto made = bench.desk.backend->library()->addCollection("Harbours", "tag:harbour");
         QVERIFY(made.has_value());
         bench.desk.backend->reload();
+        bench.desk.call("editCollection", *made);
         QObject *dialog = bench.desk.find("collectionDialog");
         QVERIFY(dialog);
-        QMetaObject::invokeMethod(dialog, "change", Q_ARG(QVariant, *made));
         QTRY_VERIFY(dialog->property("opened").toBool());
         // Before the window has heard of it.
         QVERIFY(bench.other->renameCollection(*made, "Ports"));
@@ -417,9 +419,9 @@ private slots:
         const auto made = bench.desk.backend->library()->addCollection("Harbours", "tag:harbour");
         QVERIFY(made.has_value());
         bench.desk.backend->reload();
+        bench.desk.call("editCollection", *made);
         QObject *dialog = bench.desk.find("collectionDialog");
         QVERIFY(dialog);
-        QMetaObject::invokeMethod(dialog, "change", Q_ARG(QVariant, *made));
         QTRY_VERIFY(dialog->property("opened").toBool());
         bench.set("collectionName", "text", "Quays");
         QVERIFY(bench.other->removeCollection(*made));
@@ -560,7 +562,7 @@ private slots:
         Bench bench;
         QVERIFY(bench.open());
         if (fresh) {
-            bench.call("edit", "showNew");
+            bench.desk.call("newBook");
             QTRY_VERIFY(bench.property("edit", "opened").toBool());
         } else {
             QVERIFY(bench.edit());

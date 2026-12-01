@@ -44,8 +44,8 @@ Rectangle {
                 text: qsTr("What Is Sent")
                 focusPolicy: Qt.TabFocus
                 onClicked: {
-                    help.show()
-                    help.goTo("reports")
+                    help.need().show()
+                    help.need().goTo("reports")
                 }
             }
             AppButton {
