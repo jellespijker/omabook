@@ -1,8 +1,6 @@
 #include "shelfbooks.h"
 
-#include <QDataStream>
 #include <QFileInfo>
-#include <QIODevice>
 #include <QUrl>
 
 #include <optional>
@@ -12,12 +10,30 @@
 
 namespace {
 
+// One value of a book's map as a number: bookToMap holds texts, lists of
+// texts, an address and numbers, and nothing else.
+[[nodiscard]] std::size_t printOf(const QVariant &value, std::size_t seed) {
+    switch (value.typeId()) {
+    case QMetaType::QString:
+        return qHash(value.toString(), seed);
+    case QMetaType::QStringList: {
+        const QStringList list = value.toStringList();
+        return qHashRange(list.cbegin(), list.cend(), seed);
+    }
+    case QMetaType::QUrl:
+        return qHash(value.toUrl(), seed);
+    // Every number a book has fits a double exactly.
+    default:
+        return qHash(value.toDouble(), seed);
+    }
+}
+
 // A map as one number, by everything in it.
 [[nodiscard]] std::size_t printOf(const QVariantMap &map) {
-    QByteArray bytes;
-    QDataStream out(&bytes, QIODevice::WriteOnly);
-    out << map;
-    return qHashBits(bytes.constData(), static_cast<std::size_t>(bytes.size()));
+    std::size_t print = 0;
+    for (const auto &[key, value] : map.asKeyValueRange())
+        print = printOf(value, qHash(key, print));
+    return print;
 }
 
 } // namespace

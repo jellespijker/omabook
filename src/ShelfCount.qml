@@ -15,7 +15,7 @@ Row {
     readonly property real lineHeight: Math.max(books.implicitHeight, win.touch ? 40 : 0)
     spacing: 6
 
-    ReadingStats { id: stats; source: backend }
+    ReadingStats { id: stats; objectName: "shelfStats"; source: backend; goalOnly: true }
 
     Label {
         id: books

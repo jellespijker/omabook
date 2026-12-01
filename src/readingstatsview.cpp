@@ -102,6 +102,14 @@ void ReadingStatsView::count() {
         m_again = true;
         return;
     }
+    // Asked of the open library at the cost of one query, before a second one
+    // is opened and every book counted for a goal nobody set.
+    if (m_goalOnly && !ReadingGoal::of(*library, m_year).set()) {
+        m_summary.clear();
+        m_goal.clear();
+        emit changed();
+        return;
+    }
     m_work.setFuture(QtConcurrent::run([root = library->root(), year = m_year, collection = m_collection] -> Outcome {
         Library own(root);
         QString why;

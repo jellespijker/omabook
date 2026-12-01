@@ -58,6 +58,18 @@ private slots:
         QCOMPARE(reset.size() + changed.size(), 0);
     }
 
+    void aChangeOfAnyKindOfValueIsSeen() {
+        const Book before = book(1, u"One"_s);
+        Book numbered = before, listed = before, held = before;
+        numbered.percent = 40;
+        listed.formats = {u"epub"_s};
+        held.paper = true;
+        const ShelfBooks shelf({before}, {}, u"/library"_s);
+        for (const Book &changed : {numbered, listed, held})
+            QVERIFY(!ShelfBooks({changed}, {}, u"/library"_s).looksAs(shelf));
+        QVERIFY(ShelfBooks({before}, {}, u"/library"_s).looksAs(shelf));
+    }
+
     void aChangedBookAloneIsRedrawn() {
         BookListModel model;
         QList<Book> books{book(1, u"One"_s), book(2, u"Two"_s)};

@@ -34,6 +34,9 @@ class ReadingStatsView : public QObject {
     Q_PROPERTY(bool working READ working NOTIFY workingChanged)
     // Whether anything shows it: it counts only then, and once more when it is shown again.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    // Set where only the goal is shown: with none set for the year nothing is
+    // counted, and the summary stays empty (#364).
+    Q_PROPERTY(bool goalOnly MEMBER m_goalOnly NOTIFY askedChanged)
 
 public:
     explicit ReadingStatsView(QObject *parent = nullptr);
@@ -85,5 +88,6 @@ private:
     // Asked again while a count was under way: counted again once it is done.
     bool m_again = false;
     bool m_active = true;
+    bool m_goalOnly = false;
     bool m_stale = false;
 };

@@ -89,8 +89,10 @@ private slots:
             QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
             if (desk.window->minimumWidth() > 420 || desk.window->minimumHeight() > 360)
                 desk.window->setMinimumSize(QSize(420, 360));
-            // No goal yet: the shelf says nothing of one.
+            // No goal yet: the shelf says nothing of one, and nothing is counted for it (#364).
             QVERIFY(!desk.shows("shelfGoal"));
+            QTest::qWait(600); // past the moment a count waits
+            QVERIFY(desk.find("shelfStats")->property("summary").toMap().isEmpty());
             for (const QSize &size : dialogSizes()) {
                 QVERIFY(desk.resize(size));
                 QVERIFY(desk.run("library.stats"));
