@@ -7,6 +7,7 @@
 #include <QSaveFile>
 
 #include <tuple>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -21,7 +22,7 @@ namespace {
 
 } // namespace
 
-ScriptSeen::ScriptSeen(const QString &pluginsFolder) : m_folder(pluginsFolder) {}
+ScriptSeen::ScriptSeen(QString pluginsFolder) : m_folder(std::move(pluginsFolder)) {}
 
 std::optional<qint64> ScriptSeen::upTo(const QString &library) const {
     const QJsonObject seen = state(m_folder).value("seen"_L1).toObject();

@@ -10,7 +10,7 @@
 // Omabook wasn't running is still announced to them.
 class ScriptSeen {
 public:
-    explicit ScriptSeen(const QString &pluginsFolder);
+    explicit ScriptSeen(QString pluginsFolder);
 
     // The highest number told of in `library`; none for one not looked at yet.
     [[nodiscard]] std::optional<qint64> upTo(const QString &library) const;
