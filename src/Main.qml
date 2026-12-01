@@ -202,9 +202,9 @@ ApplicationWindow {
     function showMenu(kind, at, focusAfter) { commandMenu.show(kind, at, focusAfter) }
     // The book selected on the shelf; below zero for a plugin's entry.
     function selectedBookId() { return library.selectedId }
-    function showTidy() { tidyUp.show("") }
+    function showTidy() { tidyUp.need().show("") }
     // Only the tidy's pass that sorts books into collections.
-    function showCollectionSort() { tidyUp.show("collections") }
+    function showCollectionSort() { tidyUp.need().show("collections") }
     // A new collection, its rule filled in when one is given; or one to change.
     function newCollection(rule, parent) { collectionEditor.need().create(rule, parent || 0) }
     function editCollection(id) { if (id) collectionEditor.need().change(id) }
@@ -456,7 +456,7 @@ ApplicationWindow {
     LazyDialog { id: pluginList; PluginsDialog {} }
     PluginAsk { id: pluginAsk }
     PluginForm { id: pluginForm }
-    TidyDialog { id: tidyUp }
+    LazyDialog { id: tidyUp; TidyDialog {} }
     LazyDialog { id: readingStats; ReadingStatsDialog {} }
     LazyDialog { id: collectionEditor; CollectionDialog {} }
     PublishDialog { id: publishing }

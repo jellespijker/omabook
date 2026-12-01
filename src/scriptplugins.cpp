@@ -1,4 +1,5 @@
 #include "scriptplugins.h"
+#include "scriptseen.h"
 
 #include "scriptform.h"
 
@@ -400,25 +401,24 @@ void ScriptPlugins::libraryChanged(const QList<Book> &books, const QString &libr
     QHash<qint64, QJsonObject> now;
     qint64 highest = 0;
     // Those that came without their plugin's mark are told of as its own.
+    // Books are made into what plugins are told only where there is one to tell
+    // (#362); a plugin that comes later finds the library as at a first look.
+    const bool telling = !m_plugins.empty();
     for (const Book &book : claimed(books)) {
-        now.insert(book.id, ScriptPlugins::told(book));
+        if (telling)
+            now.insert(book.id, ScriptPlugins::told(book));
         highest = qMax(highest, book.id);
     }
-    // Which books this library's plugins have been told of is kept beside
-    // them, so one added while Omabook wasn't running is still announced.
-    const QString statePath = m_folder + "/.state.json";
-    QJsonObject state = readObject(statePath);
-    QJsonObject seen = state.value("seen").toObject();
-    const bool known = seen.contains(libraryPath);
-    const qint64 last = seen.value(libraryPath).toInteger();
+    const ScriptSeen seen(m_folder);
+    const std::optional<qint64> last = seen.upTo(libraryPath);
 
     QList<QJsonObject> added;
     if (libraryPath != m_libraryPath) {
         // Another library, or the first look at this one: nothing changed,
         // but what came in since the plugins last looked is new to them.
-        if (known)
+        if (last)
             for (const auto &[id, book] : std::as_const(now).asKeyValueRange())
-                if (id > last)
+                if (id > *last)
                     added << book;
     } else {
         for (const auto &[id, book] : std::as_const(now).asKeyValueRange()) {
@@ -432,17 +432,11 @@ void ScriptPlugins::libraryChanged(const QList<Book> &books, const QString &libr
             if (!now.contains(id))
                 emitEvent("book.removed", {{"id", id}, {"book", book}});
     }
-    m_libraryPath = libraryPath;
+    m_libraryPath = telling ? libraryPath : QString();
     lookAtTheBook();
     m_books = now;
-    if (!libraryPath.isEmpty() && (!known || highest > last) && QFileInfo(m_folder).isDir()) {
-        seen.insert(libraryPath, highest);
-        state.insert("seen", seen);
-        QSaveFile file(statePath);
-        file.setDirectWriteFallback(false);
-        if (file.open(QIODevice::WriteOnly) && file.write(QJsonDocument(state).toJson(QJsonDocument::Compact)) > 0)
-            file.commit();
-    }
+    if (!libraryPath.isEmpty() && (!last || highest > *last))
+        seen.record(libraryPath, highest);
 
     std::ranges::sort(added, {}, [](const QJsonObject &book) { return book.value("id").toInteger(); });
     for (const QJsonObject &book : std::as_const(added)) {
