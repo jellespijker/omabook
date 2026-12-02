@@ -14,6 +14,7 @@
 
 #include "graph.h"
 #include "library.h"
+#include "loans.h"
 #include "numberoptions.h"
 #include "papercopies.h"
 #include "settings.h"
@@ -34,6 +35,11 @@ int failLine(const QString &why) {
 
 void printJson(const QJsonObject &object) {
     printLine(stdout, QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Indented)).trimmed());
+}
+
+// Why a copy wasn't removed, and for one that is lent out how to remove it all the same.
+[[nodiscard]] QString whyNot(const Failure &failure) {
+    return failure.code() == Failure::Code::CopyLentOut ? failure.text() + u" To remove it all the same, add --lent."_s : failure.text();
 }
 
 [[nodiscard]] std::expected<std::unique_ptr<Library>, QString> openLibrary(const QCommandLineParser &parser) {
@@ -85,7 +91,7 @@ int list(const Library &library, qint64 book, bool json) {
 // Says what became of a copy, or why nothing did.
 int said(const Library &library, const std::expected<PaperCopy, Failure> &copy, const QString &words, bool json) {
     if (!copy)
-        return failLine(copy.error().text());
+        return failLine(whyNot(copy.error()));
     Graph(library).bookNode(copy->book); // how the book is held, as the graph says it
     if (json)
         printJson(copy->toJson());
@@ -107,6 +113,7 @@ int runCopiesCli(const QStringList &arguments) {
                       "Use the library in this folder instead of the current one, for this run only "
                       "(omabook libraries --use changes the one in use).",
                       "folder"});
+    parser.addOption({"lent", "With remove: remove the copy also when it is lent out. Its loan is kept, open until it is ended."});
     parser.addPositionalArgument("book", "The book's number, to list its copies.", "<book> | add <book> | remove <copy>");
     QStringList rest = arguments;
     rest.removeAt(1);
@@ -131,7 +138,10 @@ int runCopiesCli(const QStringList &arguments) {
     case Add:
         return said(**library, PaperCopies::add(**library, asked->number), u"Added paper copy %1 of book %2."_s, json);
     case Remove:
-        return said(**library, PaperCopies::remove(**library, asked->number), u"Removed paper copy %1 of book %2."_s, json);
+        // One that is lent out only when told to: its loan stays, open until it is ended (Loans).
+        return said(**library,
+                    Loans::removeCopy(**library, asked->number, parser.isSet("lent") ? Loans::Lent::RemoveAnyway : Loans::Lent::Refuse),
+                    u"Removed paper copy %1 of book %2."_s, json);
     }
     return 1;
 }

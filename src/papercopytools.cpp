@@ -28,9 +28,17 @@ const bool registered = [] {
     registerTool({"copy_remove", "Remove a paper copy",
                   "Removes one paper copy, by the number copies_list gives it; a copy's number is never given to another. The "
                   "book stays in the library also when this was its last copy: with no file either it is then on the wishlist. "
-                  "Ask the user before removing.",
-                  schema({{"copy", integer("The copy's number.", 1)}}, {"copy"}), Destructive,
-                  [](const QJsonObject &arguments) { return command({u"copies"_s, u"remove"_s, numbered(arguments, "copy"_L1)}); }});
+                  "A copy that is lent out is refused, with who has it: only when the user says so, remove it with lent true; "
+                  "its loan is kept. Ask the user before removing.",
+                  schema({{"copy", integer("The copy's number.", 1)},
+                          {"lent", boolean("Remove the copy also when it is lent out; its loan is kept, open until it is ended.")}},
+                         {"copy"}),
+                  Destructive, [](const QJsonObject &arguments) {
+                      QStringList words{u"copies"_s, u"remove"_s, numbered(arguments, "copy"_L1)};
+                      if (arguments.value("lent"_L1).toBool())
+                          words << u"--lent"_s;
+                      return command(words);
+                  }});
     return true;
 }();
 

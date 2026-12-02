@@ -25,6 +25,7 @@
 #include "bookfilecommands.h"
 #include "bookmarkcommands.h"
 #include "bookops.h"
+#include "bookremovecommands.h"
 #include "booksetting.h"
 #include "calibreplugin.h"
 #include "catalog.h"
@@ -50,6 +51,7 @@
 #include "knowledgesearch.h"
 #include "librariescommands.h"
 #include "library.h"
+#include "loancommands.h"
 #include "logcommands.h"
 #ifdef OMABOOK_REPORTS
 #include "reportcommands.h"
@@ -562,20 +564,6 @@ int format(const QStringList &arguments) {
     }
     print(stdout, QString("  %1 %2").arg(QString("pages").leftJustified(18),
                                          settings.pages() == 0 ? QString("auto (as many as fit)") : QString::number(settings.pages())));
-    return 0;
-}
-
-int remove(const QStringList &arguments) {
-    Command command("remove", "Move a book's folder to the trash and take it out of the library.");
-    command.parser.addPositionalArgument("id", "The book's number.");
-    if (!command.parse(arguments, 1, 1, {Numbers::book()}))
-        return 1;
-    QString error;
-    const auto library = command.library(&error);
-    if (const auto removed = library ? library->remove(command.argument(0).toLongLong()) : std::unexpected(error); !removed)
-        return fail(removed.error());
-    if (command.json())
-        printJson(QJsonObject{{"removed", command.argument(0).toLongLong()}});
     return 0;
 }
 
@@ -1714,6 +1702,7 @@ constexpr std::array cliCommands{
     CliCommand{"folio"_L1, runFolioCli},
     CliCommand{"bookmarks"_L1, runBookmarksCli},
     CliCommand{"copies"_L1, runCopiesCli},
+    CliCommand{"loans"_L1, runLoansCli},
     CliCommand{"annotations"_L1, runAnnotationsCli},
     CliCommand{"logs"_L1, runLogsCli},
 #ifdef OMABOOK_REPORTS
@@ -1721,7 +1710,7 @@ constexpr std::array cliCommands{
 #endif
     CliCommand{"notes"_L1, notes},
     CliCommand{"libraries"_L1, runLibrariesCli},
-    CliCommand{"remove"_L1, remove},
+    CliCommand{"remove"_L1, runRemoveCli},
     CliCommand{"set"_L1, set},
     CliCommand{"info"_L1, info},
     CliCommand{"toc"_L1, toc},
