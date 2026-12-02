@@ -4860,7 +4860,7 @@ private slots:
         const GraphParts graph = graphParts(desk, "readerGraph");
         QTRY_VERIFY(page.formatOf("Ilse Varga").hasProperty(QTextFormat::TextUnderlineColor));
         const auto inGraph = [&](const QString &kind) {
-            return GraphKinds::color(kind, graph.canvas->colors(), graph.canvas->foreground(), graph.canvas->background());
+            return graph.canvas->colorOf(std::ranges::find(graph.browser->nodes(), kind, &GraphDrawing::Node::kind)->color);
         };
         QCOMPARE(page.formatOf("Ilse Varga").underlineColor(), inGraph("character"));
         QCOMPARE(page.formatOf("Glass Harbour").underlineColor(), inGraph("place"));

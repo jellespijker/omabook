@@ -11,8 +11,8 @@
 
 #include "backend.h"
 #include "collation.h"
-#include "graphcanvas.h"
 #include "graphcontext.h"
+#include "graphkinds.h"
 #include "graphwalk.h"
 
 namespace {
@@ -76,17 +76,7 @@ QStringList GraphBrowser::knownKinds() {
             "book", "author", "series", "tag"};
 }
 
-GraphBrowser::GraphBrowser(QObject *parent) : QObject(parent) {
-    // The picture settles a few milliseconds at a time between frames.
-    m_settle.setInterval(16);
-    connect(&m_settle, &QTimer::timeout, this, [this] {
-        const bool more = m_layout.run(6);
-        emit moved();
-        if (!more) {
-            m_settle.stop();
-            emit settlingChanged();
-        }
-    });
+GraphBrowser::GraphBrowser(QObject *parent) : GraphDrawing(parent) {
     // Several things changing at once are read once.
     m_refreshSoon.setSingleShot(true);
     // While the graph is being written (a book read in, a story planned)
@@ -283,8 +273,8 @@ void GraphBrowser::load(bool keepPlaces) {
     QHash<qint64, QPointF> placesBefore;
     for (int row = 0; row < m_shown.size(); ++row) {
         nodesBefore << m_shown.at(row).node.id;
-        if (keepPlaces && row < m_layout.positions().size())
-            placesBefore.insert(m_shown.at(row).node.id, m_layout.positions().at(row));
+        if (keepPlaces && row < positions().size())
+            placesBefore.insert(m_shown.at(row).node.id, positions().at(row));
     }
     for (const Link &link : std::as_const(m_links))
         edgesBefore << link.edge.id;
@@ -380,13 +370,11 @@ void GraphBrowser::load(bool keepPlaces) {
     }
     m_links.clear();
     m_beside = QList<QList<int>>(m_shown.size());
-    QList<QPair<int, int>> pairs;
     for (const GraphEdge &edge : std::as_const(view.edges)) {
         const int from = m_index.value(edge.source, -1), to = m_index.value(edge.target, -1);
         if (from < 0 || to < 0)
             continue;
         m_links.append({from, to, edge});
-        pairs.append({from, to});
         ++m_shown[from].links;
         ++m_shown[to].links;
         if (!m_beside.at(from).contains(to)) {
@@ -415,30 +403,10 @@ void GraphBrowser::load(bool keepPlaces) {
         nodesNow << shown.node.id;
     for (const Link &link : std::as_const(m_links))
         edgesNow << link.edge.id;
-    if (!keepPlaces || nodesNow != nodesBefore || edgesNow != edgesBefore) {
-        QList<QPointF> known(m_shown.size());
-        QList<bool> placed(m_shown.size(), false), ring(m_shown.size(), false), fixed(m_shown.size(), false);
-        for (int row = 0; row < m_shown.size(); ++row) {
-            const auto was = placesBefore.constFind(m_shown.at(row).node.id);
-            if (was != placesBefore.constEnd()) {
-                known[row] = *was;
-                placed[row] = true;
-            }
-            ring[row] = m_shown.at(row).outer;
-            // Only the ring changed: the book's own picture stays as it is.
-            fixed[row] = sameInside && !m_shown.at(row).outer && !wasSettlingInside;
-        }
-        const bool wasSettling = settling();
-        m_layout.start(int(m_shown.size()), pairs, known, placed, m_aspect, ring, fixed);
-        // A small graph is laid out before it is first seen; a large one
-        // goes on settling between frames.
-        if (m_layout.run(m_shown.size() <= 300 ? 24 : 4))
-            m_settle.start();
-        else
-            m_settle.stop();
-        if (wasSettling != settling())
-            emit settlingChanged();
-    }
+    // Only the ring changed: the book's own picture stays as it is.
+    say(placesBefore, sameInside && !wasSettlingInside);
+    if (!keepPlaces || nodesNow != nodesBefore || edgesNow != edgesBefore)
+        layOut(m_aspect);
 
     if (m_selected != 0 && !m_index.contains(m_selected))
         m_selected = 0;
@@ -460,14 +428,26 @@ void GraphBrowser::setAspect(double aspect) {
     emit reframed();
 }
 
-void GraphBrowser::settleNow() {
-    m_layout.settle();
-    if (m_settle.isActive()) {
-        m_settle.stop();
-        emit settlingChanged();
+void GraphBrowser::say(const QHash<qint64, QPointF> &places, bool holdInside) {
+    m_nodes.clear();
+    for (const Shown &shown : std::as_const(m_shown)) {
+        const auto was = places.constFind(shown.node.id);
+        m_nodes.append({.id = shown.node.id,
+                        .kind = shown.node.kind,
+                        .name = shown.node.name,
+                        .color = GraphKinds::colorKey(shown.node.kind),
+                        .caption = shown.from,
+                        .degree = shown.links,
+                        .outer = shown.outer,
+                        .at = was == places.constEnd() ? std::nullopt : std::optional(*was),
+                        .fixed = holdInside && !shown.outer});
     }
-    emit moved();
+    m_edges.clear();
+    for (const Link &link : std::as_const(m_links))
+        m_edges.append({.from = link.from, .to = link.to, .kind = link.edge.relation(), .across = link.edge.across()});
 }
+
+const QPainterPath &GraphBrowser::glyph(const QString &kind) const { return GraphKinds::glyph(kind); }
 
 QVariantList GraphBrowser::scopes() const {
     QVariantList list{QVariantMap{{"scope", QString("")}}};

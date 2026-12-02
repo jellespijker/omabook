@@ -12,7 +12,7 @@
 #include "graph.h"
 #include "graphcontext.h"
 #include "graphcut.h"
-#include "graphlayout.h"
+#include "graphdrawing.h"
 
 class Backend;
 
@@ -36,11 +36,13 @@ signals:
 // left out; the node that is selected and everything known of it; and where
 // each node is in the picture. The picture and the list beside it are two
 // faces of the same rows, so what is selected in one is selected in the other.
+// To the picture it is a GraphDrawing: the things as nodes and the relations
+// as edges, which is all the canvas and the layout are told of them.
 //
 // A book's graph is never ahead of its reader: it is asked for up to the
 // place the reader is at, and nothing here (the search, a node's relations,
 // what is around a node) looks past what that returned.
-class GraphBrowser : public QObject {
+class GraphBrowser : public GraphDrawing {
     Q_OBJECT
     // The Backend whose library is browsed. Not called `backend`, so a view
     // can bind it to the window's `backend` without meaning this property.
@@ -198,9 +200,8 @@ public:
     void setDepth(int depth);
     qint64 centre() const noexcept { return m_centre; }
     bool canGoBack() const { return !m_history.isEmpty(); }
-    qint64 selected() const noexcept { return m_selected; }
+    qint64 selected() const override { return m_selected; }
     QVariantMap details() const noexcept { return m_details; }
-    bool settling() const { return m_settle.isActive(); }
     double aspect() const noexcept { return m_aspect; }
     void setAspect(double aspect);
 
@@ -252,28 +253,21 @@ public:
     // selected node to it when a relation is given, and selects it.
     Q_INVOKABLE qint64 add(const QString &kind, const QString &name, const QString &summary, const QString &relation);
 
-    // For the picture: the nodes, the edges among them, and where each node is.
+    // What is shown, as Omabook knows it: the things and the relations among them.
     const QList<Shown> &shown() const noexcept { return m_shown; }
     const QList<Link> &links() const noexcept { return m_links; }
-    const QList<QPointF> &positions() const { return m_layout.positions(); }
-    int rowOf(qint64 node) const { return m_index.value(node, -1); }
-    // The rows one edge away from a row.
-    const QList<int> &beside(int row) const { return m_beside.at(row); }
-    // Lays the picture out to the end at once, for tests and screenshots.
-    void settleNow();
+    // For the picture (GraphDrawing): the same, row for row, in its plain terms.
+    const QList<Node> &nodes() const override { return m_nodes; }
+    const QList<Edge> &edges() const override { return m_edges; }
+    int rowOf(qint64 node) const override { return m_index.value(node, -1); }
+    const QList<int> &beside(int row) const override { return m_beside.at(row); }
+    // The centre, once only what is around it is shown.
+    qint64 around() const override { return m_depth > 0 ? m_centre : 0; }
+    const QPainterPath &glyph(const QString &kind) const override;
 
 signals:
     void backendChanged();
-    // What is shown changed: the nodes, the edges, the filters.
-    void changed();
-    void selectedChanged();
-    // Nodes moved, while the picture settles.
-    void moved();
-    void settlingChanged();
     void aspectChanged();
-    // A whole other graph is shown, or it was recentred: the picture should
-    // bring it all into view again.
-    void reframed();
 
 private:
     // A collection is shown the way a series is, by its name in m_series.
@@ -330,6 +324,9 @@ private:
     void show(What what);
     void load(bool keepPlaces);
     void describe();
+    // Says m_shown and m_links to the picture in its terms, each thing starting
+    // from where `places` has it; `holdInside` keeps the book's own where they are.
+    void say(const QHash<qint64, QPointF> &places, bool holdInside);
 
     Backend *m_backend = nullptr;
     const Library *m_library = nullptr;
@@ -362,6 +359,8 @@ private:
     int m_acrossLimit = acrossStep;
     QList<Shown> m_shown;
     QList<Link> m_links;
+    QList<Node> m_nodes;
+    QList<Edge> m_edges;
     QHash<qint64, int> m_index;
     QList<QList<int>> m_beside;
     QVariantList m_kinds, m_rows;
@@ -370,9 +369,8 @@ private:
     int m_knownCount = 0;
     int m_hiddenCount = 0;
     bool m_storied = false;
-    GraphLayout m_layout;
     double m_aspect = 1;
-    QTimer m_settle, m_refreshSoon;
+    QTimer m_refreshSoon;
 };
 
 // Makes the views of the graph known to QML, as `import Omabook`:

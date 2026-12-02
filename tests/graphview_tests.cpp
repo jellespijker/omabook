@@ -800,7 +800,7 @@ private slots:
         canvas.setSize(QSizeF(1180, 700));
         canvas.setColors({{"blue", QColor("#7aa2f7")}, {"green", QColor("#9ece6a")}, {"red", QColor("#f7768e")},
                           {"muted", QColor("#5c5c66")}});
-        canvas.setBrowser(&browser);
+        canvas.setDrawing(&browser);
         canvas.fit(false);
         QImage frame(1180, 700, QImage::Format_ARGB32_Premultiplied);
         frame.fill(Qt::black);

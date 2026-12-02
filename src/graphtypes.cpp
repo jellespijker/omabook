@@ -9,6 +9,7 @@
 #include "chronologyproposals.h"
 #include "dictationkeys.h"
 #include "graphcanvas.h"
+#include "graphkinds.h"
 #include "graphmodel.h"
 #include "graphtenants.h"
 #include "heldkeys.h"

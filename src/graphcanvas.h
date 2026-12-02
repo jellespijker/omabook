@@ -7,28 +7,23 @@
 #include <QVariantAnimation>
 #include <QVariantMap>
 
-#include "graphmodel.h"
+#include "graphdrawing.h"
 
-// How a kind of node looks: which of the theme's colors it takes, and the
-// small drawing that tells it from the others of that color.
-namespace GraphKinds {
-// The key in the theme's palette: "blue", "green", ... or "foreground".
-QString colorKey(const QString &kind);
-// The color itself, in a theme: its palette by name and its two inks. The
-// one function every face of a thing is colored by (its disc in the graph,
-// its mark on the page, its name in an answer), so it is one color everywhere.
-QColor color(const QString &kind, const QVariantMap &colors, const QColor &foreground, const QColor &background);
-// The drawing, on a 24 by 24 grid like the app's other icons.
-const QPainterPath &glyph(const QString &kind);
-// A node: a disc of its kind's color with the drawing in it when it is
-// large enough to be told (and `withGlyph` doesn't say to leave it out).
-void paint(QPainter *painter, const QPointF &middle, double radius, const QString &kind, const QColor &fill, const QColor &ink,
-           bool withGlyph);
+// What the canvas draws with, for whatever else draws a node's disc (a
+// legend, a mark on a page) and must come out the same.
+namespace GraphPaint {
+// A color by its name in a theme: "foreground" is the ink, any other name is
+// looked up in the palette, and one the palette hasn't got is muted.
+[[nodiscard]] QColor color(const QString &name, const QVariantMap &palette, const QColor &foreground, const QColor &background);
+[[nodiscard]] double luminance(const QColor &color) noexcept;
 // Whichever of two inks reads better on a fill.
-QColor inkOn(const QColor &fill, const QColor &dark, const QColor &light);
-} // namespace GraphKinds
+[[nodiscard]] QColor inkOn(const QColor &fill, const QColor &dark, const QColor &light);
+// A node: a disc with the drawing of its kind in it (on a 24 by 24 grid)
+// when it is large enough to be told; an empty drawing leaves it out.
+void disc(QPainter *painter, const QPointF &middle, double radius, const QPainterPath &glyph, const QColor &fill, const QColor &ink);
+} // namespace GraphPaint
 
-// The knowledge graph as a picture: nodes as discs, edges as lines, drawn
+// A graph as a picture: nodes as discs, edges as lines, drawn
 // by one painter into one item.
 //
 // It is painted rather than built out of items or scene-graph nodes because
@@ -40,7 +35,8 @@ QColor inkOn(const QColor &fill, const QColor &dark, const QColor &light);
 // numbers and paint again.
 class GraphCanvas : public QQuickPaintedItem {
     Q_OBJECT
-    Q_PROPERTY(GraphBrowser *browser READ browser WRITE setBrowser NOTIFY browserChanged)
+    // What is drawn.
+    Q_PROPERTY(GraphDrawing *drawing READ drawing WRITE setDrawing NOTIFY drawingChanged)
     // The theme: its palette by name, and the three colors everything is drawn in.
     Q_PROPERTY(QVariantMap colors READ colors WRITE setColors NOTIFY lookChanged)
     Q_PROPERTY(QColor foreground READ foreground WRITE setForeground NOTIFY lookChanged)
@@ -54,8 +50,8 @@ class GraphCanvas : public QQuickPaintedItem {
 public:
     explicit GraphCanvas(QQuickItem *parent = nullptr);
 
-    GraphBrowser *browser() const { return m_browser; }
-    void setBrowser(GraphBrowser *browser);
+    GraphDrawing *drawing() const { return m_drawing; }
+    void setDrawing(GraphDrawing *drawing);
     QVariantMap colors() const noexcept { return m_colors; }
     void setColors(const QVariantMap &colors);
     QColor foreground() const noexcept { return m_foreground; }
@@ -69,6 +65,9 @@ public:
     void setHovered(qint64 node);
     // What the last frame took to paint, in milliseconds of the painting thread's work (ThreadClock).
     Q_INVOKABLE double paintTime() const { return m_paintTime; }
+
+    // The color a node of that color's name is drawn in, in this theme (GraphPaint::color).
+    [[nodiscard]] QColor colorOf(const QString &name) const;
 
     void paint(QPainter *painter) override;
 
@@ -85,7 +84,7 @@ public:
     Q_INVOKABLE void reveal(qint64 node);
 
 signals:
-    void browserChanged();
+    void drawingChanged();
     void lookChanged();
     void viewChanged();
     void hoveredChanged();
@@ -100,12 +99,11 @@ private:
     };
     QPointF toScreen(const QPointF &world) const;
     double radiusOf(int row) const;
-    QColor colorOf(const QString &kind) const;
     void measure();
     void follow();
     void moveTo(const QPointF &centre, double zoom, bool glide);
 
-    QPointer<GraphBrowser> m_browser;
+    QPointer<GraphDrawing> m_drawing;
     QVariantMap m_colors;
     QColor m_foreground{Qt::white}, m_background{Qt::black}, m_accent{Qt::yellow};
     // The point of the layout in the middle of the item, and the scale.
@@ -117,37 +115,7 @@ private:
     QPointF m_glideFrom, m_glideTo;
     double m_zoomFrom = 1, m_zoomTo = 1;
     qint64 m_hovered = 0;
-    QList<Name> m_names, m_books, m_relations;
+    // What is written: each node's name and caption, each edge's kind.
+    QList<Name> m_names, m_captions, m_relations;
     double m_paintTime = 0;
-};
-
-// One kind's mark on its own, for the legend, the list and the details.
-class GraphMark : public QQuickPaintedItem {
-    Q_OBJECT
-    Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY changed)
-    Q_PROPERTY(QVariantMap colors READ colors WRITE setColors NOTIFY changed)
-    Q_PROPERTY(QColor foreground READ foreground WRITE setForeground NOTIFY changed)
-    Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY changed)
-
-public:
-    explicit GraphMark(QQuickItem *parent = nullptr);
-
-    QString kind() const noexcept { return m_kind; }
-    void setKind(const QString &kind);
-    QVariantMap colors() const noexcept { return m_colors; }
-    void setColors(const QVariantMap &colors);
-    QColor foreground() const noexcept { return m_foreground; }
-    void setForeground(const QColor &color);
-    QColor background() const noexcept { return m_background; }
-    void setBackground(const QColor &color);
-
-    void paint(QPainter *painter) override;
-
-signals:
-    void changed();
-
-private:
-    QString m_kind;
-    QVariantMap m_colors;
-    QColor m_foreground{Qt::white}, m_background{Qt::black};
 };

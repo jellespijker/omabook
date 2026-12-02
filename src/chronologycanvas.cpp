@@ -11,7 +11,7 @@
 #include <ranges>
 
 #include "chronologyframe.h"
-#include "graphcanvas.h"
+#include "graphkinds.h"
 #include "threadclock.h"
 
 using Chronology::Chart::Mark;

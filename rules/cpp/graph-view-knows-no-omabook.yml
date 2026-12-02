@@ -1,0 +1,26 @@
+id: graph-view-knows-no-omabook
+language: cpp
+severity: error
+message: The graph's canvas, drawing and layout include nothing of Omabook's but each other (#383).
+note: |
+  graphcanvas, graphdrawing and graphlayout (with threadclock, which goes with
+  them) are the part of the graph that knows nothing of books: they are to move
+  to shelfkit, where a second app draws a graph of its own with them. What they
+  need of Omabook's graph they are told through GraphDrawing, in plain terms:
+  nodes with a kind, a name and a color, edges with a kind. GraphBrowser
+  (graphmodel) says the knowledge graph in those terms. So when the canvas
+  needs to know something more, add it to GraphDrawing and have the browser
+  say it; when it is about books, tenants or the theme's kinds, it belongs in
+  graphmodel or graphkinds, not here.
+files:
+  - "src/graphcanvas.*"
+  - "src/graphdrawing.*"
+  - "src/graphlayout.*"
+  - "src/threadclock.h"
+rule:
+  kind: preproc_include
+  has:
+    field: path
+    kind: string_literal
+    not:
+      regex: '^"(graphcanvas|graphdrawing|graphlayout|threadclock)\.h"$'

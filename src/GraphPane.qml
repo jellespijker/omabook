@@ -693,7 +693,7 @@ FocusScope {
                 // Up even when there is nothing to draw, so the keys have somewhere to be.
                 visible: !pane.listing
                 focus: !pane.listing
-                browser: graph
+                drawing: graph
                 colors: theme.colors
                 foreground: theme.foreground
                 background: theme.background

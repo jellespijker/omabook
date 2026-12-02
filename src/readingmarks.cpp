@@ -11,8 +11,8 @@
 #include <ranges>
 
 #include "graphbuilder.h"
-#include "graphcanvas.h"
 #include "graphcontext.h"
+#include "graphkinds.h"
 #include "graphmodel.h"
 #include "reader.h"
 

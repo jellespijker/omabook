@@ -1,0 +1,10 @@
+id: graph-view-knows-no-omabook
+valid:
+  - "#include <QPainter>"
+  - "#include \"graphdrawing.h\""
+  - "#include \"graphlayout.h\""
+  - "#include \"threadclock.h\""
+invalid:
+  - "#include \"graphmodel.h\""
+  - "#include \"graph.h\""
+  - "#include \"theme.h\""
