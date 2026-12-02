@@ -326,13 +326,20 @@ Book::Knows KnownWords::asker() {
 }
 
 Book::Lookups KnownWords::lookups(const QString &root) {
-    return {.knows = hasIndex() ? asker() : Book::Knows(), .noted = AnnotationWords::noted(root), .written = BookWords::written(root)};
+    m_lentNow = m_lentOut ? m_lentOut() : BookHeld::LentOut();
+    return {.knows = hasIndex() ? asker() : Book::Knows(),
+            .noted = AnnotationWords::noted(root),
+            .written = BookWords::written(root),
+            .lent = m_lentNow};
 }
 
 QList<KnowledgeSearch::Found> KnowledgeSearch::search(const Library &library, const QList<Book> &books, const QString &query,
                                                       const std::shared_ptr<const KnowledgeIndex> &index) {
     KnownWords words(index ? index : std::make_shared<const KnowledgeIndex>(KnowledgeIndex::forSearch(library, query)));
-    const Book::Lookups lookups{.knows = words.asker(), .noted = AnnotationWords::noted(library), .written = BookWords::written(library)};
+    const Book::Lookups lookups{.knows = words.asker(),
+                                .noted = AnnotationWords::noted(library),
+                                .written = BookWords::written(library),
+                                .lent = BookHeld::lent(library)};
     QList<Found> found;
     for (const Book &book : books)
         if (book.matches(query, lookups))

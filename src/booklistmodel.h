@@ -64,6 +64,12 @@ public:
     // rest a moment after the typing stops.
     void setKnowledge(std::shared_ptr<const KnowledgeIndex> index);
     [[nodiscard]] const std::shared_ptr<const KnowledgeIndex> &knowledge() const noexcept { return m_index; }
+    // Which books are lent out, for "is:lent" and the "held" filter's "lent":
+    // what makes that answer anew for each look at the shelf (#376).
+    void setLentOut(std::function<BookHeld::LentOut()> lentOut) {
+        m_lentOut = std::move(lentOut);
+        m_known.setLentOut(m_lentOut);
+    }
     // Whether the search narrows the shelf: it has words, and isn't a
     // question for the AI (one that starts with "?").
     [[nodiscard]] bool searching() const;
@@ -159,6 +165,7 @@ private:
     std::optional<QSet<qint64>> m_members;
     std::shared_ptr<const KnowledgeIndex> m_index;
     mutable KnownWords m_known;
+    std::function<BookHeld::LentOut()> m_lentOut; // kept for the KnownWords made anew with new knowledge
     QTimer m_lookSoon;
     int m_knownRevision = 0;
 

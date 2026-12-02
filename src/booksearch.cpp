@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "bookheld.h"
+#include "booklookups.h"
 #include "languagecode.h"
 #include "library.h"
 #include "searchfold.h"
@@ -75,10 +76,10 @@ constexpr std::array worldWords{"nonfiction"_L1,  "non-fiction"_L1, "history"_L1
     return std::ranges::any_of(tags, [&genre](const QString &tag) { return SearchFold::contains(tag, genre); });
 }
 
-// Whether a book is held as a search's "is:" says: digital, on paper, or only wished for.
-[[nodiscard]] bool isHeld(const Book &book, const QString &value) {
+// Whether a book is held as a search's "is:" says: digital, on paper, only wished for, or lent out.
+[[nodiscard]] bool isHeld(const Book &book, const QString &value, const BookHeld::LentOut &lent) {
     const auto way = BookHeld::named(value.toLower());
-    return way && BookHeld::passes(book, *way);
+    return way && BookHeld::passes(book, *way, lent);
 }
 
 [[nodiscard]] bool hasStatus(const Book &book, const QString &value) {
@@ -115,7 +116,7 @@ constexpr std::array fields{
     Field{"about"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &) { return SearchFold::contains(book.meta.description, value); }},
     Field{"status"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return hasStatus(book, value); }},
-    Field{"is"_L1, [](const Book &book, const QString &value, const Book::Lookups &) { return isHeld(book, value); }},
+    Field{"is"_L1, [](const Book &book, const QString &value, const Book::Lookups &lookups) { return isHeld(book, value, lookups.lent); }},
     Field{"rating"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &) { return book.rating >= value.toInt() && book.rating > 0; }},
     // What is known of the book, as far as it was read (the knowledge graph), and nothing else.
@@ -136,7 +137,9 @@ constexpr std::array fields{
 
 bool Book::matches(const QString &query) const { return matches(query, Lookups{}); }
 
-bool Book::matches(const QString &query, const Knows &knows) const { return matches(query, Lookups{.knows = knows, .noted = {}, .written = {}}); }
+bool Book::matches(const QString &query, const Knows &knows) const {
+    return matches(query, Lookups{.knows = knows, .noted = {}, .written = {}, .lent = {}});
+}
 
 bool Book::matches(const QString &query, const Lookups &lookups) const {
     const QString everything = SearchFold::folded(meta.title + "\n" + meta.authorText() + "\n" + meta.series + "\n" + meta.tags.join("\n"));

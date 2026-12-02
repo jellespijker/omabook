@@ -59,7 +59,7 @@ struct Book {
     // Whether every word of a search matches: bare words look in the title,
     // authors, series and tags; "author:", "title:", "series:", "tag:",
     // "format:", "lang:", "publisher:", "about:" (the description), "status:"
-    // (to-read, reading, read, unread), "is:" (digital, paper, wishlist) and
+    // (to-read, reading, read, unread), "is:" (digital, paper, wishlist, lent) and
     // "rating:" look in one field; words match without case and accents
     // (SearchFold). "genre:" looks in the tags, where a book's subjects are,
     // and knows "fiction" and "nonfiction" as the many tags each is spelled as
@@ -78,11 +78,7 @@ struct Book {
     // highlights' words, margin notes, bookmarks' names and its ink's
     // recognised text (#115, AnnotationWords); without it "notes:" finds nothing.
     using Noted = std::function<bool(const Book &book, const QString &words)>;
-    struct Lookups {
-        Knows knows;
-        Noted noted;
-        Noted written; // and a bare word, in a plugin's own book's words (#136, BookWords)
-    };
+    struct Lookups; // all a search is given beside the book (booklookups.h)
     bool matches(const QString &query, const Lookups &lookups) const;
     // What is wrong with a search as a collection's rule, in English: a
     // field it doesn't know ("auther:"), a quote left open, or "knows:" and

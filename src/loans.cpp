@@ -245,6 +245,15 @@ private:
     return summary;
 }
 
+// The books of which a copy in the library is out on one of these loans.
+[[nodiscard]] QSet<qint64> booksOf(const QList<Loan> &open) {
+    QSet<qint64> books;
+    for (const Loan &loan : open)
+        if (loan.open() && loan.copyHere)
+            books.insert(loan.book);
+    return books;
+}
+
 } // namespace
 
 QJsonObject Loan::toJson(QDate day) const {
@@ -438,15 +447,13 @@ LoanSummary Loans::summary(const Library &library, qint64 book, QDate day) {
 
 QHash<qint64, LoanSummary> Loans::summaries(const Library &library, QDate day) {
     const QList<Loan> open = out(all(library));
-    QSet<qint64> books;
-    for (const Loan &loan : open)
-        if (loan.copyHere)
-            books.insert(loan.book);
     QHash<qint64, LoanSummary> summaries;
-    for (const qint64 book : std::as_const(books))
+    for (const qint64 book : booksOf(open))
         summaries.insert(book, summaryOf(library, book, open, day));
     return summaries;
 }
+
+QSet<qint64> Loans::booksOut(const Library &library) { return booksOf(all(library)); }
 
 std::expected<PaperCopy, Failure> Loans::removeCopy(const Library &library, qint64 copy, Lent lent) {
     // At once: that the copy is not out is read before it is removed.

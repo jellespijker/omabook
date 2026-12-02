@@ -242,7 +242,7 @@ bool BookListModel::searching() const { return !m_query.trimmed().isEmpty() && !
 
 void BookListModel::setKnowledge(std::shared_ptr<const KnowledgeIndex> index) {
     m_index = std::move(index);
-    m_known = KnownWords(m_index);
+    m_known = KnownWords(m_index, m_lentOut);
     m_known.setLooking(!m_lookSoon.isActive());
     if (searching())
         lookUpKnown();
@@ -354,8 +354,8 @@ QList<int> BookListModel::arranged(const QString &except) const {
                      if (isLauncher(book))
                          return !m_members && narrowings.isEmpty() && (!searching || ShelfFilter::launcherMatches(book, m_query));
                      return member(book) && (!searching || book.matches(m_query, knows))
-                            && std::ranges::all_of(narrowings, [&book](const Narrowing &narrowing) {
-                                   return ShelfFilter::passes(book, narrowing.kind, narrowing.value);
+                            && std::ranges::all_of(narrowings, [&book, &knows](const Narrowing &narrowing) {
+                                   return ShelfFilter::passes(book, narrowing.kind, narrowing.value, knows.lent);
                                });
                  })
                  | std::ranges::to<QList<int>>();
@@ -444,7 +444,7 @@ QVariantList BookListModel::choices(const QString &kind) const {
         // A short, fixed list, in the order it is thought of.
         for (const QString value : values) {
             const auto fitting = std::ranges::count_if(
-                m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });
+                m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value, m_known.lent()); });
             if (fitting > 0)
                 list << QVariantMap{{"value", by == Filter::Rating ? QVariant(value.toInt()) : QVariant(value)}, {"count", int(fitting)}};
         }

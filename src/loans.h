@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <cstdint>
@@ -126,6 +127,8 @@ struct Correction {
 // How much of a book is lent out on `day`, and of every book of which anything is.
 [[nodiscard]] LoanSummary summary(const Library &library, qint64 book, QDate day);
 [[nodiscard]] QHash<qint64, LoanSummary> summaries(const Library &library, QDate day);
+// The books lent out, on any day: those with a copy in the library that has a loan still open.
+[[nodiscard]] QSet<qint64> booksOut(const Library &library);
 
 // Removing a paper copy, which PaperCopies does whatever is known of it: one
 // that is lent out is refused here, with the loan named, unless told to go

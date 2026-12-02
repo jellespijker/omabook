@@ -1,10 +1,13 @@
 #include "bookheld.h"
 
+#include <QSet>
 #include <QString>
 #include <algorithm>
+#include <memory>
 #include <utility>
 
 #include "library.h"
+#include "loans.h"
 
 using namespace Qt::StringLiterals;
 
@@ -19,7 +22,16 @@ std::optional<BookHeld::Way> BookHeld::named(QStringView name) {
     return found == names.end() ? std::nullopt : std::optional(static_cast<Way>(found - names.begin()));
 }
 
-bool BookHeld::passes(const Book &book, Way way) {
+BookHeld::LentOut BookHeld::lent(const Library &library) {
+    const auto out = std::make_shared<std::optional<QSet<qint64>>>();
+    return [&library, out](const Book &book) {
+        if (!*out)
+            *out = Loans::booksOut(library);
+        return (*out)->contains(book.id);
+    };
+}
+
+bool BookHeld::passes(const Book &book, Way way, const LentOut &lent) {
     switch (way) {
         using enum Way;
     case Digital:
@@ -28,6 +40,8 @@ bool BookHeld::passes(const Book &book, Way way) {
         return book.paper;
     case Wishlist:
         return book.held() == "none"_L1;
+    case Lent:
+        return lent && lent(book);
     }
     std::unreachable();
 }

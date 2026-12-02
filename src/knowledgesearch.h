@@ -6,10 +6,12 @@
 #include <QSet>
 #include <QString>
 #include <QVariantMap>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
 
+#include "booklookups.h"
 #include "graph.h"
 #include "graphcontext.h"
 #include "library.h"
@@ -132,7 +134,8 @@ private:
 // known. This is what Book::matches is given to look past a book's details.
 class KnownWords {
 public:
-    explicit KnownWords(std::shared_ptr<const KnowledgeIndex> index = {}) : m_index(std::move(index)) {}
+    explicit KnownWords(std::shared_ptr<const KnowledgeIndex> index = {}, std::function<BookHeld::LentOut()> lentOut = {})
+        : m_index(std::move(index)), m_lentOut(std::move(lentOut)) {}
 
     [[nodiscard]] bool hasIndex() const noexcept { return m_index && !m_index->empty(); }
     // Whether the word finds the book through what is known; remembers why.
@@ -151,6 +154,11 @@ public:
     // this, while there is an index, and what the reader wrote in the books
     // (notes:, AnnotationWords), asked anew each time. It must not outlive this.
     [[nodiscard]] Book::Lookups lookups(const QString &root);
+    // Where "is:lent" is answered from: what makes a fresh BookHeld::LentOut
+    // for each search, none for no book to be lent out (#376).
+    void setLentOut(std::function<BookHeld::LentOut()> lentOut) { m_lentOut = std::move(lentOut); }
+    // What the last search was given for it.
+    [[nodiscard]] const BookHeld::LentOut &lent() const noexcept { return m_lentNow; }
 
 private:
     std::shared_ptr<const KnowledgeIndex> m_index;
@@ -158,6 +166,8 @@ private:
     QHash<qint64, KnownMatch> m_why;
     bool m_looking = true;
     bool m_missed = false;
+    std::function<BookHeld::LentOut()> m_lentOut;
+    BookHeld::LentOut m_lentNow;
 };
 
 namespace KnowledgeSearch {

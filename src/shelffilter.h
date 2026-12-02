@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <span>
 
+#include "bookheld.h"
 #include "library.h"
 
 // What the shelf can be narrowed by, and whether a book passes it (BookListModel).
@@ -25,8 +26,9 @@ inline constexpr QLatin1StringView none{"-"};
 // The language a book is filtered and counted under: one under either of its codes (#237).
 [[nodiscard]] QString language(const Book &book);
 
-// Whether a book passes one filter.
-[[nodiscard]] bool passes(const Book &book, Kind kind, const QVariant &value);
+// Whether a book passes one filter; which books are lent out is given for
+// "held" to be "lent" (BookHeld::lent), and without it none is.
+[[nodiscard]] bool passes(const Book &book, Kind kind, const QVariant &value, const BookHeld::LentOut &lent = {});
 
 // The short, fixed list a filter of this kind can be set to, in the order it is
 // thought of; empty for a kind whose values are those the books have.

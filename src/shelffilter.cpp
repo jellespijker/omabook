@@ -22,8 +22,8 @@ namespace {
 }
 
 // A filter that names no way a book is held asks for the wishlist, as it did before the rule was the library's (#392).
-[[nodiscard]] bool isHeld(const Book &book, const QString &wanted) {
-    return BookHeld::passes(book, BookHeld::named(wanted).value_or(BookHeld::Way::Wishlist));
+[[nodiscard]] bool isHeld(const Book &book, const QString &wanted, const BookHeld::LentOut &lent) {
+    return BookHeld::passes(book, BookHeld::named(wanted).value_or(BookHeld::Way::Wishlist), lent);
 }
 
 // The short, fixed lists a filter can be set to, in the order they are thought of.
@@ -48,14 +48,14 @@ constexpr std::array ratingChoices{"5"_L1, "4"_L1, "3"_L1, "2"_L1, "1"_L1};
 
 QString ShelfFilter::language(const Book &book) { return LanguageCode::twoLetter(book.meta.language); }
 
-bool ShelfFilter::passes(const Book &book, Kind kind, const QVariant &value) {
+bool ShelfFilter::passes(const Book &book, Kind kind, const QVariant &value, const BookHeld::LentOut &lent) {
     const QString wanted = value.toString();
     switch (kind) {
         using enum Kind;
     case Status:
         return hasStatus(book, wanted);
     case Held:
-        return isHeld(book, wanted);
+        return isHeld(book, wanted, lent);
     case Rating:
         return book.rating >= value.toInt();
     case Format:

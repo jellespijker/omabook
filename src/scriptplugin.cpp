@@ -18,11 +18,11 @@
 #include <algorithm>
 
 #include "bookadmission.h"
+#include "booklookups.h"
 #include "bookwords.h"
 #include "formats.h"
 #include "graphtools.h"
 #include "jsonfile.h"
-#include "library.h"
 #include "scriptai.h"
 #include "scriptapi.h"
 #include "scriptform.h"
@@ -226,7 +226,7 @@ public:
         QJsonArray books;
         if (const Library *library = this->library(false)) {
             // As the shelf's search finds them: a plugin's own book by its words too (#136).
-            const Book::Lookups lookups{.knows = {}, .noted = {}, .written = BookWords::written(*library)};
+            const Book::Lookups lookups{{}, {}, BookWords::written(*library), BookHeld::lent(*library)};
             for (const Book &book : library->books())
                 if (book.matches(query, lookups))
                     books << ScriptBook::of(library, book, false);
