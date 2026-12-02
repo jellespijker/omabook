@@ -3577,5 +3577,10 @@
   "A loan needs a day, written as 2026-03-10.": "Un préstamo necesita un día, escrito como 2026-03-10.",
   "The loan %1 to %2 ended on %3.": "El préstamo %1 a %2 terminó el %3.",
   "Paper copy %1 is lent out already: to %2, since %3.": "El ejemplar en papel %1 ya está prestado: a %2, desde el %3.",
-  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "El ejemplar en papel %1 está prestado a %2, desde el %3. Quitarlo conserva el préstamo, abierto hasta que se termine."
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "El ejemplar en papel %1 está prestado a %2, desde el %3. Quitarlo conserva el préstamo, abierto hasta que se termine.",
+  "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
+    "one": "“%1” tiene un ejemplar en papel prestado: el ejemplar %2, a %3 desde el %4. Quitar el libro conserva el préstamo, abierto hasta que se termine.",
+    "many": "“%1” tiene %n de ejemplares en papel prestados, el primero de ellos el ejemplar %2, a %3 desde el %4. Quitar el libro conserva los préstamos, abiertos hasta que se terminen.",
+    "other": "“%1” tiene %n ejemplares en papel prestados, el primero de ellos el ejemplar %2, a %3 desde el %4. Quitar el libro conserva los préstamos, abiertos hasta que se terminen."
+  }
 }

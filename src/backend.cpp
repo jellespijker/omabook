@@ -18,6 +18,7 @@
 #include <chrono>
 
 #include "airegistry.h"
+#include "bookremoval.h"
 #include "graphmodel.h"
 #include "importer.h"
 #include "sync.h"
@@ -393,11 +394,16 @@ void Backend::importFinished(const ImportSummary &summary, bool calibreLeftOut) 
     }
 }
 
-void Backend::remove(qint64 id) {
+void Backend::remove(qint64 id, bool lent) {
     if (m_library)
-        if (const auto removed = m_library->remove(id); !removed)
-            say(removed.error());
+        if (const auto removed = BookRemoval::remove(*m_library, id, lent ? Loans::Lent::RemoveAnyway : Loans::Lent::Refuse); !removed)
+            say(removed.error().text());
     reload();
+}
+
+QString Backend::lentOut(qint64 id) const {
+    const auto refused = m_library ? BookRemoval::refusal(*m_library, id) : std::nullopt;
+    return refused ? refused->text() : QString();
 }
 
 QVariantMap Backend::reading(qint64 id) const {

@@ -3446,5 +3446,9 @@
   "A loan needs a day, written as 2026-03-10.": "Eine Ausleihe braucht einen Tag, geschrieben wie 2026-03-10.",
   "The loan %1 to %2 ended on %3.": "Die Ausleihe %1 an %2 endete am %3.",
   "Paper copy %1 is lent out already: to %2, since %3.": "Papierexemplar %1 ist bereits verliehen: an %2, seit %3.",
-  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papierexemplar %1 ist an %2 verliehen, seit %3. Wird es entfernt, bleibt die Ausleihe, offen, bis sie beendet wird."
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papierexemplar %1 ist an %2 verliehen, seit %3. Wird es entfernt, bleibt die Ausleihe, offen, bis sie beendet wird.",
+  "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
+    "one": "Von „%1“ ist ein Papierexemplar verliehen: Exemplar %2, an %3 seit %4. Wird das Buch entfernt, bleibt die Ausleihe, offen, bis sie beendet wird.",
+    "other": "Von „%1“ sind %n Papierexemplare verliehen, das erste davon Exemplar %2, an %3 seit %4. Wird das Buch entfernt, bleiben die Ausleihen, offen, bis sie beendet werden."
+  }
 }

@@ -3440,6 +3440,10 @@
     "other": "· %1 of %Ln hours this year"
   },
   "“%1”": "“%1”",
+  "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
+    "one": "“%1” has a paper copy lent out: copy %2, to %3 since %4. Removing the book keeps the loan, open until it is ended.",
+    "other": "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended."
+  },
   "“%1” is not an ISBN: one has 10 or 13 digits, of which the last is a check on the others. Look for a mistyped digit.": "“%1” is not an ISBN: one has 10 or 13 digits, of which the last is a check on the others. Look for a mistyped digit.",
   "“%1” was removed from the library. Its files were moved to the trash, where you can get them back.": "“%1” was removed from the library. Its files were moved to the trash, where you can get them back.",
   "“%1”, as the book says it": "“%1”, as the book says it",

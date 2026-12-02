@@ -11,12 +11,15 @@ AppPopup {
     // A plugin's launcher is only taken off the shelf; its plugin hears of it.
     property bool launcher: false
     property string pluginName: ""
+    // A paper copy of it lent out, as the refusal words it; empty when none is (#404).
+    property string lent: ""
     function show(id) {
         const book = backend.book(id)
         bookId = id
         bookTitle = book.title || ""
         launcher = book.launcher === true
         pluginName = book.pluginName || ""
+        lent = launcher ? "" : backend.lentOut(id)
         open()
     }
 
@@ -37,6 +40,14 @@ AppPopup {
             color: theme.colors.muted
             wrapMode: Text.Wrap
         }
+        Label {
+            objectName: "removalLent"
+            Layout.fillWidth: true
+            visible: dialog.lent !== ""
+            text: dialog.lent
+            color: theme.colors.orange
+            wrapMode: Text.Wrap
+        }
         actions: [
             AppButton { text: qsTr("Keep"); onClicked: dialog.close() },
             AppButton {
@@ -46,7 +57,8 @@ AppPopup {
                 focus: true
                 onClicked: {
                     if (dialog.launcher) backend.scripts.removeLauncher(dialog.bookId)
-                    else backend.remove(dialog.bookId)
+                    // Asked with the loan named above, so it goes all the same.
+                    else backend.remove(dialog.bookId, dialog.lent !== "")
                     dialog.close()
                 }
             }

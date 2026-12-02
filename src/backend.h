@@ -222,7 +222,10 @@ public:
     Q_INVOKABLE void addFolder();
     // Files and folders dropped on the window or named on the command line.
     Q_INVOKABLE void addUrls(const QList<QUrl> &urls);
-    Q_INVOKABLE void remove(qint64 id);
+    // A book with a paper copy lent out only when `lent` says so; what is out
+    // is lentOut(), worded, empty when nothing is (BookRemoval, #404).
+    Q_INVOKABLE void remove(qint64 id, bool lent = false);
+    Q_INVOKABLE QString lentOut(qint64 id) const;
     // With "writeToFile" (or else the setting) the details go into its EPUB too.
     Q_INVOKABLE void saveDetails(qint64 id, const QVariantMap &details);
     // Whether the text is a day there is, written as 2026-03-01 (#286).

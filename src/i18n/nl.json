@@ -3446,5 +3446,9 @@
   "A loan needs a day, written as 2026-03-10.": "Een uitlening heeft een dag nodig, geschreven als 2026-03-10.",
   "The loan %1 to %2 ended on %3.": "De uitlening %1 aan %2 is op %3 geëindigd.",
   "Paper copy %1 is lent out already: to %2, since %3.": "Papieren exemplaar %1 is al uitgeleend: aan %2, sinds %3.",
-  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papieren exemplaar %1 is uitgeleend aan %2, sinds %3. Wie het verwijdert houdt de uitlening, open tot ze wordt beëindigd."
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papieren exemplaar %1 is uitgeleend aan %2, sinds %3. Wie het verwijdert houdt de uitlening, open tot ze wordt beëindigd.",
+  "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
+    "one": "Van “%1” is een papieren exemplaar uitgeleend: exemplaar %2, aan %3 sinds %4. Wie het boek verwijdert houdt de uitlening, open tot ze wordt beëindigd.",
+    "other": "Van “%1” zijn %n papieren exemplaren uitgeleend, het eerste daarvan exemplaar %2, aan %3 sinds %4. Wie het boek verwijdert houdt de uitleningen, open tot ze worden beëindigd."
+  }
 }

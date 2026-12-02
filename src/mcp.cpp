@@ -497,19 +497,6 @@ QList<Tool> coreTools() {
                       return Result::ok(brief(*at.library->book(at.id)));
                   }};
 
-    tools << Tool{"book_remove", "Remove a book",
-                  "Takes a book out of the library and moves its folder (every format and the cover) to the trash. "
-                  "Ask the user first.",
-                  schema({{"id", integer("The book's number.", 1)}}, {"id"}), Destructive, [](const QJsonObject &arguments) {
-                      const Shelf at = shelf(arguments);
-                      if (!at)
-                          return Result::fail(at.error);
-                      const QString title = at.library->book(at.id)->meta.title;
-                      if (const auto removed = at.library->remove(at.id); !removed)
-                          return Result::fail(removed.error());
-                      return Result::ok({{"removed", at.id}, {"title", title}});
-                  }};
-
     tools << Tool{"book_convert", "Convert a book",
                   "Converts a book with Calibre's ebook-convert and adds the result beside the original; a file the book had "
                   "of the format made goes to the trash. Kindle, Word and other formats Omabook doesn't read itself need "

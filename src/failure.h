@@ -97,6 +97,7 @@ public:
         LoanEnded,         // {loan's id, borrower, the day it ended}
         CopyAlreadyLent,   // {paper copy's number, borrower, the day lent}: lending it is refused
         CopyLentOut,       // {paper copy's number, borrower, the day lent}: removing it is refused
+        BookLentOut,       // {book's title, the first lent copy's number, its borrower, the day lent}, counted: the copies out (#404)
         // A book looked up by a bare ISBN (operations, #380).
         NotAnIsbn,       // {what was given}
         IsbnUnknown,     // {the ISBN, 13 digits}: no catalog that is on knows it
