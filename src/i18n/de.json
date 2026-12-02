@@ -1820,7 +1820,6 @@
   "The rule is a search: author:, title:, series:, tag:, genre: (fiction, nonfiction, or a tag), format:, lang:, about:, status:, is: and rating:. \"Quotes\" keep words together, -word leaves out, and OR joins: genre:fiction OR series:Dune. A new book joins every collection whose rule finds it.": "Die Regel ist eine Suche: author:, title:, series:, tag:, genre: (fiction, nonfiction oder ein Tag), format:, lang:, about:, status:, is: und rating:. \"Anführungszeichen\" halten Wörter zusammen, -Wort schließt aus, und OR verbindet: genre:fiction OR series:Dune. Ein neues Buch kommt in jede Sammlung, deren Regel es findet.",
   "Parts of the library of your own, named as you like, one inside another if you wish: a book can be in several, and nothing is copied or moved. {library.collections} lists them, to show one, make one or change one, and {library.collection_next} and {library.collection_previous} step through them as tabs above the shelf. Each is filled by a rule, a search, and by the books you put in or take out with {library.collection_book}, which win over the rule. Each keeps its own view, order and reading format, and the AI can propose where books belong, as changes to tick in the tidy ({library.tidy}).": "Eigene Teile der Bibliothek, benannt, wie du willst, auf Wunsch ineinander: Ein Buch kann in mehreren sein, und nichts wird kopiert oder verschoben. {library.collections} listet sie, um eine zu zeigen, anzulegen oder zu ändern, und {library.collection_next} und {library.collection_previous} gehen sie als Reiter über dem Regal durch. Jede wird von einer Regel, einer Suche, gefüllt und von den Büchern, die du mit {library.collection_book} hinzufügst oder herausnimmst, die vor der Regel gelten. Jede behält ihre eigene Ansicht, Reihenfolge und Leseformatierung, und die KI kann vorschlagen, wohin Bücher gehören, als Änderungen zum Abhaken beim Aufräumen ({library.tidy}).",
   "Views, order, filters, collections, details, and books on paper.": "Ansichten, Reihenfolge, Filter, Sammlungen, Angaben und gedruckte Bücher.",
-  "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} sucht überall. Beginne ein Wort mit `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` oder `about:`, um in einem Feld zu suchen, und tipp `is:paper` oder `is:wishlist` für die Bücher ohne Datei. \"Anführungszeichen\" halten Wörter zusammen, -Wort schließt aus, und OR verbindet Alternativen.",
   "The menu beside selected words or a name": "Das Menü neben markierten Wörtern oder einem Namen",
   "The model %1": "Das Modell %1",
   "The model %1 on %2 can't read pictures; choose one that can for handwriting.": "Das Modell %1 auf %2 kann keine Bilder lesen; wähl für Handschrift eins, das es kann.",
@@ -3450,5 +3449,26 @@
   "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
     "one": "Von „%1“ ist ein Papierexemplar verliehen: Exemplar %2, an %3 seit %4. Wird das Buch entfernt, bleibt die Ausleihe, offen, bis sie beendet wird.",
     "other": "Von „%1“ sind %n Papierexemplare verliehen, das erste davon Exemplar %2, an %3 seit %4. Wird das Buch entfernt, bleiben die Ausleihen, offen, bis sie beendet werden."
-  }
+  },
+  "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file, and `is:lent` for those lent out. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} sucht überall. Beginne ein Wort mit `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` oder `about:`, um in einem Feld zu suchen, und tipp `is:paper` oder `is:wishlist` für die Bücher ohne Datei und `is:lent` für die verliehenen. \"Anführungszeichen\" halten Wörter zusammen, -Wort schließt aus, und OR verbindet Alternativen.",
+  "%1 of %2 lent out": "%1 von %2 verliehen",
+  "A lent copy of the selected book came back": "Ein verliehenes Exemplar des ausgewählten Buchs ist zurück",
+  "Copy %1": "Exemplar %1",
+  "Due back on, if it is": "Zurück bis, falls vereinbart",
+  "Lend": "Verleihen",
+  "Lend a paper copy of the selected book to someone": "Ein Papierexemplar des ausgewählten Buchs an jemanden verleihen",
+  "Lend “%1”": "„%1“ verleihen",
+  "Lent on (2026-03-01)": "Verliehen am (2026-03-01)",
+  "Lent out": "Verliehen",
+  "Lent out · %1": "Verliehen · %1",
+  "Lent to": "Verliehen an",
+  "Lent to %1 on %2": "Am %2 an %1 verliehen",
+  "Overdue · due %1": "Überfällig · fällig %1",
+  "Returned": "Zurückgegeben",
+  "Returned on (2026-03-01)": "Zurückgegeben am (2026-03-01)",
+  "Where it was handed over": "Wo es übergeben wurde",
+  "Which copy": "Welches Exemplar",
+  "“%1” came back": "„%1“ ist zurück",
+  "Lend a paper book": "Ein Papierbuch verleihen",
+  "{library.lend} notes who has a paper copy, since when and when it is due back, and {library.take_back} that it came back. The shelf says what is out or overdue, and never who has it; is:lent finds it.": "{library.lend} notiert, wer ein Papierexemplar hat, seit wann und bis wann, und {library.take_back}, dass es zurück ist. Das Regal zeigt, was verliehen oder überfällig ist, und nie, wer es hat; is:lent findet es."
 }

@@ -10,6 +10,7 @@ FocusScope {
     property int currentRow: -1
     readonly property bool ownDetails: false
     signal opened(var bookId)
+    LoanWords { id: loanWords }
 
     // A standing book is as tall as a cover in the grid is.
     readonly property real bookHeight: Math.round(settings.coverSize * 1.25)
@@ -118,6 +119,11 @@ FocusScope {
                     readonly property bool wish: book.held === "none"
                     readonly property bool paper: book.held === "paper" || book.held === "both"
                     readonly property bool marked: book.status === "read" || book.status === "to-read"
+                    // How much of it is lent out (#376), of a paper book.
+                    readonly property var loan: {
+                        backend.lending.revision
+                        return paper ? backend.lending.summary(book.bookId) : ({})
+                    }
                     // The cover's main color; a book without a cover is bound in
                     // one of the theme's, by its number, so it keeps it.
                     readonly property color cloth: {
@@ -202,17 +208,34 @@ FocusScope {
                         name: spine.book.status === "read" ? "check" : "ribbon"
                         color: spine.ink
                     }
-                    // A paper book carries a label at the foot, as a library's does.
+                    // A paper book carries a label at the foot, as a library's does:
+                    // only its outline while it is lent out, and in the warning
+                    // colour when that is overdue. What it says is its name, as
+                    // the pill words it (#376).
                     Rectangle {
                         objectName: "paperLabel"
+                        readonly property string said: {
+                            translator.language
+                            const lent = loanWords.pill(spine.loan)
+                            return lent !== "" ? lent : qsTr("Paper")
+                        }
+                        readonly property bool lent: spine.loan.state !== undefined && spine.loan.state !== "home"
+                        readonly property bool warns: loanWords.warns(spine.loan)
                         visible: spine.paper
                         x: spine.flat ? spine.width - 16 : 3
                         y: spine.flat ? 3 : spine.height - 16
                         width: spine.flat ? 9 : spine.width - 6
                         height: spine.flat ? spine.height - 6 : 9
                         radius: 1
-                        color: spine.ink
+                        color: warns ? theme.colors.orange : lent ? "transparent" : spine.ink
+                        border.width: lent ? 1 : 0
+                        border.color: spine.ink
                         opacity: 0.85
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: said
+                        HoverHandler { id: labelHover }
+                        ToolTip.visible: labelHover.hovered
+                        ToolTip.text: said
                     }
                     // How far it has been read, along the foot.
                     Rectangle {
@@ -251,6 +274,7 @@ FocusScope {
                             percent: spine.book.percent
                             status: spine.book.status
                             held: spine.book.held
+                            bookId: spine.book.bookId
                             current: true
                             found: {
                                 backend.books.knownRevision

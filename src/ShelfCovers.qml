@@ -69,6 +69,7 @@ FocusScope {
                 percent: cell.percent
                 status: cell.status
                 held: cell.held
+                bookId: cell.bookId
                 current: grid.currentIndex === cell.index
                 found: {
                     backend.books.knownRevision

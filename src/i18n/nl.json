@@ -1820,7 +1820,6 @@
   "The rule is a search: author:, title:, series:, tag:, genre: (fiction, nonfiction, or a tag), format:, lang:, about:, status:, is: and rating:. \"Quotes\" keep words together, -word leaves out, and OR joins: genre:fiction OR series:Dune. A new book joins every collection whose rule finds it.": "De regel is een zoekopdracht: author:, title:, series:, tag:, genre: (fiction, nonfiction of een tag), format:, lang:, about:, status:, is: en rating:. \"Aanhalingstekens\" houden woorden bij elkaar, -woord laat weg en OR verbindt: genre:fiction OR series:Dune. Een nieuw boek komt in elke collectie waarvan de regel het vindt.",
   "Parts of the library of your own, named as you like, one inside another if you wish: a book can be in several, and nothing is copied or moved. {library.collections} lists them, to show one, make one or change one, and {library.collection_next} and {library.collection_previous} step through them as tabs above the shelf. Each is filled by a rule, a search, and by the books you put in or take out with {library.collection_book}, which win over the rule. Each keeps its own view, order and reading format, and the AI can propose where books belong, as changes to tick in the tidy ({library.tidy}).": "Eigen delen van de bibliotheek, met namen naar keuze en desgewenst in elkaar: een boek kan in meerdere staan, en er wordt niets gekopieerd of verplaatst. {library.collections} toont ze, om er een te tonen, te maken of te wijzigen, en {library.collection_next} en {library.collection_previous} lopen ze door als tabbladen boven de plank. Elke collectie wordt gevuld door een regel, een zoekopdracht, en door de boeken die je er met {library.collection_book} in zet of uit haalt, die voor de regel gaan. Elke houdt een eigen weergave, volgorde en leesopmaak, en de AI kan voorstellen waar boeken horen, als wijzigingen om aan te vinken bij het opruimen ({library.tidy}).",
   "Views, order, filters, collections, details, and books on paper.": "Weergaven, volgorde, filters, collecties, gegevens en papieren boeken.",
-  "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} zoekt overal. Begin een woord met `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` of `about:` om in één veld te zoeken, en typ `is:paper` of `is:wishlist` voor de boeken zonder bestand. \"Aanhalingstekens\" houden woorden bij elkaar, -woord laat weg en OR verbindt alternatieven.",
   "The menu beside selected words or a name": "Het menu naast geselecteerde woorden of een naam",
   "The model %1": "Het model %1",
   "The model %1 on %2 can't read pictures; choose one that can for handwriting.": "Het model %1 op %2 kan geen afbeeldingen lezen; kies er voor handschrift een dat het wel kan.",
@@ -3450,5 +3449,26 @@
   "“%1” has %n paper copies lent out, the first of them copy %2, to %3 since %4. Removing the book keeps the loans, open until they are ended.": {
     "one": "Van “%1” is een papieren exemplaar uitgeleend: exemplaar %2, aan %3 sinds %4. Wie het boek verwijdert houdt de uitlening, open tot ze wordt beëindigd.",
     "other": "Van “%1” zijn %n papieren exemplaren uitgeleend, het eerste daarvan exemplaar %2, aan %3 sinds %4. Wie het boek verwijdert houdt de uitleningen, open tot ze worden beëindigd."
-  }
+  },
+  "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file, and `is:lent` for those lent out. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} zoekt overal. Begin een woord met `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` of `about:` om in één veld te zoeken, en typ `is:paper` of `is:wishlist` voor de boeken zonder bestand, en `is:lent` voor de uitgeleende. \"Aanhalingstekens\" houden woorden bij elkaar, -woord laat weg en OR verbindt alternatieven.",
+  "%1 of %2 lent out": "%1 van %2 uitgeleend",
+  "A lent copy of the selected book came back": "Een uitgeleend exemplaar van het gekozen boek is terug",
+  "Copy %1": "Exemplaar %1",
+  "Due back on, if it is": "Terug op, als dat is afgesproken",
+  "Lend": "Uitlenen",
+  "Lend a paper copy of the selected book to someone": "Een papieren exemplaar van het gekozen boek aan iemand uitlenen",
+  "Lend “%1”": "‘%1’ uitlenen",
+  "Lent on (2026-03-01)": "Uitgeleend op (2026-03-01)",
+  "Lent out": "Uitgeleend",
+  "Lent out · %1": "Uitgeleend · %1",
+  "Lent to": "Uitgeleend aan",
+  "Lent to %1 on %2": "Op %2 uitgeleend aan %1",
+  "Overdue · due %1": "Te laat · terug op %1",
+  "Returned": "Teruggebracht",
+  "Returned on (2026-03-01)": "Teruggebracht op (2026-03-01)",
+  "Where it was handed over": "Waar het is overhandigd",
+  "Which copy": "Welk exemplaar",
+  "“%1” came back": "‘%1’ is terug",
+  "Lend a paper book": "Een papieren boek uitlenen",
+  "{library.lend} notes who has a paper copy, since when and when it is due back, and {library.take_back} that it came back. The shelf says what is out or overdue, and never who has it; is:lent finds it.": "{library.lend} noteert wie een papieren exemplaar heeft, sinds wanneer en wanneer het terug moet, en {library.take_back} dat het terug is. De plank laat zien wat uitgeleend of te laat is, en nooit wie het heeft; is:lent vindt het."
 }

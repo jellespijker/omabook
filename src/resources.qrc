@@ -94,6 +94,11 @@
         <file alias="Stars.qml">Stars.qml</file>
         <file alias="ViewSwitcher.qml">ViewSwitcher.qml</file>
         <file alias="Words.qml">Words.qml</file>
+        <file alias="LoanWords.qml">LoanWords.qml</file>
+        <file alias="LendForm.qml">LendForm.qml</file>
+        <file alias="LendDialog.qml">LendDialog.qml</file>
+        <file alias="TakeBackDialog.qml">TakeBackDialog.qml</file>
+        <file alias="LoanActions.qml">LoanActions.qml</file>
         <file alias="LookupDialog.qml">LookupDialog.qml</file>
         <file alias="PageReader.qml">PageReader.qml</file>
         <file alias="PlainCopy.qml">PlainCopy.qml</file>

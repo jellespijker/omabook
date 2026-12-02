@@ -11,6 +11,11 @@ Item {
     // A plugin's launcher: something to start, which is opened and can be
     // taken off the shelf, and has nothing else a book has.
     readonly property bool launcher: book.launcher === true
+    // Its paper copies, and the loan each has open (LendingDesk.copies).
+    readonly property var copies: {
+        backend.lending.revision
+        return hasBook && (book.held === "paper" || book.held === "both") ? backend.lending.copies(book.bookId) : []
+    }
     GraphWords { id: graphWords }
 
     Rectangle {
@@ -44,6 +49,7 @@ Item {
                 percent: pane.book.percent || 0
                 status: pane.book.status || ""
                 held: pane.book.held || "digital"
+                bookId: pane.book.bookId || 0
             }
             Label {
                 objectName: "detailsLauncher"
@@ -235,6 +241,23 @@ Item {
                     text: qsTr("Mail to Kindle")
                     focusPolicy: Qt.NoFocus
                     onClicked: devices.sendBook(pane.book.bookId, "kindle")
+                }
+                // A paper copy lent and back (#376), as the book's menu has it too.
+                AppButton {
+                    objectName: "lendButton"
+                    runs: "library.lend"
+                    visible: !pane.launcher && pane.copies.some(copy => copy.home)
+                    text: qsTr("Lend")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: loanActions.lend(pane.book.bookId)
+                }
+                AppButton {
+                    objectName: "takeBackButton"
+                    runs: "library.take_back"
+                    visible: !pane.launcher && pane.copies.some(copy => !copy.home)
+                    text: qsTr("Returned")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: loanActions.takeBack(pane.book.bookId)
                 }
                 AppButton {
                     objectName: "removeButton"

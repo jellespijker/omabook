@@ -76,6 +76,7 @@ FocusScope {
     function back() { return false }
 
     Words { id: words }
+    LoanWords { id: loanWords }
 
     Row {
         id: headings
@@ -175,8 +176,11 @@ FocusScope {
                     return status === "reading" && percent > 0
                            ? qsTr("%1% read").arg(Math.round(percent).toLocaleString(Qt.locale(), 'f', 0))
                            : status === "" ? "" : words.status(status)
-                if (key === "format")
-                    return [formatNames, held === "digital" ? "" : words.held(held)].filter(part => part !== "").join(" · ")
+                if (key === "format") {
+                    // A paper book lent out says so instead (#376).
+                    const lent = held === "paper" || held === "both" ? loanWords.pill(backend.lending.summary(bookId)) : ""
+                    return [formatNames, held === "digital" ? "" : lent !== "" ? lent : words.held(held)].filter(part => part !== "").join(" · ")
+                }
                 if (key === "added") return words.day(added)
                 return ""
             }
@@ -209,6 +213,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: {
                                 translator.language
+                                backend.lending.revision
                                 return line.cell(cell.modelData.key)
                             }
                             elide: Text.ElideRight

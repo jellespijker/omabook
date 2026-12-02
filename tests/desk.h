@@ -34,7 +34,9 @@
 #include "hubdesk.h"
 #include "interface.h"
 #include "librarian.h"
+#include "loans.h"
 #include "manual.h"
+#include "papercopies.h"
 #include "reader.h"
 #include "secretstore.h"
 #include "settings.h"
@@ -681,6 +683,12 @@ inline qint64 forEveryCommand(Desk &desk, qint64 book) {
     if (!Fixtures::allows(desk, "shelver", "interface"))
         return 0;
     desk.backend->scripts()->reload();
+    // A paper copy of it at home and one lent out, to lend and to take back (#376).
+    const Library &library = *desk.backend->library();
+    const auto home = PaperCopies::add(library, book);
+    const auto out = PaperCopies::add(library, book);
+    if (!home || !out || !Loans::lend(library, {.copy = out->id, .borrower = "Ada", .lent = QDate(2026, 3, 1), .note = {}, .due = {}}))
+        return 0;
     Graph known(*desk.backend->library());
     known.upsert({}, "character", "Wilhelmina Overbeck", "Keeps the long lighthouse.", {}, GraphPlace{book, 0, 0.1}, "Wilhelmina");
     const qint64 storm = known.upsert({}, "event", "The storm", {}, {}, GraphPlace{book, 0, 0.2});

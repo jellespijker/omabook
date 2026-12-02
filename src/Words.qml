@@ -25,7 +25,7 @@ QtObject {
     function held(held) {
         return held === "paper" || held === "both" ? qsTr("Paper")
              : held === "none" || held === "wishlist" ? qsTr("Wishlist")
-             : held === "digital" ? qsTr("Digital") : ""
+             : held === "digital" ? qsTr("Digital") : held === "lent" ? qsTr("Lent out") : ""
     }
     function kind(kind) {
         return kind === "status" ? qsTr("Status") : kind === "held" ? qsTr("Held as") : kind === "rating" ? qsTr("Rating")

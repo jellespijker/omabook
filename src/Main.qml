@@ -80,7 +80,7 @@ ApplicationWindow {
                                        || collectionEditor.opened || commandMenu.opened || publishing.opened || subscribing.opened
                                        || (!!readerLoader.item && readerLoader.item.popupOpen) || tour.running
                                        || (!!graphLoader.item && graphLoader.item.popupOpen)
-                                       || aiSearch.opened || chronologyLayer.popupOpen
+                                       || aiSearch.opened || chronologyLayer.popupOpen || loanActions.opened
     readonly property bool keys: !typing && !dialogOpen
     // Escape closes a message that waits for it, before it does anything else (Toast.qml).
     readonly property bool messageTakesEscape: toast.stays && keys
@@ -480,6 +480,7 @@ ApplicationWindow {
     LazyDialog { id: changeIt; ChangeItDialog {} }
 
     RemovalDialog { id: removal }
+    LoanActions { id: loanActions }
     VoiceInstallDialog {}
     RecordingMark { id: recordingMark; devices: backend.audio; dictation: backend.dictation }
     TranscribingMark { desk: backend.transcripts; selected: library.selectedId; offset: recordingMark.shown ? recordingMark.height + 16 : 8 }

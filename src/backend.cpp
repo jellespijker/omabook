@@ -28,6 +28,11 @@ Backend::Backend(Settings *settings, FilePicker *picker, QObject *parent, AiFact
     : QObject(parent), m_settings(settings), m_picker(picker), m_aiFactory(ai ? std::move(ai) : AiRegistry::answerer(*settings)),
       m_catalogs(std::move(catalogs)), m_plugins(settings, pluginFolder, calibreDebug) {
     connect(&m_styles, &StyleDesk::said, this, &Backend::sayOutcome);
+    // A loan changes no row: the shelf looks again when one is written, and what is lent out is read again when the books are.
+    connect(&m_lending, &LendingDesk::lent, this, &Backend::reload);
+    connect(this, &Backend::revisionChanged, &m_lending, &LendingDesk::forget);
+    connect(this, &Backend::libraryChanged, &m_lending, &LendingDesk::forget);
+    m_model.setLentOut([this] { return m_library ? BookHeld::lent(*m_library) : BookHeld::LentOut(); });
     // The graph views are QML types of the app's own, known before any window loads.
     registerGraphTypes();
     if (!m_catalogs)

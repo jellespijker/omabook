@@ -18,6 +18,7 @@
 #include "filepicker.h"
 #include "folio.h"
 #include "graphjobs.h"
+#include "lendingdesk.h"
 #include "library.h"
 #include "metadatasource.h"
 #include "plugindesk.h"
@@ -78,6 +79,8 @@ class Backend : public QObject {
     // Writing out the library's recordings (#151).
     Q_PROPERTY(TranscriptDesk *transcripts READ transcripts CONSTANT)
     Q_PROPERTY(StyleDesk *styles READ styles CONSTANT)
+    // The loans of one's paper copies, and lending and taking them back (#376).
+    Q_PROPERTY(LendingDesk *lending READ lending CONSTANT)
     // What is said while reading, understood as a command (#150).
     Q_PROPERTY(VoiceCommands *voiceCommands READ voiceCommands CONSTANT)
     // The plugin manager: every plugin sorted by what it does, what needs
@@ -199,6 +202,7 @@ public:
     SpokenAnswer *spokenAnswer() noexcept { return &m_spokenAnswer; }
     TranscriptDesk *transcripts() noexcept { return &m_transcripts; }
     StyleDesk *styles() noexcept { return &m_styles; }
+    LendingDesk *lending() noexcept { return &m_lending; }
     VoiceCommands *voiceCommands() noexcept { return &m_voiceCommands; }
     PluginManager *pluginManager() noexcept { return m_pluginManager.get(); }
     GraphJobs *graphJobs() noexcept { return m_graphJobs; }
@@ -410,6 +414,7 @@ private:
     VoiceCommands m_voiceCommands{m_aiFactory};
     // The style profiles shown, measured and described from here (#176).
     StyleDesk m_styles{m_settings, [this] { return m_library.get(); }, m_aiFactory};
+    LendingDesk m_lending{[this] { return m_library.get(); }};
     // Files the person picks for a plugin, and the clipboard (#131).
     PluginDesk m_pluginDesk{m_picker};
     std::unique_ptr<ScriptPlugins> m_scripts;

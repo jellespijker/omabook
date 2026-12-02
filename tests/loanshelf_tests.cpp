@@ -1,0 +1,318 @@
+// Lending on the shelf, in the window (#376): the pill a lent book carries
+// in every view, the spine's label and the carousel's line saying the same,
+// the borrower's name on no tile, `is:lent`, and lending and taking a copy
+// back from the details and the book's menu. The day is set, never read
+// from the clock.
+
+#include <QDate>
+#include <QJSValue>
+#include <QLocale>
+#include <QQuickStyle>
+#include <QtTest>
+
+#include "desk.h"
+#include "lendingdesk.h"
+#include "loans.h"
+#include "papercopies.h"
+
+class LoanShelfTests : public QObject {
+    Q_OBJECT
+
+    // The day the window is asked about in every test.
+    inline static const QDate today{2026, 3, 10};
+
+    struct Books {
+        qint64 lighthouse = 0; // its one copy lent out to Peter Jansen on 1 March
+        qint64 harbour = 0;    // one of its two copies lent out
+        qint64 storm = 0;      // lent out, due back on 5 March: overdue
+        qint64 quay = 0;       // its one copy at home
+        qint64 pier = 0;       // two copies, both at home
+        qint64 wish = 0;       // on the wishlist
+    };
+
+    [[nodiscard]] static qint64 entry(Library &library, const QString &title, bool paper) {
+        BookMeta meta;
+        meta.title = title;
+        meta.authors = {"Ann Author"};
+        return library.addEntry(meta, paper).id;
+    }
+    [[nodiscard]] static qint64 firstCopy(Library &library, qint64 book) { return PaperCopies::of(library, book).value(0).id; }
+
+    static Books lendSome(Desk &desk) {
+        Library &library = *desk.backend->library();
+        Books books;
+        books.lighthouse = entry(library, "The Lighthouse", true);
+        books.harbour = entry(library, "The Harbour", true);
+        books.storm = entry(library, "The Storm", true);
+        books.quay = entry(library, "The Quay", true);
+        books.pier = entry(library, "The Pier", true);
+        books.wish = entry(library, "The Wish", false);
+        std::ignore = PaperCopies::add(library, books.harbour); // the result is read back through the window
+        std::ignore = PaperCopies::add(library, books.pier);
+        const auto lent = [&library](qint64 book, const QString &borrower, QDate on, QDate due = {}) {
+            return Loans::lend(library, {.copy = firstCopy(library, book), .borrower = borrower, .lent = on, .note = {}, .due = due})
+                .has_value();
+        };
+        if (!lent(books.lighthouse, "Peter Jansen", QDate(2026, 3, 1)) || !lent(books.harbour, "Peter Jansen", QDate(2026, 2, 20))
+            || !lent(books.storm, "Marieke de Vries", QDate(2026, 2, 1), QDate(2026, 3, 5)))
+            return {};
+        desk.backend->lending()->setToday(today);
+        desk.backend->reload();
+        return books;
+    }
+
+    [[nodiscard]] static QString day(QDate date) { return QLocale().toString(date, QLocale::ShortFormat); }
+
+    // Every item of a name that is on the shelf, in the view shown (not in the details beside it).
+    [[nodiscard]] static QList<QQuickItem *> shown(const Desk &desk, const QString &name) {
+        QList<QQuickItem *> found;
+        QList<QQuickItem *> items{desk.item("shelfLoader")};
+        while (!items.isEmpty()) {
+            QQuickItem *item = items.takeFirst();
+            if (!item->isVisible() || item->opacity() <= 0.01)
+                continue;
+            if (item->objectName() == name && item->width() > 0 && item->height() > 0)
+                found << item;
+            items << item->childItems();
+        }
+        return found;
+    }
+    // What the items of a name on screen say, sorted.
+    [[nodiscard]] static QStringList said(const Desk &desk, const QString &name, const char *property = "text") {
+        QStringList texts;
+        for (QQuickItem *item : shown(desk, name))
+            texts << item->property(property).toString();
+        texts.sort();
+        return texts;
+    }
+    // Every text on screen, for what must be on none.
+    [[nodiscard]] static QStringList everyText(const Desk &desk) {
+        QStringList texts;
+        QList<QQuickItem *> items{desk.window->contentItem()};
+        while (!items.isEmpty()) {
+            QQuickItem *item = items.takeFirst();
+            if (!item->isVisible())
+                continue;
+            if (const QVariant text = item->property("text"); text.isValid())
+                texts << text.toString();
+            if (const QVariant name = item->property("said"); name.isValid())
+                texts << name.toString();
+            items << item->childItems();
+        }
+        return texts;
+    }
+
+    [[nodiscard]] static bool view(Desk &desk, const QString &name) {
+        desk.backend->setView(name);
+        const bool loaded = QTest::qWaitFor(
+            [&] {
+                QObject *loader = desk.find("shelfLoader");
+                return loader && loader->property("status").toInt() == 1
+                       && loader->property("source").toString().contains(name, Qt::CaseInsensitive);
+            },
+            3000);
+        QTest::qWait(300); // the carousel turns to the book
+        desk.settle();
+        return loaded;
+    }
+
+    static void select(Desk &desk, qint64 book) {
+        QMetaObject::invokeMethod(desk.window, "selectOnShelf", Q_ARG(QVariant, book));
+        desk.settle();
+    }
+
+    [[nodiscard]] static QStringList titlesShown(Desk &desk) {
+        QStringList titles;
+        BookListModel *books = desk.backend->books();
+        for (int row = 0; row < books->count(); ++row)
+            titles << books->get(row).value("title").toString();
+        titles.sort();
+        return titles;
+    }
+
+private slots:
+    void initTestCase() { QQuickStyle::setStyle("Material"); }
+
+    void aLentBookSaysSoOnItsPillAndNamesNobody() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+
+        QVERIFY(view(desk, "covers"));
+        QStringList pills{"Lent out · " + day(QDate(2026, 3, 1)),
+                          "1 of 2 lent out",
+                          "Overdue · due " + day(QDate(2026, 3, 5)),
+                          "Paper",
+                          "Paper",
+                          "Wishlist"};
+        pills.sort();
+        QTRY_COMPARE(said(desk, "heldBadgeText"), pills);
+        // Overdue is in the warning colour, and said in words besides.
+        QStringList warning;
+        for (QQuickItem *pill : shown(desk, "heldBadge"))
+            if (pill->property("warns").toBool())
+                warning << pill->findChild<QQuickItem *>("heldBadgeText")->property("text").toString();
+        QCOMPARE(warning, QStringList{"Overdue · due " + day(QDate(2026, 3, 5))});
+
+        for (const QString name : {"covers", "carousel", "list", "spines", "stacks"}) {
+            QVERIFY(view(desk, name));
+            const QStringList texts = everyText(desk);
+            QVERIFY2(!texts.join('\n').contains("Peter") && !texts.join('\n').contains("Marieke"), qPrintable(name));
+        }
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    void theSpineAndTheCarouselSayTheSame() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+
+        QVERIFY(view(desk, "spines"));
+        QStringList labels{"Lent out · " + day(QDate(2026, 3, 1)), "1 of 2 lent out", "Overdue · due " + day(QDate(2026, 3, 5)), "Paper",
+                           "Paper"};
+        labels.sort();
+        QTRY_COMPARE(said(desk, "paperLabel", "said"), labels);
+
+        QVERIFY(view(desk, "carousel"));
+        select(desk, books.storm);
+        QTRY_VERIFY2(desk.find("carouselFacts")->property("text").toString().contains("Overdue · due " + day(QDate(2026, 3, 5))),
+                     qPrintable(desk.find("carouselFacts")->property("text").toString()));
+        select(desk, books.harbour);
+        QTRY_VERIFY(desk.find("carouselFacts")->property("text").toString().contains("1 of 2 lent out"));
+        select(desk, books.quay);
+        QTRY_VERIFY(desk.find("carouselFacts")->property("text").toString().contains("Paper"));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    void isLentFindsTheBooksThatAreOut() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        BookListModel *shelf = desk.backend->books();
+
+        shelf->setQuery("is:lent");
+        QTRY_COMPARE(titlesShown(desk), (QStringList{"The Harbour", "The Lighthouse", "The Storm"}));
+        shelf->setQuery("-is:lent is:paper");
+        QTRY_COMPARE(titlesShown(desk), (QStringList{"The Pier", "The Quay"}));
+        shelf->setQuery({});
+        // The shelf's "held as" filter knows it too.
+        QVERIFY(shelf->choices("held").contains(QVariantMap{{"value", "lent"}, {"count", 3}}));
+        shelf->setFilter("held", "lent");
+        QTRY_COMPARE(titlesShown(desk), (QStringList{"The Harbour", "The Lighthouse", "The Storm"}));
+    }
+
+    void lendingAsksWhichCopyOnlyWhenTwoAreHome() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        desk.quicken();
+        QVERIFY(view(desk, "covers"));
+        Library &library = *desk.backend->library();
+
+        // One copy at home: no choice. The borrower completes from the names in use.
+        select(desk, books.quay);
+        QVERIFY(desk.run("library.lend"));
+        QTRY_VERIFY(desk.find("lendDialog")->property("opened").toBool());
+        QVERIFY(!desk.shows("lendCopy"));
+        QVariant names = desk.find("lendBorrower")->property("model");
+        if (names.canConvert<QJSValue>())
+            names = names.value<QJSValue>().toVariant();
+        QCOMPARE(names.toStringList(), (QStringList{"Marieke de Vries", "Peter Jansen"}));
+        QCOMPARE(desk.find("lendDay")->property("text").toString(), QString("2026-03-10"));
+        desk.find("lendBorrower")->setProperty("editText", "Ada Lovelace");
+        desk.find("lendWhere")->setProperty("text", "at the office");
+        desk.find("lendDue")->setProperty("text", "2026-04-10");
+        QMetaObject::invokeMethod(desk.find("lendConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("lendDialog")->property("opened").toBool());
+        const QList<Loan> quay = Loans::ofBook(Loans::out(Loans::all(library)), books.quay);
+        QCOMPARE(quay.size(), 1);
+        QCOMPARE(quay.first().borrower, QString("Ada Lovelace"));
+        QCOMPARE(quay.first().lent, today);
+        QCOMPARE(quay.first().due, QDate(2026, 4, 10));
+        QCOMPARE(quay.first().note, QString("at the office"));
+        QTRY_VERIFY(desk.backend->books()->get(desk.backend->books()->rowOf(books.quay)).value("held").toString() == "paper");
+
+        // Two at home: the second is chosen.
+        select(desk, books.pier);
+        QVERIFY(desk.run("library.lend"));
+        QTRY_VERIFY(desk.find("lendDialog")->property("opened").toBool());
+        QTRY_VERIFY(desk.shows("lendCopy"));
+        desk.find("lendCopy")->setProperty("currentIndex", 1);
+        desk.find("lendBorrower")->setProperty("editText", "peter jansen");
+        QMetaObject::invokeMethod(desk.find("lendConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("lendDialog")->property("opened").toBool());
+        const QList<Loan> pier = Loans::ofBook(Loans::out(Loans::all(library)), books.pier);
+        QCOMPARE(pier.size(), 1);
+        QCOMPARE(pier.first().copy, PaperCopies::of(library, books.pier).at(1).id);
+        QCOMPARE(pier.first().borrower, QString("Peter Jansen"));
+
+        // A book with no copy at home is not offered for lending.
+        select(desk, books.lighthouse);
+        QTRY_VERIFY(!desk.shows("lendButton"));
+        QVERIFY(desk.shows("takeBackButton"));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    void aCopyComesBackOnTheDaySaid() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        desk.quicken();
+        QVERIFY(view(desk, "covers"));
+        Library &library = *desk.backend->library();
+
+        select(desk, books.lighthouse);
+        QVERIFY(desk.run("library.take_back"));
+        QTRY_VERIFY(desk.find("takeBackDialog")->property("opened").toBool());
+        QVERIFY(!desk.shows("takeBackLoan")); // one copy out: nothing to choose
+        QCOMPARE(desk.find("takeBackDay")->property("text").toString(), QString("2026-03-10"));
+        desk.find("takeBackDay")->setProperty("text", "2026-03-08");
+        QMetaObject::invokeMethod(desk.find("takeBackConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
+        const QList<Loan> lighthouse = Loans::ofBook(Loans::all(library), books.lighthouse);
+        QCOMPARE(lighthouse.size(), 1);
+        QCOMPARE(lighthouse.first().end, Loan::End::Returned);
+        QCOMPARE(lighthouse.first().ended, QDate(2026, 3, 8));
+        // Its pill says Paper again.
+        QStringList pills{"1 of 2 lent out", "Overdue · due " + day(QDate(2026, 3, 5)), "Paper", "Paper", "Paper", "Wishlist"};
+        pills.sort();
+        QTRY_COMPARE(said(desk, "heldBadgeText"), pills);
+
+        // A day that is no day is refused, and nothing changes.
+        select(desk, books.storm);
+        QVERIFY(desk.run("library.take_back"));
+        QTRY_VERIFY(desk.find("takeBackDialog")->property("opened").toBool());
+        desk.find("takeBackDay")->setProperty("text", "the eighth");
+        QVERIFY(!desk.find("takeBackConfirm")->property("enabled").toBool());
+        QVERIFY(desk.closePopups());
+        QVERIFY(Loans::ofBook(Loans::all(library), books.storm).first().open());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The pill in the other languages: the words are the catalogs'.
+    void thePillIsInTheDesktopsLanguage() {
+        for (const QByteArray language : {"de", "nl", "fr", "es-MX"}) {
+            Desk desk(language, {}, false);
+            const Books books = lendSome(desk);
+            QVERIFY(books.storm > 0);
+            QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+            QVERIFY(desk.resize(QSize(1280, 900)));
+            QVERIFY(view(desk, "covers"));
+            QTRY_VERIFY(!said(desk, "heldBadgeText").isEmpty());
+            for (const QString &pill : said(desk, "heldBadgeText"))
+                QVERIFY2(!pill.contains("lent out") && !pill.contains("Overdue"), qPrintable(language + ": " + pill));
+        }
+    }
+};
+
+QTEST_MAIN(LoanShelfTests)
+#include "loanshelf_tests.moc"

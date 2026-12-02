@@ -23,6 +23,14 @@ Item {
     readonly property bool launcher: held === "launcher"
     // What found it (BookListModel::knownFor), when the search found it by what is known.
     property var found: ({})
+    // The book's number, for how much of it is lent out (#376); 0 where that isn't shown.
+    property var bookId: 0
+    // Its LendingDesk summary, of a paper book: the pill says it in place of "Paper".
+    readonly property var loan: {
+        backend.lending.revision
+        return bookId > 0 && (held === "paper" || held === "both") ? backend.lending.summary(bookId) : ({})
+    }
+    LoanWords { id: loanWords }
 
     Rectangle {
         id: frame
@@ -133,21 +141,32 @@ Item {
         border.width: 1
     }
 
+    // Paper, a wish, or how much of it is lent out; overdue in the warning colour, and in words.
     Rectangle {
         objectName: "heldBadge"
+        readonly property bool warns: loanWords.warns(tile.loan)
         visible: badge.text !== "" && tile.width >= 72
         anchors.left: frame.left
         anchors.top: frame.top
         anchors.margins: 6
-        width: badge.implicitWidth + 12
+        width: Math.min(badge.implicitWidth + 12, frame.width - 12)
         height: badge.implicitHeight + 4
         radius: Math.min(4, theme.radius)
-        color: theme.background
-        border.color: theme.colors.selection
+        color: warns ? theme.colors.orange : theme.background
+        border.color: warns ? theme.colors.orange : theme.colors.selection
+        Accessible.name: badge.text
         Label {
             id: badge
+            objectName: "heldBadgeText"
             anchors.centerIn: parent
-            text: tile.wish ? qsTr("Wishlist") : tile.held === "paper" || tile.held === "both" ? qsTr("Paper") : ""
+            width: Math.min(implicitWidth, parent.width - 12)
+            text: {
+                translator.language
+                const lent = loanWords.pill(tile.loan)
+                return tile.wish ? qsTr("Wishlist") : lent !== "" ? lent : tile.held === "paper" || tile.held === "both" ? qsTr("Paper") : ""
+            }
+            color: parent.warns ? backend.books.inkOn(theme.colors.orange) : theme.foreground
+            elide: Text.ElideRight
             font.pixelSize: 11
         }
     }

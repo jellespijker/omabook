@@ -31,6 +31,7 @@ FocusScope {
     function back() { return false }
 
     Words { id: words }
+    LoanWords { id: loanWords }
 
     ListView {
         id: flow
@@ -104,6 +105,7 @@ FocusScope {
                 percent: slot.percent
                 status: slot.status
                 held: slot.held
+                bookId: slot.bookId
                 current: slot.ListView.isCurrentItem
                 found: {
                     backend.books.knownRevision
@@ -179,11 +181,14 @@ FocusScope {
                 // "Reading · 42% read · Paper · EPUB"
                 text: {
                     translator.language
+                    backend.lending.revision
                     const book = shelf.book
+                    // A paper book lent out says so in place of "Paper" (#376).
+                    const lent = book.held === "paper" || book.held === "both" ? loanWords.pill(backend.lending.summary(book.bookId)) : ""
                     return [book.status ? words.status(book.status) : "",
                             book.percent > 0 && book.status !== "read"
                                 ? qsTr("%1% read").arg(Math.round(book.percent).toLocaleString(Qt.locale(), 'f', 0)) : "",
-                            book.held === "digital" ? "" : words.held(book.held || "digital"),
+                            book.held === "digital" ? "" : lent !== "" ? lent : words.held(book.held || "digital"),
                             book.formatNames || ""].filter(part => part !== "").join(" · ")
                 }
                 color: theme.colors.muted

@@ -61,6 +61,8 @@ inline constexpr auto builtIns = std::to_array<BuiltIn>({
      {"Shift+H"},
      tr("Have the AI describe how the selected or open book is written, as far as you have read it, or stop it")},
     {"library.export", {"X"}, tr("Save a copy of the selected book elsewhere")},
+    {"library.lend", {"Shift+L"}, tr("Lend a paper copy of the selected book to someone")},
+    {"library.take_back", {"Shift+G"}, tr("A lent copy of the selected book came back")},
     {"library.remove", {"D", "Delete"}, tr("Remove the selected book (asks first)")},
     {"library.sort", {"S"}, tr("Change the order of the shelf")},
     {"library.sort_reverse", {"Shift+S"}, tr("Turn the order of the shelf round")},
