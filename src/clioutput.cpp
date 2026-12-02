@@ -19,6 +19,13 @@ int CliOutput::fail(const QString &why) {
     return 1;
 }
 
+int CliOutput::refuse(const Failure &failure, bool json, const QString &hint) {
+    const QString why = hint.isEmpty() ? failure.text() : failure.text() + u' ' + hint;
+    if (json)
+        printJson(QJsonObject{{"error", why}, {"code", failure.codeName()}});
+    return fail(why);
+}
+
 void CliOutput::printJson(const QJsonValue &value) {
     const QJsonDocument document = value.isArray() ? QJsonDocument(value.toArray()) : QJsonDocument(value.toObject());
     print(stdout, QString::fromUtf8(document.toJson(QJsonDocument::Indented)).trimmed());

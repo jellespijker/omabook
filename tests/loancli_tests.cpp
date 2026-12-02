@@ -14,6 +14,7 @@
 #include "papercopies.h"
 
 using McpHarness::Machine;
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -44,6 +45,10 @@ struct Shelf {
     [[nodiscard]] Machine::Ran run(QStringList arguments) const { return machine.omabook(arguments << "--library" << machine.library); }
     [[nodiscard]] Machine::Ran lend(qint64 copy, const QString &borrower, const QString &on, const QStringList &more = {}) const {
         return run(QStringList{"loans", "lend", QString::number(copy), borrower, "--on", on} + more);
+    }
+    // The loan a lending made, as JSON.
+    [[nodiscard]] QJsonObject lendJson(qint64 copy, const QString &borrower, const QString &on, const QStringList &more = {}) const {
+        return QJsonDocument::fromJson(lend(copy, borrower, on, QStringList(more) << "--json").output.toUtf8()).object();
     }
     // What `omabook loans` answers as of a day.
     [[nodiscard]] QJsonObject loans(const QString &asOf, const QStringList &more = {}) const {
@@ -150,6 +155,194 @@ private slots:
         QCOMPARE(listed.size(), 2);
         for (const QJsonValue loan : listed)
             QCOMPARE(loan.toObject().value("borrower").toString(), QString("Peter Jansen"));
+    }
+
+    // A copy comes back on a day: the loan is ended and the copy is home,
+    // listed among the ended ones; it can't come back twice.
+    void aCopyIsTakenBackOnADay() {
+        const Shelf shelf;
+        const QString id = shelf.lendJson(shelf.first, "Peter", "2026-03-02").value("id").toString();
+        QVERIFY(!id.isEmpty());
+        const Machine::Ran back = shelf.run({"loans", "return", id, "--on", "2026-03-20"});
+        QVERIFY2(back.code == 0, qPrintable(back.output + back.errors));
+        QVERIFY2(back.output.contains("2026-03-20"), qPrintable(back.output));
+
+        QVERIFY(shelf.loans("2026-03-21").value("loans").toArray().isEmpty());
+        QVERIFY(shelf.summary(shelf.mechanics, "2026-03-21").isEmpty());
+        const QJsonObject loan = shelf.loans("2026-03-21", {"--all"}).value("loans").toArray().first().toObject();
+        QCOMPARE(loan.value("end").toString(), QString("returned"));
+        QCOMPARE(loan.value("ended").toString(), QString("2026-03-20"));
+
+        // Again: refused, with its code in JSON.
+        const Machine::Ran again = shelf.run({"loans", "return", id, "--on", "2026-03-21", "--json"});
+        QCOMPARE(again.code, 1);
+        QVERIFY2(again.errors.contains("ended on 2026-03-20"), qPrintable(again.errors));
+        const QJsonObject refused = QJsonDocument::fromJson(again.output.toUtf8()).object();
+        QCOMPARE(refused.value("code").toString(), QString("LoanEnded"));
+        QVERIFY(refused.value("error").toString().contains("ended on 2026-03-20"));
+    }
+
+    // A refusal says its code in JSON, beside its sentence, so a script can tell why without reading English.
+    void aRefusalSaysItsCodeInJson() {
+        const Shelf shelf;
+        QCOMPARE(shelf.lend(shelf.first, "Peter", "2026-03-02").code, 0);
+        const Machine::Ran again = shelf.lend(shelf.first, "Ada", "2026-03-09", {"--json"});
+        QCOMPARE(again.code, 1);
+        QCOMPARE(QJsonDocument::fromJson(again.output.toUtf8()).object().value("code").toString(), QString("CopyAlreadyLent"));
+        const Machine::Ran none = shelf.run({"loans", "return", "nosuchloan", "--json"});
+        QCOMPARE(none.code, 1);
+        QCOMPARE(QJsonDocument::fromJson(none.output.toUtf8()).object().value("code").toString(), QString("NoSuchLoan"));
+    }
+
+    // Lending a book rather than a copy: its one copy at home is taken, and
+    // one that has none at home, none at all, or more than one says so.
+    void aBookLendsItsOneCopyAtHome() {
+        const Shelf shelf;
+        const auto byBook = [&shelf](qint64 book, const QString &borrower) {
+            return shelf.run({"loans", "lend", borrower, "--book", QString::number(book), "--on", "2026-03-02", "--json"});
+        };
+        const auto codeOf = [](const Machine::Ran &ran) {
+            return QJsonDocument::fromJson(ran.output.toUtf8()).object().value("code").toString();
+        };
+        Machine::Ran ran = byBook(shelf.mechanics, "Peter");
+        QCOMPARE(ran.code, 1);
+        QCOMPARE(codeOf(ran), QString("WhichCopyToLend"));
+        QVERIFY2(ran.errors.contains(u"%1, %2"_s.arg(shelf.first).arg(shelf.second)), qPrintable(ran.errors));
+
+        QCOMPARE(shelf.lend(shelf.first, "Ada", "2026-03-01").code, 0);
+        ran = byBook(shelf.mechanics, "Peter");
+        QVERIFY2(ran.code == 0, qPrintable(ran.errors));
+        QCOMPARE(QJsonDocument::fromJson(ran.output.toUtf8()).object().value("copy").toInteger(), shelf.second);
+        QCOMPARE(codeOf(byBook(shelf.mechanics, "Peter")), QString("AllCopiesLent"));
+
+        BookMeta wish;
+        wish.title = "A book I only want";
+        qint64 wanted = 0;
+        {
+            Library library(shelf.machine.library);
+            QVERIFY(library.open());
+            wanted = library.addEntry(wish, false).id;
+        }
+        QCOMPARE(codeOf(byBook(wanted, "Peter")), QString("BookNotOnPaper"));
+        QCOMPARE(codeOf(byBook(9876, "Peter")), QString("NoSuchBook"));
+    }
+
+    // A loan is put right afterwards: who, when, where, until when, and when
+    // it ended; what isn't said stays, and "none" takes a day away.
+    void aLoanIsCorrected() {
+        const Shelf shelf;
+        const QString id =
+            shelf.lendJson(shelf.first, "Petr", "2026-03-02", {"--due", "2026-04-01", "--note", "at work"}).value("id").toString();
+        const Machine::Ran corrected = shelf.run(
+            {"loans", "correct", id, "--borrower", "Peter", "--lent", "2026-03-01", "--due", "none", "--json", "--as-of", "2026-03-10"});
+        QVERIFY2(corrected.code == 0, qPrintable(corrected.errors));
+        QJsonObject loan = QJsonDocument::fromJson(corrected.output.toUtf8()).object();
+        QCOMPARE(loan.value("borrower").toString(), QString("Peter"));
+        QCOMPARE(loan.value("lent").toString(), QString("2026-03-01"));
+        QCOMPARE(loan.value("due").toString(), QString());
+        QCOMPARE(loan.value("note").toString(), QString("at work"));
+
+        // A loan that came back on the wrong day; then one that hadn't come back at all.
+        QCOMPARE(shelf.run({"loans", "return", id, "--on", "2026-03-20"}).code, 0);
+        QCOMPARE(shelf.run({"loans", "correct", id, "--ended", "2026-03-18"}).code, 0);
+        loan = shelf.loans("2026-03-21", {"--all"}).value("loans").toArray().first().toObject();
+        QCOMPARE(loan.value("end").toString(), QString("returned"));
+        QCOMPARE(loan.value("ended").toString(), QString("2026-03-18"));
+        QCOMPARE(shelf.run({"loans", "correct", id, "--ended", "none"}).code, 0);
+        QCOMPARE(shelf.loans("2026-03-21").value("loans").toArray().size(), 1);
+
+        const Machine::Ran nobody = shelf.run({"loans", "correct", id, "--borrower", " ", "--json"});
+        QCOMPARE(nobody.code, 1);
+        QCOMPARE(QJsonDocument::fromJson(nobody.output.toUtf8()).object().value("code").toString(), QString("LoanNeedsBorrower"));
+        QCOMPARE(shelf.run({"loans", "correct", id, "--lent", "none"}).code, 1);
+    }
+
+    // A loan entered by mistake is taken out of the history, and the copy is home.
+    void aLoanEnteredByMistakeIsRemoved() {
+        const Shelf shelf;
+        const QString id = shelf.lendJson(shelf.first, "Peter", "2026-03-02").value("id").toString();
+        const Machine::Ran removed = shelf.run({"loans", "remove", id.mid(2, 8), "--json"});
+        QVERIFY2(removed.code == 0, qPrintable(removed.errors));
+        QCOMPARE(QJsonDocument::fromJson(removed.output.toUtf8()).object().value("removed").toString(), id);
+        QVERIFY(shelf.loans("2026-03-10", {"--all"}).value("loans").toArray().isEmpty());
+        QCOMPARE(shelf.lend(shelf.first, "Ada", "2026-03-03").code, 0);
+        QCOMPARE(shelf.run({"loans", "remove", id}).code, 1);
+    }
+
+    // A borrower renamed: all their loans follow; a name in use merges the
+    // two; and the names in use are what is left.
+    void aBorrowerIsRenamedAndMerged() {
+        const Shelf shelf;
+        QCOMPARE(shelf.lend(shelf.first, "Peter", "2026-03-02").code, 0);
+        QCOMPARE(shelf.lend(shelf.second, "Ada", "2026-03-03").code, 0);
+        QCOMPARE(shelf.lend(shelf.only, "Peter J.", "2026-03-04").code, 0);
+        const auto names = [&shelf] {
+            return QJsonDocument::fromJson(shelf.run({"loans", "borrowers", "--json"}).output.toUtf8())
+                .object()
+                .value("borrowers")
+                .toArray();
+        };
+        QCOMPARE(names(), (QJsonArray{"Ada", "Peter", "Peter J."}));
+
+        const Machine::Ran renamed = shelf.run({"loans", "rename", "peter", "Peter J.", "--json"});
+        QVERIFY2(renamed.code == 0, qPrintable(renamed.errors));
+        QCOMPARE(QJsonDocument::fromJson(renamed.output.toUtf8()).object().value("rewritten").toInteger(), 1);
+        QCOMPARE(names(), (QJsonArray{"Ada", "Peter J."}));
+        QCOMPARE(shelf.loans("2026-03-10", {"--borrower", "peter j."}).value("loans").toArray().size(), 2);
+
+        const Machine::Ran nobody = shelf.run({"loans", "rename", "Nobody", "Somebody", "--json"});
+        QCOMPARE(nobody.code, 1);
+        QCOMPARE(QJsonDocument::fromJson(nobody.output.toUtf8()).object().value("code").toString(), QString("NoSuchBorrower"));
+    }
+
+    // The loans of one book, and of one person, still out or all of them.
+    void loansAreListedByBookAndByBorrower() {
+        const Shelf shelf;
+        const QString first = shelf.lendJson(shelf.first, "Peter", "2026-03-02").value("id").toString();
+        QCOMPARE(shelf.lend(shelf.only, "Peter", "2026-03-03").code, 0);
+        QCOMPARE(shelf.lend(shelf.second, "Ada", "2026-03-04").code, 0);
+        QCOMPARE(shelf.run({"loans", "return", first, "--on", "2026-03-05"}).code, 0);
+        const auto count = [&shelf](const QStringList &more) { return shelf.loans("2026-03-10", more).value("loans").toArray().size(); };
+        QCOMPARE(count({"--book", QString::number(shelf.mechanics)}), 1);
+        QCOMPARE(count({"--book", QString::number(shelf.mechanics), "--all"}), 2);
+        QCOMPARE(count({"--borrower", "Peter"}), 1);
+        QCOMPARE(count({"--borrower", "Peter", "--all"}), 2);
+        QCOMPARE(count({"--borrower", "Peter", "--book", QString::number(shelf.statics)}), 1);
+        QCOMPARE(count({"--borrower", "Nobody", "--all"}), 0);
+        const QString told = shelf.run({"loans", "--borrower", "Ada", "--as-of", "2026-03-10"}).output;
+        QVERIFY2(told.contains("Ada") && !told.contains("Peter"), qPrintable(told));
+    }
+
+    // "I lent Hibbeler to Peter today": an agent lends, lists, puts right,
+    // takes back, renames and removes through the tools, which say a
+    // refusal as the command words it.
+    void anAgentKeepsTheLoans() {
+        const Shelf shelf;
+        McpHarness::Server agent(shelf.machine);
+        QVERIFY(agent.failure("loan_lend", {{"book", shelf.mechanics}, {"borrower", "Peter"}}).contains("say which to lend"));
+        const QJsonObject lent =
+            agent.data("loan_lend", {{"copy", shelf.first}, {"borrower", "Peter"}, {"on", "2026-03-02"}, {"due", "2026-03-20"}});
+        const QString id = lent.value("id").toString();
+        QVERIFY2(!id.isEmpty(), qPrintable(agent.noise().join('\n')));
+        QVERIFY(agent.failure("loan_lend", {{"copy", shelf.first}, {"borrower", "Ada"}}).contains("lent out already"));
+        QCOMPARE(
+            agent.data("loan_lend", {{"book", shelf.statics}, {"borrower", "peter"}, {"on", "2026-03-03"}}).value("borrower").toString(),
+            QString("Peter"));
+
+        QJsonArray listed = agent.data("loans_list", {{"borrower", "Peter"}, {"as_of", "2026-03-21"}}).value("loans").toArray();
+        QCOMPARE(listed.size(), 2);
+        QCOMPARE(listed.first().toObject().value("overdue").toBool(), true);
+        QCOMPARE(agent.data("loans_list", {{"book", shelf.statics}, {"as_of", "2026-03-21"}}).value("loans").toArray().size(), 1);
+
+        QCOMPARE(agent.data("loan_correct", {{"loan", id}, {"due", "none"}, {"note", "at the office"}}).value("note").toString(),
+                 QString("at the office"));
+        QCOMPARE(agent.data("loan_return", {{"loan", id}, {"on", "2026-03-10"}}).value("end").toString(), QString("returned"));
+        QVERIFY(agent.failure("loan_return", {{"loan", id}}).contains("ended on 2026-03-10"));
+        QCOMPARE(agent.data("loan_borrower_rename", {{"from", "Peter"}, {"to", "Peter J."}}).value("rewritten").toInteger(), 2);
+        QCOMPARE(agent.data("loan_borrowers", {}).value("borrowers").toArray(), (QJsonArray{"Peter J."}));
+        QCOMPARE(agent.data("loan_remove", {{"loan", id}}).value("removed").toString(), id);
+        QCOMPARE(agent.data("loans_list", {{"all", true}, {"as_of", "2026-03-21"}}).value("loans").toArray().size(), 1);
+        QVERIFY2(agent.noise().isEmpty(), qPrintable(agent.noise().join('\n')));
     }
 
     // A copy that is out is not removed by accident: refused with who has

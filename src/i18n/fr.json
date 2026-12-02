@@ -3621,5 +3621,8 @@
   "OVERDUE": "EN RETARD",
   "Overdue, due back on %1": "En retard, à rendre le %1",
   "Returned on %1": "Rendu le %1",
-  "due %1": "à rendre %1"
+  "due %1": "à rendre %1",
+  "Book %1 has no paper copy to lend.": "Le livre %1 n'a pas d'exemplaire papier à prêter.",
+  "Every paper copy of book %1 is lent out.": "Tous les exemplaires papier du livre %1 sont prêtés.",
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Le livre %1 a plus d'un exemplaire papier à la maison ; dites lequel prêter : %2."
 }

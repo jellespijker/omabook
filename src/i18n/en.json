@@ -911,6 +911,8 @@
   "Blue ink": "Blue ink",
   "Book": "Book",
   "Book %1 already has another %2 file, and it was left as it is. To replace it, add the file with --replace (\"replace\": true for an agent): the one there goes to the trash.": "Book %1 already has another %2 file, and it was left as it is. To replace it, add the file with --replace (\"replace\": true for an agent): the one there goes to the trash.",
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Book %1 has more than one paper copy at home; say which to lend: %2.",
+  "Book %1 has no paper copy to lend.": "Book %1 has no paper copy to lend.",
   "Book %1 of %2: %3. %4 things and %5 relations so far.": "Book %1 of %2: %3. %4 things and %5 relations so far.",
   "Book %1 of %2: %3. %Ln requests so far.": {
     "one": "Book %1 of %2: %3. %Ln request so far.",
@@ -1159,6 +1161,7 @@
   "Every key, a click or a tap away": "Every key, a click or a tap away",
   "Every model the AI server at %1 lists runs elsewhere; pick one in the settings to send your text there.": "Every model the AI server at %1 lists runs elsewhere; pick one in the settings to send your text there.",
   "Every night": "Every night",
+  "Every paper copy of book %1 is lent out.": "Every paper copy of book %1 is lent out.",
   "Every time and every order is kept with the place in the book where it was told, so the chronology holds only what you have read, also on a timeline your book shares with another.": "Every time and every order is kept with the place in the book where it was told, so the chronology holds only what you have read, also on a timeline your book shares with another.",
   "Everything": "Everything",
   "Everything read": "Everything read",

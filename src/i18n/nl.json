@@ -3489,5 +3489,8 @@
   "OVERDUE": "TE LAAT",
   "Overdue, due back on %1": "Te laat, terug op %1",
   "Returned on %1": "Teruggebracht op %1",
-  "due %1": "terug %1"
+  "due %1": "terug %1",
+  "Book %1 has no paper copy to lend.": "Boek %1 heeft geen papieren exemplaar om uit te lenen.",
+  "Every paper copy of book %1 is lent out.": "Elk papieren exemplaar van boek %1 is uitgeleend.",
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Van boek %1 is meer dan één papieren exemplaar thuis; zeg welk je uitleent: %2."
 }

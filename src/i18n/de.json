@@ -3489,5 +3489,8 @@
   "OVERDUE": "ÜBERFÄLLIG",
   "Overdue, due back on %1": "Überfällig, zurück bis %1",
   "Returned on %1": "Zurückgegeben am %1",
-  "due %1": "fällig %1"
+  "due %1": "fällig %1",
+  "Book %1 has no paper copy to lend.": "Buch %1 hat kein Papierexemplar zum Verleihen.",
+  "Every paper copy of book %1 is lent out.": "Jedes Papierexemplar von Buch %1 ist verliehen.",
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Von Buch %1 ist mehr als ein Papierexemplar zu Hause; sag, welches verliehen wird: %2."
 }

@@ -98,6 +98,9 @@ public:
         CopyAlreadyLent,   // {paper copy's number, borrower, the day lent}: lending it is refused
         CopyLentOut,       // {paper copy's number, borrower, the day lent}: removing it is refused
         BookLentOut,       // {book's title, the first lent copy's number, its borrower, the day lent}, counted: the copies out (#404)
+        BookNotOnPaper,    // {book's number}: it has no paper copy to lend (operations, #375)
+        AllCopiesLent,     // {book's number}
+        WhichCopyToLend,   // {book's number, the numbers of its copies at home}
         // A book looked up by a bare ISBN (operations, #380).
         NotAnIsbn,       // {what was given}
         IsbnUnknown,     // {the ISBN, 13 digits}: no catalog that is on knows it

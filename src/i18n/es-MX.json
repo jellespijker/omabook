@@ -3621,5 +3621,8 @@
   "OVERDUE": "VENCIDO",
   "Overdue, due back on %1": "Vencido, se devolvía el %1",
   "Returned on %1": "Devuelto el %1",
-  "due %1": "vence %1"
+  "due %1": "vence %1",
+  "Book %1 has no paper copy to lend.": "El libro %1 no tiene ningún ejemplar en papel para prestar.",
+  "Every paper copy of book %1 is lent out.": "Todos los ejemplares en papel del libro %1 están prestados.",
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "El libro %1 tiene más de un ejemplar en papel en casa; di cuál prestar: %2."
 }

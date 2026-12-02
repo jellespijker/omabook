@@ -10,7 +10,7 @@ QString cliSummary() {
            "  add <file|folder>...            Copy books into the library; a Calibre library comes with its details\n"
            "  remove <id>                     Move a book to the trash\n"
            "  copies <book> | add | remove    A book's paper copies: list them, add one, remove one\n"
-           "  loans [lend <copy> <who>]       Who has which paper copy, and since when; lend one\n"
+           "  loans [lend|return|correct|...]  Who has which paper copy, and since when; lend one, take it back\n"
            "  set <id> [--title ...]          Change a book's details or cover\n"
            "  info [file]                     Show what a file says about itself, or what Omabook is set up with\n"
            "  toc <book>                      List a book's contents\n"

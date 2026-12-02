@@ -30,7 +30,7 @@ const QHash<QString, QStringList> &takes() {
         {"chronology", {"set-when 1", "order 1", "place 1", "timeline"}},
         {"stats", {"goal 3 books"}},
         {"copies", {"1", "add 1", "remove 1", "remove 1 --lent"}},
-        {"loans", {"--all", "lend 1 Someone"}},
+        {"loans", {"--all", "lend 1 Someone", "return 1", "correct 1", "remove 1", "borrowers", "rename A B"}},
         {"koreader", {"login a b", "serve-as a", "sync", "hash x"}},
         {"sync", {"elsewhere", "elsewhere --pair", "--status", "--replicate x"}},
         {"hub",
