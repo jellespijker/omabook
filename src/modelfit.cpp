@@ -44,6 +44,7 @@ template <std::size_t N> [[nodiscard]] bool namedAs(const ModelFit::Model &model
     case Capability::Embeddings:
         return fitOf(abilities.contains("embedding"_L1));
     case Capability::Handwriting:
+    case Capability::Pictures:
         return fitOf(abilities.contains("vision"_L1));
     case Capability::Answers:
     case Capability::Quick:
@@ -143,6 +144,14 @@ template <std::size_t N> [[nodiscard]] bool namedAs(const ModelFit::Model &model
     return ModelFit::Place{.server = route->server, .model = route->model};
 }
 
+[[nodiscard]] std::optional<ModelFit::Place> picturesPlace(const Settings &settings) {
+    // As for embeddings: which model it has, not whether it may be shown a picture.
+    const auto route = AiRegistry::seeing(settings, true);
+    if (!route || route->gemini)
+        return std::nullopt;
+    return ModelFit::Place{.server = route->server, .model = route->model};
+}
+
 [[nodiscard]] QJsonObject with(QJsonObject object, QLatin1StringView key, const QString &value) {
     object.insert(key, value.trimmed());
     return object;
@@ -157,6 +166,7 @@ ModelFit::Fit ModelFit::fit(Capability capability, const Model &model) {
     case Capability::Embeddings:
         return fitOf(namedAs(model, embedding));
     case Capability::Handwriting:
+    case Capability::Pictures:
         return namedAs(model, seeing) ? Fit::Fits : Fit::Unknown;
     case Capability::Answers:
     case Capability::Quick:
@@ -175,6 +185,7 @@ std::optional<ModelFit::Suggestion> ModelFit::suggested(Capability capability) {
     case Capability::Embeddings:
         return Suggestion{.name = QString::fromLatin1(Embeddings::defaultModel), .bytes = 274'000'000};
     case Capability::Handwriting:
+    case Capability::Pictures:
         return Suggestion{.name = u"qwen2.5vl:3b"_s, .bytes = 3'200'000'000};
     case Capability::Answers:
         return Suggestion{.name = u"llama3.2:3b"_s, .bytes = 2'000'000'000};
@@ -212,6 +223,8 @@ std::optional<ModelFit::Place> ModelFit::placeOf(const Settings &settings, Capab
         return voicePlace(settings);
     case Capability::Embeddings:
         return embeddingsPlace(settings);
+    case Capability::Pictures:
+        return picturesPlace(settings);
     }
     return std::nullopt;
 }
@@ -243,5 +256,14 @@ void ModelFit::choose(Settings &settings, Capability capability, const QString &
     case Capability::Embeddings:
         settings.setMeaning(with(settings.meaning(), "model"_L1, model));
         break;
+    case Capability::Pictures: {
+        // Kept with the capability itself, which nothing older reads (#384).
+        if (!settings.hasCapabilities())
+            AiPrivacy::carryOver(settings);
+        QJsonObject all = settings.capabilities();
+        all.insert(Capabilities::name(capability), with(settings.capability(capability), "model"_L1, model));
+        settings.setCapabilities(all);
+        break;
+    }
     }
 }

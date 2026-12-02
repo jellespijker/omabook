@@ -73,6 +73,7 @@ const QStringList usedFor{
     "Used for dictating into a note or a question, voice commands, and writing out recordings.",
     "Used for reading books aloud, reading the companion's answers aloud, and plugins that speak.",
     "Used for finding passages by what they mean in Find, and plugins that search by meaning.",
+    "For reading the books on photos of your shelves, which is still to come: nothing uses it yet.",
 };
 
 } // namespace
@@ -267,7 +268,8 @@ private slots:
                                                          {Capability::Handwriting, "OK"},
                                                          {Capability::SpeechToText, "Hello, Omabook."},
                                                          {Capability::TextToSpeech, "This is how your books will be read aloud."},
-                                                         {Capability::Embeddings, "3"}};
+                                                         {Capability::Embeddings, "3"},
+                                                         {Capability::Pictures, "OK"}};
         for (const auto &[capability, words] : said) {
             const QString name = Capabilities::name(capability);
             desk.find("aiSettings")->setProperty("current", name);
@@ -434,7 +436,7 @@ private slots:
         QFile german(":/i18n/de.json");
         QVERIFY(german.open(QIODevice::ReadOnly));
         const QJsonObject catalog = QJsonDocument::fromJson(german.readAll()).object();
-        const QStringList rows{"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings"};
+        const QStringList rows{"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings", "pictures"};
         for (qsizetype at = 0; at < rows.size(); ++at)
             QTRY_COMPARE(text(desk, rows.at(at) + "UsedFor"), catalog.value(usedFor.at(at)).toString());
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
@@ -452,14 +454,14 @@ private slots:
             QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
             QVERIFY(open(desk));
             for (const Capability capability : {Capability::Answers, Capability::Quick, Capability::Handwriting, Capability::SpeechToText,
-                                                Capability::TextToSpeech, Capability::Embeddings}) {
+                                                Capability::TextToSpeech, Capability::Embeddings, Capability::Pictures}) {
                 desk.aiAgent->capabilities()->test(Capabilities::name(capability));
                 QTRY_VERIFY(ended(desk, capability));
             }
             for (const QSize &size : dialogSizes()) {
                 QVERIFY(desk.resize(size));
                 desk.quicken();
-                for (const char *row : {"handwriting", "speech-to-text", "text-to-speech", "embeddings"}) {
+                for (const char *row : {"handwriting", "speech-to-text", "text-to-speech", "pictures", "embeddings"}) {
                     desk.find("aiSettings")->setProperty("current", QString(row));
                     desk.settle();
                     look(desk, QString("tested-") + row);

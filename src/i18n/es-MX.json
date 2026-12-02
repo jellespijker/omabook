@@ -3560,5 +3560,15 @@
   "What the plugin %1 keeps private couldn't be noted in this library, so nothing is synced until it can be: see to %2": "No se pudo anotar en esta biblioteca lo que el complemento %1 mantiene privado, así que no se sincroniza nada hasta que se pueda: revisa %2",
   "The hub couldn't make or open its copy of the library %1 to work on: %2": "El hub no pudo crear o abrir su copia de trabajo de la biblioteca %1: %2",
   "The hub can't read its list of observers in %1, so it changes none. Repair or restore the file; or remove it, and the lines in authorized_keys that run hub observe, and add them again.": "El hub no puede leer su lista de observadores en %1, así que no cambia ninguno. Repara o restaura el archivo; o elimínalo, junto con las líneas de authorized_keys que ejecutan hub observe, y vuelve a agregarlos.",
-  "The plugins in %1 can't be looked through, so what they keep private isn't known, and nothing is synced until they can be.": "No se pueden revisar los complementos de %1, así que no se sabe qué mantienen privado y no se sincroniza nada hasta que se pueda."
+  "The plugins in %1 can't be looked through, so what they keep private isn't known, and nothing is synced until they can be.": "No se pueden revisar los complementos de %1, así que no se sabe qué mantienen privado y no se sincroniza nada hasta que se pueda.",
+  "Seeing pictures": "Ver imágenes",
+  "Looks at a photo and says what is in it, with a model that sees pictures.": "Mira una foto y dice lo que hay en ella, con un modelo que ve imágenes.",
+  "For reading the books on photos of your shelves, which is still to come: nothing uses it yet.": "Para leer los libros en fotos de tus estantes, que aún está por llegar: todavía nada lo usa.",
+  "Careful: your photos, which may show your home, then go to someone else's computer, and they can look at them.": "Cuidado: tus fotos, que pueden mostrar tu casa, van entonces a la computadora de otra persona, y esa persona puede verlas.",
+  "Give the address of a server with a model that sees pictures below, such as Ollama with a vision model, or choose a server for answers.": "Escribe abajo la dirección de un servidor con un modelo que vea imágenes, como Ollama con un modelo de visión, o elige un servidor para las respuestas.",
+  "It saw “%1” in %2 s.": "Vio “%1” en %2 s.",
+  "Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the AI page. %1": "Nada aquí puede ver imágenes: las ve un modelo de visión en tu servidor de IA, o uno elegido para ver imágenes en la página de IA. %1",
+  "%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service for seeing pictures on the AI page.": "%1 es la computadora de otra persona, y una imagen solo va a tus propios servidores para ser vista, a menos que permitas un servicio alojado para ver imágenes en la página de IA.",
+  "The model %1 on %2 can't see pictures; choose one that can for seeing pictures.": "El modelo %1 en %2 no puede ver imágenes; elige uno que pueda para ver imágenes.",
+  "There is no picture to show the model.": "No hay imagen que mostrarle al modelo."
 }

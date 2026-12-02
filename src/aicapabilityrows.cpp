@@ -41,6 +41,8 @@ struct SetUp {
         return {"read_aloud"_L1, "model"_L1, "url"_L1};
     case Capability::Embeddings:
         return {"meaning"_L1, "model"_L1, "url"_L1};
+    case Capability::Pictures:
+        return {"capabilities"_L1, "model"_L1, "url"_L1}; // kept with the capability itself (#384)
     case Capability::Answers:
     case Capability::Quick:
         break;
@@ -57,6 +59,8 @@ struct SetUp {
         return settings.readAloud();
     case Capability::Embeddings:
         return settings.meaning();
+    case Capability::Pictures:
+        return AiPrivacy::chosen(settings, capability);
     case Capability::Answers:
     case Capability::Quick:
         break;
@@ -90,6 +94,7 @@ constexpr auto answering =
     case Capability::TextToSpeech:
         return {u"auto"_s, u"piper"_s, u"speech-dispatcher"_s, u"server"_s, u"openai"_s, u"gemini"_s};
     case Capability::Embeddings:
+    case Capability::Pictures:
         return {u"server"_s, u"gemini"_s};
     }
     return {};
@@ -117,6 +122,7 @@ constexpr auto answering =
         return engine.isEmpty() ? u"auto"_s : engine;
     }
     case Capability::Embeddings:
+    case Capability::Pictures:
         return AiPrivacy::chosen(settings, capability).value("provider"_L1).toString() == "gemini"_L1 ? u"gemini"_s : u"server"_s;
     }
     return {};
@@ -169,11 +175,29 @@ void addVoice(QVariantMap &row, const Settings &settings) {
         return QString::fromLatin1(ServerVoice::defaultModel);
     case Capability::Embeddings:
         return QString::fromLatin1(Embeddings::defaultModel);
+    case Capability::Pictures:
+        // A server of its own sees with the first model it lists, the AI server with its main one.
+        if (!olderOf(settings, capability).value("url"_L1).toString().trimmed().isEmpty())
+            return {};
+        return Ai::models(settings, AiEndpoints::modelsKey(settings)).main;
     case Capability::Answers:
     case Capability::Quick:
         break;
     }
     return {};
+}
+
+// Keeps the provider chosen for a capability whose choice is in `capabilities`.
+void keepProvider(Settings &settings, Capability capability, const QString &provider) {
+    QJsonObject all = settings.capabilities();
+    QJsonObject one = all.value(Capabilities::name(capability)).toObject();
+    // The way it always went is no provider of its own.
+    if (provider == "auto"_L1 || provider == "ai-server"_L1 || (provider == "server"_L1 && capability != Capability::SpeechToText))
+        one.remove(u"provider"_s);
+    else
+        one.insert(u"provider"_s, provider);
+    all.insert(Capabilities::name(capability), one);
+    settings.setCapabilities(all);
 }
 
 } // namespace
@@ -296,18 +320,10 @@ void AiCapabilityRows::choose(const QString &capability, const QString &provider
         break;
     case Capability::Handwriting:
     case Capability::Embeddings:
-    case Capability::SpeechToText: {
-        QJsonObject all = m_settings->capabilities();
-        QJsonObject one = all.value(capability).toObject();
-        // The way it always went is no provider of its own.
-        if (provider == "auto"_L1 || provider == "ai-server"_L1 || (provider == "server"_L1 && *which == Capability::Embeddings))
-            one.remove(u"provider"_s);
-        else
-            one.insert(u"provider"_s, provider);
-        all.insert(capability, one);
-        m_settings->setCapabilities(all);
+    case Capability::Pictures:
+    case Capability::SpeechToText:
+        keepProvider(*m_settings, *which, provider);
         break;
-    }
     case Capability::TextToSpeech: {
         QJsonObject older = m_settings->readAloud();
         if (provider == "auto"_L1)
@@ -329,12 +345,18 @@ void AiCapabilityRows::setUp(Capability capability, const QString &field, const 
         older.remove(field);
     else
         older.insert(field, value.trimmed());
-    if (capability == Capability::TextToSpeech)
+    if (capability == Capability::TextToSpeech) {
         m_settings->setReadAloud(older);
-    else if (capability == Capability::Embeddings)
+    } else if (capability == Capability::Embeddings) {
         m_settings->setMeaning(older);
-    else
+    } else if (capability == Capability::Pictures) {
+        carryOver();
+        QJsonObject all = m_settings->capabilities();
+        all.insert(Capabilities::name(capability), older);
+        m_settings->setCapabilities(all);
+    } else {
         m_settings->setRecognition(older);
+    }
     refresh();
 }
 

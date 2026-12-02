@@ -107,6 +107,7 @@ QString Gemini::modelDefault(Capability capability) {
     case Capability::Quick:
         return QString::fromLatin1(quickModel);
     case Capability::Handwriting:
+    case Capability::Pictures:
         return QString::fromLatin1(visionModel);
     case Capability::SpeechToText:
         return QString::fromLatin1(transcriptionModel);
@@ -167,8 +168,8 @@ QJsonObject Gemini::answerBody(const AiRequest &request) {
     return body;
 }
 
-QJsonObject Gemini::pictureBody(const QString &prompt, const QByteArray &png) {
-    return {{"contents"_L1, QJsonArray{userTurn({textPart(prompt), blobPart(u"image/png"_s, png)})}},
+QJsonObject Gemini::pictureBody(const QString &prompt, const QByteArray &picture, const QString &mimeType) {
+    return {{"contents"_L1, QJsonArray{userTurn({textPart(prompt), blobPart(mimeType, picture)})}},
             {"generationConfig"_L1, QJsonObject{{"temperature"_L1, 0}}}};
 }
 

@@ -3429,5 +3429,15 @@
   "What the plugin %1 keeps private couldn't be noted in this library, so nothing is synced until it can be: see to %2": "Wat de plug-in %1 privé houdt kon niet in deze bibliotheek worden genoteerd, dus tot dat kan wordt niets gesynchroniseerd: kijk naar %2",
   "The hub couldn't make or open its copy of the library %1 to work on: %2": "De hub kon zijn werkkopie van de bibliotheek %1 niet maken of openen: %2",
   "The hub can't read its list of observers in %1, so it changes none. Repair or restore the file; or remove it, and the lines in authorized_keys that run hub observe, and add them again.": "De hub kan zijn lijst met meekijkers in %1 niet lezen en wijzigt er daarom geen. Herstel het bestand of zet het terug; of verwijder het, samen met de regels in authorized_keys die hub observe uitvoeren, en voeg ze opnieuw toe.",
-  "The plugins in %1 can't be looked through, so what they keep private isn't known, and nothing is synced until they can be.": "De plug-ins in %1 kunnen niet worden doorgenomen, dus wat ze privé houden is onbekend, en tot dat kan wordt niets gesynchroniseerd."
+  "The plugins in %1 can't be looked through, so what they keep private isn't known, and nothing is synced until they can be.": "De plug-ins in %1 kunnen niet worden doorgenomen, dus wat ze privé houden is onbekend, en tot dat kan wordt niets gesynchroniseerd.",
+  "Seeing pictures": "Afbeeldingen zien",
+  "Looks at a photo and says what is in it, with a model that sees pictures.": "Kijkt naar een foto en zegt wat erop staat, met een model dat afbeeldingen ziet.",
+  "For reading the books on photos of your shelves, which is still to come: nothing uses it yet.": "Voor het lezen van de boeken op foto's van je boekenplanken, wat nog komt: er is nog niets dat het gebruikt.",
+  "Careful: your photos, which may show your home, then go to someone else's computer, and they can look at them.": "Let op: je foto's, waarop je huis te zien kan zijn, gaan dan naar de computer van iemand anders, en die kan ze bekijken.",
+  "Give the address of a server with a model that sees pictures below, such as Ollama with a vision model, or choose a server for answers.": "Geef hieronder het adres van een server met een model dat afbeeldingen ziet, zoals Ollama met een beeldmodel, of kies een server voor antwoorden.",
+  "It saw “%1” in %2 s.": "Het zag “%1” in %2 s.",
+  "Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the AI page. %1": "Niets hier kan afbeeldingen zien: ze worden gezien door een beeldmodel op je AI-server, of een dat op de AI-pagina voor afbeeldingen zien is gekozen. %1",
+  "%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service for seeing pictures on the AI page.": "%1 is de computer van iemand anders, en een afbeelding gaat alleen naar je eigen servers om gezien te worden, tenzij je op de AI-pagina een gehoste dienst toestaat voor afbeeldingen zien.",
+  "The model %1 on %2 can't see pictures; choose one that can for seeing pictures.": "Het model %1 op %2 kan geen afbeeldingen zien; kies er voor afbeeldingen zien een dat het wel kan.",
+  "There is no picture to show the model.": "Er is geen afbeelding om aan het model te laten zien."
 }

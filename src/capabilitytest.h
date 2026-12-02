@@ -20,7 +20,8 @@ class Settings;
 // registry gives them for the person's own use (ADR 0008): answers and quick
 // work are asked for a two-word reply, handwriting is shown a tiny drawn
 // word, speech to text hears a short bundled clip, text to speech says a
-// sentence, and embeddings make one vector. What came back is kept with how
+// sentence, embeddings make one vector, and seeing pictures is shown that
+// drawn word as a picture and asked which word it is. What came back is kept with how
 // long it took, or why it failed as a code the row words: no route, a refused
 // key, no such model, no answer in time, hosted not allowed, or the AI off.
 //
@@ -58,7 +59,7 @@ public:
     // else "failed".
     [[nodiscard]] static QString whyOf(Failure::Code code);
     [[nodiscard]] static QString whyOf(CapabilityLack lack);
-    // The word handwriting is tested with, drawn as a pen would: "OK".
+    // The word handwriting and seeing pictures are tested with, drawn as a pen would: "OK".
     [[nodiscard]] static std::vector<Ink::Stroke> drawnWord();
 
 signals:

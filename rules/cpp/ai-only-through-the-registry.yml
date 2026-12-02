@@ -1,7 +1,7 @@
 id: ai-only-through-the-registry
 language: cpp
 severity: error
-message: A model is asked outside the registry; go through AiRegistry (answers, answerer, recognizers, embeddings, voice), so the person's provider, their hosted choice per capability and AI Off apply (ADR 0008).
+message: A model is asked outside the registry; go through AiRegistry (answers, answerer, recognizers, embeddings, voice, seeing, see), so the person's provider, their hosted choice per capability and AI Off apply (ADR 0008).
 note: |
   Every use of a model goes through one registry (#143): the companion, the
   graph, recognition, the meaning index, reading aloud, the command line, the
@@ -17,6 +17,7 @@ ignores:
   # The ways each capability goes, which the registry asks.
   - "src/recognitionroute.cpp"
   - "src/embeddings.cpp"
+  - "src/seeing.cpp"
   - "src/voices.cpp"
   # Tests stand a fake in for a provider, or try one against a fake server.
   - "tests/**"
@@ -25,7 +26,7 @@ rule:
     - kind: call_expression
       has:
         field: function
-        regex: '^(makeAiProvider|Embeddings::route|RecognitionRoute::ways|Voices::choose|CommandProvider::agent)$'
+        regex: '^(makeAiProvider|Embeddings::route|RecognitionRoute::ways|Voices::choose|CommandProvider::agent|Seeing::route)$'
     - pattern: std::make_unique<$KIND>($$$ARGS)
 constraints:
   KIND:

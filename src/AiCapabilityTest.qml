@@ -42,6 +42,7 @@ ColumnLayout {
             return qsTr("It answered with nothing in %1 s.").arg(time)
         switch (capability) {
         case "handwriting": return qsTr("It read “%1” in %2 s.").arg(outcome.said).arg(time)
+        case "pictures": return qsTr("It saw “%1” in %2 s.").arg(outcome.said).arg(time)
         case "speech-to-text": return qsTr("It heard “%1” in %2 s.").arg(outcome.said).arg(time)
         case "text-to-speech": return qsTr("It said “%1” in %2 s.").arg(outcome.said).arg(time)
         }

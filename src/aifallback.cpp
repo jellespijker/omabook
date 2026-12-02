@@ -35,7 +35,8 @@ namespace {
 // Whether this capability's fallback to this computer is a server there
 // (Ollama), rather than this computer's own ways of speech and voices.
 [[nodiscard]] bool servedHere(Capability capability) {
-    return capability == Capability::Answers || capability == Capability::Handwriting || capability == Capability::Embeddings;
+    return capability == Capability::Answers || capability == Capability::Handwriting || capability == Capability::Embeddings
+           || capability == Capability::Pictures;
 }
 
 [[nodiscard]] QString ruleName(AiFallback::Rule rule) {
@@ -83,6 +84,7 @@ AiFallback::Rule AiFallback::rule(Capability capability) {
     case Capability::Quick:
         return Rule::Waits;
     case Capability::Answers:
+    case Capability::Pictures: // a model that sees is rarely on this computer too: only where one is chosen (#384)
         return Rule::IfChosen;
     case Capability::Handwriting:
     case Capability::SpeechToText:

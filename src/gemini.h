@@ -22,10 +22,10 @@ class Settings;
 struct AiRequest;
 
 // Google's Gemini API with a key of the person's own (#145, ADR 0008): one
-// provider that serves all six capabilities, each through its own class
+// provider that serves every capability, each through its own class
 // (GeminiProvider for answers and quick, GeminiVision and GeminiTranscription
-// for handwriting and speech, GeminiVoice for reading aloud) and Gemini::embed
-// for the meaning index. This is what they share: where the API is, its key,
+// for handwriting and speech, GeminiVoice for reading aloud), Gemini::embed
+// for the meaning index and Seeing::ask for seeing pictures (#384). This is what they share: where the API is, its key,
 // the models, and the shapes of what is sent and answered, as plain data so
 // they are tested without a network.
 //
@@ -43,7 +43,7 @@ struct AiRequest;
 // config.json's "gemini" (optional; the key is in the keyring, never here):
 //   "url"      where the API is, for a proxy or a test (".../v1beta" by default)
 //   "models"   a model per capability by its name ("handwriting", "speech-to-text",
-//              "text-to-speech", "embeddings"); answers' and quick's are in
+//              "text-to-speech", "embeddings", "pictures"); answers' and quick's are in
 //              `ai_models` under "gemini", as every answering provider's are
 namespace Gemini {
 
@@ -95,10 +95,12 @@ void chooseModel(Settings &settings, Capability capability, const QString &model
 // A request for this model's method (":generateContent", ":streamGenerateContent?alt=sse", ...).
 [[nodiscard]] QNetworkRequest request(const Api &api, const QString &model, QStringView method, std::chrono::milliseconds timeout);
 
-// What is sent: an answer's conversation, a picture of handwriting with what
-// to do with it, a recording, a sentence to be read, texts to be embedded.
+// What is sent: an answer's conversation, a picture (of handwriting, a PNG, or
+// one to be seen, of its own type) with what to do with it, a recording, a
+// sentence to be read, texts to be embedded.
 [[nodiscard]] QJsonObject answerBody(const AiRequest &request);
-[[nodiscard]] QJsonObject pictureBody(const QString &prompt, const QByteArray &png);
+[[nodiscard]] QJsonObject pictureBody(const QString &prompt, const QByteArray &picture,
+                                      const QString &mimeType = QStringLiteral("image/png"));
 [[nodiscard]] QJsonObject recordingBody(const QString &model, const QByteArray &audio, const QString &mimeType, const QString &language);
 [[nodiscard]] QJsonObject speechBody(const QString &sentence, const QString &voice);
 enum class Use : std::uint8_t { Document, Question };

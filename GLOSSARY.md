@@ -176,8 +176,12 @@ _Avoid_: Stretch (the meaning index's), chunk
 ## AI
 
 **Capability**:
-One kind of thing Omabook asks a model to do, chosen on its own: answers, the quick model, handwriting, speech to text, text to speech or embeddings. Each has its own provider and model, and its own say over whether a hosted one may be used (`Capability`, resolved by `AiRegistry`, ADR 0008).
-_Avoid_: Feature, tier (for all six), task, skill
+One kind of thing Omabook asks a model to do, chosen on its own: answers, the quick model, handwriting, speech to text, text to speech, embeddings or seeing pictures. Each has its own provider and model, and its own say over whether a hosted one may be used (`Capability`, resolved by `AiRegistry`, ADR 0008).
+_Avoid_: Feature, tier (for all seven), task, skill
+
+**Seeing pictures**:
+The capability that shows a model one picture with what is asked of it in words, and takes its answer as text: a photo of a shelf, asked which books stand there. It is not handwriting, which is recognition and answers with the words written (`Capability::Pictures`, `AiRegistry::see`, #384).
+_Avoid_: Vision (alone), image recognition, OCR, picture recognition
 
 **Provider**:
 What does a capability's work: a service (Claude's API, Gemini's, OpenAI's), a subscription through its agent (Claude Code, Antigravity), a server (Ollama, Omarchy's local models, another of the OpenAI-compatible API), a program on this computer (voxtype, whisper.cpp, Piper, speech-dispatcher) or a command; the person's own or hosted, as an own server is (`AiProvider`, ADR 0008).

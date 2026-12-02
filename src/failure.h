@@ -343,6 +343,11 @@ public:
         AiModelRefused,          // {name, model, what it said}
         AgentReachedForTool,     // {}
         AgentNoAnswer,           // {}
+        // Seeing pictures (services; #384, ADR 0008).
+        SeeingNoServer,  // {why there is no AI server}: no provider can see pictures
+        SeeingHosted,    // {where}: someone else's computer, and hosted isn't allowed for seeing pictures
+        SeeingNoVision,  // {model, where}: the model asked can't see pictures
+        SeeingNoPicture, // {}: there is no picture to show it
         // Not failures but notes on the way: a refused model, and the one that answered instead.
         AiMainModelReplaced,   // {refused, instead}
         AiMainModelToDefault,  // {refused}

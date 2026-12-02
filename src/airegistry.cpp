@@ -139,6 +139,7 @@ private:
         return CapabilityLack::AiOff;
     case Failure::Code::MeaningHosted:
     case Failure::Code::VoiceServerHosted:
+    case Failure::Code::SeeingHosted:
         return CapabilityLack::HostedNotAllowed;
     case Failure::Code::HostedNotChosen:
         return CapabilityLack::HostedNotChosen;
@@ -240,6 +241,20 @@ private:
             .insteadOf = route->insteadOf};
 }
 
+[[nodiscard]] CapabilityStatus picturesStatus(const Settings &settings, const AiRegistry::Ask &ask) {
+    const auto route = Seeing::route(settings, ask.hosted);
+    if (!route)
+        return refused(settings, Capability::Pictures, route.error());
+    return {.capability = Capability::Pictures,
+            .available = true,
+            .hosted = route->hosted,
+            .provider = route->server.name,
+            .model = route->model,
+            .why = CapabilityLack::None,
+            .failure = {},
+            .insteadOf = route->insteadOf};
+}
+
 } // namespace
 
 QJsonObject CapabilityStatus::toJson() const {
@@ -266,6 +281,8 @@ CapabilityStatus AiRegistry::status(const Settings &settings, Capability capabil
         return voiceStatus(settings, ask);
     case Capability::Embeddings:
         return embeddingsStatus(settings, ask);
+    case Capability::Pictures:
+        return picturesStatus(settings, ask);
     }
     return {};
 }
@@ -325,4 +342,17 @@ std::expected<Embeddings::Route, Failure> AiRegistry::embeddings(const Settings 
 
 std::expected<std::unique_ptr<Voice>, Failure> AiRegistry::voice(const Settings &settings, AiPrivacy::HostedAsked asked) {
     return Voices::choose(settings, asked);
+}
+
+std::expected<Seeing::Route, Failure> AiRegistry::seeing(const Settings &settings, AiPrivacy::HostedAsked asked) {
+    return Seeing::route(settings, asked);
+}
+
+std::expected<QString, Failure> AiRegistry::see(const Settings &settings, const Seeing::Picture &picture, const QString &prompt,
+                                                AiPrivacy::HostedAsked asked, std::chrono::milliseconds timeout) {
+    // Refused before anything is sent: the AI Off, no provider, a hosted one not allowed.
+    const auto route = seeing(settings, asked);
+    if (!route)
+        return std::unexpected(route.error());
+    return Seeing::ask(*route, picture, prompt, timeout);
 }

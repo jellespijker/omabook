@@ -230,6 +230,14 @@ constexpr auto wordings = std::to_array<Wording>({
      tr("Every model the AI server at %1 lists runs elsewhere; pick one in the settings to send your text there.")},
     {Failure::Code::ModelNotPulled, tr("%1 couldn't be downloaded onto %2: %3")},
     {Failure::Code::ModelSearchUnanswered, tr("%1 didn't answer the search for models (%2).")},
+    {Failure::Code::SeeingNoServer,
+     tr("Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the "
+        "AI page. %1")},
+    {Failure::Code::SeeingHosted,
+     tr("%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service "
+        "for seeing pictures on the AI page.")},
+    {Failure::Code::SeeingNoVision, tr("The model %1 on %2 can't see pictures; choose one that can for seeing pictures.")},
+    {Failure::Code::SeeingNoPicture, tr("There is no picture to show the model.")},
     {Failure::Code::ModelHosted,
      tr("%1 runs on Ollama's computers, which are someone else's: allow a hosted service for this on the AI page first.")},
     {Failure::Code::NoServerToInstallOn,

@@ -18,6 +18,8 @@ QString Capabilities::name(Capability capability) {
         return u"text-to-speech"_s;
     case Capability::Embeddings:
         return u"embeddings"_s;
+    case Capability::Pictures:
+        return u"pictures"_s;
     }
     return {};
 }

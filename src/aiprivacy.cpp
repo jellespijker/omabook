@@ -30,7 +30,9 @@ QJsonObject AiPrivacy::carriedOver(const Settings &settings) {
             {Capabilities::name(Capability::Handwriting), hostedAs(settings.recognition())},
             {Capabilities::name(Capability::SpeechToText), hostedAs(settings.recognition())},
             {Capabilities::name(Capability::TextToSpeech), hostedAs(settings.readAloud())},
-            {Capabilities::name(Capability::Embeddings), hostedAs(settings.meaning())}};
+            {Capabilities::name(Capability::Embeddings), hostedAs(settings.meaning())},
+            // Nothing older stood for it: a picture stays on the person's own servers until they say otherwise.
+            {Capabilities::name(Capability::Pictures), QJsonObject{{u"hosted"_s, false}}}};
 }
 
 void AiPrivacy::carryOver(Settings &settings) {

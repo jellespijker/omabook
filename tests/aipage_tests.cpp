@@ -197,7 +197,7 @@ private slots:
         Desk desk("en", {}, false);
         QVERIFY(fakeProviders(desk, server));
         // Every row ready, on the person's own computers.
-        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings"})
+        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings", "pictures"})
             QTRY_VERIFY2(text(desk, QString(row) + "Summary").endsWith("your own computers"),
                          qPrintable(text(desk, QString(row) + "Summary")));
         QVERIFY(text(desk, "handwritingSummary").contains("gemma3"));
@@ -327,14 +327,14 @@ private slots:
         server.answering = answers;
         Desk desk("en", {}, false);
         QVERIFY(fakeProviders(desk, server));
-        const QList<std::pair<QString, int>> rows{
-            {"answers", 6}, {"handwriting", 1}, {"speech-to-text", 4}, {"text-to-speech", 5}, {"embeddings", 1}};
+        const QList<std::pair<QString, int>> rows{{"answers", 6},        {"handwriting", 1}, {"speech-to-text", 4},
+                                                  {"text-to-speech", 5}, {"embeddings", 1},  {"pictures", 1}};
         for (const auto &[row, index] : rows) {
             desk.find("aiSettings")->setProperty("current", row);
             pick(desk, row + "Provider", index);
         }
         QCOMPARE(desk.settings->aiProvider(), QString("gemini"));
-        for (const char *row : {"handwriting", "speech-to-text", "embeddings"})
+        for (const char *row : {"handwriting", "speech-to-text", "embeddings", "pictures"})
             QCOMPARE(capability(desk, row).value("provider").toString(), QString("gemini"));
         QCOMPARE(desk.settings->readAloud().value("engine").toString(), QString("gemini"));
         // Choosing it allows nothing, and it needs its key.
@@ -348,7 +348,7 @@ private slots:
         QVERIFY(!contents(desk.dir.filePath("config.json")).contains("gemini-secret"));
         QTRY_COMPARE(text(desk, "answersSummary"), QString("Only a hosted service is set up, and hosted isn't allowed for it"));
         // Each allowed on its own.
-        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings"}) {
+        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings", "pictures"}) {
             desk.find("aiSettings")->setProperty("current", QString(row));
             tick(desk, QString(row) + "Hosted", true);
             QTRY_VERIFY2(text(desk, QString(row) + "Summary").startsWith("Gemini · gemini-"),
@@ -362,6 +362,8 @@ private slots:
         QVERIFY(text(desk, "speech-to-textSummary").contains("gemini-3.5-transcribe"));
         QVERIFY(!text(desk, "speech-to-textSummary").contains("no word timestamps"));
         // Its key is shown as kept in every row Gemini is chosen in, and a model typed in is Gemini's own.
+        QVERIFY(text(desk, "picturesSummary").contains("gemini-3.8-flash"));
+        desk.find("aiSettings")->setProperty("current", QString("embeddings"));
         QTRY_VERIFY(value(desk, "embeddingsForgetGeminiKey", "visible").toBool());
         QVERIFY(!desk.shows("embeddingsAddress"));
         type(desk, "embeddingsModel", "gemini-embedding-2");
@@ -386,7 +388,7 @@ private slots:
         pick(desk, "text-to-speechProvider", 3);
         tick(desk, "aiOn", false);
         QCOMPARE(desk.settings->aiProvider(), QString("off"));
-        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings"})
+        for (const char *row : {"answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings", "pictures"})
             QTRY_COMPARE(text(desk, QString(row) + "Summary"), QString("Off, as the AI is"));
         pick(desk, "text-to-speechProvider", 2);
         QTRY_VERIFY(text(desk, "text-to-speechSummary").startsWith("speech-dispatcher"));
@@ -507,7 +509,8 @@ private slots:
                 look(desk, "settings");
                 QVERIFY(desk.closePopups());
                 QVERIFY(open(desk));
-                for (const char *row : {"", "answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings"}) {
+                for (const char *row :
+                     {"", "answers", "quick", "handwriting", "speech-to-text", "text-to-speech", "embeddings", "pictures"}) {
                     desk.find("aiSettings")->setProperty("current", QString(row));
                     desk.settle();
                     look(desk, QString("ai-") + (*row ? row : "closed"));

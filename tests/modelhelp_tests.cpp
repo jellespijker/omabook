@@ -165,6 +165,7 @@ void pointAt(Settings &settings, const QString &url) {
     case Capability::Embeddings:
         return {.name = "mxbai-embed-large:latest", .family = "bert", .families = {"bert"}, .abilities = {"embedding"}};
     case Capability::Handwriting:
+    case Capability::Pictures:
         return {.name = "gemma4:e2b", .family = "gemma4", .families = {"gemma4"}, .abilities = {"completion", "vision"}};
     case Capability::SpeechToText:
         return {.name = "Systran/faster-whisper-small", .family = {}, .families = {}, .abilities = {}};
@@ -282,7 +283,8 @@ private slots:
 
     void withoutOneASmallOneIsDownloadedWithItsProgress_data() {
         QTest::addColumn<int>("capability");
-        for (const Capability capability : {Capability::Answers, Capability::Quick, Capability::Handwriting, Capability::Embeddings})
+        for (const Capability capability :
+             {Capability::Answers, Capability::Quick, Capability::Handwriting, Capability::Embeddings, Capability::Pictures})
             QTest::newRow(qPrintable(Capabilities::name(capability))) << static_cast<int>(capability);
     }
     // Nothing on the Ollama server can do it: a small, well-known model is

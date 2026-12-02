@@ -22,7 +22,9 @@
 #include "aiprivacy.h"
 #include "airegistry.h"
 #include "embeddings.h"
+#include "inkpicture.h"
 #include "recognition.h"
+#include "seeing.h"
 #include "serverreach.h"
 #include "settings.h"
 #include "voice.h"
@@ -60,12 +62,14 @@ constexpr auto worded = std::to_array<Worded>({
     {Code::AiQuickHostedNotAllowed, "hosted-not-allowed"_L1},
     {Code::HostedNotChosen, "hosted-not-allowed"_L1},
     {Code::MeaningHosted, "hosted-not-allowed"_L1},
+    {Code::SeeingHosted, "hosted-not-allowed"_L1},
     {Code::VoiceServerHosted, "hosted-not-allowed"_L1},
     {Code::AiTimedOut, "timeout"_L1},
     {Code::AiUnreachable, "no-route"_L1},
     {Code::RecognizerUnreachable, "no-route"_L1},
     {Code::RecognizerBusy, "no-route"_L1},
     {Code::NoVisionServer, "no-route"_L1},
+    {Code::SeeingNoServer, "no-route"_L1},
     {Code::AiNoCommand, "no-route"_L1},
     {Code::NoVoice, "no-route"_L1},
     {Code::PiperMissing, "no-route"_L1},
@@ -86,6 +90,7 @@ constexpr auto worded = std::to_array<Worded>({
     {Code::AiListsNoModels, "no-model"_L1},
     {Code::RecognizerNoModel, "no-model"_L1},
     {Code::RecognizerNoVision, "no-model"_L1},
+    {Code::SeeingNoVision, "no-model"_L1},
     {Code::RecognizerNoSpeech, "no-model"_L1},
     {Code::WhisperNoModel, "no-model"_L1},
     {Code::PiperNoVoice, "no-model"_L1},
@@ -194,6 +199,30 @@ using Made = std::expected<Embeddings::Vectors, Failure>;
     return Worker{.object = std::move(watcher), .stop = {}};
 }
 
+using Seen = std::expected<QString, Failure>;
+
+// The word handwriting is tested with, shown as a picture and asked for in words.
+[[nodiscard]] Started see(const Settings &settings, std::chrono::milliseconds timeout, const QObject *context, const Ends &ends) {
+    const auto route = AiRegistry::seeing(settings);
+    if (!route)
+        return std::unexpected(route.error());
+    Seeing::Picture picture{.bytes = Ink::png(CapabilityTest::drawnWord()), .mimeType = u"image/png"_s};
+    auto watcher = std::make_unique<QFutureWatcher<Seen>>();
+    QFutureWatcher<Seen> *watching = watcher.get();
+    QObject::connect(watching, &QFutureWatcherBase::finished, context, [watching, ends] {
+        const Seen seen = watching->result();
+        if (!seen)
+            ends.failed(CapabilityTest::whyOf(seen.error().code()), seen.error().text());
+        else
+            ends.said(seen->simplified());
+    });
+    // Its own thread: the answer is waited for. What it was given is its own copy.
+    watching->setFuture(QtConcurrent::run([route = *route, picture = std::move(picture), timeout] {
+        return Seeing::ask(route, picture, u"Which word is written in the picture? Answer with that word alone."_s, timeout);
+    }));
+    return Worker{.object = std::move(watcher), .stop = {}};
+}
+
 // What every test is started with besides the settings.
 struct Asking {
     QString defaultsFile;
@@ -222,6 +251,8 @@ struct Asking {
         return speak(settings, asking.context, asking.ends);
     case Capability::Embeddings:
         return embed(settings, asking.timeout, asking.context, asking.ends);
+    case Capability::Pictures:
+        return see(settings, asking.timeout, asking.context, asking.ends);
     }
     return std::unexpected(Failure());
 }

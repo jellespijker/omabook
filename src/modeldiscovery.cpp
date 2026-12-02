@@ -94,6 +94,7 @@ QVariantMap Discovery::Found::toMap() const {
 QString Discovery::hubTask(Capability capability) {
     switch (capability) {
     case Capability::Handwriting:
+    case Capability::Pictures:
         return u"image-text-to-text"_s;
     case Capability::Embeddings:
         return u"feature-extraction"_s;
@@ -109,7 +110,7 @@ QString Discovery::hubTask(Capability capability) {
 }
 
 QString Discovery::libraryCategory(Capability capability) {
-    if (capability == Capability::Handwriting)
+    if (capability == Capability::Handwriting || capability == Capability::Pictures)
         return u"vision"_s;
     return capability == Capability::Embeddings ? u"embedding"_s : QString();
 }
@@ -287,6 +288,7 @@ qint64 Discovery::needs(Capability capability, qint64 bytes) {
     case Capability::Answers:
     case Capability::Quick:
     case Capability::Handwriting:
+    case Capability::Pictures:
         break;
     }
     // The weights, and a context's worth of room for what is asked.

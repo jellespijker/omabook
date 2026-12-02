@@ -105,6 +105,7 @@ modules = [
   "snapshotwarnings", "snapshothealth", "desktopnotice", "momentsnapshot",
   "syncwait",
   "barcodereader",
+  "picturerequest", "seeing",
 ]
 
 [layers.operations]

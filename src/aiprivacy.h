@@ -31,7 +31,8 @@ using HostedAsked = std::optional<bool>;
 // What `capabilities` is for a config.json from before it, from the older
 // keys (ADR 0008): answers and quick keep their provider, with hosted allowed
 // where it is hosted, since that is where the text already went; the others
-// take recognition's, read aloud's and the meaning index's "hosted".
+// take recognition's, read aloud's and the meaning index's "hosted"; seeing
+// pictures (#384) had none, and starts not allowed.
 [[nodiscard]] QJsonObject carriedOver(const Settings &settings);
 // Writes that into config.json, once, where there are no capabilities yet;
 // on every start, so the window and the command line both carry it over. On

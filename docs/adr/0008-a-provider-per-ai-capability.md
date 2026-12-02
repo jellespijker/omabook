@@ -503,3 +503,43 @@ Where the code asked for it, #143 differs from the decision above, as follows:
 - **An address works with or without `/v1`** (`AiEndpoints::apiUrl`): one that is only a server's
   (`http://desktop:11434`) gets `/v1`, where every OpenAI-compatible server has its API; one with a path keeps it.
   The AI server's (`ai_endpoint.base_url`) and the meaning index's (`meaning.url`) are read so.
+
+## As built in #384
+
+- **Seeing pictures is a seventh capability** (`pictures`, `Capability::Pictures`; the spec is #369): a picture and what
+  is asked of it in words go to a model that sees, and its answer comes back as text. Everything above that says
+  six holds for seven: its own provider and model, its own `hosted`, the one privacy rule, AI Off, the registry and
+  its status, a row on the AI page with its Test, and `omabook info --json` and the MCP server's `info`, which list
+  every capability.
+- **Not a kind of recognition.** Recognition answers with the words written or said and their moments, kept by the
+  queue and the store (`Recognition::Kind`, `RecognitionQueue`); a picture is answered with whatever was asked for,
+  which the one asking reads (a shelf's spines, #385). Handwriting's hosted choice is not this one's, either: a
+  person may send ink to a hosted model and keep the photos of their home on their own servers. The two share only
+  how a picture is sent to a server of the OpenAI-compatible API and how its answer is read (`PictureRequest`,
+  `picturerequest.h`), taken out of `Recognizers::Vision`, which sends what it sent before. The text chat's message
+  (`AiRequest`) carries no picture.
+- **One call** (`AiRegistry::see(settings, picture, prompt, hosted asked, timeout)`): one picture, as the bytes of its
+  file and their type, and a prompt, to the provider chosen for seeing pictures; the model's text, or a failure.
+  It waits for the answer, so it is for a thread of its own or the command line, as `Embeddings::embed` is. The
+  route is `Seeing::route` (`seeing.h`), which only the registry asks (the harness rule has it).
+- **Set up with the capability itself**: `capabilities.pictures` keeps `hosted`, `provider` (`gemini`, or none for a
+  server), `url` (an OpenAI-compatible server pictures alone are sent to, its key in the keyring by its address) and
+  `model`. Nothing older reads these, so they need no key of their own beside `capabilities`. Without a `url` it is
+  the AI server, with `model` or else its main model; a server of its own with no model named is asked which it has,
+  and the first that runs on it sees. Gemini sees with `gemini.models.pictures`, else `gemini-3.8-flash`.
+- **On the person's own server by default, and nowhere else unasked**: a config.json carried over from before has
+  hosted not allowed for seeing pictures, whatever it allowed for the others, and so has one that has `capabilities`
+  without `pictures`. A hosted server, a model that runs elsewhere (`...:cloud`) and Gemini are refused with
+  `SeeingHosted` (`hosted-not-allowed`) until hosted is allowed in its row; one asking who kept to the person's own
+  is refused with `HostedNotChosen`. With the AI Off it is `AiOff`, and with no AI server and none of its own
+  `SeeingNoServer` (`no-server`): each before anything is sent.
+- **A model that can't see says so**: a server's error that speaks of the image or of vision is `SeeingNoVision`
+  (the row's `no-model`, so #172's help offers one that can, fit as for handwriting: Ollama's `vision`, else its
+  name); no picture at all is `SeeingNoPicture`; the rest are the codes every server's errors are
+  (`AiFailures::ofServer`), and Gemini's `GeminiRefusedKey` and `AiDeclined`.
+- **A fallback only where one is chosen** (#174's `if-chosen`, as answers have it): a model that sees is rarely on
+  this computer as well, so none is taken by itself.
+- **The row's Test** shows the model handwriting's drawn "OK" as a picture and asks which word it is.
+- **Plugins** are told its status (`ai.status({capability: "pictures"})`), where a hosted provider must be asked for
+  as for the other capabilities that send the person's own material; a call to show a picture (`ai.see`) is not
+  built.

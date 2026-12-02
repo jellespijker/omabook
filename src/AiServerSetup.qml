@@ -7,7 +7,8 @@ import QtQuick.Layouts
 // the AI server), its key, kept in the keyring and never shown again, and the
 // model. Handwriting has a server of its own (the AI server unless another
 // address is given, #170) or Gemini; speech and voices have a server only
-// where one is chosen for them.
+// where one is chosen for them; seeing pictures has a server as the meaning
+// index has (the AI server unless another address is given, #384) or Gemini.
 ColumnLayout {
     id: setup
     property var info: ({})
@@ -15,7 +16,7 @@ ColumnLayout {
     readonly property var desk: aiAgent.capabilities
     // Gemini, and OpenAI's voices, have their key in a row of their own (ApiKey) and no address.
     readonly property bool keyed: info.chosen === "gemini" || (capability === "text-to-speech" && info.chosen === "openai")
-    readonly property bool server: (capability === "embeddings" && !keyed) || (info.chosen === "server" && capability !== "handwriting")
+    readonly property bool server: ((capability === "embeddings" || capability === "pictures") && !keyed) || (info.chosen === "server" && capability !== "handwriting")
                                    || (capability === "handwriting" && info.chosen === "ai-server")
     spacing: 8
     visible: server || keyed || capability === "handwriting"

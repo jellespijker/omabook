@@ -40,7 +40,8 @@ ColumnLayout {
         "handwriting": qsTr("Handwriting"),
         "speech-to-text": qsTr("Speech to text"),
         "text-to-speech": qsTr("Text to speech"),
-        "embeddings": qsTr("Meaning")
+        "embeddings": qsTr("Meaning"),
+        "pictures": qsTr("Seeing pictures")
     })
     readonly property var purposes: ({
         "answers": qsTr("What you read from the AI: the companion, catch-ups, questions, and what plugins write."),
@@ -48,7 +49,8 @@ ColumnLayout {
         "handwriting": qsTr("Reads your handwritten notes into words, with a model that reads pictures."),
         "speech-to-text": qsTr("Turns what you record into words."),
         "text-to-speech": qsTr("Reads books aloud."),
-        "embeddings": qsTr("Indexes books by what they mean, so a passage is found by its sense, not only its words.")
+        "embeddings": qsTr("Indexes books by what they mean, so a passage is found by its sense, not only its words."),
+        "pictures": qsTr("Looks at a photo and says what is in it, with a model that sees pictures.")
     })
     // What each is used for in Omabook, from the code's own uses (#170).
     readonly property var usedFor: ({
@@ -57,7 +59,8 @@ ColumnLayout {
         "handwriting": qsTr("Used for reading your handwritten notes, the handwriting on a book's pages so that search finds it, and Notebooks' pages."),
         "speech-to-text": qsTr("Used for dictating into a note or a question, voice commands, and writing out recordings."),
         "text-to-speech": qsTr("Used for reading books aloud, reading the companion's answers aloud, and plugins that speak."),
-        "embeddings": qsTr("Used for finding passages by what they mean in Find, and plugins that search by meaning.")
+        "embeddings": qsTr("Used for finding passages by what they mean in Find, and plugins that search by meaning."),
+        "pictures": qsTr("For reading the books on photos of your shelves, which is still to come: nothing uses it yet.")
     })
     // What goes to the provider, for the warning when it may be hosted.
     readonly property var sent: ({
@@ -66,7 +69,8 @@ ColumnLayout {
         "handwriting": qsTr("Careful: what you write by hand then goes to someone else's computer wherever you choose it, such as for one notebook, and they can read it."),
         "speech-to-text": qsTr("Careful: what you record then goes to someone else's computer wherever you choose it, and they can listen to it."),
         "text-to-speech": qsTr("Careful: the text read aloud then goes to someone else's computer, and they can read it."),
-        "embeddings": qsTr("Careful: a book's text then goes to someone else's computer to be indexed, and you are told so first.")
+        "embeddings": qsTr("Careful: a book's text then goes to someone else's computer to be indexed, and you are told so first."),
+        "pictures": qsTr("Careful: your photos, which may show your home, then go to someone else's computer, and they can look at them.")
     })
 
     // Why it can't be used, in a few words, for the row itself.
@@ -101,6 +105,7 @@ ColumnLayout {
             case "speech-to-text": return qsTr("Install whisper.cpp with a model, or give a transcription server's address below.")
             case "text-to-speech": return qsTr("Give the server's address below, or choose a voice on this computer.")
             case "embeddings": return qsTr("Run Ollama with nomic-embed-text (ollama pull nomic-embed-text), or give a server's address below.")
+            case "pictures": return qsTr("Give the address of a server with a model that sees pictures below, such as Ollama with a vision model, or choose a server for answers.")
             }
             return qsTr("Start Omarchy's local models or Ollama, or choose who answers below.")
         }

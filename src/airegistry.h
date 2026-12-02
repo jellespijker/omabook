@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QString>
+#include <chrono>
 #include <expected>
 #include <functional>
 #include <memory>
@@ -12,6 +13,7 @@
 #include "embeddings.h"
 #include "failure.h"
 #include "recognitionroute.h"
+#include "seeing.h"
 
 class Settings;
 class Voice;
@@ -37,8 +39,8 @@ struct CapabilityStatus {
 };
 
 // The one registry every use of a model goes through (ADR 0008): the
-// companion, the graph, recognition, the meaning index, reading aloud, the
-// command line, the MCP server and plugins. It resolves a capability to its
+// companion, the graph, recognition, the meaning index, reading aloud, seeing
+// pictures, the command line, the MCP server and plugins. It resolves a capability to its
 // provider and model by the person's settings and the one privacy rule
 // (AiPrivacy), and says why one isn't available. Nothing else makes a
 // provider (the harness's `ai-only-through-the-registry` rule): a new
@@ -77,5 +79,15 @@ using Answerer = std::function<std::unique_ptr<AiProvider>(QString *why)>;
 // The voice that reads aloud (Voices::choose): a local one even with the AI
 // Off, which only reads the text; a server's only where it may be asked.
 [[nodiscard]] std::expected<std::unique_ptr<Voice>, Failure> voice(const Settings &settings, AiPrivacy::HostedAsked asked = std::nullopt);
+// Where pictures are seen (Seeing::route, #384): the person's own server
+// unless they allowed a hosted one for seeing pictures, none with the AI Off.
+[[nodiscard]] std::expected<Seeing::Route, Failure> seeing(const Settings &settings, AiPrivacy::HostedAsked asked = std::nullopt);
+// Shows one picture to the provider chosen for seeing pictures, with what is
+// asked of it, and waits for the model's answer in words, at most `timeout`:
+// for a thread of its own or the command line. Nothing is sent where seeing()
+// refuses, and its failure is what comes back; the others are Seeing::ask's.
+[[nodiscard]] std::expected<QString, Failure> see(const Settings &settings, const Seeing::Picture &picture, const QString &prompt,
+                                                  AiPrivacy::HostedAsked asked = std::nullopt,
+                                                  std::chrono::milliseconds timeout = std::chrono::minutes(5));
 
 } // namespace AiRegistry

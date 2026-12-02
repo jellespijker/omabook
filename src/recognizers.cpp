@@ -17,7 +17,7 @@
 #include "failure.h"
 #include "inkpicture.h"
 #include "openaiprovider.h"
-#include "thinkingfilter.h"
+#include "picturerequest.h"
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
@@ -194,18 +194,9 @@ void Vision::recognize(const Recognition::Input &input) {
         return;
     }
     m_language = input.language;
-    const QJsonArray content{
-        QJsonObject{{"type", "text"}, {"text", inkPrompt(input.language)}},
-        QJsonObject{{"type", "image_url"},
-                    {"image_url", QJsonObject{{"url", u"data:image/png;base64,"_s + QString::fromLatin1(png.toBase64())}}}},
-    };
-    const QJsonObject body{{"model", m_model},
-                           {"stream", false},
-                           {"temperature", 0},
-                           {"messages", QJsonArray{QJsonObject{{"role", "user"}, {"content", content}}}}};
-    QNetworkRequest http = httpRequest(m_server, u"/chat/completions"_s, 5min);
-    http.setHeader(QNetworkRequest::ContentTypeHeader, u"application/json"_s);
-    m_reply = m_network.post(http, QJsonDocument(body).toJson(QJsonDocument::Compact));
+    // Shown as every picture is shown to a server (PictureRequest), with what to do with the ink.
+    m_reply =
+        m_network.post(PictureRequest::chat(m_server, 5min), PictureRequest::body(m_model, inkPrompt(input.language), png, u"image/png"));
     connect(m_reply, &QNetworkReply::finished, this, [this] {
         if (QNetworkReply *reply = std::exchange(m_reply, nullptr)) {
             reply->deleteLater();
@@ -221,11 +212,7 @@ void Vision::read(QNetworkReply *reply) {
         return;
     }
     const QJsonObject answer = QJsonDocument::fromJson(body).object();
-    const QJsonObject message = answer.value("choices"_L1).toArray().at(0).toObject().value("message"_L1).toObject();
-    // A thinking model's working is never the text, inside the answer or beside it.
-    ThinkingFilter thinking;
-    QString text = thinking.take(message.value("content"_L1).toString());
-    text = (text + thinking.finish()).trimmed();
+    const QString text = PictureRequest::textOf(answer);
     emit recognized({.kind = Recognition::Kind::Ink,
                      .text = text,
                      .segments = {{.text = text, .start = 0, .end = 0, .words = {}}},
