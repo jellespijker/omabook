@@ -5,6 +5,7 @@
 #include <QVariant>
 #include <array>
 #include <cstdint>
+#include <span>
 
 #include "library.h"
 
@@ -26,6 +27,10 @@ inline constexpr QLatin1StringView none{"-"};
 
 // Whether a book passes one filter.
 [[nodiscard]] bool passes(const Book &book, Kind kind, const QVariant &value);
+
+// The short, fixed list a filter of this kind can be set to, in the order it is
+// thought of; empty for a kind whose values are those the books have.
+[[nodiscard]] std::span<const QLatin1StringView> choices(Kind kind);
 
 // A launcher is no book, so it is only ever found by the words on its
 // cover: nothing that asks after a book's format, status or rating finds it.

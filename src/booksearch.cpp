@@ -6,6 +6,7 @@
 #include <span>
 #include <utility>
 
+#include "bookheld.h"
 #include "languagecode.h"
 #include "library.h"
 #include "searchfold.h"
@@ -76,12 +77,8 @@ constexpr std::array worldWords{"nonfiction"_L1,  "non-fiction"_L1, "history"_L1
 
 // Whether a book is held as a search's "is:" says: digital, on paper, or only wished for.
 [[nodiscard]] bool isHeld(const Book &book, const QString &value) {
-    const QString wanted = value.toLower();
-    if (wanted == "digital"_L1)
-        return !book.formats.isEmpty();
-    if (wanted == "paper"_L1)
-        return book.paper;
-    return wanted == "wishlist"_L1 && book.held() == "none"_L1;
+    const auto way = BookHeld::named(value.toLower());
+    return way && BookHeld::passes(book, *way);
 }
 
 [[nodiscard]] bool hasStatus(const Book &book, const QString &value) {

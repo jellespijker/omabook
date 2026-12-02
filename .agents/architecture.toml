@@ -57,7 +57,7 @@ modules = [
   "textmarks", "pluginmarks", "pluginmarkmatch", "worldlayers", "chronologychart", "chronologyread", "chronologybranch", "tenancy", "tenancyschema", "tenancyleave",
   "statements", "graphviews", "graphrows", "graphpicture", "graphnotes", "relationnotes", "graphindex", "graphsearch", "plugindata", "pluginfiles", "pluginnews", "highlights", "bookink", "librarydiff", "bookrestore",
   "annotationink", "lineink", "opkinds", "keptops",
-  "booksearch", "annotationwords", "meaningindex", "bookwords",
+  "booksearch", "bookheld", "annotationwords", "meaningindex", "bookwords",
   "readinglog", "readingstats", "readinggoal",
   "spaceparts", "spaceannotations", "heldspaces", "annotationlayers", "annotationfacts", "membernames",
   "privatebooks", "koreaderbooks", "bookspaces",

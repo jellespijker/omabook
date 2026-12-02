@@ -41,11 +41,6 @@ constexpr std::array sortNames{"recent"_L1, "title"_L1,  "author"_L1,    "series
 using Filter = ShelfFilter::Kind;
 using ShelfFilter::none;
 
-// The short, fixed lists a filter can be set to, in the order they are thought of.
-constexpr std::array statusChoices{"reading"_L1, "to-read"_L1, "read"_L1, "unread"_L1};
-constexpr std::array heldChoices{"digital"_L1, "paper"_L1, "wishlist"_L1};
-constexpr std::array ratingChoices{"5"_L1, "4"_L1, "3"_L1, "2"_L1, "1"_L1};
-
 template <typename Kind>
 concept NamedKind = std::is_scoped_enum_v<Kind>;
 
@@ -445,10 +440,8 @@ QVariantList BookListModel::choices(const QString &kind) const {
     const auto by = named<Filter>(ShelfFilter::names, kind);
     if (!by)
         return list;
-    if (by == Filter::Status || by == Filter::Held || by == Filter::Rating) {
+    if (const auto values = ShelfFilter::choices(*by); !values.empty()) {
         // A short, fixed list, in the order it is thought of.
-        using Choices = std::span<const QLatin1StringView>;
-        const Choices values = by == Filter::Status ? Choices(statusChoices) : by == Filter::Held ? Choices(heldChoices) : Choices(ratingChoices);
         for (const QString value : values) {
             const auto fitting = std::ranges::count_if(
                 m_books.library(), [&](const Book &book) { return member(book) && ShelfFilter::passes(book, *by, value); });

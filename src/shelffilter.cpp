@@ -2,8 +2,10 @@
 
 #include <QStringList>
 #include <algorithm>
+#include <array>
 #include <utility>
 
+#include "bookheld.h"
 #include "languagecode.h"
 #include "searchfold.h"
 
@@ -19,13 +21,14 @@ namespace {
     return book.status() == wanted;
 }
 
+// A filter that names no way a book is held asks for the wishlist, as it did before the rule was the library's (#392).
 [[nodiscard]] bool isHeld(const Book &book, const QString &wanted) {
-    if (wanted == "digital"_L1)
-        return !book.formats.isEmpty();
-    if (wanted == "paper"_L1)
-        return book.paper;
-    return book.held() == "none"_L1;
+    return BookHeld::passes(book, BookHeld::named(wanted).value_or(BookHeld::Way::Wishlist));
 }
+
+// The short, fixed lists a filter can be set to, in the order they are thought of.
+constexpr std::array statusChoices{"reading"_L1, "to-read"_L1, "read"_L1, "unread"_L1};
+constexpr std::array ratingChoices{"5"_L1, "4"_L1, "3"_L1, "2"_L1, "1"_L1};
 
 // Whether `wanted` is among a book's values of a kind, or asks for none and it has none.
 [[nodiscard]] bool among(const QStringList &values, const QString &wanted) {
@@ -67,6 +70,20 @@ bool ShelfFilter::passes(const Book &book, Kind kind, const QVariant &value) {
         return among(only(book.meta.series), wanted);
     }
     std::unreachable();
+}
+
+std::span<const QLatin1StringView> ShelfFilter::choices(Kind kind) {
+    switch (kind) {
+        using enum Kind;
+    case Status:
+        return statusChoices;
+    case Held:
+        return BookHeld::names;
+    case Rating:
+        return ratingChoices;
+    default:
+        return {};
+    }
 }
 
 bool ShelfFilter::launcherMatches(const Book &launcher, const QString &query) {

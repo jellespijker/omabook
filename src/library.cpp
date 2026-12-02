@@ -65,10 +65,6 @@ QString Book::status() const {
     return percent >= 98 ? "read" : percent > 0 ? "reading" : QString();
 }
 
-QString Book::held() const {
-    return !formats.isEmpty() ? (paper ? "both" : "digital") : paper ? "paper" : "none";
-}
-
 bool Collection::Part::holds(const Book &book) const {
     if (excluded.contains(book.id))
         return false;
