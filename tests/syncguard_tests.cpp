@@ -160,7 +160,6 @@ private slots:
         QTest::newRow("tags") << "tags" << QJsonValue(QJsonArray{"Fantasy"}) << QJsonValue(QJsonArray());
         QTest::newRow("shelf") << "shelf" << QJsonValue("read") << QJsonValue("");
         QTest::newRow("stars") << "rating" << QJsonValue(4) << QJsonValue(0);
-        QTest::newRow("paper copy") << "paper" << QJsonValue(true) << QJsonValue(false);
         QTest::newRow("cover") << "cover" << QJsonValue(true) << QJsonValue(false);
     }
 
@@ -172,6 +171,13 @@ private slots:
             checked(changing("b:silent", with(silent(), field, had), with(silent(), field, emptied), false));
         QVERIFY2(breaks(breaches, Rule::FieldEmptied, striders), qPrintable(said(breaches)));
         QVERIFY(!checked(changing("b:silent", with(silent(), field, emptied), with(silent(), field, had), false)).size());
+    }
+
+    // A book may lose its last paper copy by a sync, or gain its first (#394):
+    // a copy goes only as the log says it was removed, or moved by a merge.
+    void aBookMayLoseItsLastPaperCopy() {
+        QCOMPARE(checked(changing("b:silent", with(silent(), "paper", true), with(silent(), "paper", false), false)).size(), 0);
+        QCOMPARE(checked(changing("b:silent", with(silent(), "paper", false), with(silent(), "paper", true), false)).size(), 0);
     }
 
     // #164: after an unlink, the Lady of Crows gained Silent Striders' ISBN as

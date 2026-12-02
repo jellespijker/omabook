@@ -52,10 +52,14 @@ using SyncGuard::Rule;
 
 [[nodiscard]] QString titleOf(const SyncPlan::State &state) { return state.value("title").toString(); }
 
-// A field of `before` that had a value and has none `after`, each.
+// A field of `before` that had a value and has none `after`, each. Not its
+// paper copies: the last one goes only when a computer of the person removed
+// it, or a merge there gave it to another book, which the log says of the
+// copy itself (SyncTakeCopies), as it says a bookmark removed.
 void emptied(const SyncPlan::Change &change, QList<Breach> &breaches) {
     for (auto it = change.before.begin(); it != change.before.end(); ++it)
-        if (aField(it.key()) && it.key() != "series_index"_L1 && !empty(*it) && empty(change.after.value(it.key())))
+        if (aField(it.key()) && it.key() != "series_index"_L1 && it.key() != "paper"_L1 && !empty(*it)
+            && empty(change.after.value(it.key())))
             breaches << Breach{
                 .title = titleOf(change.before), .rule = Rule::FieldEmptied, .detail = it.key() + u" (\""_s + shown(*it) + u"\")"_s};
     const QJsonObject after = change.after.value("identifiers").toObject();

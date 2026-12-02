@@ -77,6 +77,7 @@ modules = [
   "bookrows",
   "filehashes", "booklog",
   "scans",
+  "changelogcopies",
 ]
 
 [layers.services]
@@ -128,6 +129,7 @@ modules = [
   "historyops",
   "manifestfacts",
   "scandecision", "scanpipeline",
+  "synctakecopies",
 ]
 
 # The two front ends are peers: neither includes the other. What both need

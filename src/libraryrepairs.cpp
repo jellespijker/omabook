@@ -39,6 +39,8 @@ const QList<QStringList> repairs{
     PaperCopies::step(),
     // Nor this: the scans, their photos and their findings (#382, format 50).
     Scans::step(),
+    // The copies in the change log, and counted as the books are (#394, format 51).
+    PaperCopies::loggedStep(),
 };
 // NOLINTEND(bugprone-throwing-static-initialization,cert-err58-cpp)
 

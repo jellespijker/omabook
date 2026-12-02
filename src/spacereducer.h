@@ -118,6 +118,10 @@ struct ReducedAnnotation {
     SpaceStamp removed;
 };
 
+// A paper copy (#394) is folded as one of those is: of each field (its
+// book's id, when it was added) the latest written, a removal a tombstone.
+using ReducedCopy = ReducedAnnotation;
+
 struct ReducedState {
     QMap<QString, ReducedBook> books;
     QMap<QString, ReducedCollection> collections;
@@ -126,6 +130,7 @@ struct ReducedState {
     QMap<QString, ReducedEdge> edges;
     QMap<QString, ReducedDay> days;
     QMap<QString, ReducedAnnotation> annotations;
+    QMap<QString, ReducedCopy> copies;
 };
 
 // What one computer wrote of the operations added, which is what its rows are:

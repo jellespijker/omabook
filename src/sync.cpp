@@ -21,6 +21,7 @@
 #include "graphsync.h"
 #include "hlc.h"
 #include "olderpeer.h"
+#include "papercopies.h"
 #include "pluginfilesync.h"
 #include "replication.h"
 #include "spaces.h"
@@ -188,10 +189,13 @@ struct Named {
 // identifiers (#158). An id a book here has already stays that book's.
 [[nodiscard]] Library::Added addTheirs(Library &library, const BookMeta &meta, const QJsonObject &theirs) {
     const Library::Batch batch(library);
-    const Library::Added added = library.addEntry(meta, theirs.value("paper").toBool());
+    const Library::Added added = library.addEntry(meta, false);
     const QString gid = theirs.value("gid").toString();
     if (added.error.isEmpty() && !gid.isEmpty() && Spaces::localId(library, QStringLiteral("book"), gid) == 0)
         Spaces::setGlobalId(library, QStringLiteral("book"), added.id, gid);
+    // Paper once it has that id: its copies are called by it, and the log may have them (#394).
+    if (added.error.isEmpty() && theirs.value("paper").toBool())
+        PaperCopies::heard(library, added.id);
     return added;
 }
 
@@ -233,12 +237,6 @@ struct Named {
 // Whether the other side has this file: by its hash, or by the one it came in with (#74).
 [[nodiscard]] bool knownThere(const FormatFile &file, const QSet<QString> &theirHashes) {
     return theirHashes.contains(file.hash) || (!file.original.isEmpty() && theirHashes.contains(file.original));
-}
-
-// `omabook set` arguments that give a book sent there its reading, and the time it keeps there: the time
-// it has here, for an Omabook that takes it ("reading_at"), so it isn't stamped when it arrives (#243).
-[[nodiscard]] QStringList givenReading(qint64 theirId, const Book &book, std::optional<qint64> detailsAt, const QJsonObject &manifest) {
-    return SyncTake::readingArguments(theirId, book, detailsAt, true, manifest.value("reading_at").toInt() >= 1);
 }
 
 } // namespace
@@ -476,7 +474,7 @@ SyncSummary syncLibrary(Library &library, const Remote &remote, const std::funct
         // Its details there keep the time they have here.
         const qint64 myBookDetailsAt =
             book.detailsAt == 0 ? 0 : SyncManifest::wireTimestamp(SyncManifest::myDetailsHlc(library, book), peerHasLog);
-        remote.omabook(givenReading(theirId, book, current ? std::optional<qint64>(myBookDetailsAt) : std::nullopt, manifest));
+        remote.omabook(SyncTake::givenReading(theirId, book, current ? std::optional<qint64>(myBookDetailsAt) : std::nullopt, manifest));
         note(summary.sent, summary.titles.sent, book.meta.title);
     }
     // The collections and the knowledge graph, once both sides have every book: theirs taken in

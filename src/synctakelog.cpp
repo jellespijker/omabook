@@ -32,7 +32,7 @@ public:
             m_mine.add(op);
             m_theirs.add(op);
         }
-        if (!m_dryRun || book || op.entity == "collection"_L1 || op.entity == "annotation"_L1)
+        if (!m_dryRun || book || op.entity == "collection"_L1 || op.entity == "annotation"_L1 || op.entity == "copy"_L1)
             m_merged.add(op);
         if (!m_dryRun && op.entity == "node"_L1)
             thing(op);

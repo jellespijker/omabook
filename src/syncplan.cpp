@@ -90,6 +90,8 @@ void SyncPlan::details(const Library &library, const Book &book, const BookMeta 
 
 void SyncPlan::reading(const Library &library, const Book &book, const Book &filled) { putReading(of(library, book).after, filled); }
 
+void SyncPlan::paper(const Library &library, const Book &book, bool has) { of(library, book).after.insert("paper", has); }
+
 void SyncPlan::identifier(const Library &library, const Book &book, const QString &scheme, const QString &value) {
     Change &change = of(library, book);
     QJsonObject identifiers = change.after.value("identifiers").toObject();

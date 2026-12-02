@@ -53,6 +53,8 @@ struct SyncPlan {
     // these, it gains an identifier, or it goes.
     void details(const Library &library, const Book &book, const BookMeta &meta, bool cover, bool weak);
     void reading(const Library &library, const Book &book, const Book &filled);
+    // It gets its first paper copy, or loses its last (SyncTakeCopies).
+    void paper(const Library &library, const Book &book, bool has);
     void identifier(const Library &library, const Book &book, const QString &scheme, const QString &value);
     void removal(const Library &library, const Book &book);
 

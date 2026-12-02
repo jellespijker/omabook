@@ -31,6 +31,11 @@ constexpr std::array ownBookFields{"path"_L1, "formats"_L1};
 constexpr std::array entities{"collection"_L1, "node"_L1,  "fact"_L1,   "edge"_L1,  "reading_log"_L1, "subscription"_L1, "annotation"_L1,
                               "world"_L1,      "space"_L1, "member"_L1, "owner"_L1, "goal"_L1,        "private"_L1};
 
+// What is said of a paper copy (#394): the book it is of, when it was added,
+// and that it was removed. A field a later Omabook says of one (its edition,
+// a note, where it stands) is kept until this one knows it, as a book's is.
+constexpr std::array copyFields{"book"_L1, "added"_L1, "removed"_L1};
+
 struct Forgotten {
     QString entity;
     QString field;
@@ -66,6 +71,8 @@ bool OpKinds::known(const SpaceOperation &op) {
         return true;
     if (op.entity == "book"_L1)
         return travelsOfABook(op.field) || among(ownBookFields, op.field);
+    if (op.entity == "copy"_L1)
+        return among(copyFields, op.field);
     return among(entities, op.entity);
 }
 

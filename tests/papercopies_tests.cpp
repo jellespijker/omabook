@@ -9,9 +9,7 @@
 #include "librarymigrations.h"
 #include "mcpharness.h"
 #include "papercopies.h"
-#include "remote.h"
 #include "spaces.h"
-#include "sync.h"
 
 using McpHarness::Machine;
 using McpHarness::Server;
@@ -63,11 +61,6 @@ struct Before {
                      && ChangeLog::exec(library, "UPDATE books SET paper = 1 WHERE id IN (?, ?)", {books.paper, books.both})
                      && ChangeLog::exec(library, "DROP TABLE paper_copies") && ChangeLog::exec(library, "PRAGMA user_version = 48");
     return put && books.paper > 0 && books.wish > 0 && books.both > 0 ? std::optional(books) : std::nullopt;
-}
-
-// A stand-in for ssh in front of Fixtures::standInSsh: the other computer's own omabook.
-[[nodiscard]] QString ssh(const QTemporaryDir &dir) {
-    return Fixtures::script(dir.filePath("ssh-log"), "exec '" + Fixtures::standInSsh(dir.path(), OMABOOK_BINARY).toUtf8() + "' \"$@\"\n");
 }
 
 } // namespace
@@ -226,37 +219,6 @@ private slots:
         QCOMPARE((QStringList{globalIdOf(machine, all.first()), globalIdOf(machine, all.last())}), everywhere);
         QCOMPARE(server.data("book_get", {{"id", kept}}).value("held").toString(), QString("paper"));
         QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
-    }
-
-    // Copies stay on the computer they were added on for now, and what one's
-    // other computer hears is what it always heard: that the book is paper.
-    // It then has a copy of its own, called as this one's first is, so the two
-    // are one copy once copies travel; a second sync changes nothing.
-    void anotherComputerStillHearsThatTheBookIsPaper() {
-        QTemporaryDir dir;
-        Library here(dir.filePath("Here")), there(dir.filePath("There"));
-        QVERIFY(here.open() && there.open());
-        const qint64 mine = entry(here, "On Two Computers", false);
-        const qint64 theirs = entry(there, "On Two Computers", false);
-        const Remote remote("laptop:" + dir.filePath("There"), {ssh(dir)});
-        QVERIFY2(syncLibrary(here, remote).problems.isEmpty(), "the first sync");
-        QVERIFY(!there.book(theirs)->paper);
-
-        const auto first = PaperCopies::add(here, mine);
-        const auto second = PaperCopies::add(here, mine);
-        QVERIFY(first && second);
-        SyncSummary summary = syncLibrary(here, remote);
-        QVERIFY2(summary.problems.isEmpty(), qPrintable(summary.problems.join('\n')));
-        QVERIFY(there.book(theirs)->paper);
-        const QList<PaperCopy> heard = PaperCopies::of(there, theirs);
-        QCOMPARE(heard.size(), 1);
-        QCOMPARE(PaperCopies::globalId(there, heard.first().id), PaperCopies::globalId(here, first->id));
-
-        summary = syncLibrary(here, remote);
-        QVERIFY2(summary.problems.isEmpty(), qPrintable(summary.problems.join('\n')));
-        QCOMPARE(summary.readingTaken + summary.readingSent, 0);
-        QCOMPARE(PaperCopies::of(here, mine).size(), 2);
-        QCOMPARE(PaperCopies::of(there, theirs).size(), 1);
     }
 };
 

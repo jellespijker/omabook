@@ -24,6 +24,7 @@
 #include "syncrenames.h"
 #include "synctakeannotations.h"
 #include "synctakecollections.h"
+#include "synctakecopies.h"
 #include "synctakegraph.h"
 #include "synctakelog.h"
 
@@ -52,6 +53,7 @@ struct Taking {
     QSet<qint64> gone;      // the books here the other side removed
     QSet<QString> weak;     // the books paired on less than their global id (BookLinks::weaklyPaired)
     StrayIdentifiers stray; // the identifiers books have of one kept apart
+    SyncTakeCopies::Taken paper; // what was taken of the paper copies, before the books' reading
 
     [[nodiscard]] QString standsFor(const QString &gid) const { return canonical.value(gid, gid); }
 };
@@ -281,9 +283,13 @@ void takeBook(Taking &taking, const QList<Book> &copies) {
     const QSet<QString> newer = newerReading(taking, gid);
     bool reading = false;
     for (const Book &copy : copies)
-        reading = SyncTake::fillReading(taking.library, copy.id, *theirs, taking.peer.dryRun,
-                                        {.take = !pairedWeakly(taking, gid), .stray = strayIn(taking, copy, gid), .newerReading = newer},
-                                        &taking.summary.plans.here)
+        reading = SyncTake::fillReading(
+                      taking.library, copy.id, *theirs, taking.peer.dryRun,
+                      {.take = !pairedWeakly(taking, gid),
+                       .stray = strayIn(taking, copy, gid),
+                       .newerReading = newer,
+                       .paper = theirs->value("paper"_L1).toBool() && SyncTakeCopies::hears(taking.library, taking.paper, copy.id)},
+                      &taking.summary.plans.here)
                   || reading;
     if (reading)
         note(taking.summary.readingTaken, taking.summary.titles.readingTaken, here.meta.title);
@@ -358,7 +364,8 @@ SyncTake::Taken SyncTake::take(Library &library, std::span<const SpaceOperation>
                   .scratch = {},
                   .gone = {},
                   .weak = std::move(log.weak),
-                  .stray = std::move(log.stray)};
+                  .stray = std::move(log.stray),
+                  .paper = {}};
     for (const auto &value : peer.books) {
         const QJsonObject book = value.toObject();
         const QString gid = taking.standsFor(book.value("gid").toString());
@@ -367,11 +374,18 @@ SyncTake::Taken SyncTake::take(Library &library, std::span<const SpaceOperation>
     }
     const QList<Book> books = library.books();
     takeRemovals(taking, books);
+    // The paper copies before the books' reading, so a book is written into the log once, with both (#394).
+    const SyncTakeCopies::Log paperLog{.merged = taking.merged, .same = taking.canonical};
+    taking.paper = SyncTakeCopies::take(library, paperLog, booksHere(taking), peer.dryRun);
     for (QList<Book> copies : SyncCopies::of(library, books, taking.canonical)) {
         copies.removeIf([&taking](const Book &book) { return taking.gone.contains(book.id); });
         if (!copies.isEmpty())
             takeBook(taking, copies);
     }
+    SyncTakeCopies::settle(library, paperLog, taking.paper, peer.dryRun, &summary.plans.here);
+    for (const qint64 book : std::as_const(taking.paper.changed))
+        if (const QString title = library.book(book).value_or(Book()).meta.title; !summary.titles.readingTaken.contains(title))
+            note(summary.readingTaken, summary.titles.readingTaken, title);
     summary.collectionsTaken +=
         SyncTakeCollections::take(library, taking.merged.collections, booksHere(taking), taking.canonical, peer.dryRun);
     summary.annotationsTaken += SyncTakeAnnotations::take(library, taking.merged.annotations, booksHere(taking), taking.canonical,

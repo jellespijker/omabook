@@ -350,6 +350,8 @@ void SpaceFold::add(const SpaceOperation &op) {
         foldDay(m_state.days[op.id], op);
     else if (op.entity == "annotation"_L1)
         foldAnnotation(m_state.annotations[op.id], op);
+    else if (op.entity == "copy"_L1)
+        foldAnnotation(m_state.copies[op.id], op);
 }
 
 ReducedState SpaceFold::finish() {

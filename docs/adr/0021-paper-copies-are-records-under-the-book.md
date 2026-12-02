@@ -4,7 +4,7 @@
 - Date: 2026-12-02
 - Builds on: [ADR 0001](0001-owned-spaces-and-replicated-logs.md) (the change log),
   [ADR 0009](0009-a-book-is-paired-by-its-global-id.md) (a book's identity across computers)
-- Served by: #394 (copies in the change log), #395 (edition details and a note), #396 (spots), and the
+- Served by: #394 (copies in the change log, below), #395 (edition details and a note), #396 (spots), and the
   lending of copies, specified apart
 
 ## Context
@@ -35,9 +35,10 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
   merge of two books moves the copies of the one to the other, each with both ids as they were.
 - **A book's first copy takes a global id derived from the book's** (`p:` and the book's global id);
   every other copy takes one made up for it (`p:` and a UUID), and so does a first copy when the derived
-  id was a copy's before. A paper book gets its one copy on each of a person's computers by itself: when
-  the library is brought up to date, and when a computer hears from another that the book is paper.
-  Derived, those are the same copy; made up, they would be two after the first sync that carries copies.
+  id was a copy's before, here or as the log has it from another computer. A paper book gets its one
+  copy on each of a person's computers by itself: when the library is brought up to date, and when a
+  computer hears from another that the book is paper. Derived, those are the same copy; made up, they
+  would be two after the first sync that carries copies.
 - **Migration.** Every book marked paper gets one copy when the library is brought up to date, added
   when the book was.
 - **Copies know nothing of loans**, nor of anything else built on them. Removing a copy is unconditional
@@ -49,17 +50,45 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
 
 ## The change log and other computers
 
-- With this decision copies are **this computer's own**: nothing of a copy is in the change log (#394
-  puts them there, in the personal space only).
-- **The book field `paper` is written as before**, "1" or "0" among what is said of a book's reading,
-  now from whether the book has a copy. A book that gains its first copy or loses its last has its
-  reading stamped, which is what makes the log write the field. So two computers, on this release or an
-  older one, stay in step on which books are paper exactly as they did: a book another computer says is
-  paper gets a copy here when it has none, and "not paper" from another computer is never taken, as it
-  never was.
-- A library rebuilt from the log (`SpaceReplay`) gives a book the log says is paper one copy, and leaves
-  the copies of a book the log says is not paper.
+As first decided (#393) copies were this computer's own. Since #394 they travel, as follows.
 
+- **A copy is an entity of the personal space's change log**, `copy`, by its global id, in the style of a
+  bookmark (ADR 0001): rows in `paper_copies`, written into the log by the rows a write touched
+  (`ChangeLogCopies`), and taken from the log into rows by a sync (`SyncTakeCopies`). What a copy is, is
+  a field each, the latest winning: `book` (the book's global id) and `added`. What later tickets keep of
+  a copy (edition details, a note, its spot) is another field of the same entity, never a kind of its
+  own; a field an Omabook does not know yet is kept and passed on until it does (`OpKinds`, `KeptOps`).
+- **Personal space only.** The entity travels between a person's own computers and is in no list of what
+  a published or shared space takes, so it never leaves.
+- **A removal is said, and stays.** Removing a copy writes a tombstone (`removed`), and nothing writes
+  that a copy is back: a copy removed on one computer is removed on the others. A copy that goes with
+  its book has no tombstone, as a bookmark has none: the book's own removal says it, a computer that
+  kept the book keeps its copies, and a book added again has them again.
+- **A merge moves copies, it makes none.** The copies of the folded book say their new book (`book`); on
+  another computer they are put on that book under the global id, and the number, they had there.
+- **The book field `paper` is output for an Omabook that knows no copies**, written as before from
+  whether the book has a copy, also by a computer that got the copies by a sync. It is read back only of
+  a book of which the log knows no copy at all, removed or not: such a book that the other computer
+  says is paper gets its first copy, called by the book, so every computer that hears it makes the same
+  one. Of every other book the copies speak: "not paper" is never taken, as it never was, and a "paper"
+  still said by a computer that has not heard of a removal brings nothing back. An older Omabook that
+  marks a book paper again after its copies were all removed elsewhere is therefore not heard; a copy
+  added on a computer that knows copies says it.
+- **A book known by two ids.** Two computers that know a book with no file by different ids, linked
+  since (ADR 0009), each called its first copy after their own id. A first copy named by an id of the
+  book that this computer does not know the book by is this computer's own first copy of it: each keeps
+  the name it gave, the two are one copy, and a removal of either is a removal of both. What refers to a
+  copy from another computer (a loan) must look it up the same way.
+- **A sync takes the copies before the books' reading**, so that a book that comes with both is written
+  into this computer's log once, as it then is; what this computer says of the book's `paper` is stamped
+  with the time the log has of its reading, never the time it is taken at (#243).
+- A book that gets a yes with no copy named (added as paper, `set --paper yes`, the window's tick, a
+  library rebuilt from the log) has again the copies the log has of it, as when the book was removed
+  here and added again, or just came from another computer; where the log has none, the yes makes its
+  first copy.
+- **The sync guard lets a book lose its last paper copy** (ADR 0011, #187): that is no field emptied
+  by accident, the log says of the copy itself that it was removed or moved. A book that gains its first
+  copy or loses its last is in the plan a dry run announces.
 ## Alternatives considered
 
 - **A count on the book** (`paper = 2`): no place for what differs between copies, and no identity for a

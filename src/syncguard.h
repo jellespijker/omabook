@@ -26,7 +26,9 @@
 // - No identifier is cleared but the ones the dry run announces as another
 //   book's (StrayIdentifiers), and never a book's own: its ISBN, or what its id is made of.
 // - No field that had a value is emptied: not a title, an author, an ISBN, a
-//   description, a tag, a shelf, stars, a finished day, a paper copy or a cover.
+//   description, a tag, a shelf, stars, a finished day or a cover. (A paper
+//   copy goes only as the log says that copy was removed, or moved by a merge:
+//   a book may lose its last one, #394.)
 // - No two books become one without the same global id: a book paired on
 //   less than it takes no title, authors or ISBN of the other without a rename
 //   agreed to (`--accept-renames`, `--details`), and no identifier of it.

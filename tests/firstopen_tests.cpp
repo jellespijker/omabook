@@ -87,7 +87,7 @@ QByteArray logOf(const Library &library) {
     add("SELECT id, kind, name, owner, created FROM spaces ORDER BY id");
     add("SELECT space, person, role, added FROM space_members ORDER BY space, person");
     add("SELECT key, value FROM library_state WHERE key = 'hlc' OR key LIKE 'logged_%' ORDER BY key");
-    // Without what a paper copy is called (#393), which the log doesn't hold.
+    // Without what a paper copy is called here (#393): the log's own names say it.
     add("SELECT entity, local_id, global_id FROM global_ids ORDER BY entity, local_id",
         "SELECT entity, local_id, global_id FROM global_ids WHERE entity <> 'copy' ORDER BY entity, local_id");
     return dump;
@@ -254,20 +254,24 @@ private slots:
     // What the first open of each sample writes into the log, and what
     // reconciling writes after a write bypassed it, byte for byte, as the
     // change log wrote it before it was written in batches (#104).
+    // Since #394 that holds each paper copy too: the copy's own id, the book it
+    // is of and when it was added, after everything else of the baseline, and
+    // the books counted twice more. Taken out of what is written now, the rest
+    // is byte for byte what it was (checked when the digests below were renewed).
     void whatTheFirstOpenAndReconcileWriteIsAsBefore_data() {
         QTest::addColumn<QString>("sample");
         QTest::addColumn<QString>("baseline");
         QTest::addColumn<QString>("reconciled");
-        QTest::newRow("0.1.0") << "library-0.1.0.sql" << "826ccb2c1aad6219d51fda0e4cce5ff3d164c14f5e2b645a333cccb53d5961f3"
-                               << "09a4432cdbb8c6ebf912535d9150c6aaf531dc25bdccb8a0284fc6a90687d97d";
-        QTest::newRow("0.1.2") << "library-0.1.2.sql" << "0184b2295a40e93f7fce1ba0ba8ef9eb064cd73c7c39924b8bc4e11bde4d10f5"
-                               << "7310bfc49874281696c2c658c81f9e7cd33f61dbcd9816c33244aba78360b96f";
-        QTest::newRow("0.1.3") << "library-0.1.3.sql" << "e9d3839d90271c52a28dcd25389961f5200e9048822a5ba69c9f680973b5b25c"
-                               << "feb04c4ccb9f354e31c84aaf8fdb41a63029e908ee96fed0de17b954a46845f3";
-        QTest::newRow("0.1.4") << "library-0.1.4.sql" << "31030d85cac667b83869ae87165b9f027f6626393ff555e1192b0d6f39276ca7"
-                               << "46a8f21b22703b4d592fc472d10074f2e90b44dab3a80f1edd849b1c637c9514";
-        QTest::newRow("0.1.5") << "library-0.1.5.sql" << "31030d85cac667b83869ae87165b9f027f6626393ff555e1192b0d6f39276ca7"
-                               << "46a8f21b22703b4d592fc472d10074f2e90b44dab3a80f1edd849b1c637c9514";
+        QTest::newRow("0.1.0") << "library-0.1.0.sql" << "67a465eaf0c6eb1b777e8cbe8a65aa5239c0a3f69eeea0340c811ae412a511a5"
+                               << "5f2cce2c4f5dd366e4be0bd985d83ba5f6a82dab0a750f423ff083b5bdac5a20";
+        QTest::newRow("0.1.2") << "library-0.1.2.sql" << "b177977f29123816b73153632114fe18d364c4bcecd8013d1f166c2506e175c4"
+                               << "e2782f64f158dcc0ee707d10a1670f2faa4e207bd08966e08d89831ca1868962";
+        QTest::newRow("0.1.3") << "library-0.1.3.sql" << "190b972422241b014c9917213a7eceb467463188f78aa2a819a216dea0b1ac80"
+                               << "a790f16e03a9e808ce42bc2042ee65e8f60418d153ba248174d3ee15815e0279";
+        QTest::newRow("0.1.4") << "library-0.1.4.sql" << "5f293b308888cfbcb197ec2be257ef1ae72fc92a0f6647ca6ae058c80ed3f071"
+                               << "28465f937852d28c82814c443a9d355185a69576ae9cf6a4298e4b26e4e487fc";
+        QTest::newRow("0.1.5") << "library-0.1.5.sql" << "5f293b308888cfbcb197ec2be257ef1ae72fc92a0f6647ca6ae058c80ed3f071"
+                               << "28465f937852d28c82814c443a9d355185a69576ae9cf6a4298e4b26e4e487fc";
     }
     void whatTheFirstOpenAndReconcileWriteIsAsBefore() {
         QFETCH(QString, sample);

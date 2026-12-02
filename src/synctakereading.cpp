@@ -5,8 +5,11 @@
 #include <optional>
 #include <tuple>
 
+#include "changelog.h"
 #include "hlc.h"
 #include "numberoptions.h"
+#include "papercopies.h"
+#include "spaces.h"
 #include "strayidentifiers.h"
 #include "syncmanifest.h"
 #include "syncplan.h"
@@ -43,9 +46,10 @@ bool fillNames(Library &library, const Book &mine, const QJsonObject &identifier
 
 // What is said of a book's reading once what the other side says fills in
 // where this side says nothing, and of each field `newer` there.
-[[nodiscard]] Book readingFilled(const Book &mine, const QJsonObject &theirs, const QSet<QString> &newer) {
+[[nodiscard]] Book readingFilled(const Book &mine, const QJsonObject &theirs, const SyncTake::Names &names, bool paper) {
+    const QSet<QString> &newer = names.newerReading;
     const auto at = [&](const char *field, bool lacking) { return lacking || newer.contains(QLatin1StringView(field)); };
-    return {.paper = mine.paper || theirs.value("paper").toBool(),
+    return {.paper = mine.paper || paper,
             .shelf = at("shelf", mine.shelf.isEmpty()) ? theirs.value("shelf").toString() : mine.shelf,
             .rating = at("rating", mine.rating == 0) ? theirs.value("rating").toInt() : mine.rating,
             .finished = at("finished", mine.finished.isEmpty()) ? theirs.value("finished").toString() : mine.finished};
@@ -63,25 +67,35 @@ bool fillNames(Library &library, const Book &mine, const QJsonObject &identifier
     return std::max(at, Hlc::normalize(mine.readingAt));
 }
 
+// Whether their yes of a paper copy is heard of this book (PaperCopies::hears, #394): never of a copy removed here.
+[[nodiscard]] bool hearsPaper(const Library &library, const Book &mine, const QJsonObject &theirs, const SyncTake::Names &names) {
+    return names.paper && !mine.paper && theirs.value("paper").toBool() && PaperCopies::hears(library, mine.id);
+}
+
+// Gives the book what was filled in, stamped `at` (none for now).
+void write(Library &library, const Book &mine, const Book &filled, std::optional<qint64> at) {
+    if (std::tie(filled.shelf, filled.rating, filled.finished) != std::tie(mine.shelf, mine.rating, mine.finished))
+        library.setReading(mine.id, filled.shelf, filled.rating, filled.finished, at);
+    if (filled.paper != mine.paper && PaperCopies::heard(library, mine.id))
+        ChangeLog::setReadingAt(library, mine.id, at ? Hlc::seconds(*at) : Spaces::wallSeconds(library));
+}
+
 } // namespace
 
 bool SyncTake::fillReading(Library &library, qint64 id, const QJsonObject &theirs, bool dryRun, const Names &names, SyncPlan *plan) {
     const std::optional<Book> mine = library.book(id);
     if (!mine)
         return false;
-    const Book filled = readingFilled(*mine, theirs, names.newerReading);
-    const bool reading = std::tie(filled.shelf, filled.rating, filled.finished) != std::tie(mine->shelf, mine->rating, mine->finished);
-    const std::optional<qint64> at = filledAt(*mine, theirs);
+    const Book filled = readingFilled(*mine, theirs, names, hearsPaper(library, *mine, theirs, names));
+    const bool changed = std::tie(filled.shelf, filled.rating, filled.finished, filled.paper)
+                         != std::tie(mine->shelf, mine->rating, mine->finished, mine->paper);
     // One write, logged once whole: written apart, the paper copy would be logged
     // as this side's before the shelf was taken, or the other way round (#243).
     std::optional<Library::Batch> batch;
     if (!dryRun)
         batch.emplace(library);
-    if (reading && !dryRun)
-        library.setReading(id, filled.shelf, filled.rating, filled.finished, at);
-    if (filled.paper != mine->paper && !dryRun)
-        library.setPaper(id, true, at);
-    const bool changed = reading || filled.paper != mine->paper;
+    if (changed && !dryRun)
+        write(library, *mine, filled, filledAt(*mine, theirs));
     if (changed && plan != nullptr)
         plan->reading(library, *mine, filled);
     return (names.take && fillNames(library, *mine, theirs.value("identifiers").toObject(), names.stray, dryRun, plan)) || changed;
@@ -101,4 +115,8 @@ QStringList SyncTake::readingArguments(qint64 id, const Book &book, std::optiona
     if (readingAt && (book.readingAt > 0 || (!book.finished.isEmpty() && !Numbers::day(book.finished))))
         arguments << "--reading-at" << QString::number(book.readingAt);
     return arguments;
+}
+
+QStringList SyncTake::givenReading(qint64 theirId, const Book &book, std::optional<qint64> detailsAt, const QJsonObject &manifest) {
+    return readingArguments(theirId, book, detailsAt, true, manifest.value("reading_at").toInt() >= 1);
 }

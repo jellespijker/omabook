@@ -325,8 +325,8 @@ private slots:
         QCOMPARE(echoed, books);
         QVERIFY2(took < 15000, qPrintable(QString("%1 ms").arg(took)));
 
-        // Each operation written is one another device wrote, value and stamp.
-        const QString mineSql = "FROM live_ops AS m WHERE m.device = (SELECT id FROM log_ids WHERE name = ?)";
+        // Each operation written of a book is one another device wrote, value and stamp.
+        const QString mineSql = "FROM live_ops AS m WHERE m.entity = 'book' AND m.device = (SELECT id FROM log_ids WHERE name = ?)";
         QVERIFY(answer(library, "SELECT COUNT(*) " + mineSql, {me}) >= books * 16);
         QCOMPARE(answer(library,
                         "SELECT COUNT(*) " + mineSql

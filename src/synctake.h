@@ -63,7 +63,7 @@ struct Taken {
 // the operations just come from the other side (already stored, but on a dry
 // run): removes the ones the other side removed, all of each, and that
 // didn't change here since (as the manifest sync decided it) nor were added
-// again here (#290), then takes their newer details and reading, the
+// again here (#290), then takes the paper copies (synctakecopies.h), their newer details and reading, the
 // collections, the bookmarks and highlights (synctakeannotations.h) and what the general knowledge graph
 // lacks (synctakegraph.h). Counts what changed here in
 // `summary`.
@@ -75,10 +75,13 @@ struct Taken {
 // a book kept apart from it (StrayIdentifiers). And the fields of its reading
 // ("shelf", "rating", "finished") their device wrote later than this
 // one's, of a book paired by its global id, but empty ones: each taken (ADR 0009, #213).
+// And whether their yes of its paper copy is heard: of a book both sides hold
+// by the log, only of one the log knows no copy of (SyncTakeCopies::hears, #394).
 struct Names {
     bool take = true;
     QSet<QString> stray;
     QSet<QString> newerReading;
+    bool paper = true;
 };
 
 // Takes in what the other side says of a book's reading: each field `names`
@@ -96,6 +99,12 @@ bool fillReading(Library &library, qint64 id, const QJsonObject &theirs, bool dr
 // its reading is, so it keeps the time it had where it was changed (#243).
 [[nodiscard]] QStringList readingArguments(qint64 id, const Book &book, std::optional<qint64> detailsAt, bool names = true,
                                            bool readingAt = false);
+
+// The same for a book just sent there, as the other side's `manifest` says it takes them: with the time
+// its reading has here, for an Omabook that takes it ("reading_at"), so it isn't stamped when it arrives
+// (#243). The yes of its paper copy goes with its reading, in one write there: an Omabook that has the
+// copies in its log gives the book those, each as it is called (Library::setPaper, #394).
+[[nodiscard]] QStringList givenReading(qint64 theirId, const Book &book, std::optional<qint64> detailsAt, const QJsonObject &manifest);
 
 // A book fetched from there, added here with the id it has there and the hash its first file came in with,
 // in one batch, so the log has it by that id from the start (#255).
