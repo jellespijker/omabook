@@ -17,7 +17,6 @@
 #include "graphmodel.h"
 #include "graphtools.h"
 #include "library.h"
-#include "librarymigrations.h"
 #include "publishedspace.h"
 #include "relationnotes.h"
 #include "spacereplay.h"
@@ -330,7 +329,7 @@ private slots:
         // As the Omabook before this one left it, which kept no note's place.
         QVERIFY(ChangeLog::exec(*story.library, u"UPDATE graph_edges SET notes = ''"_s));
         QVERIFY(ChangeLog::exec(*story.library, u"DROP TABLE IF EXISTS unplaced_notes"_s));
-        QVERIFY(ChangeLog::exec(*story.library, u"PRAGMA user_version = %1"_s.arg(LibraryMigrations::currentFormat() - 1)));
+        QVERIFY(ChangeLog::exec(*story.library, u"PRAGMA user_version = 47"_s));
         story.library.reset();
         story.open();
         QCOMPARE(story.kept().note, u"LATER they are enemies."_s);

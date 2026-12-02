@@ -886,6 +886,7 @@
   "There are snapshots in %1 already. To open them, give their recovery key: omabook snapshot setup --repository %1 --recovery-key, or type it in the Snapshots panel. A destination has a recovery key of its own.": "Er staan al snapshots in %1. Geef hun herstelsleutel om ze te openen: omabook snapshot setup --repository %1 --recovery-key, of typ hem in het snapshotvenster. Elke bestemming heeft een eigen herstelsleutel.",
   "There is no annotation %1, of yours or in an annotation layer.": "Er is geen aantekening %1, van jou of in een laag van aantekeningen.",
   "There is no book %1 in the library.": "Er is geen boek %1 in de bibliotheek.",
+  "There is no paper copy %1 in the library.": "Er is geen papieren exemplaar %1 in de bibliotheek.",
   "There is no collection called %1.": "Er is geen collectie met de naam %1.",
   "There is no microphone.": "Er is geen microfoon.",
   "There is no plugin waiting to be installed.": "Er wacht geen plug-in op installatie.",

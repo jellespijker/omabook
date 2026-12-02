@@ -99,7 +99,9 @@ private:
 } // namespace
 
 QString BookRows::select() {
-    return u"SELECT books.*, progress.percent, progress.updated FROM books "
+    // Whether a book is paper is not a column of it: it has a paper copy (PaperCopies, ADR 0021).
+    return u"SELECT books.*, progress.percent, progress.updated, "
+           "EXISTS (SELECT 1 FROM paper_copies WHERE paper_copies.book_id = books.id) AS paper FROM books "
            "LEFT JOIN progress ON progress.book_id = books.id"_s;
 }
 

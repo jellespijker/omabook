@@ -375,6 +375,10 @@ bool ChangeLog::setProgress(Library &library, qint64 bookId, const Progress &pro
     return kept;
 }
 
+bool ChangeLog::setReadingAt(const Library &library, qint64 bookId, qint64 seconds) {
+    return ChangeLog::exec(library, "UPDATE books SET reading_at = ? WHERE id = ?", {seconds, bookId});
+}
+
 bool ChangeLog::setDetailsAt(Library &library, qint64 bookId, qint64 at) {
     const Scope guard;
     const Library::Batch batch(library);

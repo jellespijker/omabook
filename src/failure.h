@@ -88,6 +88,7 @@ public:
         NotOneBook,        // {folder or archive name}
         NoBooksInside,     // {archive name}
         NoSuchBook,        // {book's number}
+        NoSuchCopy,        // {paper copy's number}
         InkNotKept,        // {page number, from 1}
         // One's reading added up, and the year's goal (library, #68).
         NoSuchCollection, // {name}

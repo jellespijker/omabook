@@ -67,9 +67,10 @@ void forgetTheLog(const QString &dbPath) {
 // are: the person's key is made anew in each run.
 QByteArray logOf(const Library &library) {
     QByteArray dump;
-    const auto add = [&](const QString &sql) {
+    // `asked` is what is run, where that is not what is written down.
+    const auto add = [&](const QString &sql, const QString &asked = {}) {
         dump += sql.toUtf8() + '\n';
-        for (QSqlQuery query = ChangeLog::query(library, sql); query.next();) {
+        for (QSqlQuery query = ChangeLog::query(library, asked.isEmpty() ? sql : asked); query.next();) {
             QStringList row;
             for (int column = 0; column < query.record().count(); ++column)
                 row << query.value(column).toString();
@@ -86,7 +87,9 @@ QByteArray logOf(const Library &library) {
     add("SELECT id, kind, name, owner, created FROM spaces ORDER BY id");
     add("SELECT space, person, role, added FROM space_members ORDER BY space, person");
     add("SELECT key, value FROM library_state WHERE key = 'hlc' OR key LIKE 'logged_%' ORDER BY key");
-    add("SELECT entity, local_id, global_id FROM global_ids ORDER BY entity, local_id");
+    // Without what a paper copy is called (#393), which the log doesn't hold.
+    add("SELECT entity, local_id, global_id FROM global_ids ORDER BY entity, local_id",
+        "SELECT entity, local_id, global_id FROM global_ids WHERE entity <> 'copy' ORDER BY entity, local_id");
     return dump;
 }
 

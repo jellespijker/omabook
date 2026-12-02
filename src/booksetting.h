@@ -24,6 +24,10 @@ namespace BookSetting {
 // them (#286).
 [[nodiscard]] std::expected<BookMeta, Failure> ofNewBook(BookMeta meta, const QCommandLineParser &options);
 
+// Adds a book with no file, as `omabook add --paper` and `--wish` do here and
+// on a hub: one with a paper copy when `paper`, and to read some day when `wish`.
+[[nodiscard]] std::expected<Book, Failure> addEntry(Library &library, const BookMeta &meta, bool paper, bool wish);
+
 // The options of `omabook set`, beside the book's number.
 void addOptions(QCommandLineParser &parser);
 

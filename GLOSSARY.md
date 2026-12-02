@@ -96,6 +96,10 @@ _Avoid_: Section, feature, scope (for this meaning)
 A book of a kind its plugin keeps the person's own (a notebook, `"private"` in its plugin.json): in their own collections and on their own computers, and in no shared or published space unless they let that one book go (`PrivateBooks`).
 _Avoid_: Hidden book, secret book, personal book
 
+**Paper copy**:
+One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021).
+_Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
+
 **Place**:
 A point in a book in the book's own terms: its section (a chapter, or a page of a PDF or comic) and how far into it, so it is the same text in any window. Where a book was read to, where the graph met a thing, and where a bookmark is are all places (`BookPlace`).
 _Avoid_: Position (alone), location, offset

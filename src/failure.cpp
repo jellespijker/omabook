@@ -93,6 +93,7 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::NotOneBook, tr("%1 couldn't be made into one book.")},
     {Failure::Code::NoBooksInside, tr("There are no books inside %1.")},
     {Failure::Code::NoSuchBook, tr("There is no book %1 in the library.")},
+    {Failure::Code::NoSuchCopy, tr("There is no paper copy %1 in the library.")},
     {Failure::Code::InkNotKept, tr("The ink on page %1 could not be kept.")},
     {Failure::Code::NoSuchCollection, tr("There is no collection called %1.")},
     {Failure::Code::NoSuchYear, tr("There is no year %1.")},

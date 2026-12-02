@@ -26,6 +26,7 @@
 #include "libraryrepairs.h"
 #include "libraryschema.h"
 #include "log.h"
+#include "papercopies.h"
 #include "statements.h"
 #include "tenancy.h"
 
@@ -161,6 +162,9 @@ std::expected<void, QString> LibraryMigrations::migrate(Library &library) {
         library.exec("DROP INDEX IF EXISTS collections_named");
         library.exec("CREATE UNIQUE INDEX collections_named ON collections(parent, name COLLATE NOCASE)");
     }
+    // A library that still marks its paper books has each mark made a paper
+    // copy, and loses the mark (#393, format 49): before any book is read.
+    PaperCopies::fromMarks(library);
     return {};
 }
 

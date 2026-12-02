@@ -58,6 +58,7 @@
 #include "mcp.h"
 #include "metadatasource.h"
 #include "numberoptions.h"
+#include "papercopycommands.h"
 #include "plugins.h"
 #include "prompts.h"
 #include "readingcommands.h"
@@ -369,15 +370,13 @@ int add(const QStringList &arguments) {
         if (command.parser.isSet("title")) meta.title = command.parser.value("title").simplified();
         if (command.parser.isSet("authors")) meta.authors = BookMeta::splitAuthors(command.parser.value("authors"));
         if (command.parser.isSet("isbn")) meta.isbn = command.parser.value("isbn").simplified();
-        const Library::Added added = library->addEntry(meta, command.parser.isSet("paper"));
-        if (!added.error.isEmpty())
-            return fail(added.error);
-        if (command.parser.isSet("wish"))
-            library->setReading(added.id, "to-read", 0, {});
+        const auto added = BookSetting::addEntry(*library, meta, command.parser.isSet("paper"), command.parser.isSet("wish"));
+        if (!added)
+            return fail(added.error().text());
         if (command.json())
-            printJson(library->book(added.id)->toJson());
+            printJson(added->toJson());
         else
-            print(stdout, QString("Added book %1: %2").arg(added.id).arg(meta.title));
+            print(stdout, QString("Added book %1: %2").arg(added->id).arg(meta.title));
         return 0;
     }
 
@@ -1720,6 +1719,7 @@ constexpr std::array cliCommands{
     CliCommand{"add"_L1, add},
     CliCommand{"folio"_L1, folio},
     CliCommand{"bookmarks"_L1, runBookmarksCli},
+    CliCommand{"copies"_L1, runCopiesCli},
     CliCommand{"annotations"_L1, runAnnotationsCli},
     CliCommand{"logs"_L1, runLogsCli},
 #ifdef OMABOOK_REPORTS

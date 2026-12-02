@@ -919,6 +919,7 @@
   "There are snapshots in %1 already. To open them, give their recovery key: omabook snapshot setup --repository %1 --recovery-key, or type it in the Snapshots panel. A destination has a recovery key of its own.": "Il y a déjà des instantanés dans %1. Pour les ouvrir, donnez leur clé de récupération : omabook snapshot setup --repository %1 --recovery-key, ou saisissez-la dans le panneau des instantanés. Chaque destination a sa propre clé de récupération.",
   "There is no annotation %1, of yours or in an annotation layer.": "Il n'y a pas d'annotation %1, ni de vous ni dans un calque d'annotations.",
   "There is no book %1 in the library.": "Il n'y a pas de livre %1 dans la bibliothèque.",
+  "There is no paper copy %1 in the library.": "Il n'y a pas d'exemplaire papier %1 dans la bibliothèque.",
   "There is no collection called %1.": "Il n’y a pas de collection appelée %1.",
   "There is no microphone.": "Il n'y a pas de micro.",
   "There is no plugin waiting to be installed.": "Aucun plugin n'attend d'être installé.",

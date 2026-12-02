@@ -133,6 +133,7 @@ private slots:
             {"chronology_timeline_branch", "chronology"}, {"chronology_timeline_decide", "chronology"},
             {"style_book", "graph"}, {"style_author", "graph"}, {"style_describe", "graph"},
             {"ai_update_estimate", "ai"}, {"ai_update", "ai"},
+            {"copies_list", "copies"}, {"copy_add", "copies"}, {"copy_remove", "copies"},
         };
         const Machine machine;
         Server server(machine);

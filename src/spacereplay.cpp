@@ -15,6 +15,7 @@
 #include "hlc.h"
 #include "library.h"
 #include "logrows.h"
+#include "papercopies.h"
 #include "replication.h"
 #include "spacereducer.h"
 #include "spaces.h"
@@ -65,7 +66,6 @@ void writeBookRow(const Library &library, const QString &gid, const ReducedBook 
                               fieldText(book.fields, u"path"_s),
                               fieldText(book.fields, u"added"_s, u"0"_s).toLongLong(),
                               fieldText(book.fields, u"has_cover"_s) == "1"_L1 ? 1 : 0,
-                              fieldText(book.fields, u"paper"_s) == "1"_L1 ? 1 : 0,
                               fieldText(book.fields, u"shelf"_s),
                               fieldText(book.fields, u"rating"_s, u"0"_s).toInt(),
                               fieldText(book.fields, u"finished"_s),
@@ -80,8 +80,8 @@ void writeBookRow(const Library &library, const QString &gid, const ReducedBook 
         const auto made =
             ChangeLog::insert(library,
                               "INSERT INTO books (title, authors, series, series_index, publisher, language, isbn, published, "
-                              "description, tags, path, added, has_cover, paper, shelf, rating, finished, identifiers, details_at, "
-                              "reading_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                              "description, tags, path, added, has_cover, shelf, rating, finished, identifiers, details_at, "
+                              "reading_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                               values);
         if (!made)
             return;
@@ -93,11 +93,12 @@ void writeBookRow(const Library &library, const QString &gid, const ReducedBook 
         ChangeLog::exec(library,
                         "UPDATE books SET title = ?, authors = ?, series = ?, series_index = ?, publisher = ?, "
                         "language = ?, isbn = ?, published = ?, description = ?, tags = ?, path = ?, added = ?, "
-                        "has_cover = ?, paper = ?, shelf = ?, rating = ?, finished = ?, identifiers = ?, details_at = ?, "
+                        "has_cover = ?, shelf = ?, rating = ?, finished = ?, identifiers = ?, details_at = ?, "
                         "reading_at = ? WHERE id = ?",
                         updateValues);
     }
     keptIds.insert(localId);
+    PaperCopies::asSaid(library, localId, fieldText(book.fields, u"paper"_s) == "1"_L1);
     if (book.fields.contains(u"formats"_s)) {
         ChangeLog::exec(library, "DELETE FROM formats WHERE book_id = ?", {localId});
         for (const auto &entry : parseArray(fieldText(book.fields, u"formats"_s))) {

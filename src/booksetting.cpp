@@ -161,6 +161,15 @@ std::expected<BookMeta, Failure> BookSetting::ofNewBook(BookMeta meta, const QCo
     return covered(std::move(meta), options);
 }
 
+std::expected<Book, Failure> BookSetting::addEntry(Library &library, const BookMeta &meta, bool paper, bool wish) {
+    const Library::Added added = library.addEntry(meta, paper);
+    if (!added.error.isEmpty())
+        return std::unexpected(Failure::said(added.error));
+    if (wish)
+        library.setReading(added.id, QStringLiteral("to-read"), 0, {});
+    return library.book(added.id).value_or(Book{.id = added.id, .meta = meta});
+}
+
 void BookSetting::addOptions(QCommandLineParser &parser) {
     for (const auto &[name, setter] : setters) {
         const QString field = QString::fromLatin1(name);

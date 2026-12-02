@@ -68,6 +68,10 @@ public:
     static void syncCollectionAt(const Library &library, qint64 collectionId, qint64 hlc);
     static bool setProgress(Library &library, qint64 bookId, const Progress &progress);
     static bool setDetailsAt(Library &library, qint64 bookId, qint64 at);
+    // Stamps what is said of the book's reading with this time, in seconds, and
+    // changes nothing else of the row: what is said itself is not a column of
+    // it (a paper copy, PaperCopies). The write is logged as any of the row is.
+    static bool setReadingAt(const Library &library, qint64 bookId, qint64 seconds);
     static void recordRemoval(const Library &library, const QString &key, qint64 removedAt, bool baseline = false);
 
     // Narrow SQL access for ChangeLog, SpaceReplay and Replication.

@@ -1018,7 +1018,7 @@ private slots:
             while (tables.next())
                 QVERIFY(QSqlQuery(database).exec(tables.value(0).toString()));
             // The columns that came later are not there yet either, nor the change log's tables (left out above) they are added to.
-            for (const char *column : {"paper", "shelf", "rating", "finished", "identifiers", "details_at", "reading_at"})
+            for (const char *column : {"shelf", "rating", "finished", "identifiers", "details_at", "reading_at"})
                 QVERIFY(QSqlQuery(database).exec(QString("ALTER TABLE books DROP COLUMN %1").arg(column)));
             QVERIFY(QSqlQuery(database).exec("INSERT INTO books (title, added) VALUES ('Kept', 1)"));
             QVERIFY(QSqlQuery(database).exec("PRAGMA user_version = 1"));

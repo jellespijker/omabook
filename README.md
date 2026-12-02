@@ -290,7 +290,7 @@ How Calibre's fourteen kinds of plugin map onto Omabook:
 
 ## Goodreads and reading sites
 
-A library is more than its files: Omabook also holds paper books and books you only know of (see `is:paper`, `is:wishlist`), so what you read elsewhere counts. A *reading site* is where you keep that record. There are three, each a native plugin (no Calibre involved), and `R` opens them:
+A library is more than its files: Omabook also holds paper books and books you only know of (see `is:paper`, `is:wishlist`), so what you read elsewhere counts. A book can have several paper copies beside its files (`omabook copies 12` lists them, `omabook copies add 12` and `omabook copies remove 3` add and remove one): it is paper for as long as it has one, and stays in the library, on the wishlist, when its last copy goes. A *reading site* is where you keep that record. There are three, each a native plugin (no Calibre involved), and `R` opens them:
 
 | Site | Reading your shelves | Writing your changes back | You connect with |
 |---|---|---|---|
@@ -766,6 +766,7 @@ omabook mcp --library ~/Other  # serve one library, whatever the window has open
 | `books_find` | Search as the window does, by what the user met in the books too (never past their page), saying what found each; with `ai`, a question for the quick model, answered with books and a reason each |
 | `book_add`, `book_add_format`, `book_add_entry` | Add files, folders or a Calibre library; another format of a book (replacing a file only when asked, which then goes to the trash); a paper or wishlist book with no file |
 | `book_set_details`, `book_set_reading`, `book_remove` | Change details or the cover; status, stars, the day finished; remove (to the trash) |
+| `copies_list`, `copy_add`, `copy_remove` | A book's paper copies, the physical books you have of it: listed, one added, one removed (the book stays) |
 | `book_contents`, `book_text`, `book_find` | Read: the table of contents, a section's text in pieces, where words occur |
 | `progress_get`, `progress_set`, `bookmarks_list`, `bookmark_add`, `bookmark_remove`, `notes_get` | The reading place, bookmarks, and the companion's recap and who-is-who notes |
 | `annotations_list`, `annotation_add`, `annotation_change`, `annotation_remove`, `annotations_export` | Highlights, margin notes, bookmarks and book ink: listed, added on words of the book, changed, removed; exported as Markdown, for Readwise, or into a copy of a PDF |

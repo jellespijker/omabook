@@ -30,6 +30,7 @@
 #include "librarymerge.h"
 #include "librarymigrations.h"
 #include "log.h"
+#include "papercopies.h"
 #include "readingformat.h"
 #include "spaces.h"
 #include "statements.h"
@@ -225,10 +226,10 @@ Library::Added Library::addEntry(const BookMeta &meta, bool paper) {
         return {.error = Failure(Failure::Code::BookNeedsTitle).text()};
     const Batch batch(*this);
     const auto id = insert("INSERT INTO books (title, authors, series, series_index, publisher, language, isbn, published, "
-                           "description, tags, added, paper, details_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                           "description, tags, added, details_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            {meta.title, meta.authorText(), meta.series, meta.seriesIndex, meta.publisher, meta.language,
                             meta.isbn, meta.published, meta.description, meta.tags.join(", "),
-                            Spaces::wallSeconds(*this), paper, Spaces::wallSeconds(*this)});
+                            Spaces::wallSeconds(*this), Spaces::wallSeconds(*this)});
     if (!id)
         return {.error = plainlyUnwritable(databasePath()).value_or(Failure(Failure::Code::LibraryUnwritable, {id.error()})).text()};
     // The folder is made when there is something to put in it: a cover, or
@@ -237,6 +238,7 @@ Library::Added Library::addEntry(const BookMeta &meta, bool paper) {
     if (!meta.cover.isNull())
         setCover(*id, meta.cover);
     Spaces::ensureBookId(*this, *id);
+    PaperCopies::asSaid(*this, *id, paper); // a paper book from the start: no news of its reading
     if (const auto made = book(*id)) // added on purpose, as a file is: no longer thrown away (#290)
         for (const QString &key : entryKeys(*made))
             exec("DELETE FROM removed WHERE hash = ?", {key});
@@ -253,11 +255,6 @@ bool Library::setReading(qint64 id, const QString &shelf, int rating, const QStr
     return exec("UPDATE books SET shelf = ?, rating = ?, finished = ?, reading_at = CASE WHEN shelf IS ? AND rating = ? "
                 "AND finished IS ? THEN reading_at ELSE ? END WHERE id = ?",
                 {shelf, stars, finished, shelf, stars, finished, at ? Hlc::seconds(*at) : Spaces::wallSeconds(*this), id});
-}
-
-bool Library::setPaper(qint64 id, bool paper, std::optional<qint64> at) {
-    return exec("UPDATE books SET paper = ?, reading_at = CASE WHEN paper = ? THEN reading_at ELSE ? END WHERE id = ?",
-                {paper, paper, at ? Hlc::seconds(*at) : Spaces::wallSeconds(*this), id});
 }
 
 bool Library::setDetailsAt(qint64 id, qint64 at) { return ChangeLog::setDetailsAt(*this, id, at); }
@@ -478,9 +475,9 @@ bool Library::merge(qint64 keep, qint64 other, QString *error) {
         // What changed is stamped, as any change of the details or the reading is.
         const qint64 now = Spaces::wallSeconds(*this);
         const bool readingChanged = paper != kept->paper || shelf != kept->shelf || rating != kept->rating || finished != kept->finished;
-        if (!exec("UPDATE books SET identifiers = ?, paper = ?, shelf = ?, rating = ?, finished = ?, details_at = ?, reading_at = ? "
+        if (!exec("UPDATE books SET identifiers = ?, shelf = ?, rating = ?, finished = ?, details_at = ?, reading_at = ? "
                   "WHERE id = ?",
-                  {compact(identifiers), paper, shelf, rating, finished,
+                  {compact(identifiers), shelf, rating, finished,
                    identifiers != kept->identifiers ? now : book(keep).value_or(*kept).detailsAt, readingChanged ? now : kept->readingAt, keep}))
             return failed(error, "The library can't be written.");
 
@@ -496,6 +493,7 @@ bool Library::merge(qint64 keep, qint64 other, QString *error) {
              "AND mine.kind = annotations.kind AND mine.section = annotations.section AND mine.fraction = annotations.fraction "
              "AND mine.text = annotations.text AND mine.note = annotations.note)", {other, keep});
         exec("UPDATE annotations SET book_id = ? WHERE book_id = ?", both);
+        PaperCopies::carry(*this, keep, other); // the paper copies of both, each as it was
         // The AI's notes.
         exec(QString("INSERT OR %1 INTO notes (book_id, kind, section, fraction, text, updated) "
                      "SELECT ?, kind, section, fraction, text, updated FROM notes WHERE book_id = ?")

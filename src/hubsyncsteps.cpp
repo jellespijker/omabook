@@ -86,13 +86,7 @@ namespace {
 
 // A book on a real shelf, or one wished for, without a file.
 [[nodiscard]] std::expected<QJsonValue, Failure> addEntry(Library &library, const BookMeta &meta, bool wish) {
-    const Library::Added added = library.addEntry(meta, !wish);
-    if (!added.error.isEmpty())
-        return std::unexpected(Failure::said(added.error));
-    if (wish)
-        library.setReading(added.id, u"to-read"_s, 0, {});
-    const auto book = library.book(added.id);
-    return book ? book->toJson() : QJsonObject();
+    return BookSetting::addEntry(library, meta, !wish, wish).transform([](const Book &book) -> QJsonValue { return book.toJson(); });
 }
 
 // More formats of a book there is already.

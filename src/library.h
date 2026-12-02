@@ -31,7 +31,7 @@ struct Book {
     double percent = 0;     // how far it has been read, 0 to 100
     qint64 lastRead = 0;
     // A book need not be a file. One with formats is digital; `paper` says
-    // there is a copy on a real shelf; one with neither is only known of (a
+    // it has a paper copy (PaperCopies); one with neither is only known of (a
     // book read elsewhere, or one to read some day).
     bool paper = false;
     // What the user, or a site they keep their reading on, says of it:

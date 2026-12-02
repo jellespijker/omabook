@@ -7,6 +7,7 @@
 #include "changelogfields.h"
 #include "library.h"
 #include "log.h"
+#include "papercopies.h"
 #include "replication.h"
 #include "strayidentifiers.h"
 #include "syncidentity.h"
@@ -32,6 +33,9 @@ const QList<QStringList> repairs{
     SyncIdentity::machineColumn(),
     // The relations' notes there are, listed as of no sure place (#341, format 48).
     UnplacedNotes::step(),
+    // Not a repair either: a book's paper copies (#393, format 49), one for
+    // every book that was marked paper, in place of the mark (PaperCopies::fromMarks).
+    PaperCopies::step(),
 };
 // NOLINTEND(bugprone-throwing-static-initialization,cert-err58-cpp)
 
@@ -90,6 +94,13 @@ void echoTakenBooks(const Library &library) {
         qCInfo(lcLibrary).noquote() << "the details of" << books << "books got by a sync were written as this computer's own";
 }
 
+// What format 49 leaves to do (#393): the copies its step made are given the
+// ids they travel by, now that the books have theirs. Nothing a person would see.
+void namePaperCopies(const Library &library) {
+    if (takeDue(library, "name_paper_copies"))
+        PaperCopies::nameMigrated(library);
+}
+
 } // namespace
 
 const QList<QStringList> &LibraryRepairs::steps() { return repairs; }
@@ -98,4 +109,5 @@ void LibraryRepairs::run(Library &library, const std::function<void(const QStrin
     judgeLinks(library, say);
     unstrayIdentifiers(library, say);
     echoTakenBooks(library);
+    namePaperCopies(library);
 }
