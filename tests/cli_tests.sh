@@ -492,6 +492,7 @@ arguments_for() {
     find) words=(1 dark) ;;
     ask) words=(1 "What happens?") ;;
     remove|lookup|convert) words=(99) ;;
+    isbn) words=(not-an-isbn) ;;
     export) words=(99 "$work") ;;
     graph) words=(show) ;;
     sync) words=(nohost.invalid) ;;

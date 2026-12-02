@@ -40,12 +40,12 @@
 #include "goodreads.h"
 #include "graph.h"
 #include "graphcontext.h"
-#include "graphtools.h"
 #include "helprequest.h"
 #include "hubcommands.h"
 #include "identitycommands.h"
 #include "importer.h"
 #include "interfacechange.h"
+#include "isbncommands.h"
 #include "knowledgesearch.h"
 #include "librariescommands.h"
 #include "library.h"
@@ -64,7 +64,6 @@
 #include "readingcommands.h"
 #include "readingformat.h"
 #include "readingsite.h"
-#include "scriptapi.h"
 #include "scriptplugins.h"
 #include "scripttools.h"
 #include "secretstore.h"
@@ -1735,6 +1734,7 @@ constexpr std::array cliCommands{
     CliCommand{"find"_L1, runFindCli},
     CliCommand{"meaning"_L1, runMeaningCli},
     CliCommand{"lookup"_L1, lookup},
+    CliCommand{"isbn"_L1, runIsbnCli},
     CliCommand{"convert"_L1, runConvertCli},
     CliCommand{"send"_L1, runSendCli},
     CliCommand{"export"_L1, runExportCli},

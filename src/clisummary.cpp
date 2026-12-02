@@ -17,6 +17,7 @@ QString cliSummary() {
            "  find <book> <words>             Find words in a book\n"
            "  meaning [index|search|use]      Find a book's text by what it means, with the embeddings of your own server\n"
            "  lookup <id> [--ai] [--apply N|ID]  Look a book's details up with every metadata plugin\n"
+           "  isbn <isbn> [--dry-run]         Look a book up by its bare ISBN and add it on paper\n"
            "  plugins [enable|disable <id>]   List plugins (built in, Calibre's, your own) or switch one\n"
            "  plugin new|check|run|test|list|api  Write plugins of your own in JavaScript; see omabook plugin --help\n"
            "  plugin install|remove           Install a plugin from a folder or a .zip (checked first), or remove one\n"

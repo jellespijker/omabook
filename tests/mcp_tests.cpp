@@ -134,6 +134,7 @@ private slots:
             {"style_book", "graph"}, {"style_author", "graph"}, {"style_describe", "graph"},
             {"ai_update_estimate", "ai"}, {"ai_update", "ai"},
             {"copies_list", "copies"}, {"copy_add", "copies"}, {"copy_remove", "copies"},
+            {"isbn_lookup", "isbn"}, {"isbn_add", "isbn"},
         };
         const Machine machine;
         Server server(machine);

@@ -290,7 +290,7 @@ How Calibre's fourteen kinds of plugin map onto Omabook:
 
 ## Goodreads and reading sites
 
-A library is more than its files: Omabook also holds paper books and books you only know of (see `is:paper`, `is:wishlist`), so what you read elsewhere counts. A book can have several paper copies beside its files (`omabook copies 12` lists them, `omabook copies add 12` and `omabook copies remove 3` add and remove one): it is paper for as long as it has one, and stays in the library, on the wishlist, when its last copy goes. A *reading site* is where you keep that record. There are three, each a native plugin (no Calibre involved), and `R` opens them:
+A library is more than its files: Omabook also holds paper books and books you only know of (see `is:paper`, `is:wishlist`), so what you read elsewhere counts. A book can have several paper copies beside its files (`omabook copies 12` lists them, `omabook copies add 12` and `omabook copies remove 3` add and remove one): it is paper for as long as it has one, and stays in the library, on the wishlist, when its last copy goes. A paper book is added by typing its ISBN: `omabook isbn 978-0-306-40615-7` looks it up with the metadata plugins that are on and adds it as a new book with one paper copy, in no collection, or as another copy of the book when the library has it already; `--dry-run` shows what was found and adds nothing. A *reading site* is where you keep that record. There are three, each a native plugin (no Calibre involved), and `R` opens them:
 
 | Site | Reading your shelves | Writing your changes back | You connect with |
 |---|---|---|---|
@@ -770,6 +770,7 @@ omabook mcp --library ~/Other  # serve one library, whatever the window has open
 | `book_contents`, `book_text`, `book_find` | Read: the table of contents, a section's text in pieces, where words occur |
 | `progress_get`, `progress_set`, `bookmarks_list`, `bookmark_add`, `bookmark_remove`, `notes_get` | The reading place, bookmarks, and the companion's recap and who-is-who notes |
 | `annotations_list`, `annotation_add`, `annotation_change`, `annotation_remove`, `annotations_export` | Highlights, margin notes, bookmarks and book ink: listed, added on words of the book, changed, removed; exported as Markdown, for Readwise, or into a copy of a PDF |
+| `isbn_lookup`, `isbn_add` | A book by its bare ISBN: what the catalogs say of it and whether the library has it; added as a new paper book, or as another paper copy of the book it has |
 | `lookup_candidates`, `lookup_apply` | Details from every metadata plugin, each saying what it adds and changes; take one |
 | `tidy_propose`, `tidy_apply` | Duplicates, author spellings and series as proposals; apply the chosen ones |
 | `ask_book`, `ask_library`, `suggest_reading` | Omabook's own AI, for a question that needs a whole book or the whole library |

@@ -89,6 +89,10 @@ public:
         NoBooksInside,     // {archive name}
         NoSuchBook,        // {book's number}
         NoSuchCopy,        // {paper copy's number}
+        // A book looked up by a bare ISBN (operations, #380).
+        NotAnIsbn,         // {what was given}
+        IsbnUnknown,       // {the ISBN, 13 digits}: no catalog that is on knows it
+        IsbnNotLookedUp,   // {the ISBN, 13 digits; what the catalogs that could not answer said}
         InkNotKept,        // {page number, from 1}
         // One's reading added up, and the year's goal (library, #68).
         NoSuchCollection, // {name}
