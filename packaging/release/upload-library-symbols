@@ -20,7 +20,7 @@
 set -euo pipefail
 
 # Packages whose libraries are worth their room at Sentry (docs/release.md).
-packages='^(qt6-.*|glibc|libgcc|libstdc\+\+|glib2|poppler|poppler-qt6|libarchive|libsodium|opus|wayland|libxkbcommon)$'
+packages='^(qt6-.*|glibc|libgcc|libstdc\+\+|glib2|poppler|poppler-qt6|libarchive|libsodium|opus|zxing-cpp|wayland|libxkbcommon)$'
 # What Qt loads by name, under its folder of plugins and of QML modules.
 plugins=(platforms platformthemes platforminputcontexts wayland-decoration-client wayland-graphics-integration-client
   wayland-shell-integration xcbglintegrations egldeviceintegrations generic imageformats iconengines sqldrivers tls

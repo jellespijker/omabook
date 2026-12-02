@@ -44,7 +44,7 @@ repository only, and uploads debug files and nothing else.
 
 Which libraries: those the program links and those Qt loads for it (its platform, image, database, TLS and
 multimedia plugins and QML modules), of Qt, glibc, the GCC runtime, GLib, Poppler, libarchive, libsodium,
-Opus, Wayland and xkbcommon. Others a crash rarely runs through (ICU, HarfBuzz, OpenSSL, ...) are left out to
+Opus, ZXing-cpp, Wayland and xkbcommon. Others a crash rarely runs through (ICU, HarfBuzz, OpenSSL, ...) are left out to
 spare Sentry's storage. A full set is large: about 1.5 GB, most of it Qt (`Qt6Quick` alone 270 MB, `Qt6Qml`
 260 MB, `Qt6Core` 130 MB), and a Qt update brings most of it again. Watch the project's debug files in Sentry
 (Project Settings, Debug Files) and delete old ones when they are in the way.

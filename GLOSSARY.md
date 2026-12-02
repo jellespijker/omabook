@@ -100,6 +100,14 @@ _Avoid_: Hidden book, secret book, personal book
 One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021).
 _Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
 
+**Scan**:
+One batch of photos read for books, kept with its photos and its findings. A scan is open for as long as one of its findings waits.
+_Avoid_: Import, capture, session, shelf scan (for a scan of barcodes)
+
+**Finding**:
+One thing a scan saw in a photo that may be a book (a barcode on a back cover), with where in the photo it is, what was read there, and what became of it: added, as a paper copy, or waiting for the person to say what it is.
+_Avoid_: Result, hit, detection, match, candidate (a candidate is a catalog's answer)
+
 **Place**:
 A point in a book in the book's own terms: its section (a chapter, or a page of a PDF or comic) and how far into it, so it is the same text in any window. Where a book was read to, where the graph met a thing, and where a bookmark is are all places (`BookPlace`).
 _Avoid_: Position (alone), location, offset

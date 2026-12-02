@@ -135,6 +135,7 @@ private slots:
             {"ai_update_estimate", "ai"}, {"ai_update", "ai"},
             {"copies_list", "copies"}, {"copy_add", "copies"}, {"copy_remove", "copies"},
             {"isbn_lookup", "isbn"}, {"isbn_add", "isbn"},
+            {"scan_start", "scan"}, {"scans_list", "scan"}, {"scan_show", "scan"},
         };
         const Machine machine;
         Server server(machine);

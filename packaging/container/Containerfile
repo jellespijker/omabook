@@ -33,7 +33,7 @@ FROM base-${TARGETARCH} AS base
 # x86_64 image ships with it off, the Arch Linux ARM one doesn't (#253).
 RUN sed -i '/^DownloadUser/d' /etc/pacman.conf \
     && pacman -Syu --noconfirm --needed --assume-installed qt6-multimedia-backend \
-      qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-websockets poppler-qt6 libarchive libsodium opus libva restic openssh \
+      qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-websockets poppler-qt6 libarchive libsodium opus libva restic openssh zxing-cpp \
     && rm -rf /var/cache/pacman/pkg/* \
     && rm -rf /var/lib/pacman/sync/* /usr/share/man/* /usr/share/doc/*
 

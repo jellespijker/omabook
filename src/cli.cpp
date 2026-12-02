@@ -36,6 +36,7 @@
 #include "devicecommands.h"
 #include "findcommands.h"
 #include "folio.h"
+#include "foliocommands.h"
 #include "formats.h"
 #include "goodreads.h"
 #include "graph.h"
@@ -64,6 +65,7 @@
 #include "readingcommands.h"
 #include "readingformat.h"
 #include "readingsite.h"
+#include "scancommands.h"
 #include "scriptplugins.h"
 #include "scripttools.h"
 #include "secretstore.h"
@@ -1697,13 +1699,6 @@ int help(const QStringList &arguments) {
 }
 
 // Asked what it takes, Folio's command does nothing (#337).
-int folio(const QStringList &arguments) {
-    if (!HelpRequest::asked(arguments))
-        return Folio::run(arguments);
-    fputs(Folio::usage, stdout);
-    return 0;
-}
-
 // Every command by its name. What is run and what counts as a command are
 // both read from here, so the two can't come apart.
 struct CliCommand {
@@ -1716,7 +1711,7 @@ constexpr std::array cliCommands{
     CliCommand{"search"_L1, search},
     CliCommand{"show"_L1, show},
     CliCommand{"add"_L1, add},
-    CliCommand{"folio"_L1, folio},
+    CliCommand{"folio"_L1, runFolioCli},
     CliCommand{"bookmarks"_L1, runBookmarksCli},
     CliCommand{"copies"_L1, runCopiesCli},
     CliCommand{"annotations"_L1, runAnnotationsCli},
@@ -1735,6 +1730,7 @@ constexpr std::array cliCommands{
     CliCommand{"meaning"_L1, runMeaningCli},
     CliCommand{"lookup"_L1, lookup},
     CliCommand{"isbn"_L1, runIsbnCli},
+    CliCommand{"scan"_L1, runScanCli},
     CliCommand{"convert"_L1, runConvertCli},
     CliCommand{"send"_L1, runSendCli},
     CliCommand{"export"_L1, runExportCli},

@@ -9,6 +9,7 @@
 #include "log.h"
 #include "papercopies.h"
 #include "replication.h"
+#include "scans.h"
 #include "strayidentifiers.h"
 #include "syncidentity.h"
 #include "unplacednotes.h"
@@ -36,6 +37,8 @@ const QList<QStringList> repairs{
     // Not a repair either: a book's paper copies (#393, format 49), one for
     // every book that was marked paper, in place of the mark (PaperCopies::fromMarks).
     PaperCopies::step(),
+    // Nor this: the scans, their photos and their findings (#382, format 50).
+    Scans::step(),
 };
 // NOLINTEND(bugprone-throwing-static-initialization,cert-err58-cpp)
 

@@ -61,8 +61,7 @@ struct Before {
                        .both = library.add(machine.dir.filePath("both.epub")).id};
     const bool put = ChangeLog::exec(library, "ALTER TABLE books ADD COLUMN paper INTEGER NOT NULL DEFAULT 0")
                      && ChangeLog::exec(library, "UPDATE books SET paper = 1 WHERE id IN (?, ?)", {books.paper, books.both})
-                     && ChangeLog::exec(library, "DROP TABLE paper_copies")
-                     && ChangeLog::exec(library, QString("PRAGMA user_version = %1").arg(LibraryMigrations::currentFormat() - 1));
+                     && ChangeLog::exec(library, "DROP TABLE paper_copies") && ChangeLog::exec(library, "PRAGMA user_version = 48");
     return put && books.paper > 0 && books.wish > 0 && books.both > 0 ? std::optional(books) : std::nullopt;
 }
 
@@ -178,7 +177,7 @@ private slots:
             QCOMPARE(PaperCopies::globalId(there, others.first().id), PaperCopies::globalId(here, copies.first().id));
         }
         // Brought up to date a second time, it has no more of them.
-        QVERIFY(ChangeLog::exec(here, QString("PRAGMA user_version = %1").arg(LibraryMigrations::currentFormat() - 1)));
+        QVERIFY(ChangeLog::exec(here, "PRAGMA user_version = 48"));
         Library again(machine.library);
         QVERIFY(again.open());
         QCOMPARE(PaperCopies::of(again, books->paper).size(), 1);

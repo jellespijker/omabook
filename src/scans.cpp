@@ -1,0 +1,219 @@
+#include "scans.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QSqlQuery>
+#include <QVariant>
+#include <algorithm>
+#include <array>
+#include <utility>
+
+#include "bookplace.h"
+#include "changelog.h"
+#include "library.h"
+#include "spaces.h"
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+using Scans::Finding;
+
+// What a finding's state and the reason it waits are called where they are kept and shown.
+struct StateName {
+    Finding::State state;
+    QLatin1StringView name;
+};
+constexpr std::array stateNames{StateName{Finding::State::Added, "added"_L1}, StateName{Finding::State::Waiting, "waiting"_L1},
+                                StateName{Finding::State::Dismissed, "dismissed"_L1}};
+struct WhyName {
+    Finding::Why why;
+    QLatin1StringView name;
+};
+constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Finding::Why::Unknown, "unknown"_L1},
+                              WhyName{Finding::Why::NotLookedUp, "not_looked_up"_L1}};
+
+[[nodiscard]] QString nameOf(Finding::State state) { return std::ranges::find(stateNames, state, &StateName::state)->name; }
+[[nodiscard]] QString nameOf(Finding::Why why) { return std::ranges::find(whyNames, why, &WhyName::why)->name; }
+// What is kept as something this Omabook has no name for waits, for no reason it can give.
+[[nodiscard]] Finding::State stateNamed(QStringView name) {
+    const auto *const found = std::ranges::find_if(stateNames, [name](const StateName &one) { return one.name == name; });
+    return found == stateNames.end() ? Finding::State::Waiting : found->state;
+}
+[[nodiscard]] Finding::Why whyNamed(QStringView name) {
+    const auto *const found = std::ranges::find_if(whyNames, [name](const WhyName &one) { return one.name == name; });
+    return found == whyNames.end() ? Finding::Why::None : found->why;
+}
+
+// What was read, back from how it is kept: its kind's name and readJson().
+[[nodiscard]] Scans::Read readOf(const QString & /*kind*/, const QString &kept) {
+    // One kind so far; a kind this Omabook does not know reads as a barcode without an ISBN.
+    return Scans::BarcodeRead{.isbn = QJsonDocument::fromJson(kept.toUtf8()).object().value("isbn"_L1).toString()};
+}
+
+// Where a scan's photos are kept, under the library's folder: one folder for each scan.
+[[nodiscard]] QString keptAt(qint64 scan, int position) { return u".scans/%1/%2.jpg"_s.arg(scan).arg(position); }
+
+[[nodiscard]] Failure unwritable(const QString &why = {}) { return Failure(Failure::Code::LibraryUnwritable, {why}); }
+
+// Writes the photo's file, and its row once the file is there.
+[[nodiscard]] std::expected<Scans::Photo, Failure> keep(const Library &library, qint64 scan, int position, const ScanPhoto &photo) {
+    const QString kept = keptAt(scan, position);
+    const QString file = library.root() + '/' + kept;
+    QSaveFile target(file);
+    if (!QDir().mkpath(QFileInfo(file).absolutePath()) || !target.open(QIODevice::WriteOnly) || target.write(photo.jpeg()) < 0
+        || !target.commit())
+        return std::unexpected(unwritable(target.errorString()));
+    const QSize size = photo.picture().size();
+    const auto id = ChangeLog::insert(library, u"INSERT INTO scan_photos (scan_id, position, file, width, height) VALUES (?, ?, ?, ?, ?)"_s,
+                                      {scan, position, kept, size.width(), size.height()});
+    if (!id)
+        return std::unexpected(unwritable(id.error()));
+    return Scans::Photo{.id = *id, .scan = scan, .file = file, .size = size};
+}
+
+[[nodiscard]] QList<Scans::Photo> photosOf(const Library &library, qint64 scan) {
+    QList<Scans::Photo> photos;
+    for (QSqlQuery row = ChangeLog::query(
+             library, u"SELECT id, file, width, height FROM scan_photos WHERE scan_id = ? ORDER BY position, id"_s, {scan});
+         row.next();)
+        photos.append({.id = row.value(0).toLongLong(),
+                       .scan = scan,
+                       .file = library.root() + '/' + row.value(1).toString(),
+                       .size = QSize(row.value(2).toInt(), row.value(3).toInt())});
+    return photos;
+}
+
+[[nodiscard]] QList<Finding> findingsOf(const Library &library, qint64 scan) {
+    QList<Finding> findings;
+    for (QSqlQuery row = ChangeLog::query(
+             library, u"SELECT id, photo_id, area, kind, read, state, copy_id, why FROM scan_findings WHERE scan_id = ? ORDER BY id"_s,
+             {scan});
+         row.next();)
+        findings.append({.id = row.value(0).toLongLong(),
+                         .scan = scan,
+                         .photo = row.value(1).toLongLong(),
+                         .area = PageRegion::areaOf(row.value(2).toString()),
+                         .read = readOf(row.value(3).toString(), row.value(4).toString()),
+                         .state = stateNamed(row.value(5).toString()),
+                         .copy = row.value(6).toLongLong(),
+                         .why = whyNamed(row.value(7).toString())});
+    return findings;
+}
+
+[[nodiscard]] Scans::Scan filled(const Library &library, qint64 id, qint64 started) {
+    return {.id = id, .started = started, .photos = photosOf(library, id), .findings = findingsOf(library, id)};
+}
+
+} // namespace
+
+QString Scans::kindOf(const Read &read) {
+    return std::visit([](const BarcodeRead &) { return u"barcode"_s; }, read);
+}
+
+QJsonObject Scans::readJson(const Read &read) {
+    return std::visit([](const BarcodeRead &barcode) { return QJsonObject{{"isbn", barcode.isbn}}; }, read);
+}
+
+QJsonObject Scans::Photo::toJson() const { return {{"id", id}, {"file", file}, {"width", size.width()}, {"height", size.height()}}; }
+
+QJsonObject Scans::Finding::toJson() const {
+    QJsonObject object{{"id", id},
+                       {"scan", scan},
+                       {"photo", photo},
+                       {"region", QJsonObject{{"x", area.x()}, {"y", area.y()}, {"width", area.width()}, {"height", area.height()}}},
+                       {"kind", kindOf(read)},
+                       {"read", readJson(read)},
+                       {"state", nameOf(state)}};
+    if (state == State::Added)
+        object.insert("copy", copy);
+    if (state == State::Waiting)
+        object.insert("why", nameOf(why));
+    return object;
+}
+
+bool Scans::Scan::open() const {
+    return std::ranges::any_of(findings, [](const Finding &finding) { return finding.state == Finding::State::Waiting; });
+}
+
+QJsonObject Scans::Scan::toJson() const {
+    QJsonArray kept;
+    for (const Photo &photo : photos)
+        kept << photo.toJson();
+    QJsonArray seen;
+    for (const Finding &finding : findings)
+        seen << finding.toJson();
+    return {{"id", id}, {"started", started}, {"open", open()}, {"photos", kept}, {"findings", seen}};
+}
+
+QStringList Scans::step() {
+    // What can be taken again by a library that has it, as every step. A
+    // finding's copy is no reference: the copy may be removed and its number stays.
+    return {u"CREATE TABLE IF NOT EXISTS scans (id INTEGER PRIMARY KEY AUTOINCREMENT, started INTEGER NOT NULL DEFAULT 0)"_s,
+            u"CREATE TABLE IF NOT EXISTS scan_photos (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE, position INTEGER NOT NULL DEFAULT 0, "
+            "file TEXT NOT NULL DEFAULT '', width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0)"_s,
+            u"CREATE INDEX IF NOT EXISTS scan_photos_scan ON scan_photos(scan_id)"_s,
+            u"CREATE TABLE IF NOT EXISTS scan_findings (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE, "
+            "photo_id INTEGER NOT NULL REFERENCES scan_photos(id) ON DELETE CASCADE, area TEXT NOT NULL DEFAULT '', "
+            "kind TEXT NOT NULL DEFAULT '', read TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'waiting', "
+            "copy_id INTEGER NOT NULL DEFAULT 0, why TEXT NOT NULL DEFAULT '')"_s,
+            u"CREATE INDEX IF NOT EXISTS scan_findings_scan ON scan_findings(scan_id)"_s};
+}
+
+std::expected<Scans::Scan, Failure> Scans::start(const Library &library, std::span<const ScanPhoto> photos) {
+    const Library::Batch batch(library);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    Scan scan{.id = 0, .started = Spaces::wallSeconds(library), .photos = {}, .findings = {}};
+    const auto id = ChangeLog::insert(library, u"INSERT INTO scans (started) VALUES (?)"_s, {scan.started});
+    if (!id)
+        return std::unexpected(unwritable(id.error()));
+    scan.id = *id;
+    for (const ScanPhoto &photo : photos) {
+        const auto kept = keep(library, scan.id, static_cast<int>(scan.photos.size()) + 1, photo);
+        if (!kept) {
+            // A scan is kept with all of its photos or not at all.
+            ChangeLog::exec(library, u"DELETE FROM scans WHERE id = ?"_s, {scan.id});
+            QDir(QFileInfo(library.root() + '/' + keptAt(scan.id, 1)).absolutePath()).removeRecursively();
+            return std::unexpected(kept.error());
+        }
+        scan.photos << *kept;
+    }
+    return scan;
+}
+
+std::expected<Scans::Finding, Failure> Scans::record(const Library &library, Finding finding) {
+    const auto id = ChangeLog::insert(
+        library, u"INSERT INTO scan_findings (scan_id, photo_id, area, kind, read, state, copy_id, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
+        {finding.scan, finding.photo, PageRegion::areaText(finding.area), kindOf(finding.read),
+         QString::fromUtf8(QJsonDocument(readJson(finding.read)).toJson(QJsonDocument::Compact)), nameOf(finding.state), finding.copy,
+         nameOf(finding.why)});
+    if (!id)
+        return std::unexpected(unwritable(id.error()));
+    finding.id = *id;
+    return finding;
+}
+
+QList<Scans::Scan> Scans::all(const Library &library) {
+    QList<std::pair<qint64, qint64>> rows;
+    for (QSqlQuery row = ChangeLog::query(library, u"SELECT id, started FROM scans ORDER BY id"_s); row.next();)
+        rows.emplaceBack(row.value(0).toLongLong(), row.value(1).toLongLong());
+    QList<Scan> scans;
+    for (const auto &[id, started] : std::as_const(rows))
+        scans << filled(library, id, started);
+    return scans;
+}
+
+std::optional<Scans::Scan> Scans::scan(const Library &library, qint64 id) {
+    QSqlQuery row = ChangeLog::query(library, u"SELECT started FROM scans WHERE id = ?"_s, {id});
+    if (!row.next())
+        return std::nullopt;
+    const qint64 started = row.value(0).toLongLong();
+    row.finish();
+    return filled(library, id, started);
+}

@@ -33,6 +33,7 @@ modules = [
   "crashhandler", "crashfile", "reportstore", "reportsender", "reports",
   "reportrun", "reportlaunch",
   "crashnames",
+  "barcodes", "scanphoto",
 ]
 
 [layers.formats]
@@ -75,6 +76,7 @@ modules = [
   "historynote", "chronologyhistory",
   "bookrows",
   "filehashes", "booklog",
+  "scans",
 ]
 
 [layers.services]
@@ -101,6 +103,7 @@ modules = [
   "restic", "snapshotretention", "snapshots", "snapshotrestore", "snapshotdestinations",
   "snapshotwarnings", "snapshothealth", "desktopnotice", "momentsnapshot",
   "syncwait",
+  "barcodereader",
 ]
 
 [layers.operations]
@@ -124,6 +127,7 @@ modules = [
   "aiupdate", "aiupdatework",
   "historyops",
   "manifestfacts",
+  "scandecision", "scanpipeline",
 ]
 
 # The two front ends are peers: neither includes the other. What both need
@@ -131,7 +135,7 @@ modules = [
 [layers.commands]
 summary = "The command line and the MCP server."
 uses = ["operations", "services", "library", "formats", "foundation"]
-modules = ["aicommands", "aiupdatecommands", "historycommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "mcpbulk", "agentplaces", "tidytools", "hubautocommands", "hubobservercommands", "stylecommands", "styletools", "reportcommands", "skillcommands", "papercopycommands", "papercopytools", "isbncommands", "isbntools"]
+modules = ["aicommands", "aiupdatecommands", "historycommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "mcpbulk", "agentplaces", "tidytools", "hubautocommands", "hubobservercommands", "stylecommands", "styletools", "reportcommands", "skillcommands", "papercopycommands", "papercopytools", "isbncommands", "isbntools", "scancommands", "scantools", "foliocommands"]
 
 [layers.window]
 summary = "The window: QML-facing models, the reader, the assistant and the dialogs' back ends."

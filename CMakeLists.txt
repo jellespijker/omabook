@@ -26,6 +26,8 @@ pkg_check_modules(POPPLER_QT6 REQUIRED IMPORTED_TARGET poppler-qt6)
 pkg_check_modules(LIBSODIUM REQUIRED IMPORTED_TARGET libsodium)
 # Recordings are kept as Opus (#79); Qt Multimedia hears and plays them.
 pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opus)
+# ZXing-cpp reads the barcodes in a scan's photos (#382); only src/barcodes.cpp includes it.
+pkg_check_modules(ZXING REQUIRED IMPORTED_TARGET zxing)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -37,7 +39,7 @@ add_library(omabook_core STATIC ${omabook_sources})
 target_include_directories(omabook_core PUBLIC src)
 target_link_libraries(omabook_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Sql Qt6::Concurrent Qt6::Multimedia Qt6::WebSockets
-  PkgConfig::LIBARCHIVE PkgConfig::POPPLER_QT6 PkgConfig::LIBSODIUM PkgConfig::OPUS)
+  PkgConfig::LIBARCHIVE PkgConfig::POPPLER_QT6 PkgConfig::LIBSODIUM PkgConfig::OPUS PkgConfig::ZXING)
 target_link_libraries(omabook_core PRIVATE Qt6::GuiPrivate)
 target_compile_options(omabook_core PUBLIC -Wall -Wextra)
 target_compile_definitions(omabook_core PUBLIC OMABOOK_VERSION="${PROJECT_VERSION}")
