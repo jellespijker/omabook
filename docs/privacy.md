@@ -27,8 +27,9 @@ When a model reading a book names an event of real history, Omabook looks that n
 
 A report needs an address to go to (a Sentry DSN), which a build is given when it is made. **A build without
 one sends nothing**: no handler is installed, no folder is made, no notice is shown, and the settings say that
-this build sends none. A build you make yourself, the recipe in omarchy-pkgs and the hub's container image are
-such builds. `omabook reports` says which yours is. Only an address in Sentry's EU region
+this build sends none. A build you make yourself and the hub's container image are such builds. So is the recipe
+in omarchy-pkgs today; its pull request (omacom/omarchy-pkgs#2779) builds with Omabook's address, and a package
+from it then reports like a release's does, only if omarchy-pkgs takes it. `omabook reports` says which yours is. Only an address in Sentry's EU region
 (`*.ingest.de.sentry.io`, over HTTPS) is accepted.
 
 ## Told first

@@ -45,7 +45,8 @@ How it is built:
   There is no address at run time either, for the same reason.
 - **Without an address the program is silent**: no handler, no folder, no notice, and Settings says only
   that this build sends no reports. omarchy-pkgs' build, the hub's image and every build of one's own are
-  such builds.
+  such builds. (The omarchy-pkgs pull request, omacom/omarchy-pkgs#2779, gives its recipe the address; until
+  omarchy-pkgs takes it, its build stays silent.)
 - Only an address in Sentry's EU region (`*.ingest.de.sentry.io`, over https) is taken; any other is
   refused.
 

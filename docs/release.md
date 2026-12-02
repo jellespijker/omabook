@@ -53,7 +53,9 @@ A package built from Arch's newest libraries on a given day is covered from that
 ships that Arch no longer does, and that no earlier run saw, stays addresses; so do other distributions'.
 
 The build reads `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` only when `OMABOOK_RELEASE=1`, so that
-a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs builds without any of them.
+a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs builds without any of them today; its pull request (omacom/omarchy-pkgs#2779) sets `OMABOOK_RELEASE=1`
+and the address in the recipe's `build()`, and uploads no debug symbols, so its stacks carry function names
+([privacy.md](privacy.md#function-names-in-a-crash)).
 
 After the first release with reports, check in Sentry that a report's stack shows names and lines (#15), and
 that its Releases page shows the release with adoption, users and crash-free sessions (#326).
