@@ -89,11 +89,19 @@ public:
         NoBooksInside,     // {archive name}
         NoSuchBook,        // {book's number}
         NoSuchCopy,        // {paper copy's number}
+        // Lending paper copies (library, #374).
+        NoSuchLoan,        // {what was given for it}: none is called so, or more than one starts so
+        NoSuchBorrower,    // {name}
+        LoanNeedsBorrower, // {}
+        LoanNeedsDay,      // {}
+        LoanEnded,         // {loan's id, borrower, the day it ended}
+        CopyAlreadyLent,   // {paper copy's number, borrower, the day lent}: lending it is refused
+        CopyLentOut,       // {paper copy's number, borrower, the day lent}: removing it is refused
         // A book looked up by a bare ISBN (operations, #380).
-        NotAnIsbn,         // {what was given}
-        IsbnUnknown,       // {the ISBN, 13 digits}: no catalog that is on knows it
-        IsbnNotLookedUp,   // {the ISBN, 13 digits; what the catalogs that could not answer said}
-        InkNotKept,        // {page number, from 1}
+        NotAnIsbn,       // {what was given}
+        IsbnUnknown,     // {the ISBN, 13 digits}: no catalog that is on knows it
+        IsbnNotLookedUp, // {the ISBN, 13 digits; what the catalogs that could not answer said}
+        InkNotKept,      // {page number, from 1}
         // One's reading added up, and the year's goal (library, #68).
         NoSuchCollection, // {name}
         NoSuchYear,       // {year}
@@ -288,7 +296,7 @@ public:
         HubNoSuchObserver,   // {fingerprint}
         HubTooManyObservers, // {the most a hub takes}
         HubObserversUnread,  // {the file}: the list of observers is there and can't be read
-        HubWorkNoCopy,          // {library, why}: the copy the hub works on couldn't be made or opened
+        HubWorkNoCopy,       // {library, why}: the copy the hub works on couldn't be made or opened
         HubNoObservers,      // {host}: its Omabook is from before observers
         // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
         DetailsUnreadable,  // {file}

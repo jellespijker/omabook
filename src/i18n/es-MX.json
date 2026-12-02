@@ -3570,5 +3570,12 @@
   "Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the AI page. %1": "Nada aquí puede ver imágenes: las ve un modelo de visión en tu servidor de IA, o uno elegido para ver imágenes en la página de IA. %1",
   "%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service for seeing pictures on the AI page.": "%1 es la computadora de otra persona, y una imagen solo va a tus propios servidores para ser vista, a menos que permitas un servicio alojado para ver imágenes en la página de IA.",
   "The model %1 on %2 can't see pictures; choose one that can for seeing pictures.": "El modelo %1 en %2 no puede ver imágenes; elige uno que pueda para ver imágenes.",
-  "There is no picture to show the model.": "No hay imagen que mostrarle al modelo."
+  "There is no picture to show the model.": "No hay imagen que mostrarle al modelo.",
+  "There is no loan %1, or more than one starts so. See omabook loans --all.": "No hay ningún préstamo %1, o más de uno empieza así. Consulta omabook loans --all.",
+  "Nothing was lent to anyone called %1.": "No se le prestó nada a nadie que se llame %1.",
+  "A loan needs the name of who borrows the book.": "Un préstamo necesita el nombre de quien toma prestado el libro.",
+  "A loan needs a day, written as 2026-03-10.": "Un préstamo necesita un día, escrito como 2026-03-10.",
+  "The loan %1 to %2 ended on %3.": "El préstamo %1 a %2 terminó el %3.",
+  "Paper copy %1 is lent out already: to %2, since %3.": "El ejemplar en papel %1 ya está prestado: a %2, desde el %3.",
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "El ejemplar en papel %1 está prestado a %2, desde el %3. Quitarlo conserva el préstamo, abierto hasta que se termine."
 }

@@ -3439,5 +3439,12 @@
   "Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the AI page. %1": "Nichts hier kann Bilder sehen: Sie werden von einem Bildmodell auf deinem KI-Server gesehen oder von einem, das auf der KI-Seite für das Sehen von Bildern gewählt ist. %1",
   "%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service for seeing pictures on the AI page.": "%1 ist der Computer von jemand anderem, und ein Bild geht nur an deine eigenen Server, um gesehen zu werden, es sei denn, du erlaubst auf der KI-Seite einen gehosteten Dienst für das Sehen von Bildern.",
   "The model %1 on %2 can't see pictures; choose one that can for seeing pictures.": "Das Modell %1 auf %2 kann keine Bilder sehen; wähl für das Sehen von Bildern eins, das es kann.",
-  "There is no picture to show the model.": "Es gibt kein Bild, das dem Modell gezeigt werden könnte."
+  "There is no picture to show the model.": "Es gibt kein Bild, das dem Modell gezeigt werden könnte.",
+  "There is no loan %1, or more than one starts so. See omabook loans --all.": "Es gibt keine Ausleihe %1, oder mehrere beginnen so. Siehe omabook loans --all.",
+  "Nothing was lent to anyone called %1.": "An niemanden namens %1 wurde etwas verliehen.",
+  "A loan needs the name of who borrows the book.": "Eine Ausleihe braucht den Namen der Person, die das Buch ausleiht.",
+  "A loan needs a day, written as 2026-03-10.": "Eine Ausleihe braucht einen Tag, geschrieben wie 2026-03-10.",
+  "The loan %1 to %2 ended on %3.": "Die Ausleihe %1 an %2 endete am %3.",
+  "Paper copy %1 is lent out already: to %2, since %3.": "Papierexemplar %1 ist bereits verliehen: an %2, seit %3.",
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papierexemplar %1 ist an %2 verliehen, seit %3. Wird es entfernt, bleibt die Ausleihe, offen, bis sie beendet wird."
 }

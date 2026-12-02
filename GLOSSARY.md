@@ -100,6 +100,18 @@ _Avoid_: Hidden book, secret book, personal book
 One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021).
 _Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
 
+**Loan**:
+One time a paper copy left the house: who borrowed it, the day it was lent, where it was handed over and when it is due back when those were said, and how it ended, returned or written off as not coming back. A loan is of one copy, outlives it, and is one's own: on one's own computers and in no shared or published space (`Loans`).
+_Avoid_: Lending (for the record), checkout, borrowing (that is the other direction), rental
+
+**Borrower**:
+Who a paper copy is lent to: a name on the loan, not a record of its own. Two names are the same borrower when they differ only in capitals and spaces; the borrowers are the names on the loans there are.
+_Avoid_: Contact, person, member, friend, lender (that is oneself)
+
+**Lent out**:
+Of a paper copy: it has a loan that has not ended. Of a book: at least one of its copies is. It is worked out from the loans and never recorded; a copy that is lent out keeps its place in the library (`LoanSummary`).
+_Avoid_: On loan, borrowed, checked out, away, missing
+
 **Scan**:
 One batch of photos read for books, kept with its photos and its findings. A scan is open for as long as one of its findings waits.
 _Avoid_: Import, capture, session, shelf scan (for a scan of barcodes)

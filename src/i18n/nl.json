@@ -3439,5 +3439,12 @@
   "Nothing here can see pictures: they are seen by a vision model on your AI server, or one chosen for seeing pictures on the AI page. %1": "Niets hier kan afbeeldingen zien: ze worden gezien door een beeldmodel op je AI-server, of een dat op de AI-pagina voor afbeeldingen zien is gekozen. %1",
   "%1 is someone else's computer, and a picture goes only to your own servers to be seen, unless you allow a hosted service for seeing pictures on the AI page.": "%1 is de computer van iemand anders, en een afbeelding gaat alleen naar je eigen servers om gezien te worden, tenzij je op de AI-pagina een gehoste dienst toestaat voor afbeeldingen zien.",
   "The model %1 on %2 can't see pictures; choose one that can for seeing pictures.": "Het model %1 op %2 kan geen afbeeldingen zien; kies er voor afbeeldingen zien een dat het wel kan.",
-  "There is no picture to show the model.": "Er is geen afbeelding om aan het model te laten zien."
+  "There is no picture to show the model.": "Er is geen afbeelding om aan het model te laten zien.",
+  "There is no loan %1, or more than one starts so. See omabook loans --all.": "Er is geen uitlening %1, of er beginnen er meer zo. Zie omabook loans --all.",
+  "Nothing was lent to anyone called %1.": "Er is niets uitgeleend aan iemand die %1 heet.",
+  "A loan needs the name of who borrows the book.": "Een uitlening heeft de naam nodig van wie het boek leent.",
+  "A loan needs a day, written as 2026-03-10.": "Een uitlening heeft een dag nodig, geschreven als 2026-03-10.",
+  "The loan %1 to %2 ended on %3.": "De uitlening %1 aan %2 is op %3 geëindigd.",
+  "Paper copy %1 is lent out already: to %2, since %3.": "Papieren exemplaar %1 is al uitgeleend: aan %2, sinds %3.",
+  "Paper copy %1 is lent out to %2, since %3. Removing it keeps the loan, open until it is ended.": "Papieren exemplaar %1 is uitgeleend aan %2, sinds %3. Wie het verwijdert houdt de uitlening, open tot ze wordt beëindigd."
 }

@@ -7,6 +7,7 @@
 #include <QStringList>
 #include <QVariant>
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <set>
@@ -44,6 +45,17 @@ enum class Reading : std::uint8_t { All, RangesOnly };
 // (KeptOps, #118) is held and sent on, never taken in.
 enum class Use : std::uint8_t { Taking, Sending };
 
+// What travels of one's own spaces, the personal one and a story's world,
+// whatever field it is: the general graph, the reading log, the spaces
+// followed, the bookmarks and highlights, the year's goal, the books plugins
+// keep private, the paper copies and their loans (#374).
+constexpr std::array ownEntities{"node"_L1,       "fact"_L1, "edge"_L1,    "reading_log"_L1, "subscription"_L1,
+                                 "annotation"_L1, "goal"_L1, "private"_L1, "copy"_L1,        "loan"_L1};
+
+[[nodiscard]] bool ofOwnSpaces(const QString &entity) {
+    return std::ranges::any_of(ownEntities, [&entity](QLatin1StringView own) { return entity == own; });
+}
+
 // An operation kept of a kind not known here, in SQL, of `o`.
 constexpr auto kept = "EXISTS (SELECT 1 FROM kept_ops AS k WHERE k.space = o.space AND k.device = o.device AND k.seq = o.seq)";
 
@@ -57,12 +69,15 @@ constexpr auto kept = "EXISTS (SELECT 1 FROM kept_ops AS k WHERE k.space = o.spa
     QStringList fields;
     for (const QLatin1StringView field : OpKinds::travellingBookFields())
         fields << u"'"_s + field + u"'"_s;
+    QStringList own;
+    for (const QLatin1StringView one : ownEntities)
+        own << u"'"_s + one + u"'"_s;
     // A unary plus keeps SQLite from looking the thing up by its index.
     const QString entity = reading == Reading::RangesOnly ? u"+o.entity"_s : u"o.entity"_s;
     const QString kinds = u"(("_s + entity + u" = 'book' AND (o.field IN ("_s + fields.join(u", "_s)
                           + u") OR o.field LIKE 'tag:%' OR o.field LIKE 'ai:%')) OR "_s + entity + u" = 'collection' OR ("_s + entity
-                          + u" IN ('node', 'fact', 'edge', 'reading_log', 'subscription', 'annotation', 'goal', 'private', 'copy') "
-                            "AND (s.name LIKE 'personal:%' OR s.name LIKE 'world:%')) OR s.name LIKE 'plugin:%')"_s;
+                          + u" IN ("_s + own.join(u", "_s)
+                          + u") AND (s.name LIKE 'personal:%' OR s.name LIKE 'world:%')) OR s.name LIKE 'plugin:%')"_s;
     const QString which = use == Use::Sending ? u"("_s + kinds + u" OR "_s + QLatin1StringView(kept) + u")"_s
                                               : kinds + u" AND NOT "_s + QLatin1StringView(kept);
     return which + u" AND "_s + travellingSpace();
@@ -175,9 +190,7 @@ bool Replication::travels(const SpaceOperation &op) {
         return true;
     if (op.entity == "collection"_L1)
         return true;
-    if (op.entity == "node"_L1 || op.entity == "fact"_L1 || op.entity == "edge"_L1 || op.entity == "reading_log"_L1
-        || op.entity == "subscription"_L1 || op.entity == "annotation"_L1 || op.entity == "goal"_L1 || op.entity == "private"_L1
-        || op.entity == "copy"_L1)
+    if (ofOwnSpaces(op.entity))
         return op.space.startsWith("personal:"_L1) || op.space.startsWith("world:"_L1);
     return op.entity == "book"_L1 && OpKinds::travelsOfABook(op.field);
 }
