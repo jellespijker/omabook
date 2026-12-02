@@ -3518,5 +3518,8 @@
   "Press to correct or remove this loan": "Drücken, um diese Ausleihe zu berichtigen oder zu entfernen",
   "Take this loan out of the history, as if it was never made? A copy that came back is marked Returned instead.": "Diese Ausleihe aus dem Verlauf entfernen, als wäre sie nie gemacht worden? Ein Exemplar, das zurückkam, wird stattdessen als zurückgegeben markiert.",
   "The loan": "Die Ausleihe",
-  "The loan of “%1”": "Die Ausleihe von „%1“"
+  "The loan of “%1”": "Die Ausleihe von „%1“",
+  "There is no scan %1 in the library.": "In der Bibliothek gibt es keinen Scan %1.",
+  "There is no finding %1 in the library.": "In der Bibliothek gibt es keinen Fund %1.",
+  "Finding %1 does not wait for an answer: it was added or dismissed already.": "Fund %1 wartet nicht auf eine Antwort: Er wurde bereits hinzugefügt oder verworfen."
 }

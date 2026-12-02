@@ -2,15 +2,19 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <expected>
 #include <variant>
 
+#include "bookmeta.h"
 #include "scans.h"
 
 // What becomes of what a scan read (#382): the rules, as one function of what
 // was read and what was found out about it, which asks no model, no catalog
 // and no library and writes nothing. The scan (ScanPipeline) finds out, asks
-// here, and then does what is said.
+// here, and then does what is said; so does a finding corrected by the person
+// (ScanSettling, #398), for which the rules also say when a catalog's answer
+// to a title is sure (agreeing).
 namespace ScanDecision {
 
 // What a lookup that is sure says of a reading.
@@ -57,5 +61,24 @@ struct Decided {
 // reading of it makes and every later one in the scan gets another copy of
 // (two of the same book on the table are two copies). Any other waits.
 [[nodiscard]] Decided decide(const QList<Seen> &seen);
+
+// What a person typed of a book: its title, and its authors when they gave them.
+struct Typed {
+    QString title;
+    QStringList authors;
+};
+
+// Which of the catalogs' answers to a title someone typed is that book, by
+// its place among them: the first that agrees with what was typed, and only
+// when the answers that agree are all of one work. An answer agrees when it
+// is the same book by the tidy's sure rules (Curation::duplicates: the same
+// title however it is written, by one of the same authors; a title that only
+// agrees once a subtitle is left off is not sure), an author being asked of
+// it only when one was typed. Not sure, and why: no answer agrees (Unknown,
+// or NotLookedUp when a catalog could not answer, so one of those may know
+// it), or those that agree are of several works (Several: the same title by
+// different authors, say).
+[[nodiscard]] std::expected<qsizetype, Scans::Finding::Why> agreeing(const Typed &typed, const QList<BookMeta> &answers,
+                                                                     bool everyCatalogAnswered);
 
 } // namespace ScanDecision

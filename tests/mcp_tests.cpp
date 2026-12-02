@@ -138,6 +138,7 @@ private slots:
             {"loan_correct", "loans"}, {"loan_remove", "loans"}, {"loan_borrower_rename", "loans"},
             {"isbn_lookup", "isbn"}, {"isbn_add", "isbn"},
             {"scan_start", "scan"}, {"scans_list", "scan"}, {"scan_show", "scan"},
+            {"scan_findings", "scan"}, {"scan_finding_dismiss", "scan"}, {"scan_close", "scan"}, {"scan_finding_correct", "scan"},
         };
         const Machine machine;
         Server server(machine);

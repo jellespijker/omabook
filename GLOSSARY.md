@@ -125,11 +125,11 @@ Every loan of the library in one list, a line each, opening on the loans still o
 _Avoid_: Loans list, lending dashboard, borrowers view
 
 **Scan**:
-One batch of photos read for books, kept with its photos and its findings. A scan is open for as long as one of its findings waits.
+One batch of photos read for books, kept with its photos and its findings. A scan is open for as long as one of its findings waits, also on another day; closing it dismisses what still waits. A closed scan is kept, and says which books came from it.
 _Avoid_: Import, capture, session, shelf scan (for a scan of barcodes)
 
 **Finding**:
-One thing a scan saw in a photo that may be a book (a barcode on a back cover), with where in the photo it is, what was read there, and what became of it: added, as a paper copy, or waiting for the person to say what it is.
+One thing a scan saw in a photo that may be a book (a barcode on a back cover), with where in the photo it is, what was read there, and what became of it: added, as a paper copy; waiting for the person to say what it is; or dismissed, as nothing to add. A finding that waits is corrected (the person types its ISBN or title, and a sure answer makes it added) or dismissed; one that is added or dismissed stays that.
 _Avoid_: Result, hit, detection, match, candidate (a candidate is a catalog's answer)
 
 **Place**:

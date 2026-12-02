@@ -13,10 +13,12 @@
 
 namespace CatalogStandIn {
 
-// What the catalog answers when asked for an ISBN (13 digits), as a plugin prints it.
+// What the catalog answers when asked for an ISBN (13 digits), as a plugin
+// prints it; or, with a title, when asked for exactly that title and no ISBN (#398).
 struct Answer {
     QString isbn;
     QByteArray answer;
+    QString title = {};
 };
 
 // Switches Omabook's own catalogs and Calibre's off on the machine: they would ask the real sites.
@@ -34,8 +36,10 @@ inline void noRealCatalogs(const McpHarness::Machine &machine) {
 [[nodiscard]] inline bool catalog(const McpHarness::Machine &machine, const QString &name, const QList<Answer> &answers) {
     const QString folder = machine.dir.filePath("home/.config/omabook/plugins/" + name);
     QByteArray body = "asked=$(cat)\necho \"$asked\" >> '" + machine.dir.filePath(name + ".asked").toUtf8() + "'\ncase \"$asked\" in\n";
-    for (const Answer &answer : answers)
-        body += "*'\"isbn\":\"" + answer.isbn.toUtf8() + "\"'*) echo '" + answer.answer + "' ;;\n";
+    for (const Answer &answer : answers) {
+        const QByteArray asked = answer.title.isEmpty() ? "\"isbn\":\"" + answer.isbn.toUtf8() : "\"title\":\"" + answer.title.toUtf8();
+        body += "*'" + asked + "\"'*) echo '" + answer.answer + "' ;;\n";
+    }
     body += "*) echo '{\"candidates\": []}' ;;\nesac\n";
     if (!QDir().mkpath(folder) || Fixtures::script(folder + "/lookup", body).isEmpty())
         return false;
@@ -46,7 +50,7 @@ inline void noRealCatalogs(const McpHarness::Machine &machine) {
     return machine.omabook({"plugin", "enable", name, "--yes"}).code == 0;
 }
 
-// The ISBNs the catalog was asked for, in the order it was asked.
+// The ISBNs the catalog was asked for, in the order it was asked (empty for each time it was asked by a title).
 [[nodiscard]] inline QStringList askedOf(const McpHarness::Machine &machine, const QString &name) {
     QStringList isbns;
     QFile file(machine.dir.filePath(name + ".asked"));

@@ -14,6 +14,7 @@
 #include "bookplace.h"
 #include "changelog.h"
 #include "library.h"
+#include "papercopies.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -34,7 +35,7 @@ struct WhyName {
     QLatin1StringView name;
 };
 constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Finding::Why::Unknown, "unknown"_L1},
-                              WhyName{Finding::Why::NotLookedUp, "not_looked_up"_L1}};
+                              WhyName{Finding::Why::NotLookedUp, "not_looked_up"_L1}, WhyName{Finding::Why::Several, "several"_L1}};
 
 [[nodiscard]] QString nameOf(Finding::State state) { return std::ranges::find(stateNames, state, &StateName::state)->name; }
 [[nodiscard]] QString nameOf(Finding::Why why) { return std::ranges::find(whyNames, why, &WhyName::why)->name; }
@@ -87,21 +88,42 @@ constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Findin
     return photos;
 }
 
-[[nodiscard]] QList<Finding> findingsOf(const Library &library, qint64 scan) {
+// The findings a statement selects: its columns are `findingColumns`.
+constexpr QLatin1StringView findingColumns = "id, scan_id, photo_id, area, kind, read, state, copy_id, why"_L1;
+[[nodiscard]] QList<Finding> findingsOf(QSqlQuery row) {
     QList<Finding> findings;
-    for (QSqlQuery row = ChangeLog::query(
-             library, u"SELECT id, photo_id, area, kind, read, state, copy_id, why FROM scan_findings WHERE scan_id = ? ORDER BY id"_s,
-             {scan});
-         row.next();)
+    while (row.next())
         findings.append({.id = row.value(0).toLongLong(),
-                         .scan = scan,
-                         .photo = row.value(1).toLongLong(),
-                         .area = PageRegion::areaOf(row.value(2).toString()),
-                         .read = readOf(row.value(3).toString(), row.value(4).toString()),
-                         .state = stateNamed(row.value(5).toString()),
-                         .copy = row.value(6).toLongLong(),
-                         .why = whyNamed(row.value(7).toString())});
+                         .scan = row.value(1).toLongLong(),
+                         .photo = row.value(2).toLongLong(),
+                         .area = PageRegion::areaOf(row.value(3).toString()),
+                         .read = readOf(row.value(4).toString(), row.value(5).toString()),
+                         .state = stateNamed(row.value(6).toString()),
+                         .copy = row.value(7).toLongLong(),
+                         .why = whyNamed(row.value(8).toString())});
     return findings;
+}
+
+[[nodiscard]] QList<Finding> findingsOf(const Library &library, qint64 scan) {
+    return findingsOf(
+        ChangeLog::query(library, u"SELECT %1 FROM scan_findings WHERE scan_id = ? ORDER BY id"_s.arg(findingColumns), {scan}));
+}
+
+// A finding that waits becomes this: with the copy it made when added, and why when it waits on.
+[[nodiscard]] std::expected<Finding, Failure> settled(const Library &library, qint64 id, Finding::State state, qint64 copy,
+                                                      Finding::Why why) {
+    auto finding = Scans::finding(library, id);
+    if (!finding)
+        return std::unexpected(Failure(Failure::Code::NoSuchFinding, {QString::number(id)}));
+    if (finding->state != Finding::State::Waiting)
+        return std::unexpected(Failure(Failure::Code::FindingNotWaiting, {QString::number(id)}));
+    if (!ChangeLog::exec(library, u"UPDATE scan_findings SET state = ?, copy_id = ?, why = ? WHERE id = ?"_s,
+                         {nameOf(state), copy, nameOf(why), id}))
+        return std::unexpected(unwritable());
+    finding->state = state;
+    finding->copy = copy;
+    finding->why = why;
+    return *finding;
 }
 
 [[nodiscard]] Scans::Scan filled(const Library &library, qint64 id, qint64 started) {
@@ -216,4 +238,58 @@ std::optional<Scans::Scan> Scans::scan(const Library &library, qint64 id) {
     const qint64 started = row.value(0).toLongLong();
     row.finish();
     return filled(library, id, started);
+}
+
+std::optional<Scans::Finding> Scans::finding(const Library &library, qint64 id) {
+    const QList<Finding> found =
+        findingsOf(ChangeLog::query(library, u"SELECT %1 FROM scan_findings WHERE id = ?"_s.arg(findingColumns), {id}));
+    return found.isEmpty() ? std::nullopt : std::optional(found.first());
+}
+
+qint64 Scans::bookOf(const Library &library, const Finding &finding) {
+    const auto copy = finding.state == Finding::State::Added ? PaperCopies::copy(library, finding.copy) : std::nullopt;
+    return copy ? copy->book : 0;
+}
+
+QList<Scans::Came> Scans::books(const Library &library, const Scan &scan) {
+    QList<Came> came;
+    for (const Finding &finding : scan.findings) {
+        const qint64 book = bookOf(library, finding);
+        if (book == 0)
+            continue;
+        auto known = std::ranges::find(came, book, &Came::book);
+        if (known == came.end())
+            known = came.insert(came.end(), Came{.book = book, .copies = {}});
+        known->copies << finding.copy;
+    }
+    return came;
+}
+
+std::expected<Scans::Finding, Failure> Scans::added(const Library &library, qint64 finding, qint64 copy) {
+    return settled(library, finding, Finding::State::Added, copy, Finding::Why::None);
+}
+
+std::expected<Scans::Finding, Failure> Scans::waits(const Library &library, qint64 finding, Finding::Why why) {
+    return settled(library, finding, Finding::State::Waiting, 0, why);
+}
+
+std::expected<Scans::Finding, Failure> Scans::dismiss(const Library &library, qint64 finding) {
+    return settled(library, finding, Finding::State::Dismissed, 0, Finding::Why::None);
+}
+
+std::expected<Scans::Scan, Failure> Scans::close(const Library &library, qint64 scan) {
+    const Library::Batch batch(library);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    const auto open = Scans::scan(library, scan);
+    if (!open)
+        return std::unexpected(Failure(Failure::Code::NoSuchScan, {QString::number(scan)}));
+    for (const Finding &finding : open->findings)
+        if (finding.state == Finding::State::Waiting)
+            if (const auto dismissed = dismiss(library, finding.id); !dismissed)
+                return std::unexpected(dismissed.error());
+    const auto closed = Scans::scan(library, scan);
+    if (!closed)
+        return std::unexpected(Failure(Failure::Code::NoSuchScan, {QString::number(scan)}));
+    return *closed;
 }

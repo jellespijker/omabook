@@ -20,7 +20,9 @@ class Library;
 
 // Scans and their findings (GLOSSARY; #382): a scan is one batch of photos
 // read for books, kept with its photos, as they were let in (ScanPhoto), and
-// with a finding for each barcode a reader saw in them.
+// with a finding for each barcode a reader saw in them. A finding that waits
+// is settled by the person (#398): it made a paper copy after all, or it is
+// dismissed; a scan is open for as long as one waits, and is kept after.
 //
 // This computer's own for now: a scan is not in the change log, and its
 // photos, files under the library's folder, go nowhere (#401).
@@ -70,8 +72,10 @@ struct Finding {
     // Added: it made a paper copy. Waiting: for the person to say what it is.
     // Dismissed: the person said it is nothing to add (#398).
     enum class State : std::uint8_t { Added, Waiting, Dismissed };
-    // Why one waits: no catalog knows what was read (Unknown), or none could be asked (NotLookedUp).
-    enum class Why : std::uint8_t { None, Unknown, NotLookedUp };
+    // Why one waits: no catalog knows what was read, or what the person typed
+    // of it since (Unknown); none could be asked (NotLookedUp); or the
+    // catalogs know several books by what was typed (Several, #398).
+    enum class Why : std::uint8_t { None, Unknown, NotLookedUp, Several };
 
     qint64 id = 0; // its number in this library, which no other finding is ever given
     qint64 scan = 0;
@@ -99,6 +103,15 @@ struct Scan {
     [[nodiscard]] QJsonObject toJson() const;
 };
 
+// A book that came from a scan: one its findings made paper copies of, with
+// those of the copies that are still there.
+struct Came {
+    qint64 book = 0;
+    QList<qint64> copies; // in the order they were made
+
+    bool operator==(const Came &) const = default;
+};
+
 // The library's step to the format that keeps them.
 [[nodiscard]] QStringList step();
 
@@ -112,5 +125,26 @@ struct Scan {
 [[nodiscard]] QList<Scan> all(const Library &library);
 // The scan of that number, when there is one.
 [[nodiscard]] std::optional<Scan> scan(const Library &library, qint64 id);
+// The finding of that number, when there is one.
+[[nodiscard]] std::optional<Finding> finding(const Library &library, qint64 id);
+// The book a finding's paper copy is of, by its number, while the copy is there; else 0.
+[[nodiscard]] qint64 bookOf(const Library &library, const Finding &finding);
+// The books that came from a scan, in the order it first saw them: of an open
+// scan so far, of a closed one for as long as it is kept.
+[[nodiscard]] QList<Came> books(const Library &library, const Scan &scan);
+
+// What becomes of a finding that waits (#398), each answered with the finding
+// as it then is, and refused for a number that is no finding's (NoSuchFinding)
+// and for a finding that does not wait (FindingNotWaiting): what was added or
+// dismissed stays that. It made this paper copy after all;
+[[nodiscard]] std::expected<Finding, Failure> added(const Library &library, qint64 finding, qint64 copy);
+// it waits on, for this reason now;
+[[nodiscard]] std::expected<Finding, Failure> waits(const Library &library, qint64 finding, Finding::Why why);
+// or it is nothing to add.
+[[nodiscard]] std::expected<Finding, Failure> dismiss(const Library &library, qint64 finding);
+// Closes a scan: every finding of it that still waits is dismissed. The scan
+// is kept, with its photos and findings. Refused for a number that is no
+// scan's (NoSuchScan); a scan in which nothing waits is answered as it is.
+[[nodiscard]] std::expected<Scan, Failure> close(const Library &library, qint64 scan);
 
 } // namespace Scans

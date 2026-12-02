@@ -3518,5 +3518,8 @@
   "Press to correct or remove this loan": "Druk om deze uitlening te corrigeren of te verwijderen",
   "Take this loan out of the history, as if it was never made? A copy that came back is marked Returned instead.": "Deze uitlening uit de geschiedenis halen, alsof ze nooit gedaan is? Een exemplaar dat terugkwam markeer je in plaats daarvan als teruggebracht.",
   "The loan": "De uitlening",
-  "The loan of “%1”": "De uitlening van “%1”"
+  "The loan of “%1”": "De uitlening van “%1”",
+  "There is no scan %1 in the library.": "Er is geen scan %1 in de bibliotheek.",
+  "There is no finding %1 in the library.": "Er is geen vondst %1 in de bibliotheek.",
+  "Finding %1 does not wait for an answer: it was added or dismissed already.": "Vondst %1 wacht niet op een antwoord: ze is al toegevoegd of verworpen."
 }

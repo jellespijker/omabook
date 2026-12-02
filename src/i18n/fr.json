@@ -3650,5 +3650,8 @@
   "Press to correct or remove this loan": "Appuyez pour corriger ou retirer ce prêt",
   "Take this loan out of the history, as if it was never made? A copy that came back is marked Returned instead.": "Retirer ce prêt de l'historique, comme s'il n'avait jamais eu lieu ? Un exemplaire revenu se marque plutôt comme rendu.",
   "The loan": "Le prêt",
-  "The loan of “%1”": "Le prêt de « %1 »"
+  "The loan of “%1”": "Le prêt de « %1 »",
+  "There is no scan %1 in the library.": "Il n'y a pas de scan %1 dans la bibliothèque.",
+  "There is no finding %1 in the library.": "Il n'y a pas de trouvaille %1 dans la bibliothèque.",
+  "Finding %1 does not wait for an answer: it was added or dismissed already.": "La trouvaille %1 n'attend pas de réponse : elle a déjà été ajoutée ou écartée."
 }

@@ -20,6 +20,7 @@ QString cliSummary() {
            "  lookup <id> [--ai] [--apply N|ID]  Look a book's details up with every metadata plugin\n"
            "  isbn <isbn> [--dry-run]         Look a book up by its bare ISBN and add it on paper\n"
            "  scan start <photo>... | list    Read photos of back covers for barcodes: each ISBN becomes a paper copy\n"
+           "  scan findings | correct | dismiss | close   Settle what a scan left waiting: say what it is, or that it is nothing\n"
            "  plugins [enable|disable <id>]   List plugins (built in, Calibre's, your own) or switch one\n"
            "  plugin new|check|run|test|list|api  Write plugins of your own in JavaScript; see omabook plugin --help\n"
            "  plugin install|remove           Install a plugin from a folder or a .zip (checked first), or remove one\n"

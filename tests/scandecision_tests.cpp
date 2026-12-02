@@ -1,4 +1,6 @@
-// What becomes of what a scan read (#382): the rules, asked directly, case by case.
+// What becomes of what a scan read (#382), and when a catalog's answer to a
+// title someone typed of a finding is sure (#398): the rules, asked directly,
+// case by case.
 
 #include <QtTest>
 
@@ -16,6 +18,15 @@ namespace {
 }
 [[nodiscard]] Seen unsure(const QString &isbn, Finding::Why why) {
     return {.reading = {.area = QRectF(0.1, 0.1, 0.2, 0.05), .read = Scans::BarcodeRead{.isbn = isbn}}, .looked = std::unexpected(why)};
+}
+
+// What a catalog says of a book: its title and who wrote it.
+using Sure = std::expected<qsizetype, Finding::Why>;
+[[nodiscard]] BookMeta answer(const QString &title, const QStringList &authors) {
+    BookMeta meta;
+    meta.title = title;
+    meta.authors = authors;
+    return meta;
 }
 
 const QString dispossessed = "9780306406157";
@@ -68,6 +79,43 @@ private slots:
             decide({sure(dispossessed, 3), unsure(lathe, Finding::Why::Unknown), sure("9791090636071", 0), sure("9781861972712", 5)});
         QCOMPARE(decided.outcomes,
                  (QList<Outcome>{CopyOfBook{.book = 3}, Wait{.why = Finding::Why::Unknown}, NewBook{}, CopyOfBook{.book = 5}}));
+    }
+
+    void aTitleTypedIsTheOneAnswerThatAgreesWithIt() {
+        // However the title is written, and with other books answered beside it.
+        const QList<BookMeta> answers{answer("The Word for World Is Forest", {"Ursula K. Le Guin"}),
+                                      answer("The Lathe of Heaven", {"Ursula K. Le Guin"})};
+        QCOMPARE(agreeing({.title = "lathe of heaven", .authors = {}}, answers, true), Sure(1));
+        QCOMPARE(agreeing({.title = "The Lathe of Heaven", .authors = {"Le Guin, Ursula K."}}, answers, true), Sure(1));
+    }
+
+    void severalAnswersOfOneWorkAreSure() {
+        // Two catalogs know the same book, each in its own words: the first is taken.
+        const QList<BookMeta> answers{answer("Solaris", {"Stanislaw Lem"}), answer("SOLARIS", {"Lem, Stanislaw"})};
+        QCOMPARE(agreeing({.title = "Solaris", .authors = {}}, answers, true), Sure(0));
+    }
+
+    void aTitleSeveralBooksHaveIsNotSureUntilTheAuthorIsTyped() {
+        const QList<BookMeta> answers{answer("Solaris", {"Someone Else"}), answer("Solaris", {"Stanislaw Lem"})};
+        QCOMPARE(agreeing({.title = "Solaris", .authors = {}}, answers, true), Sure(std::unexpected(Finding::Why::Several)));
+        QCOMPARE(agreeing({.title = "Solaris", .authors = {"Stanislaw Lem"}}, answers, true), Sure(1));
+        // An author none of them has is no book they know.
+        QCOMPARE(agreeing({.title = "Solaris", .authors = {"Ursula K. Le Guin"}}, answers, true),
+                 Sure(std::unexpected(Finding::Why::Unknown)));
+    }
+
+    void anAnswerThatDoesNotAgreeIsNoAnswer() {
+        const QList<BookMeta> answers{answer("The Dispossessed: An Ambiguous Utopia", {"Ursula K. Le Guin"}),
+                                      answer("The Lathe of Heaven", {"Ursula K. Le Guin"})};
+        QCOMPARE(agreeing({.title = "Rocannon", .authors = {}}, answers, true), Sure(std::unexpected(Finding::Why::Unknown)));
+        // A title that only agrees once a subtitle is left off is not sure.
+        QCOMPARE(agreeing({.title = "The Dispossessed", .authors = {}}, answers, true), Sure(std::unexpected(Finding::Why::Unknown)));
+        QCOMPARE(agreeing({.title = "Rocannon", .authors = {}}, {}, true), Sure(std::unexpected(Finding::Why::Unknown)));
+        // A catalog that could not answer may be the one that knows it.
+        QCOMPARE(agreeing({.title = "Rocannon", .authors = {}}, answers, false), Sure(std::unexpected(Finding::Why::NotLookedUp)));
+        QCOMPARE(agreeing({.title = "Rocannon", .authors = {}}, {}, false), Sure(std::unexpected(Finding::Why::NotLookedUp)));
+        // One that does agree is sure all the same.
+        QCOMPARE(agreeing({.title = "The Lathe of Heaven", .authors = {}}, answers, false), Sure(1));
     }
 };
 
