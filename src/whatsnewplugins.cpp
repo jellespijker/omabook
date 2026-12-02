@@ -7,7 +7,7 @@
 // (#321), and how a book is written described as its graph is built (#342, #343). And the 0.9.1 release's: less
 // memory held by a window left open (#349), and where MCP tools write (#346). And the 0.10.0 release's: observers of
 // a hub (#335), and relation notes kept to the place they were said at (#347). And the 0.11.0 release's: less
-// memory and a quicker start (#353).
+// memory and a quicker start (#353). And of the release after it: a book's paper copies in its details (#395).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -69,5 +69,9 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("{library.lend} notes who has a paper copy, since when and when it is due back, and {library.take_back} "
                     "that it came back. The shelf says what is out or overdue, and never who has it; is:lent finds it."),
          "lendButton|bookMore", "library.lend", "library", ""},
+        {"paper-copies", "0.11.1", Manual::tr("Every paper copy of a book"),
+         Manual::tr("A book's details list the paper copies you have of it, each with its edition, ISBN and a note of your "
+                    "own. {library.copy_add} adds one, and the Paper mark on a cover says how many there are."),
+         "detailsCopies", "library.copy_add", "library", ""},
     };
 }

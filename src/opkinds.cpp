@@ -33,9 +33,9 @@ constexpr std::array entities{"collection"_L1, "node"_L1,  "fact"_L1,   "edge"_L
                               "world"_L1,      "space"_L1, "member"_L1, "owner"_L1, "goal"_L1,        "private"_L1,      "loan"_L1};
 
 // What is said of a paper copy (#394): the book it is of, when it was added,
-// and that it was removed. A field a later Omabook says of one (its edition,
-// a note, where it stands) is kept until this one knows it, as a book's is.
-constexpr std::array copyFields{"book"_L1, "added"_L1, "removed"_L1};
+// that it was removed, and what sets it apart (#395). A field a later Omabook
+// says of one (where it stands) is kept until this one knows it, as a book's is.
+constexpr std::array copyFields{"book"_L1, "added"_L1, "removed"_L1, "isbn"_L1, "edition"_L1, "year"_L1, "publisher"_L1, "note"_L1};
 
 // What is said of a scan and of one of its findings (#401, ChangeLogScans). A
 // field a later Omabook says of them (the spot of a photo, say) is kept until

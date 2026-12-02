@@ -90,6 +90,8 @@ ApplicationWindow {
     readonly property string workingUnseen: work.unseen
     Working { id: work; reading: readerLoader.item; shelf: library }
     function editBook(id) { if (id > 0) edit.need().show(id) }
+    // A paper copy of a book changed, or with no copy named one added (#395).
+    function editCopy(book, copy) { if (book > 0) copyEditor.need().show(book, copy) }
     function newBook() { edit.need().showNew() }
     function lookUpBook(id) { if (id > 0) lookup.need().show(id) }
     function removeBook(id) { if (id !== 0) removal.show(id) }
@@ -255,6 +257,11 @@ ApplicationWindow {
     Key { command: "global.quit"; onActivated: Qt.quit() }
     Key { command: "global.settings"; onActivated: prefs.open() }
     StyleDescribeKey { reading: readerLoader.item }
+    Key {
+        command: "library.copy_add"
+        when: !win.inReader && !win.graphShown && !win.chronologyShown
+        onActivated: win.editCopy(win.selectedBookId(), null)
+    }
     Key { command: "global.change"; onActivated: changeIt.open() }
     // The pane that is open beside the shelf or the page, wider or narrower.
     Key { command: "global.pane_wider"; onActivated: win.resizePane(1) }
@@ -450,6 +457,7 @@ ApplicationWindow {
     LazyDialog { id: help; HelpOverlay {} }
     CommandMenu { id: commandMenu }
     LazyDialog { id: edit; EditDialog {} }
+    LazyDialog { id: copyEditor; CopyDialog {} }
     LazyDialog { id: lookup; LookupDialog {} }
     LazyDialog { id: prefs; SettingsDialog {} }
     LazyDialog { id: libraries; LibrariesPopup {} }

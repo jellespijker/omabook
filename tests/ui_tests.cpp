@@ -2481,10 +2481,10 @@ private slots:
         QTRY_VERIFY(desk.value("edit", "opened").toBool());
         QCOMPARE(desk.value("editShelf", "currentIndex").toInt(), 3);
         QCOMPARE(desk.value("editStars", "value").toInt(), 4);
-        QVERIFY(desk.value("editPaper", "checked").toBool());
-        desk.find("editPaper")->setProperty("checked", false);
+        QVERIFY(!desk.value("editPaper", "visible").toBool()); // its copies are in its details, not a tick (#395)
+        desk.find("editStars")->setProperty("value", 5);
         QMetaObject::invokeMethod(desk.find("editSave"), "clicked");
-        QTRY_COMPARE(desk.backend->library()->book(book.id)->held(), QString("none"));
+        QTRY_COMPARE(desk.backend->library()->book(book.id)->rating, 5);
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 

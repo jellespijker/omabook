@@ -80,6 +80,8 @@ enum class Code : std::uint16_t {
     NoBooksInside,     // {archive name}
     NoSuchBook,        // {book's number}
     NoSuchCopy,        // {paper copy's number}
+    NotAYear,          // {what was given}: of a paper copy's edition (#395)
+    CopiesHaveDetails, // {book's number}: "no paper copy" said of a book whose copies carry details of their own
     // Lending paper copies (library, #374).
     NoSuchLoan,        // {what was given for it}: none is called so, or more than one starts so
     NoSuchBorrower,    // {name}
@@ -97,6 +99,7 @@ enum class Code : std::uint16_t {
     NotAnIsbn,       // {what was given}
     IsbnUnknown,     // {the ISBN, 13 digits}: no catalog that is on knows it
     IsbnNotLookedUp, // {the ISBN, 13 digits; what the catalogs that could not answer said}
+    IsbnCopyThere,   // {the ISBN, 13 digits; book's number; paper copy's number}: the book has a copy with it
     // A scan's findings settled (library, #398).
     NoSuchScan,         // {scan's number}
     ScanBroughtNoBooks, // {scan's number}: none of its findings made a paper copy that is still there (#386)

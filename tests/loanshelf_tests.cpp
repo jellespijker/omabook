@@ -167,7 +167,7 @@ private slots:
                           "1 of 2 lent out",
                           "Overdue · due " + day(QDate(2026, 3, 5)),
                           "Paper",
-                          "Paper",
+                          "Paper × 2", // the pier's two copies, both at home (#395)
                           "Wishlist"};
         pills.sort();
         QTRY_COMPARE(said(desk, "heldBadgeText"), pills);
@@ -332,7 +332,7 @@ private slots:
         QCOMPARE(lighthouse.first().end, Loan::End::Returned);
         QCOMPARE(lighthouse.first().ended, QDate(2026, 3, 8));
         // Its pill says Paper again.
-        QStringList pills{"1 of 2 lent out", "Overdue · due " + day(QDate(2026, 3, 5)), "Paper", "Paper", "Paper", "Wishlist"};
+        QStringList pills{"1 of 2 lent out", "Overdue · due " + day(QDate(2026, 3, 5)), "Paper", "Paper", "Paper × 2", "Wishlist"};
         pills.sort();
         QTRY_COMPARE(said(desk, "heldBadgeText"), pills);
 

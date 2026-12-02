@@ -137,6 +137,7 @@ modules = [
   "synctakescans", "scanphotosync",
   "loanops",
   "asread", "scansettling",
+  "copyops",
 ]
 
 # The two front ends are peers: neither includes the other. What both need
@@ -161,6 +162,7 @@ modules = [
   "reportdesk",
   "aiupdatedesk",
   "chronologyhistorydesk",
+  "copydesk",
 ]
 
 [layers.app]

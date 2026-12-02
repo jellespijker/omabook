@@ -487,12 +487,12 @@ QList<Tool> coreTools() {
                                                                              : book.finished;
                       if (!finished.isEmpty() && finished != book.finished && !Numbers::day(finished))
                           return Result::fail("\"finished\" must be an ISO date such as 2026-03-01.");
+                      if (const auto paper = BookOps::paperAsTold(*at.library, at.id, arguments.value("paper")); !paper)
+                          return Result::fail(paper.error().text());
                       if (!at.library->setReading(at.id, arguments.contains("status") ? arguments.value("status").toString() : book.shelf,
                                                   arguments.contains("rating") ? arguments.value("rating").toInt() : book.rating,
                                                   finished))
                           return Result::fail("The library can't be written.");
-                      if (arguments.contains("paper"))
-                          at.library->setPaper(at.id, arguments.value("paper").toBool());
                       Graph(*at.library).bookNode(at.id); // its status and stars are in the graph too
                       return Result::ok(brief(*at.library->book(at.id)));
                   }};

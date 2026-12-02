@@ -97,7 +97,7 @@ A book of a kind its plugin keeps the person's own (a notebook, `"private"` in i
 _Avoid_: Hidden book, secret book, personal book
 
 **Paper copy**:
-One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021).
+One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021). A copy carries only what sets it apart from another copy of the same book: its own ISBN, edition, year, publisher and a note, any of which may be left unsaid. It is called by the first of those that names it: its edition, else its note, else "Copy 2" by the order the copies were added (`PaperCopies::nameOf`).
 _Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
 
 **Loan**:

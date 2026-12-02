@@ -331,6 +331,33 @@ private slots:
         QCOMPARE(asked, 2);
     }
 
+    // The ISBN a barcode was read as is the copy's own (#395): of the copy a
+    // new book is made with, and of each further copy of it the scan sees.
+    // It is not the book's: that one is part of what the book is across computers.
+    void theIsbnThatWasReadIsTheCopysOwn() {
+        const QTemporaryDir dir;
+        Library library(dir.filePath("Library"));
+        QVERIFY(library.open());
+        const std::vector<ScanPhoto> photos{plainPhoto(dir, 400)};
+        const Scans::Reader reader = [](const ScanPhoto &) -> std::expected<QList<Scans::Reading>, Failure> {
+            const QRectF where(0.25, 0.25, 0.25, 0.125);
+            return QList<Scans::Reading>{{.area = where, .read = Scans::BarcodeRead{.isbn = lathe}},
+                                         {.area = where, .read = Scans::BarcodeRead{.isbn = dispossessed}},
+                                         {.area = where, .read = Scans::BarcodeRead{.isbn = lathe}}};
+        };
+        const auto ran = ScanPipeline::run(library, photos, reader, scripted);
+        QVERIFY2(ran, qPrintable(Fixtures::whyNot(ran)));
+        QCOMPARE(ran->scan.findings.size(), 3);
+        const QStringList read{lathe, dispossessed, lathe};
+        for (qsizetype at = 0; at < read.size(); ++at) {
+            const auto copy = PaperCopies::copy(library, ran->scan.findings.at(at).copy);
+            QVERIFY(copy);
+            QCOMPARE(copy->toJson().value("isbn").toString(), read.at(at));
+            QCOMPARE(library.book(copy->book)->meta.isbn, QString());
+        }
+        QCOMPARE(library.books().size(), 2);
+    }
+
     void aScanWhosePhotosCannotBeKeptIsNoScan() {
         const QTemporaryDir dir;
         Library library(dir.filePath("Library"));

@@ -2,17 +2,17 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// A book's library cards in its details (#377): one per paper copy it has,
-// named as the lend form names it (LoanWords.copyName), then one for
-// each copy it had that is gone but was lent, so that what became of it is
-// still known. A book never on paper has none, and the section is not shown.
+// The library cards (#377) of the paper copies a book had that are gone but
+// were lent, in its details, so that what became of each is still known. The
+// card of a copy it has is in that copy's row of the copies (#395). A book
+// with no such copy has none, and the section is not shown.
 ColumnLayout {
     id: section
     property var bookId: 0
     readonly property var cards: {
         backend.lending.revision
         backend.revision
-        return bookId > 0 ? backend.lending.cards(bookId) : []
+        return bookId > 0 ? backend.lending.cards(bookId).filter(card => !card.here) : []
     }
     visible: cards.length > 0
     spacing: 8

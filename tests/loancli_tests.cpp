@@ -463,6 +463,31 @@ private slots:
         QVERIFY2(shelf.run({"collections", "add", "Paper", "--rule", "is:paper"}).code == 0, "is:paper stays a rule");
     }
 
+    // "No paper copy" said of a book never takes a copy that is out with it
+    // (#395): refused with who has it, at the command line and for an
+    // agent, before anything else said of the book is changed. A book with
+    // nothing out loses its copies as before.
+    void noPaperCopyIsRefusedOfABookWithACopyLentOut() {
+        const Shelf shelf;
+        QCOMPARE(shelf.lend(shelf.second, "Peter", "2026-03-02").code, 0);
+        const Machine::Ran refused = shelf.run({"set", QString::number(shelf.mechanics), "--paper", "no", "--title", "Lost"});
+        QCOMPARE(refused.code, 1);
+        QVERIFY2(refused.errors.contains("lent out to Peter, since 2026-03-02"), qPrintable(refused.errors));
+        {
+            McpHarness::Server agent(shelf.machine);
+            QVERIFY(agent.failure("book_set_reading", {{"id", shelf.mechanics}, {"paper", false}}).contains("lent out to Peter"));
+            QVERIFY2(agent.noise().isEmpty(), qPrintable(agent.noise().join('\n')));
+        }
+        Library library(shelf.machine.library);
+        QVERIFY(library.open());
+        QCOMPARE(PaperCopies::of(library, shelf.mechanics).size(), 2);
+        QCOMPARE(library.book(shelf.mechanics)->meta.title, QString("Mechanics of Materials"));
+        QCOMPARE(shelf.loans("2026-03-10").value("loans").toArray().first().toObject().value("copy_here").toBool(), true);
+
+        QCOMPARE(shelf.run({"set", QString::number(shelf.statics), "--paper", "no"}).code, 0);
+        QVERIFY(PaperCopies::of(library, shelf.statics).isEmpty());
+    }
+
     // Two books folded into one: the loans of both are loans of the book kept.
     void aMergedBookKeepsTheLoansOfBoth() {
         const Shelf shelf;

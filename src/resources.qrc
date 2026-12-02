@@ -78,6 +78,9 @@
         <file alias="GraphWords.qml">GraphWords.qml</file>
         <file alias="GraphPlaceRow.qml">GraphPlaceRow.qml</file>
         <file alias="StyleSection.qml">StyleSection.qml</file>
+        <file alias="CopiesSection.qml">CopiesSection.qml</file>
+        <file alias="CopyRow.qml">CopyRow.qml</file>
+        <file alias="CopyDialog.qml">CopyDialog.qml</file>
         <file alias="StyleDescribeKey.qml">StyleDescribeKey.qml</file>
         <file alias="Working.qml">Working.qml</file>
         <file alias="StyleWords.qml">StyleWords.qml</file>

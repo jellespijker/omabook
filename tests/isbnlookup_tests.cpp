@@ -273,8 +273,8 @@ private slots:
         const QJsonObject first = server.data("isbn_add", {{"isbn", asked}});
         const qint64 book = first.value("book").toInteger();
 
-        // The same ISBN typed again is a second copy one has, and so is another edition of the book.
-        const QJsonObject second = server.data("isbn_add", {{"isbn", asked}});
+        // The same ISBN again is a second copy only when that is said (#395); another edition of the book is one at once.
+        const QJsonObject second = server.data("isbn_add", {{"isbn", asked}, {"another", true}});
         const QJsonObject third = server.data("isbn_add", {{"isbn", otherEdition}});
         for (const QJsonObject &added : {second, third}) {
             QCOMPARE(added.value("new_book").toBool(), false);
@@ -318,14 +318,103 @@ private slots:
         QCOMPARE(ran.output.trimmed(), "Added book 1 with paper copy 1: The Dispossessed");
         ran = machine.omabook(dry);
         QCOMPARE(ran.output.trimmed(),
-                 "9780306406157\tshelf\tThe Dispossessed\tUrsula K. Le Guin\twould be a paper copy of book 1 (title and authors)");
+                 "9780306406157\tshelf\tThe Dispossessed\tUrsula K. Le Guin\tbook 1 already has a paper copy with this ISBN, copy 1 "
+                 "(--another adds one more)");
         QCOMPARE(copiesOf(server, 1).size(), 1);
+        // The same ISBN again adds nothing and says why (#395), unless another copy is what is meant.
         ran = machine.omabook({"isbn", "0306406152", "--library", machine.library});
+        QCOMPARE(ran.code, 1);
+        QVERIFY2(ran.errors.contains("Book 1 already has a paper copy with the ISBN 9780306406157: copy 1.")
+                     && ran.errors.contains("--another"),
+                 qPrintable(ran.errors));
+        QCOMPARE(copiesOf(server, 1).size(), 1);
+        ran = machine.omabook({"isbn", "0306406152", "--another", "--library", machine.library});
         QCOMPARE(ran.output.trimmed(), "Added paper copy 2 of book 1: The Dispossessed");
         // What is no ISBN fails the command, with the reason on standard error.
         ran = machine.omabook({"isbn", "0306406153", "--library", machine.library});
         QCOMPARE(ran.code, 1);
         QVERIFY2(ran.errors.contains("“0306406153” is not an ISBN"), qPrintable(ran.errors));
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
+    }
+
+    // The ISBN asked for is the copy's, and so are the year and the
+    // publisher the catalog gave: they are the edition's, not the work's, so a
+    // new book has none of the three itself (#395).
+    void theIsbnAskedForAndTheEditionsYearAndPublisherAreTheCopys() {
+        const Machine machine;
+        noRealCatalogs(machine);
+        QVERIFY(catalog(machine, "shelf", {{asked, dispossessed}}));
+        Server server(machine);
+
+        const QJsonObject added = server.data("isbn_add", {{"isbn", "0-306-40615-2"}});
+        const qint64 book = added.value("book").toInteger();
+        const QJsonObject copy = added.value("copy").toObject();
+        QCOMPARE(copy.value("isbn").toString(), asked);
+        QCOMPARE(copy.value("year").toInt(), 1974);
+        QCOMPARE(copy.value("publisher").toString(), "Harper");
+        const QJsonObject listed = server.data("copies_list", {{"book", book}}).value("copies").toArray().first().toObject();
+        QCOMPARE(listed.value("isbn").toString(), asked);
+        QCOMPARE(listed.value("year").toInt(), 1974);
+        QCOMPARE(listed.value("publisher").toString(), "Harper");
+        const QJsonObject details = server.data("book_get", {{"id", book}});
+        QCOMPARE(details.value("isbn").toString(), QString());
+        QCOMPARE(details.value("publisher").toString(), QString());
+        QCOMPARE(details.value("published").toString(), QString());
+        QCOMPARE(details.value("language").toString(), "en");
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
+    }
+
+    // An ISBN the book already has a copy of adds no second copy by itself:
+    // looking it up names the copy, adding says the book has it, and another
+    // copy of the same edition is added when that is asked for (#395).
+    void anIsbnTheBookHasACopyOfAddsNoSecondCopyUnlessAsked() {
+        const Machine machine;
+        noRealCatalogs(machine);
+        QVERIFY(catalog(machine, "shelf", {{asked, dispossessed}}));
+        Server server(machine);
+        const QJsonObject first = server.data("isbn_add", {{"isbn", asked}});
+        const qint64 book = first.value("book").toInteger();
+        const qint64 copy = first.value("copy").toObject().value("id").toInteger();
+
+        const QJsonObject found = server.data("isbn_lookup", {{"isbn", asked}});
+        QCOMPARE(found.value("book").toInteger(), book);
+        QCOMPARE(found.value("copy").toInteger(), copy);
+        const QString why = server.failure("isbn_add", {{"isbn", "0-306-40615-2"}});
+        QVERIFY2(why.contains(u"Book %1 already has a paper copy with the ISBN %2: copy %3."_s.arg(book).arg(asked).arg(copy)),
+                 qPrintable(why));
+        QCOMPARE(copiesOf(server, book), QList<qint64>{copy});
+
+        const QJsonObject second = server.data("isbn_add", {{"isbn", asked}, {"another", true}});
+        QCOMPARE(second.value("book").toInteger(), book);
+        QCOMPARE(second.value("copy").toObject().value("isbn").toString(), asked);
+        QCOMPARE(copiesOf(server, book).size(), 2);
+        QCOMPARE(books(server), 1);
+        QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
+    }
+
+    // A copy's ISBN finds its book: a book the library has under another
+    // title, of which one has the edition with this ISBN, is the book the
+    // catalog's answer is a copy of, whatever the catalog calls it (#395).
+    void aCopysIsbnFindsItsBook() {
+        const Machine machine;
+        noRealCatalogs(machine);
+        QVERIFY(catalog(machine, "shelf", {{asked, dispossessed}}));
+        Server server(machine);
+        const qint64 book =
+            server.data("book_add_entry", {{"title", "De ontheemde"}, {"authors", QJsonArray{"U. K. Le Guin"}}, {"paper", false}})
+                .value("id")
+                .toInteger();
+        const qint64 copy = server.data("copy_add", {{"book", book}, {"isbn", asked}, {"note", "in Dutch"}}).value("id").toInteger();
+        QVERIFY2(book > 0 && copy > 0, qPrintable(server.noise().join('\n')));
+
+        const QJsonObject found = server.data("isbn_lookup", {{"isbn", "0-306-40615-2"}});
+        QCOMPARE(found.value("new_book").toBool(), false);
+        QCOMPARE(found.value("book").toInteger(), book);
+        QCOMPARE(found.value("matched_by").toString(), "an identifier");
+        QCOMPARE(found.value("copy").toInteger(), copy);
+        // The book's own ISBN is still none: the copy's is no detail of the book.
+        QCOMPARE(server.data("book_get", {{"id", book}}).value("isbn").toString(), QString());
+        QCOMPARE(books(server), 1);
         QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
     }
 

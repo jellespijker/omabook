@@ -96,6 +96,20 @@ bool applyCandidate(Library &library, qint64 id, const MetaCandidate &candidate,
 [[nodiscard]] std::expected<void, QString> setIdentifiers(Library &library, qint64 id, const QList<QPair<QString, QString>> &identifiers,
                                                           std::optional<qint64> at = std::nullopt);
 
+// The yes or no of a book's paper copies, as `omabook set --paper`, the
+// tools' "paper" and the window's tick say it (#395): yes of a book with no
+// copy makes its first, and of one with copies changes nothing. No removes
+// the copies it has, each as a single copy is removed (CopyOps::remove), when
+// none carries details of its own and none is lent out; where one does or is,
+// nothing is removed and the answer is why (CopiesHaveDetails, CopyLentOut). `at` stamps what that says of the book's
+// reading (none for now).
+[[nodiscard]] std::expected<void, Failure> setPaper(Library &library, qint64 book, bool paper, std::optional<qint64> at = std::nullopt);
+// Whether "no paper copy" may be said of a book, or why not: asked before
+// anything else of the book is changed along with it.
+[[nodiscard]] std::expected<void, Failure> mayLosePaper(const Library &library, qint64 book);
+// The same as a tool is told it: `told` true or false, and nothing asked when it is neither.
+[[nodiscard]] std::expected<void, Failure> paperAsTold(Library &library, qint64 book, const QJsonValue &told);
+
 // Writes the book's details into its EPUB (Library::writeDetails) when the
 // person asked for that (#74): `asked` is the setting for the command line
 // and the tools (Settings::writeDetails), the edit's own say in the window.

@@ -40,8 +40,9 @@ store, as the year's reading goal and the private books are.
   one and of the new.
 - **Lent out is worked out, never kept**: a copy in the library with an open loan. A loan of a copy that
   is gone is in the history and counts for no book.
-- **Removing a lent copy is refused in `Loans::removeCopy`**, which the command and the tool go through;
-  `PaperCopies::remove` stays unconditional (ADR 0021).
+- **Removing a lent copy is refused in `Loans::removeCopy`**, which `CopyOps::remove`, the one removal
+  of a single copy that the command, the tool and the window go through, calls (ADR 0021);
+  `PaperCopies::remove` stays unconditional.
 - **No day is read from the clock below the front ends.** Overdue is "due before the day asked about".
 - **Personal space only.** `loan` is in the lists of what travels between one's own computers
   (`Replication`, `OpKinds`) and in no list of what a published or shared space takes.

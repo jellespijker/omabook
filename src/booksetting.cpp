@@ -72,6 +72,9 @@ constexpr std::array<std::pair<const char *, Setter>, 10> setters{{
                                                      std::optional<qint64> at) {
     // One write, logged once whole: what a sync gives is taken as one (#243).
     const Library::Batch batch(library);
+    if (options.isSet("paper"))
+        if (const auto paper = BookOps::setPaper(library, book.id, options.value("paper").toLower() == "yes", at); !paper)
+            return paper;
     if (options.isSet("status") || options.isSet("rating") || options.isSet("finished")) {
         const QString status = options.isSet("status") ? options.value("status").toLower() : book.shelf;
         if (!library.setReading(book.id, status == "none" ? QString() : status,
@@ -79,8 +82,13 @@ constexpr std::array<std::pair<const char *, Setter>, 10> setters{{
                                 options.isSet("finished") ? options.value("finished").simplified() : book.finished, at))
             return std::unexpected(Failure(Failure::Code::StatusUnknown));
     }
-    if (options.isSet("paper"))
-        library.setPaper(book.id, options.value("paper").toLower() == "yes", at);
+    return {};
+}
+
+// "No paper copy" of a book whose copies carry details is refused, and before anything of the book changes (#395).
+[[nodiscard]] std::expected<void, Failure> paperOf(const Library &library, qint64 book, const QCommandLineParser &options) {
+    if (options.isSet("paper") && options.value("paper").toLower() != "yes")
+        return BookOps::mayLosePaper(library, book);
     return {};
 }
 
@@ -221,6 +229,8 @@ std::expected<Book, Failure> BookSetting::apply(Library &library, qint64 id, con
         return std::unexpected(Failure(Failure::Code::NoSuchBook, {QString::number(id)}));
     if (const auto finished = finishedOf(options, *book); !finished)
         return std::unexpected(finished.error());
+    if (const auto paper = paperOf(library, id, options); !paper)
+        return std::unexpected(paper.error());
     const auto meta = metaOf(book->meta, options);
     if (!meta)
         return std::unexpected(meta.error());

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCoreApplication>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -11,13 +12,32 @@
 
 class Library;
 
+// What sets one copy apart from another of the same book (#395): the edition
+// it is, and a note of one's own. All of it may be left unsaid. The ISBN is
+// this copy's, the edition one has; the book's own ISBN is another matter,
+// since that one is part of what the book is across computers (ADR 0009).
+struct CopyDetails {
+    QString isbn;    // as its 13 digits
+    QString edition; // as one says it: "6th", "Folio Society"
+    int year = 0;    // the year this edition is of, 0 when unsaid
+    QString publisher;
+    QString note; // "signed", "grandfather's"
+
+    [[nodiscard]] bool isEmpty() const { return *this == CopyDetails{}; }
+    [[nodiscard]] bool operator==(const CopyDetails &) const = default;
+};
+
 // A paper copy: one physical book one has, of a book in the library (GLOSSARY,
 // ADR 0021). It is a record of its own under the book, which stays the record
 // of the work.
 struct PaperCopy {
-    qint64 id = 0;    // its number in this library, which no other copy is ever given
-    qint64 book = 0;  // the book it is a copy of, by its number
-    qint64 added = 0; // seconds since the epoch
+    Q_DECLARE_TR_FUNCTIONS(PaperCopy)
+
+public:
+    qint64 id = 0;       // its number in this library, which no other copy is ever given
+    qint64 book = 0;     // the book it is a copy of, by its number
+    qint64 added = 0;    // seconds since the epoch
+    CopyDetails details; // what sets it apart, as far as that was said
 
     [[nodiscard]] QJsonObject toJson() const;
 };
@@ -52,6 +72,12 @@ void nameMigrated(const Library &library);
 // looks at, and marked for the log. It holds the step before it too, so a
 // library put back one format, as tests do, is brought up to date whole.
 [[nodiscard]] QStringList loggedStep();
+// The step to the format in which a copy carries what sets it apart (52,
+// #395). The columns themselves are not in it: SQL has no way to add a column
+// only where it is missing, and a step can be taken again. withDetails adds
+// them, to a library of any format, before anything reads a copy.
+[[nodiscard]] QStringList detailsStep();
+void withDetails(const Library &library);
 
 // A book's copies, in the order they were added.
 [[nodiscard]] QList<PaperCopy> of(const Library &library, qint64 book);
@@ -69,12 +95,22 @@ void nameMigrated(const Library &library);
 [[nodiscard]] QString firstId(const Library &library, qint64 book);
 // The number here of the copy called so, also of one that is gone; 0 for one never here.
 [[nodiscard]] qint64 numberOf(const Library &library, const QString &globalId);
+// What a copy is called wherever it is shown, by the first thing that sets it
+// apart: its edition, else its note, else "Copy 2" by its place among the
+// book's copies in the order they were added. In the language of the window
+// there, in English on the command line.
+[[nodiscard]] QString nameOf(const Library &library, const PaperCopy &copy);
 
-// Another copy of the book; `at` stamps what is said of the book's reading
-// when this is its first (none for now).
-[[nodiscard]] std::expected<PaperCopy, Failure> add(const Library &library, qint64 book, std::optional<qint64> at = std::nullopt);
-// Removes the copy, whatever else is known of it, and answers what it was.
-[[nodiscard]] std::expected<PaperCopy, Failure> remove(const Library &library, qint64 id);
+// Another copy of the book, with what sets it apart; `at` stamps what is said
+// of the book's reading when this is its first (none for now). An ISBN that
+// is none is refused (NotAnIsbn), and so is a year that is none (NotAYear).
+[[nodiscard]] std::expected<PaperCopy, Failure> add(const Library &library, qint64 book, std::optional<qint64> at = std::nullopt,
+                                                    const CopyDetails &details = {});
+// What sets the copy apart is from now on `details`, all of it; refused as add refuses.
+[[nodiscard]] std::expected<PaperCopy, Failure> change(const Library &library, qint64 id, const CopyDetails &details);
+// Removes the copy, whatever else is known of it, and answers what it was;
+// `at` stamps what is said of the book's reading when this was its last.
+[[nodiscard]] std::expected<PaperCopy, Failure> remove(const Library &library, qint64 id, std::optional<qint64> at = std::nullopt);
 
 // A book as it is said to be where that is no news of its reading: one added
 // as a paper book, and one rebuilt from the change log, which says of a book
@@ -99,6 +135,7 @@ struct Said {
     QString id;
     qint64 book = 0; // the book here it is a copy of
     qint64 added = 0;
+    CopyDetails details;
 };
 // Takes one in: made here when it isn't, under the number it had when it was
 // here before, and else put on the book and at the time said. Whether that

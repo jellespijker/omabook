@@ -1,10 +1,12 @@
 #include "synctakecopies.h"
 
+#include <QList>
 #include <QMap>
 #include <algorithm>
 #include <optional>
 
 #include "changelog.h"
+#include "changelogcopies.h"
 #include "hlc.h"
 #include "papercopies.h"
 #include "spaces.h"
@@ -63,6 +65,22 @@ void fold(ReducedCopy &into, const ReducedCopy &from) {
     return copies;
 }
 
+// The copy as the log says it, of `book`: when it was added, as the log
+// says, else when it was here, else now; and what sets it apart, each field
+// as the log says it, the rest as it is here.
+[[nodiscard]] PaperCopies::Said saidOf(const Taking &taking, const QString &gid, const ReducedCopy &copy, qint64 book,
+                                       const std::optional<PaperCopy> &here) {
+    PaperCopies::Said said{.id = gid,
+                           .book = book,
+                           .added = here ? here->added : Spaces::wallSeconds(taking.library),
+                           .details = here ? here->details : CopyDetails{}};
+    if (const auto added = copy.fields.constFind(u"added"_s); added != copy.fields.cend())
+        said.added = added->value.toLongLong();
+    for (auto field = copy.fields.cbegin(); field != copy.fields.cend(); ++field)
+        ChangeLogCopies::setDetail(said.details, field.key(), field->value);
+    return said;
+}
+
 // One copy, made, moved or removed here as the log says it is.
 void takeCopy(Taking &taking, const QString &gid, const ReducedCopy &copy) {
     const qint64 number = PaperCopies::numberOf(taking.library, gid);
@@ -80,20 +98,16 @@ void takeCopy(Taking &taking, const QString &gid, const ReducedCopy &copy) {
     // One of a book this side doesn't have waits for the book.
     if (book <= 0)
         return;
-    // Added when the log says, else when it was here, else now.
-    const auto added = copy.fields.constFind(u"added"_s);
-    qint64 since = here ? here->added : Spaces::wallSeconds(taking.library);
-    if (added != copy.fields.cend())
-        since = added->value.toLongLong();
+    const PaperCopies::Said said = saidOf(taking, gid, copy, book, here);
     if (!here || here->book != book) {
         taking.count(book, 1);
         if (here)
             taking.count(here->book, -1);
-    } else if (here->added == since) {
+    } else if (here->added == said.added && here->details == said.details) {
         return;
     }
     if (!taking.dryRun)
-        PaperCopies::take(taking.library, {.id = gid, .book = book, .added = since});
+        PaperCopies::take(taking.library, said);
 }
 
 } // namespace
@@ -105,7 +119,15 @@ SyncTakeCopies::Taken SyncTakeCopies::take(Library &library, const Log &log, con
     if (!dryRun)
         batch.emplace(library);
     const QMap<QString, ReducedCopy> copies = copiesHere(taking);
+    // In the order they were said to be added, so a copy made here has its
+    // place among the book's copies where the computer that added it has it:
+    // "Copy 2" there is "Copy 2" here (PaperCopies::nameOf, #395).
+    QList<QMap<QString, ReducedCopy>::const_iterator> inOrder;
     for (auto copy = copies.cbegin(); copy != copies.cend(); ++copy)
+        inOrder << copy;
+    std::ranges::stable_sort(
+        inOrder, [](const auto &one, const auto &other) { return one->fields.value(u"added"_s) < other->fields.value(u"added"_s); });
+    for (const auto &copy : std::as_const(inOrder))
         takeCopy(taking, copy.key(), *copy);
     Taken taken{.changed = {}, .paper = {}, .spoken = taking.spoken};
     for (auto book = taking.before.cbegin(); book != taking.before.cend(); ++book) {

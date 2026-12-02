@@ -8,6 +8,7 @@
 #include <optional>
 #include <tuple>
 
+#include "bookops.h"
 #include "graph.h"
 #include "librarybatch.h"
 #include "numberoptions.h"
@@ -67,8 +68,9 @@ void Backend::saveDetails(qint64 id, const QVariantMap &details) {
             m_library->setReading(id, details.value("shelf", before->shelf).toString(), details.value("rating", before->rating).toInt(),
                                   finished);
         }
-        if (details.contains("paper"))
-            m_library->setPaper(id, details.value("paper").toBool());
+        // The tick is there only for a book with no copy: one with copies has them listed in its details (#395).
+        if (const auto paper = BookOps::paperAsTold(*m_library, id, QJsonValue::fromVariant(details.value("paper"))); !paper)
+            say(paper.error().text());
     }
     // The book's node in the knowledge graph says the same: its status,
     // stars, author, series and tags.

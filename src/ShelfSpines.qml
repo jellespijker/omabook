@@ -298,7 +298,7 @@ FocusScope {
                             percent: spine.book.percent
                             status: spine.book.status
                             held: spine.book.held
-                            bookId: spine.book.bookId
+                            bookId: spine.book.bookId || 0
                             current: true
                             found: {
                                 backend.books.knownRevision

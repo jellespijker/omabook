@@ -1,9 +1,11 @@
 #include "isbnlookup.h"
 
+#include <QRegularExpression>
 #include <algorithm>
 
 #include "bookidentity.h"
 #include "booksetting.h"
+#include "copyops.h"
 #include "library.h"
 
 namespace {
@@ -16,6 +18,17 @@ namespace {
     const auto named = std::ranges::find_if(
         candidates, [&isbn](const MetaCandidate &candidate) { return BookIdentity::isbn13(candidate.meta.isbn) == isbn; });
     return named == candidates.end() ? candidates.first() : *named;
+}
+
+// What the copy made of what was found carries: the ISBN asked for, and the
+// year and the publisher the catalog gave, which are the edition's.
+[[nodiscard]] CopyDetails editionOf(const IsbnLookup::Found &found) {
+    static const QRegularExpression year(QStringLiteral("\\b(\\d{4})\\b"));
+    return {.isbn = found.isbn,
+            .edition = {},
+            .year = year.match(found.candidate.meta.published).captured(1).toInt(),
+            .publisher = found.candidate.meta.publisher,
+            .note = {}};
 }
 
 } // namespace
@@ -32,6 +45,8 @@ QJsonObject IsbnLookup::Found::toJson() const {
         object.insert("book", mine.book);
         object.insert("matched_by", BookMatch::describe(mine.how));
     }
+    if (copy > 0)
+        object.insert("copy", copy);
     return object;
 }
 
@@ -54,6 +69,9 @@ std::expected<IsbnLookup::Found, Failure> IsbnLookup::find(const Library &librar
     BookMeta known = found.candidate.meta;
     known.isbn = *asked;
     found.mine = BookMatch::find(library, {BookMatch::Known{.gid = {}, .meta = known, .identifiers = {}}}).first();
+    for (const PaperCopy &copy : PaperCopies::of(library, found.mine.book))
+        if (found.copy == 0 && copy.details.isbn == *asked)
+            found.copy = copy.id;
     return found;
 }
 
@@ -61,23 +79,33 @@ QJsonObject IsbnLookup::Added::toJson() const {
     return {{"isbn", isbn}, {"book", book}, {"new_book", newBook}, {"copy", copy.toJson()}, {"title", title}};
 }
 
-std::expected<IsbnLookup::Added, Failure> IsbnLookup::add(Library &library, const Found &found) {
+std::expected<IsbnLookup::Added, Failure> IsbnLookup::add(Library &library, const Found &found, Again again) {
+    if (found.copy > 0 && again == Again::No)
+        return std::unexpected(
+            Failure(Failure::Code::IsbnCopyThere, {found.isbn, QString::number(found.mine.book), QString::number(found.copy)}));
+    const CopyDetails edition = editionOf(found);
     if (found.mine.book > 0) {
-        const auto copy = PaperCopies::add(library, found.mine.book);
+        const auto copy = CopyOps::add(library, found.mine.book, CopyOps::Said::of(edition));
         if (!copy)
             return std::unexpected(copy.error());
         const auto book = library.book(found.mine.book);
         return Added{.isbn = found.isbn, .book = copy->book, .newBook = false, .copy = *copy, .title = book ? book->meta.title : QString()};
     }
-    // The ISBN, the catalog's or the one asked for, is not the new book's own.
+    // The ISBN, the catalog's or the one asked for, is not the new book's own, nor are the edition's year and publisher.
     BookMeta meta = found.candidate.meta;
     meta.isbn.clear();
+    meta.published.clear();
+    meta.publisher.clear();
     const auto book = BookSetting::addEntry(library, meta, true, false);
     if (!book)
         return std::unexpected(book.error());
-    const QList<PaperCopy> copies = PaperCopies::of(library, book->id);
+    QList<PaperCopy> copies = PaperCopies::of(library, book->id);
     if (copies.isEmpty())
         return std::unexpected(Failure(Failure::Code::LibraryUnwritable, {QString()}));
+    const auto copy = CopyOps::change(library, copies.first().id, CopyOps::Said::of(edition));
+    if (!copy)
+        return std::unexpected(copy.error());
+    copies.first() = *copy;
     if (found.candidate.coverUrl.isValid()) {
         // Only the picture is taken: a candidate that says nothing else changes nothing else. A cover that
         // can't be had is no reason to say the book was not added.

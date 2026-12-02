@@ -164,6 +164,8 @@ std::expected<void, QString> LibraryMigrations::migrate(Library &library) {
     }
     // A library that still marks its paper books has each mark made a paper
     // copy, and loses the mark (#393, format 49): before any book is read.
+    // And its copies have a place for what sets each apart (#395, format 52).
+    PaperCopies::withDetails(library);
     PaperCopies::fromMarks(library);
     return {};
 }

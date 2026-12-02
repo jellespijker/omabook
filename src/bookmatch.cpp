@@ -6,6 +6,7 @@
 
 #include "curation.h"
 #include "library.h"
+#include "papercopies.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -27,11 +28,19 @@ void bySameFile(const Library &library, const QList<BookMatch::Known> &known, QL
             found[at] = {.book = mine, .how = BookMatch::How::File};
 }
 
-void byIdentifier(const QList<Book> &mine, const QList<BookMatch::Known> &known, QList<BookMatch::Found> &found) {
+// `copies` are the library's paper copies: the ISBN of one names its book
+// here as the book's own does (#395). Here only: it is no part of what pairs
+// a book with one on another computer, which a copy's ISBN never does (ADR 0009).
+void byIdentifier(const QList<Book> &mine, const QList<PaperCopy> &copies, const QList<BookMatch::Known> &known,
+                  QList<BookMatch::Found> &found) {
     QHash<QString, qint64> byKey;
     for (const Book &book : mine)
         for (const QString &key : identifierKeys(book.identifiers, book.meta))
             byKey.insert(key, byKey.value(key, book.id));
+    // After the books' own, so a book that has the ISBN itself goes before one with a copy of it.
+    for (const PaperCopy &copy : copies)
+        for (const QString &key : Library::entryKeys({}, copy.details.isbn, {}, {}))
+            byKey.insert(key, byKey.value(key, copy.book));
     for (qsizetype at = 0; at < known.size(); ++at) {
         if (found.at(at).how != BookMatch::How::None)
             continue;
@@ -81,7 +90,7 @@ QList<BookMatch::Found> BookMatch::find(const Library &library, const QList<Know
     QList<Found> found(known.size());
     bySameFile(library, known, found);
     const QList<Book> mine = library.books();
-    byIdentifier(mine, known, found);
+    byIdentifier(mine, PaperCopies::all(library), known, found);
     byTitleAndAuthors(mine, known, found);
     return found;
 }

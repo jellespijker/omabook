@@ -69,6 +69,13 @@ void syncRowToLog(const Library &library, const PaperCopy &copy, bool baseline, 
     // When it was added is said once: a computer that made the same copy by itself (a book's first) says nothing new.
     if (!ctx.existing.contains(u"added"_s))
         ChangeLogFields::write(ctx, u"added"_s, QString::number(copy.added), hlc);
+    for (const auto &[field, value] : ChangeLogCopies::detailFields(copy.details)) {
+        // Nothing is said of what was never said. What is first said some time after the copy was added is
+        // said now, not then: of two computers that each say it, the later one is heard.
+        const bool unsaid = !ctx.existing.contains(field);
+        if (!unsaid || !value.isEmpty())
+            ChangeLogFields::write(ctx, field, value, unsaid && !baseline ? Spaces::tickHlc(library) : hlc);
+    }
 }
 
 // One removed on purpose: its tombstone, unless it has one or never reached the log.
@@ -82,6 +89,27 @@ void tombstone(const Library &library, const QString &gid) {
 }
 
 } // namespace
+
+QList<std::pair<QString, QString>> ChangeLogCopies::detailFields(const CopyDetails &details) {
+    return {{u"isbn"_s, details.isbn},
+            {u"edition"_s, details.edition},
+            {u"year"_s, details.year > 0 ? QString::number(details.year) : QString()},
+            {u"publisher"_s, details.publisher},
+            {u"note"_s, details.note}};
+}
+
+void ChangeLogCopies::setDetail(CopyDetails &details, const QString &field, const QString &value) {
+    if (field == "isbn"_L1)
+        details.isbn = value;
+    else if (field == "edition"_L1)
+        details.edition = value;
+    else if (field == "year"_L1)
+        details.year = value.toInt();
+    else if (field == "publisher"_L1)
+        details.publisher = value;
+    else if (field == "note"_L1)
+        details.note = value;
+}
 
 void ChangeLogCopies::syncToLog(const Library &library, bool baseline) {
     // Those a library brought up to date was given have no name yet when the log is first written after.
@@ -117,8 +145,12 @@ ChangeLogCopies::Of ChangeLogCopies::of(const Library &library, qint64 book) {
     for (const QString &gid : std::as_const(named)) {
         const ChangeLogFields::Map existing = ChangeLogFields::logged(library, QString(entity), gid);
         // Still of this book, as the latest word of it says, and not removed.
-        if (existing.value(u"book"_s).value == bookGid && !isRemoved(existing))
-            said.copies << PaperCopies::Said{.id = gid, .book = book, .added = existing.value(u"added"_s).value.toLongLong()};
+        if (existing.value(u"book"_s).value != bookGid || isRemoved(existing))
+            continue;
+        PaperCopies::Said copy{.id = gid, .book = book, .added = existing.value(u"added"_s).value.toLongLong(), .details = {}};
+        for (auto field = existing.cbegin(); field != existing.cend(); ++field)
+            setDetail(copy.details, field.key(), field->value);
+        said.copies << copy;
     }
     return said;
 }

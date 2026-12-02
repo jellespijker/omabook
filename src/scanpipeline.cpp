@@ -67,10 +67,15 @@ using Asked = QHash<QString, std::expected<IsbnLookup::Found, Failure>>;
                                                                     const Looked &looked, const QList<qint64> &books) {
     if (std::holds_alternative<ScanDecision::Wait>(outcome))
         return std::nullopt;
+    // A copy of the library's book, or a new book with one: as a book added by its bare ISBN, so the ISBN that
+    // was read is the copy's own, with the edition's year and publisher (#395). Another copy of a book this
+    // scan made is a copy of that book. A barcode seen is a copy one has, also of an ISBN one has a copy with.
+    IsbnLookup::Found found = *looked.found;
     if (const auto *const another = std::get_if<ScanDecision::CopyOfNewBook>(&outcome))
-        return PaperCopies::add(library, books.at(another->first));
-    // A copy of the library's book, or a new book with one: as a book added by its bare ISBN.
-    return IsbnLookup::add(library, *looked.found).transform([](const IsbnLookup::Added &made) { return std::optional(made.copy); });
+        found.mine.book = books.at(another->first);
+    return IsbnLookup::add(library, found, IsbnLookup::Again::Yes).transform([](const IsbnLookup::Added &made) {
+        return std::optional(made.copy);
+    });
 }
 
 } // namespace
@@ -101,8 +106,6 @@ std::expected<ScanPipeline::Ran, Failure> ScanPipeline::run(Library &library, st
         if (!copy)
             return std::unexpected(copy.error());
         books << (*copy ? (*copy)->book : 0);
-        // The ISBN that was read is the copy's own. A copy has no place for
-        // it yet, so it stays on the finding: #395 writes it on the copy here.
         const auto *const waits = std::get_if<ScanDecision::Wait>(&outcome);
         const auto finding = Scans::record(library, {.id = 0,
                                                      .scan = scan->id,

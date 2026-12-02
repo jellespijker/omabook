@@ -3522,5 +3522,30 @@
   "There is no scan %1 in the library.": "Er is geen scan %1 in de bibliotheek.",
   "There is no finding %1 in the library.": "Er is geen vondst %1 in de bibliotheek.",
   "Finding %1 does not wait for an answer: it was added or dismissed already.": "Vondst %1 wacht niet op een antwoord: ze is al toegevoegd of verworpen.",
-  "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "Scan %1 bracht geen boeken om in te delen: geen van zijn vondsten leverde een papieren exemplaar op dat nog in de bibliotheek staat."
+  "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "Scan %1 bracht geen boeken om in te delen: geen van zijn vondsten leverde een papieren exemplaar op dat nog in de bibliotheek staat.",
+  "%Ln paper copies": {
+    "one": "%Ln papieren exemplaar",
+    "other": "%Ln papieren exemplaren"
+  },
+  "A book's details list the paper copies you have of it, each with its edition, ISBN and a note of your own. {library.copy_add} adds one, and the Paper mark on a cover says how many there are.": "De details van een boek tonen de papieren exemplaren die je ervan hebt, elk met zijn editie, ISBN en een eigen notitie. {library.copy_add} voegt er een toe, en het merkje Papier op een omslag zegt hoeveel het er zijn.",
+  "A paper copy": "Een papieren exemplaar",
+  "Add Another Copy": "Nog een exemplaar toevoegen",
+  "Add a Paper Copy": "Papieren exemplaar toevoegen",
+  "Add a paper copy of the selected book": "Een papieren exemplaar van het geselecteerde boek toevoegen",
+  "Book %2 already has a paper copy with the ISBN %1: copy %3. Nothing was added.": "Boek %2 heeft al een papieren exemplaar met het ISBN %1: exemplaar %3. Er is niets toegevoegd.",
+  "Change the paper copy %1": "Het papieren exemplaar %1 wijzigen",
+  "Edition (6th, Folio Society)": "Editie (6e, Folio Society)",
+  "Every paper copy of a book": "Elk papieren exemplaar van een boek",
+  "ISBN %1": "ISBN %1",
+  "ISBN of this copy": "ISBN van dit exemplaar",
+  "Note (signed, grandfather's)": "Notitie (gesigneerd, van opa)",
+  "On my shelf. Its paper copies are added and removed in the book's details.": "In mijn kast. De papieren exemplaren voeg je toe en verwijder je in de details van het boek.",
+  "Paper copy: %1": "Papieren exemplaar: %1",
+  "Paper × %1": "Papier × %1",
+  "Publisher of this edition": "Uitgever van deze editie",
+  "Remove This Copy": "Dit exemplaar verwijderen",
+  "The paper copies of book %1 have details of their own, so they are not removed all at once. Remove each by itself.": "De papieren exemplaren van boek %1 hebben eigen details en worden daarom niet allemaal tegelijk verwijderd. Verwijder ze elk afzonderlijk.",
+  "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "Wat dit exemplaar onderscheidt van een ander van hetzelfde boek. Laat leeg wat je niet weet: het exemplaar wordt genoemd naar zijn editie, of anders zijn notitie.",
+  "Year of this edition": "Jaar van deze editie",
+  "“%1” is not a year.": "“%1” is geen jaartal."
 }

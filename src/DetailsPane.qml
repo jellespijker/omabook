@@ -16,6 +16,12 @@ Item {
         backend.lending.revision
         return hasBook && (book.held === "paper" || book.held === "both") ? backend.lending.copies(book.bookId) : []
     }
+    // Its library cards (LendingDesk.cards), one in each copy's row.
+    readonly property var cards: {
+        backend.lending.revision
+        backend.revision
+        return hasBook && !launcher ? backend.lending.cards(book.bookId) : []
+    }
     GraphWords { id: graphWords }
 
     Rectangle {
@@ -320,6 +326,23 @@ Item {
                 wrapMode: Text.Wrap
                 color: theme.colors.muted
                 text: devices.busy ? qsTr("Sending…") : devices.status
+            }
+            CopiesSection {
+                objectName: "detailsCopies"
+                Layout.fillWidth: true
+                bookId: pane.hasBook && !pane.launcher ? pane.book.bookId : 0
+                // Each copy with its library card (#377): its loans, and lending it and taking it back.
+                row: CopyRow {
+                    id: copyRow
+                    LibraryCard {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        card: pane.cards.find(card => card.here && card.copy === copyRow.copy.id) || ({})
+                        visible: card.here === true
+                        bookId: pane.book.bookId
+                        name: copyRow.copy.name || ""
+                    }
+                }
             }
             // The collections there are, those the book is in filled in: a
             // tap puts it in or takes it out, by hand, whatever the rule.

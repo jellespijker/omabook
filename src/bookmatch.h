@@ -16,7 +16,8 @@ class Library;
 // 1. the same file: a book with a file has its smallest file's hash in its
 //    global id, so the same id here is the same file;
 // 2. a name it has elsewhere (Goodreads, Open Library, Calibre) or its ISBN,
-//    as a sync finds a book that has no file (Library::entryKeys);
+//    as a sync finds a book that has no file (Library::entryKeys), or the
+//    ISBN of one of its paper copies, the edition one has of it (#395);
 // 3. its title and authors, as the tidy finds a duplicate
 //    (Curation::duplicates), of its sure matches only: one found only once a
 //    subtitle is set aside is no match.

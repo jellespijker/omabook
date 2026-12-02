@@ -131,7 +131,13 @@ struct Correction {
 // Removing a paper copy, which PaperCopies does whatever is known of it: one
 // that is lent out is refused here, with the loan named, unless told to go
 // ahead. Its loans stay either way, the open one open until it is ended.
+// `at` stamps the removal as PaperCopies::remove does. Front ends remove a
+// copy through CopyOps::remove, which comes here (#395).
 enum class Lent : std::uint8_t { Refuse, RemoveAnyway };
-[[nodiscard]] std::expected<PaperCopy, Failure> removeCopy(const Library &library, qint64 copy, Lent lent = Lent::Refuse);
+[[nodiscard]] std::expected<PaperCopy, Failure> removeCopy(const Library &library, qint64 copy, Lent lent = Lent::Refuse,
+                                                           std::optional<qint64> at = std::nullopt);
+// Whether removeCopy would remove the copy, or why not (CopyLentOut): asked
+// before anything is removed of a book whose copies all go at once.
+[[nodiscard]] std::expected<void, Failure> mayRemoveCopy(const Library &library, qint64 copy, Lent lent = Lent::Refuse);
 
 } // namespace Loans

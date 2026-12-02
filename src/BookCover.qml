@@ -19,12 +19,17 @@ Item {
     // wish), "digital" or nothing.
     property string status
     property string held
+    // The book's number, for the corner to say how much of it is lent out (#376), or how many paper copies there
+    // are of it when there are several (#395); 0 where that isn't shown.
+    property var bookId: 0
+    readonly property int copies: {
+        backend.revision
+        return bookId > 0 && (held === "paper" || held === "both") ? backend.copies.count(bookId) : 0
+    }
     readonly property bool wish: held === "none"
     readonly property bool launcher: held === "launcher"
     // What found it (BookListModel::knownFor), when the search found it by what is known.
     property var found: ({})
-    // The book's number, for how much of it is lent out (#376); 0 where that isn't shown.
-    property var bookId: 0
     // Its LendingDesk summary, of a paper book: the pill says it in place of "Paper".
     readonly property var loan: {
         backend.lending.revision
@@ -160,10 +165,13 @@ Item {
             objectName: "heldBadgeText"
             anchors.centerIn: parent
             width: Math.min(implicitWidth, parent.width - 12)
+            // What is lent out while a copy is out (#376), else "Paper", and "Paper × 2" of a book one has two copies of.
             text: {
                 translator.language
                 const lent = loanWords.pill(tile.loan)
-                return tile.wish ? qsTr("Wishlist") : lent !== "" ? lent : tile.held === "paper" || tile.held === "both" ? qsTr("Paper") : ""
+                return tile.wish ? qsTr("Wishlist") : lent !== "" ? lent
+                     : tile.copies > 1 ? qsTr("Paper × %1").arg(tile.copies.toLocaleString(Qt.locale(), 'f', 0))
+                     : tile.held === "paper" || tile.held === "both" ? qsTr("Paper") : ""
             }
             color: parent.warns ? backend.books.inkOn(theme.colors.orange) : theme.foreground
             elide: Text.ElideRight

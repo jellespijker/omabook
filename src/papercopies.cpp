@@ -3,9 +3,11 @@
 #include <QSqlQuery>
 #include <QUuid>
 #include <QVariant>
+#include <array>
 #include <tuple>
 #include <utility>
 
+#include "bookidentity.h"
 #include "changelog.h"
 #include "changelogcopies.h"
 #include "hlc.h"
@@ -19,8 +21,48 @@ namespace {
 // What a copy is in `global_ids`, and in the change log.
 [[nodiscard]] QString entity() { return u"copy"_s; }
 
+// A copy's columns, in the order copyFrom reads them.
+constexpr auto columns = "id, book_id, added, isbn, edition, year, publisher, note"_L1;
+// What sets a copy apart, each a column of its own, with what a column says when nothing was said.
+constexpr std::array detailColumns{
+    std::pair{"isbn"_L1, "TEXT NOT NULL DEFAULT ''"_L1}, std::pair{"edition"_L1, "TEXT NOT NULL DEFAULT ''"_L1},
+    std::pair{"year"_L1, "INTEGER NOT NULL DEFAULT 0"_L1}, std::pair{"publisher"_L1, "TEXT NOT NULL DEFAULT ''"_L1},
+    std::pair{"note"_L1, "TEXT NOT NULL DEFAULT ''"_L1}};
+constexpr int latestYear = 9999;
+
 [[nodiscard]] PaperCopy copyFrom(const QSqlQuery &row) {
-    return {.id = row.value(0).toLongLong(), .book = row.value(1).toLongLong(), .added = row.value(2).toLongLong()};
+    return {.id = row.value(0).toLongLong(),
+            .book = row.value(1).toLongLong(),
+            .added = row.value(2).toLongLong(),
+            .details = {.isbn = row.value(3).toString(),
+                        .edition = row.value(4).toString(),
+                        .year = row.value(5).toInt(),
+                        .publisher = row.value(6).toString(),
+                        .note = row.value(7).toString()}};
+}
+
+// The details as they are kept: the ISBN as its 13 digits, the words without
+// the blanks around them. Refused when the ISBN or the year is none.
+[[nodiscard]] std::expected<CopyDetails, Failure> kept(const CopyDetails &details) {
+    CopyDetails tidy{.isbn = details.isbn.simplified(),
+                     .edition = details.edition.simplified(),
+                     .year = details.year,
+                     .publisher = details.publisher.simplified(),
+                     .note = details.note.simplified()};
+    if (!tidy.isbn.isEmpty()) {
+        const auto isbn = BookIdentity::isbn13(tidy.isbn);
+        if (!isbn)
+            return std::unexpected(Failure(Failure::Code::NotAnIsbn, {tidy.isbn}));
+        tidy.isbn = *isbn;
+    }
+    if (tidy.year < 0 || tidy.year > latestYear)
+        return std::unexpected(Failure(Failure::Code::NotAYear, {QString::number(tidy.year)}));
+    return tidy;
+}
+
+// The values of a copy's columns after its number: its book, when it was added, and its details.
+[[nodiscard]] QVariantList valuesOf(qint64 book, qint64 added, const CopyDetails &details) {
+    return {book, added, details.isbn, details.edition, details.year, details.publisher, details.note};
 }
 
 [[nodiscard]] bool isPaper(const Library &library, qint64 book) {
@@ -49,9 +91,11 @@ void stamp(const Library &library, qint64 book, std::optional<qint64> at) {
 }
 
 // A copy of the book, written and named; `first` when the book had none.
-[[nodiscard]] std::expected<PaperCopy, Failure> made(const Library &library, qint64 book, bool first) {
-    PaperCopy copy{.book = book, .added = Spaces::wallSeconds(library)};
-    const auto id = ChangeLog::insert(library, u"INSERT INTO paper_copies (book_id, added) VALUES (?, ?)"_s, {book, copy.added});
+[[nodiscard]] std::expected<PaperCopy, Failure> made(const Library &library, qint64 book, bool first, const CopyDetails &details = {}) {
+    PaperCopy copy{.book = book, .added = Spaces::wallSeconds(library), .details = details};
+    const auto id = ChangeLog::insert(
+        library, u"INSERT INTO paper_copies (book_id, added, isbn, edition, year, publisher, note) VALUES (?, ?, ?, ?, ?, ?, ?)"_s,
+        valuesOf(book, copy.added, details));
     if (!id)
         return std::unexpected(Failure(Failure::Code::LibraryUnwritable, {id.error()}));
     copy.id = *id;
@@ -68,7 +112,16 @@ void sayRemoved(const Library &library, qint64 id) {
 
 } // namespace
 
-QJsonObject PaperCopy::toJson() const { return {{"id", id}, {"book", book}, {"added", added}}; }
+QJsonObject PaperCopy::toJson() const {
+    return {{"id", id},
+            {"book", book},
+            {"added", added},
+            {"isbn", details.isbn},
+            {"edition", details.edition},
+            {"year", details.year},
+            {"publisher", details.publisher},
+            {"note", details.note}};
+}
 
 QStringList PaperCopies::step() {
     // What can be taken again by a library that has it, as every step: the
@@ -91,6 +144,17 @@ QStringList PaperCopies::loggedStep() {
     return statements << QString(counted);
 }
 
+QStringList PaperCopies::detailsStep() { return {}; }
+
+void PaperCopies::withDetails(const Library &library) {
+    QStringList there;
+    for (QSqlQuery column = ChangeLog::query(library, u"SELECT name FROM pragma_table_info('paper_copies')"_s); column.next();)
+        there << column.value(0).toString();
+    for (const auto &[name, kind] : detailColumns)
+        if (!there.isEmpty() && !there.contains(name))
+            ChangeLog::exec(library, u"ALTER TABLE paper_copies ADD COLUMN %1 %2"_s.arg(name, kind));
+}
+
 void PaperCopies::fromMarks(const Library &library) {
     if (!ChangeLog::query(library, u"SELECT 1 FROM pragma_table_info('books') WHERE name = 'paper'"_s).next())
         return;
@@ -102,8 +166,8 @@ void PaperCopies::fromMarks(const Library &library) {
 void PaperCopies::nameMigrated(const Library &library) {
     QList<PaperCopy> unnamed;
     for (QSqlQuery row = ChangeLog::query(library,
-                                          u"SELECT id, book_id, added FROM paper_copies WHERE id NOT IN "
-                                          "(SELECT local_id FROM global_ids WHERE entity = ?) ORDER BY id"_s,
+                                          u"SELECT %1 FROM paper_copies WHERE id NOT IN "
+                                          "(SELECT local_id FROM global_ids WHERE entity = ?) ORDER BY id"_s.arg(columns),
                                           {entity()});
          row.next();)
         unnamed << copyFrom(row);
@@ -114,7 +178,7 @@ void PaperCopies::nameMigrated(const Library &library) {
 
 QList<PaperCopy> PaperCopies::of(const Library &library, qint64 book) {
     QList<PaperCopy> copies;
-    for (QSqlQuery row = ChangeLog::query(library, u"SELECT id, book_id, added FROM paper_copies WHERE book_id = ? ORDER BY id"_s, {book});
+    for (QSqlQuery row = ChangeLog::query(library, u"SELECT %1 FROM paper_copies WHERE book_id = ? ORDER BY id"_s.arg(columns), {book});
          row.next();)
         copies << copyFrom(row);
     return copies;
@@ -122,13 +186,13 @@ QList<PaperCopy> PaperCopies::of(const Library &library, qint64 book) {
 
 QList<PaperCopy> PaperCopies::all(const Library &library) {
     QList<PaperCopy> copies;
-    for (QSqlQuery row = ChangeLog::query(library, u"SELECT id, book_id, added FROM paper_copies ORDER BY id"_s); row.next();)
+    for (QSqlQuery row = ChangeLog::query(library, u"SELECT %1 FROM paper_copies ORDER BY id"_s.arg(columns)); row.next();)
         copies << copyFrom(row);
     return copies;
 }
 
 std::optional<PaperCopy> PaperCopies::copy(const Library &library, qint64 id) {
-    QSqlQuery row = ChangeLog::query(library, u"SELECT id, book_id, added FROM paper_copies WHERE id = ?"_s, {id});
+    QSqlQuery row = ChangeLog::query(library, u"SELECT %1 FROM paper_copies WHERE id = ?"_s.arg(columns), {id});
     return row.next() ? std::optional(copyFrom(row)) : std::nullopt;
 }
 
@@ -141,7 +205,22 @@ QString PaperCopies::firstId(const Library &library, qint64 book) {
 
 qint64 PaperCopies::numberOf(const Library &library, const QString &globalId) { return Spaces::localId(library, entity(), globalId); }
 
-std::expected<PaperCopy, Failure> PaperCopies::add(const Library &library, qint64 book, std::optional<qint64> at) {
+QString PaperCopies::nameOf(const Library &library, const PaperCopy &copy) {
+    if (!copy.details.edition.isEmpty())
+        return copy.details.edition;
+    if (!copy.details.note.isEmpty())
+        return copy.details.note;
+    // Where it stands comes here, before its place among the copies, once a copy stands somewhere (#396).
+    QSqlQuery before = ChangeLog::query(library, u"SELECT COUNT(*) FROM paper_copies WHERE book_id = ? AND id < ?"_s, {copy.book, copy.id});
+    // "Copy 2"
+    return PaperCopy::tr("Copy %1").arg(before.next() ? before.value(0).toLongLong() + 1 : 1);
+}
+
+std::expected<PaperCopy, Failure> PaperCopies::add(const Library &library, qint64 book, std::optional<qint64> at,
+                                                   const CopyDetails &details) {
+    const auto said = kept(details);
+    if (!said)
+        return std::unexpected(said.error());
     // The book's first copy or not is read before it is written: at once.
     const Library::Batch batch(library);
     if (!batch.begun())
@@ -149,13 +228,32 @@ std::expected<PaperCopy, Failure> PaperCopies::add(const Library &library, qint6
     if (!library.book(book))
         return std::unexpected(Failure(Failure::Code::NoSuchBook, {QString::number(book)}));
     const bool first = !isPaper(library, book);
-    auto copy = made(library, book, first);
+    auto copy = made(library, book, first, *said);
     if (copy && first)
         stamp(library, book, at);
     return copy;
 }
 
-std::expected<PaperCopy, Failure> PaperCopies::remove(const Library &library, qint64 id) {
+std::expected<PaperCopy, Failure> PaperCopies::change(const Library &library, qint64 id, const CopyDetails &details) {
+    const auto said = kept(details);
+    if (!said)
+        return std::unexpected(said.error());
+    const Library::Batch batch(library);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    auto found = copy(library, id);
+    if (!found)
+        return std::unexpected(Failure(Failure::Code::NoSuchCopy, {QString::number(id)}));
+    if (found->details == *said)
+        return *found;
+    if (!ChangeLog::exec(library, u"UPDATE paper_copies SET isbn = ?, edition = ?, year = ?, publisher = ?, note = ? WHERE id = ?"_s,
+                         {said->isbn, said->edition, said->year, said->publisher, said->note, id}))
+        return std::unexpected(Failure(Failure::Code::LibraryUnwritable, {QString()}));
+    found->details = *said;
+    return *found;
+}
+
+std::expected<PaperCopy, Failure> PaperCopies::remove(const Library &library, qint64 id, std::optional<qint64> at) {
     const Library::Batch batch(library);
     if (!batch.begun())
         return std::unexpected(Failure(Failure::Code::LibraryBusy));
@@ -166,7 +264,7 @@ std::expected<PaperCopy, Failure> PaperCopies::remove(const Library &library, qi
         return std::unexpected(Failure(Failure::Code::LibraryUnwritable, {QString()}));
     sayRemoved(library, id);
     if (!isPaper(library, found->book))
-        stamp(library, found->book, std::nullopt);
+        stamp(library, found->book, at);
     return *found;
 }
 
@@ -201,15 +299,21 @@ void PaperCopies::carry(const Library &library, qint64 keep, qint64 other) {
 
 bool PaperCopies::take(const Library &library, const Said &said) {
     const qint64 number = numberOf(library, said.id);
+    const QVariantList values = valuesOf(said.book, said.added, said.details);
     if (const auto here = number > 0 ? copy(library, number) : std::nullopt)
-        return (here->book != said.book || here->added != said.added)
-               && ChangeLog::exec(library, u"UPDATE paper_copies SET book_id = ?, added = ? WHERE id = ?"_s,
-                                  {said.book, said.added, number});
+        return (here->book != said.book || here->added != said.added || here->details != said.details)
+               && ChangeLog::exec(library,
+                                  u"UPDATE paper_copies SET book_id = ?, added = ?, isbn = ?, edition = ?, year = ?, publisher = ?, "
+                                  "note = ? WHERE id = ?"_s,
+                                  values + QVariantList{number});
     // One that was here before (its book was removed here, say) lives again as the copy it was.
     if (number > 0)
-        return ChangeLog::exec(library, u"INSERT INTO paper_copies (id, book_id, added) VALUES (?, ?, ?)"_s,
-                               {number, said.book, said.added});
-    const auto id = ChangeLog::insert(library, u"INSERT INTO paper_copies (book_id, added) VALUES (?, ?)"_s, {said.book, said.added});
+        return ChangeLog::exec(
+            library,
+            u"INSERT INTO paper_copies (id, book_id, added, isbn, edition, year, publisher, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
+            QVariantList{number} + values);
+    const auto id = ChangeLog::insert(
+        library, u"INSERT INTO paper_copies (book_id, added, isbn, edition, year, publisher, note) VALUES (?, ?, ?, ?, ?, ?, ?)"_s, values);
     if (id)
         Spaces::setGlobalId(library, entity(), *id, said.id);
     return id.has_value();

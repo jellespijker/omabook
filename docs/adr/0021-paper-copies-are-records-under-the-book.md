@@ -4,7 +4,7 @@
 - Date: 2026-12-02
 - Builds on: [ADR 0001](0001-owned-spaces-and-replicated-logs.md) (the change log),
   [ADR 0009](0009-a-book-is-paired-by-its-global-id.md) (a book's identity across computers)
-- Served by: #394 (copies in the change log, below), #395 (edition details and a note), #396 (spots), and the
+- Served by: #394 (copies in the change log, below), #395 (edition details and a note, below), #396 (spots), and the
   lending of copies, specified apart
 
 ## Context
@@ -18,9 +18,9 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
 
 - **A paper copy is a record of its own under the book** (`PaperCopies`, the table `paper_copies`). The
   book stays the record of the work: title, authors, collections, tags, reading. A copy carries only what
-  differs between two physical books of it; with this decision that is nothing yet, and its edition
-  details, note and spot come with their own tickets. A book has any number of copies beside any number
-  of files.
+  differs between two physical books of it: its own ISBN, edition, year, publisher and a note (#395),
+  any of which may be left unsaid; its spot comes with its own ticket. A book has any number of copies
+  beside any number of files.
 - **There is no edition level** between a book and its copies. Two editions of a work are one book with a
   copy each; a file and a paper copy of different editions are one book; a translation is another book,
   since its title and language differ.
@@ -46,7 +46,34 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
 - **The yes or no stays as a way of speaking, not as a truth.** `omabook add --paper`, `omabook set
   --paper yes|no`, the tools' `paper` and the window's tick say "has a paper copy": yes of a book with no
   copy makes one, no removes the copies it has. Those are also what a sync with a computer from before
-  the change log runs here.
+  the change log runs here. Since #395 the no is refused of a book of which a copy carries details (below).
+
+## What a copy carries, and what it is called (#395)
+
+- **A copy's details are its own, and all optional**: `isbn` (kept as 13 digits), `edition`, `year`,
+  `publisher`, `note`. They are columns of the copy and fields of its entity in the change log, each the
+  latest written winning; one written after the copy was removed elsewhere is news of the copy, as any
+  field of it is. The library's format is 52.
+- **One function says what a copy is called** (`PaperCopies::nameOf`), for every front end: its edition,
+  else its note, else its spot once a copy has one (#396), else "Copy 2" by its place among the book's
+  copies in the order they were added. Nobody labels copies.
+- **A copy's ISBN finds its book, and pairs nothing.** `BookMatch` (a bare ISBN looked up, a barcode
+  scanned) finds a book by the ISBN of one of its copies as by the book's own. It is no entry key of the
+  book and no part of its global id: two books on two computers are never paired by what their copies
+  carry (ADR 0009). A book added by its bare ISBN therefore has the ISBN, and the year and publisher the
+  catalog gave, on its copy, and none of the three itself.
+- **A single copy is added, changed and removed by one operation each** (`CopyOps`), which the command,
+  the tools and the window call. `PaperCopies::remove` stays unconditional; what is built on copies and
+  must refuse a removal does so in `CopyOps::remove`, which removes through `Loans::removeCopy`: a copy
+  that is lent out is refused unless the caller passes the go-ahead (`--lent`, `lent`; ADR 0022).
+- **"No paper copy" does not wipe what was said of a copy.** The yes or no of a book (`BookOps::setPaper`)
+  removes its copies, each by `CopyOps::remove`, only while none carries details and none is lent out;
+  where one does or is it is refused (`CopiesHaveDetails`, `CopyLentOut`) before anything else of the
+  book changes. The window's tick is shown
+  only for a book with no copy, which it gives its first; a book with copies has them listed in its
+  details, where each is removed by itself. Considered and not taken: removing only the copies without
+  details (a "no" that leaves the book paper says something false), and asking for a force flag (the
+  single removal is already the way, and it is the one a loan can refuse).
 
 ## The change log and other computers
 

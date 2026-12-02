@@ -32,6 +32,8 @@ AppPopup {
     property string noDay: ""
     // Whether Save was asked for a book with no title (#235), until one is typed.
     property bool noTitle: false
+    // Whether the book has paper copies: they are listed, added and removed in its details, not ticked here (#395).
+    readonly property bool hasCopies: bookId > 0 && before.paper === true
     readonly property var texts: ({
         title: title, authors: authors, series: series, seriesIndex: number, tags: tags, publisher: publisher,
         published: published, language: language, isbn: isbn, description: description, finished: finished
@@ -57,7 +59,8 @@ AppPopup {
     }
     // What the controls say, and putting some fields into them.
     function typed() {
-        const values = { shelf: shelves[shelf.currentIndex], rating: stars.value, paper: paper.checked }
+        // A book that has copies stays as it is here, whatever the tick out of sight says.
+        const values = { shelf: shelves[shelf.currentIndex], rating: stars.value, paper: hasCopies || paper.checked }
         for (const key in texts)
             values[key] = texts[key].text
         return values
@@ -283,7 +286,15 @@ AppPopup {
                 }
             }
             TextField { id: finished; objectName: "editFinished"; Layout.fillWidth: true; placeholderText: qsTr("Finished on (2026-03-01)"); Material.roundedScale: theme.radius; onAccepted: dialog.save() }
-            CheckBox { id: paper; objectName: "editPaper"; text: qsTr("On my shelf") }
+            CheckBox { id: paper; objectName: "editPaper"; visible: !dialog.hasCopies; text: qsTr("On my shelf") }
+            Label {
+                objectName: "editCopiesHint"
+                visible: dialog.hasCopies
+                Layout.fillWidth: true
+                text: qsTr("On my shelf. Its paper copies are added and removed in the book's details.")
+                color: theme.colors.muted
+                wrapMode: Text.Wrap
+            }
         }
         ScrollView {
             Layout.fillWidth: true

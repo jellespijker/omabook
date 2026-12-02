@@ -453,12 +453,18 @@ QHash<qint64, LoanSummary> Loans::summaries(const Library &library, QDate day) {
     return summaries;
 }
 
-std::expected<PaperCopy, Failure> Loans::removeCopy(const Library &library, qint64 copy, Lent lent) {
+std::expected<void, Failure> Loans::mayRemoveCopy(const Library &library, qint64 copy, Lent lent) {
+    if (const auto open = lent == Lent::Refuse ? openOf(all(library), copy) : std::nullopt)
+        return failed(Failure::Code::CopyLentOut, {QString::number(copy), open->borrower, saidOf(open->lent)});
+    return {};
+}
+
+std::expected<PaperCopy, Failure> Loans::removeCopy(const Library &library, qint64 copy, Lent lent, std::optional<qint64> at) {
     // At once: that the copy is not out is read before it is removed.
     const Library::Batch batch(library, Library::Batch::Lock::AtOnce);
     if (!batch.begun())
         return failed(Failure::Code::LibraryBusy);
-    if (const auto open = lent == Lent::Refuse ? openOf(all(library), copy) : std::nullopt)
-        return failed(Failure::Code::CopyLentOut, {QString::number(copy), open->borrower, saidOf(open->lent)});
-    return PaperCopies::remove(library, copy);
+    if (const auto may = mayRemoveCopy(library, copy, lent); !may)
+        return std::unexpected(may.error());
+    return PaperCopies::remove(library, copy, at);
 }

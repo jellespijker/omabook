@@ -20,7 +20,9 @@
 #include "annotationcontext.h"
 #include "calibreplugin.h"
 #include "converter.h"
+#include "copyops.h"
 #include "formats.h"
+#include "loans.h"
 #include "plugins.h"
 #include "prompts.h"
 #include "scriptplugins.h"
@@ -417,4 +419,40 @@ std::expected<void, Failure> BookOps::writeDetailsWhenAsked(Library &library, qi
     if (!book || !book->formats.contains(QStringLiteral("epub")))
         return {};
     return library.writeDetails(id).transform([](const Library::DetailsWritten &) {});
+}
+
+// The yes or no of a book, as `omabook set --paper`, the tools' "paper" and
+// the window's tick say it. Yes of a book with no copy makes one. No removes
+// the copies it has, one by one, when none of them carries anything of its
+// own or is lent out; where one does or is, nothing is removed and the answer
+// is why (CopiesHaveDetails, CopyLentOut): what was said of a copy is not
+// lost to a tick, nor a copy someone has.
+std::expected<void, Failure> BookOps::setPaper(Library &library, qint64 book, bool paper, std::optional<qint64> at) {
+    const Library::Batch batch(library);
+    if (paper) {
+        if (!library.setPaper(book, true, at))
+            return std::unexpected(Failure(Failure::Code::LibraryUnwritable, {QString()}));
+        return {};
+    }
+    if (const auto may = mayLosePaper(library, book); !may)
+        return may;
+    for (const PaperCopy &copy : PaperCopies::of(library, book))
+        if (const auto removed = CopyOps::remove(library, copy.id, Loans::Lent::Refuse, at); !removed)
+            return std::unexpected(removed.error());
+    return {};
+}
+
+std::expected<void, Failure> BookOps::mayLosePaper(const Library &library, qint64 book) {
+    const QList<PaperCopy> copies = PaperCopies::of(library, book);
+    if (std::ranges::any_of(copies, [](const PaperCopy &copy) { return !copy.details.isEmpty(); }))
+        return std::unexpected(Failure(Failure::Code::CopiesHaveDetails, {QString::number(book)}));
+    // Nor a copy that is lent out: it goes only by itself, when told to (#374).
+    for (const PaperCopy &copy : copies)
+        if (const auto may = Loans::mayRemoveCopy(library, copy.id); !may)
+            return may;
+    return {};
+}
+
+std::expected<void, Failure> BookOps::paperAsTold(Library &library, qint64 book, const QJsonValue &told) {
+    return told.isBool() ? setPaper(library, book, told.toBool()) : std::expected<void, Failure>{};
 }

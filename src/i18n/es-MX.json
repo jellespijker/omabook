@@ -3654,5 +3654,31 @@
   "There is no scan %1 in the library.": "No hay ningún escaneo %1 en la biblioteca.",
   "There is no finding %1 in the library.": "No hay ningún hallazgo %1 en la biblioteca.",
   "Finding %1 does not wait for an answer: it was added or dismissed already.": "El hallazgo %1 no espera respuesta: ya se agregó o se descartó.",
-  "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "El escaneo %1 no trajo libros para clasificar: ninguno de sus hallazgos dio un ejemplar en papel que siga en la biblioteca."
+  "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "El escaneo %1 no trajo libros para clasificar: ninguno de sus hallazgos dio un ejemplar en papel que siga en la biblioteca.",
+  "%Ln paper copies": {
+    "many": "%Ln ejemplares en papel",
+    "one": "%Ln ejemplar en papel",
+    "other": "%Ln ejemplares en papel"
+  },
+  "A book's details list the paper copies you have of it, each with its edition, ISBN and a note of your own. {library.copy_add} adds one, and the Paper mark on a cover says how many there are.": "Los detalles de un libro enumeran los ejemplares en papel que tienes de él, cada uno con su edición, su ISBN y una nota tuya. {library.copy_add} agrega uno, y la marca Papel en una portada dice cuántos hay.",
+  "A paper copy": "Un ejemplar en papel",
+  "Add Another Copy": "Agregar otro ejemplar",
+  "Add a Paper Copy": "Agregar un ejemplar en papel",
+  "Add a paper copy of the selected book": "Agregar un ejemplar en papel del libro seleccionado",
+  "Book %2 already has a paper copy with the ISBN %1: copy %3. Nothing was added.": "El libro %2 ya tiene un ejemplar en papel con el ISBN %1: el ejemplar %3. No se agregó nada.",
+  "Change the paper copy %1": "Cambiar el ejemplar en papel %1",
+  "Edition (6th, Folio Society)": "Edición (6.ª, Folio Society)",
+  "Every paper copy of a book": "Cada ejemplar en papel de un libro",
+  "ISBN %1": "ISBN %1",
+  "ISBN of this copy": "ISBN de este ejemplar",
+  "Note (signed, grandfather's)": "Nota (firmado, del abuelo)",
+  "On my shelf. Its paper copies are added and removed in the book's details.": "En mi librero. Sus ejemplares en papel se agregan y se quitan en los detalles del libro.",
+  "Paper copy: %1": "Ejemplar en papel: %1",
+  "Paper × %1": "Papel × %1",
+  "Publisher of this edition": "Editorial de esta edición",
+  "Remove This Copy": "Quitar este ejemplar",
+  "The paper copies of book %1 have details of their own, so they are not removed all at once. Remove each by itself.": "Los ejemplares en papel del libro %1 tienen detalles propios, así que no se quitan todos a la vez. Quita cada uno por separado.",
+  "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "Lo que distingue este ejemplar de otro del mismo libro. Deja vacío lo que no sepas: el ejemplar se llama por su edición, o si no por su nota.",
+  "Year of this edition": "Año de esta edición",
+  "“%1” is not a year.": "“%1” no es un año."
 }

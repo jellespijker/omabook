@@ -167,6 +167,7 @@ FocusScope {
                         title: book.title
                         authors: book.authors
                         held: book.held || ""
+                        bookId: book.bookId || 0
                         current: depth === 0 && pile.current
                         Rectangle {
                             visible: member.depth > 0

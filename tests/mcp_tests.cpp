@@ -133,7 +133,7 @@ private slots:
             {"chronology_timeline_branch", "chronology"}, {"chronology_timeline_decide", "chronology"},
             {"style_book", "graph"}, {"style_author", "graph"}, {"style_describe", "graph"},
             {"ai_update_estimate", "ai"}, {"ai_update", "ai"},
-            {"copies_list", "copies"}, {"copy_add", "copies"}, {"copy_remove", "copies"},
+            {"copies_list", "copies"}, {"copy_add", "copies"}, {"copy_set", "copies"}, {"copy_remove", "copies"},
             {"loans_list", "loans"}, {"loan_borrowers", "loans"}, {"loan_lend", "loans"}, {"loan_return", "loans"},
             {"loan_correct", "loans"}, {"loan_remove", "loans"}, {"loan_borrower_rename", "loans"},
             {"isbn_lookup", "isbn"}, {"isbn_add", "isbn"},

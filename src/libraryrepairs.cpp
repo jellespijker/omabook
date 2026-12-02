@@ -41,6 +41,8 @@ const QList<QStringList> repairs{
     Scans::step(),
     // The copies in the change log, and counted as the books are (#394, format 51).
     PaperCopies::loggedStep(),
+    // What sets a copy apart: its ISBN, edition, year, publisher and a note (#395, format 52).
+    PaperCopies::detailsStep(),
 };
 // NOLINTEND(bugprone-throwing-static-initialization,cert-err58-cpp)
 

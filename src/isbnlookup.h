@@ -3,6 +3,7 @@
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
+#include <cstdint>
 #include <expected>
 #include <functional>
 
@@ -25,10 +26,15 @@ class Library;
 //
 // The ISBN asked for is the copy's, the edition one has: a catalog answers
 // with the work, and often with another edition's ISBN. It is kept apart from
-// what the catalog says (Found::isbn, Added::isbn), and a new book's own ISBN
-// stays empty, since that field is part of what the book is across computers
-// and in the spaces it is shared in (ADR 0009). A copy has no field for it
-// yet (#395): until then it is in the answer only.
+// what the catalog says (Found::isbn, Added::isbn) and written on the copy
+// that is made (#395), with the year and the publisher the catalog gave,
+// which are the edition's too. A new book's own ISBN, year and publisher
+// stay empty: its ISBN is part of what the book is across computers and in
+// the spaces it is shared in (ADR 0009), and a copy's is not.
+//
+// A copy's ISBN finds its book (BookMatch): an ISBN one already has a copy
+// with is that book's, whatever a catalog calls it, and adding it again adds
+// nothing unless another copy is what is meant.
 namespace IsbnLookup {
 
 // What was typed or read as an ISBN, as its 13 digits: an ISBN-10 or ISBN-13,
@@ -45,6 +51,7 @@ struct Found {
     QString isbn;            // the one asked for, as 13 digits
     MetaCandidate candidate; // the catalogs' answer taken: the first that names this ISBN itself, else the first
     BookMatch::Found mine;   // the library's own book of it (BookMatch), book 0 when it has none
+    qint64 copy = 0;         // that book's paper copy with this ISBN, the first of them, 0 when it has none
     QStringList problems;    // catalogs that could not answer, and why
 
     [[nodiscard]] QJsonObject toJson() const;
@@ -57,7 +64,7 @@ struct Found {
 
 // What adding made.
 struct Added {
-    QString isbn;         // the one asked for, as 13 digits: the copy's, to be kept on it (#395)
+    QString isbn;         // the one asked for, as 13 digits: the copy's, and kept on it
     qint64 book = 0;      // the book the copy is of
     bool newBook = false; // whether the book was made for it; else it was the library's already
     PaperCopy copy;       // the copy made
@@ -66,9 +73,15 @@ struct Added {
     [[nodiscard]] QJsonObject toJson() const;
 };
 
+// Whether adding makes a copy of an ISBN the book has a copy with already.
+enum class Again : std::uint8_t { No, Yes };
+
 // Adds what was found: a paper copy of the library's own book, whose details
 // stay as they are, or a new book in no collection, with the catalog's
-// details but its ISBN, its cover when there is one to fetch, and one copy.
-[[nodiscard]] std::expected<Added, Failure> add(Library &library, const Found &found);
+// details but its ISBN, year and publisher, its cover when there is one to
+// fetch, and one copy. The copy has the ISBN asked for, and the year and
+// publisher the catalog gave. Refused when the book has a copy with this ISBN
+// already (IsbnCopyThere), unless `again` says another is meant.
+[[nodiscard]] std::expected<Added, Failure> add(Library &library, const Found &found, Again again = Again::No);
 
 } // namespace IsbnLookup
