@@ -112,6 +112,18 @@ _Avoid_: Contact, person, member, friend, lender (that is oneself)
 Of a paper copy: it has a loan that has not ended. Of a book: at least one of its copies is. It is worked out from the loans and never recorded; a copy that is lent out keeps its place in the library (`LoanSummary`).
 _Avoid_: On loan, borrowed, checked out, away, missing
 
+**Returned**:
+How a loan ends when its copy comes back, on the day it did: what the window and the command line say of it, and what a person presses ("Returned"). Taking back is the act (`takeBack`, `omabook loans return`); returned is what the loan then is.
+_Avoid_: Checked in, given back, take back (as what the loan is)
+
+**Library card**:
+A paper copy's whole history of loans, shown in the book's details as an old lending library kept one in the book's pocket: a row per loan with who had it and the day it went out and came back, stamped. A copy that is gone keeps its card when it was lent (`LendingDesk::cards`).
+_Avoid_: Loan history, ticket, record
+
+**Loans view**:
+Every loan of the library in one list, a line each, opening on the loans still out, with the ended ones a switch away: where a person answers "who has my books?", and takes back or puts right a loan (`LoansView`).
+_Avoid_: Loans list, lending dashboard, borrowers view
+
 **Scan**:
 One batch of photos read for books, kept with its photos and its findings. A scan is open for as long as one of its findings waits.
 _Avoid_: Import, capture, session, shelf scan (for a scan of barcodes)
