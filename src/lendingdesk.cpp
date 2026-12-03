@@ -102,9 +102,7 @@ QVariantMap LendingDesk::loan(const QString &loan) const {
 
 bool LendingDesk::isDay(const QString &text) const { return dayOf(text).isValid(); }
 
-QString LendingDesk::written(const QString &day) const {
-    return QLocale().toString(QDate::fromString(day, Qt::ISODate), dayFormat());
-}
+QString LendingDesk::written(const QString &day) const { return QLocale().toString(QDate::fromString(day, Qt::ISODate), dayFormat()); }
 
 QString LendingDesk::lend(qint64 copy, const QString &borrower, const QString &on, const QString &note, const QString &due) {
     const Library *library = m_library();
@@ -121,8 +119,7 @@ QString LendingDesk::takeBack(const QString &loan, const QString &day) {
     return wrote(LoanOps::takeBack(*library, loan, dayOf(day)));
 }
 
-QString LendingDesk::correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note,
-                             const QString &due) {
+QString LendingDesk::correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due) {
     const Library *library = m_library();
     if (!library)
         return noLibrary();
@@ -172,8 +169,8 @@ QVariantList LendingDesk::cards(qint64 book) const {
                 if (loan.open())
                     open << loan.id;
             }
-        return QVariantMap{
-            {"copy", copy}, {"name", name}, {"here", here}, {"home", here && open.isEmpty()}, {"open", open}, {"loans", history}};
+        return QVariantMap{{"copy", copy}, {"name", name},    {"here", here}, {"home", here && open.isEmpty()},
+                           {"open", open}, {"loans", history}};
     };
     QVariantList cards;
     for (const PaperCopy &copy : PaperCopies::of(*library, book))

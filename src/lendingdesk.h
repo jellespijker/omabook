@@ -82,8 +82,7 @@ public:
     Q_INVOKABLE QString takeBack(const QString &loan, const QString &day);
     // What was recorded of a loan, put right: who, the day it was lent, where,
     // and the day it is due back (none when empty). Why not, or nothing.
-    Q_INVOKABLE QString correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note,
-                                const QString &due);
+    Q_INVOKABLE QString correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due);
     // A loan entered by mistake taken out of the history; why not, or nothing.
     Q_INVOKABLE QString remove(const QString &loan);
 

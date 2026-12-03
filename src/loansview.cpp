@@ -235,7 +235,7 @@ QVariant LoansView::data(const QModelIndex &index, int role) const {
 }
 
 QHash<int, QByteArray> LoansView::roleNames() const {
-    return {{LoanIdRole, "loanId"},     {BookIdRole, "bookId"}, {TitleRole, "title"}, {CopyRole, "copy"}, {CopyNameRole, "copyName"},
-            {BorrowerRole, "borrower"}, {LentRole, "lent"},     {NoteRole, "note"},   {DueRole, "due"},
-            {OverdueRole, "overdue"},   {EndRole, "end"},       {EndedRole, "ended"}};
+    return {{LoanIdRole, "loanId"},     {BookIdRole, "bookId"},     {TitleRole, "title"}, {CopyRole, "copy"},
+            {CopyNameRole, "copyName"}, {BorrowerRole, "borrower"}, {LentRole, "lent"},   {NoteRole, "note"},
+            {DueRole, "due"},           {OverdueRole, "overdue"},   {EndRole, "end"},     {EndedRole, "ended"}};
 }

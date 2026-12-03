@@ -382,8 +382,9 @@ private slots:
         QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
         QCOMPARE(Loans::ofBook(Loans::all(library), books.quay).first().ended, QDate(2026, 3, 9));
 
-        QCOMPARE(desk.backend->ruleProblem("is:lent"), QString("De regel van een collectie gaat uit van de eigen gegevens van de boeken; is:lent is voor de zoekopdracht, "
-                              "waar telt wat je hebt uitgeleend."));
+        QCOMPARE(desk.backend->ruleProblem("is:lent"),
+                 QString("De regel van een collectie gaat uit van de eigen gegevens van de boeken; is:lent is voor de zoekopdracht, "
+                         "waar telt wat je hebt uitgeleend."));
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 

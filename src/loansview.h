@@ -100,10 +100,9 @@ signals:
 private:
     // The columns sorted by, in the order the view shows them, and each one's name there.
     enum class Sort : std::uint8_t { Book, Copy, Borrower, Lent, Where, Due, Returned };
-    static constexpr std::array<QLatin1StringView, 7> sortNames{QLatin1StringView("book"),  QLatin1StringView("copy"),
-                                                                QLatin1StringView("borrower"), QLatin1StringView("lent"),
-                                                                QLatin1StringView("where"), QLatin1StringView("due"),
-                                                                QLatin1StringView("returned")};
+    static constexpr std::array<QLatin1StringView, 7> sortNames{
+        QLatin1StringView("book"),  QLatin1StringView("copy"), QLatin1StringView("borrower"), QLatin1StringView("lent"),
+        QLatin1StringView("where"), QLatin1StringView("due"),  QLatin1StringView("returned")};
 
     struct Row {
         Loan loan;

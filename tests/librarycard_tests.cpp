@@ -261,7 +261,8 @@ private slots:
         QVERIFY(books.pier > 0);
         Library &library = *desk.backend->library();
         const qint64 first = PaperCopies::of(library, books.pier).value(0).id;
-        const auto peter = Loans::lend(library, {.copy = first, .borrower = "Peter Jansen", .lent = QDate(2026, 3, 1), .note = {}, .due = {}});
+        const auto peter =
+            Loans::lend(library, {.copy = first, .borrower = "Peter Jansen", .lent = QDate(2026, 3, 1), .note = {}, .due = {}});
         QVERIFY(peter && Loans::takeBack(library, peter->id, QDate(2026, 3, 2)));
         QVERIFY(Loans::lend(library, {.copy = first, .borrower = "Ada Lovelace", .lent = QDate(2026, 3, 3), .note = {}, .due = {}}));
         // As the other computer's loan arrives: Peter's open again beside Ada's.

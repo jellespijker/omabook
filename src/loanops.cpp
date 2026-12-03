@@ -45,8 +45,11 @@ std::expected<Loan, Failure> LoanOps::lend(const Library &library, const Lending
     const auto home = atHome(library, lending.book);
     if (!home)
         return std::unexpected(home.error());
+    const auto book = library.book(lending.book);
+    if (!book)
+        return failed(Failure::Code::NoSuchBook, {QString::number(lending.book)});
     // The book is named by its title, as one lent out is when it is removed (BookLentOut).
-    const QString title = library.book(lending.book)->meta.title;
+    const QString title = book->meta.title;
     if (home->isEmpty())
         return failed(PaperCopies::of(library, lending.book).isEmpty() ? Failure::Code::BookNotOnPaper : Failure::Code::AllCopiesLent,
                       {title});
