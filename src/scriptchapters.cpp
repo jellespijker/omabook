@@ -11,11 +11,20 @@ namespace {
 // Plain text as paragraphs: a blank line parts them, and a line's end is kept.
 QString htmlFromText(const QString &text) {
     QString html;
-    static const QRegularExpression blank("\\n[ \\t]*\\n");
+    static const QRegularExpression blank(R"(\n[ \t]*\n)");
     for (const QString &paragraph : QString(text).replace("\r\n", "\n").split(blank, Qt::SkipEmptyParts))
         if (!paragraph.trimmed().isEmpty())
             html += "<p>" + paragraph.trimmed().toHtmlEscaped().replace('\n', "<br>") + "</p>\n";
     return html;
+}
+
+// A chapter's words as HTML: whichever the script gave, HTML first.
+QString htmlOf(const QJsonObject &chapter) {
+    if (chapter.value("html").isString())
+        return chapter.value("html").toString();
+    if (chapter.value("markdown").isString())
+        return ScriptChapters::htmlFromMarkdown(chapter.value("markdown").toString());
+    return htmlFromText(chapter.value("text").toString());
 }
 
 } // namespace
@@ -35,12 +44,9 @@ BookDescription ScriptChapters::described(const QJsonObject &book) {
         details.insert("authors", QJsonArray::fromStringList(BookMeta::splitAuthors(details.value("authors").toString())));
     description.meta = BookMeta::fromJson(details);
     description.cover = book.value("cover").toString();
-    for (const QJsonValue &value : book.value("chapters").toArray()) {
+    for (const auto &value : book.value("chapters").toArray()) {
         const QJsonObject chapter = value.toObject();
-        const QString html = chapter.value("html").isString()       ? chapter.value("html").toString()
-                             : chapter.value("markdown").isString() ? htmlFromMarkdown(chapter.value("markdown").toString())
-                                                                    : htmlFromText(chapter.value("text").toString());
-        description.chapters.append({chapter.value("title").toString().simplified(), html, chapter.value("file").toString(),
+        description.chapters.append({chapter.value("title").toString().simplified(), htmlOf(chapter), chapter.value("file").toString(),
                                      std::clamp(chapter.value("level").toInt(), 0, 8)});
     }
     return description;

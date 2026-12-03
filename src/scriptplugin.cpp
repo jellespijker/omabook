@@ -16,8 +16,8 @@
 #include <algorithm>
 
 #include "bookadmission.h"
-#include "bookremoval.h"
 #include "booklookups.h"
+#include "bookremoval.h"
 #include "bookwords.h"
 #include "formats.h"
 #include "graphtools.h"
