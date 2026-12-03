@@ -227,6 +227,64 @@ private slots:
         QVERIFY(desk.closePopups());
     }
 
+    // A row of a card is pressed to put its loan right (#411, story 19).
+    void aLoanIsPutRightFromItsRow() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.pier > 0);
+        QVERIFY2(opened(desk, books.lighthouse), qPrintable(desk.warnings.join('\n')));
+        desk.quicken();
+        const Library &library = *desk.backend->library();
+
+        QQuickItem *marieke = within(cards(desk).at(0), "cardRow").value(1);
+        QVERIFY(marieke);
+        QMetaObject::invokeMethod(marieke, "clicked");
+        QTRY_VERIFY(desk.find("loanEditDialog") && desk.find("loanEditDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("loanEditBorrower")->property("editText").toString(), QString("Marieke de Vries"));
+        QCOMPARE(desk.find("loanEditLent")->property("text").toString(), QString("2/10/2026"));
+        desk.find("loanEditBorrower")->setProperty("editText", "Marieke de Vries-Smit");
+        desk.find("loanEditLent")->setProperty("text", "2026-02-11");
+        QMetaObject::invokeMethod(desk.find("loanEditConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("loanEditDialog")->property("opened").toBool());
+        const Loan corrected = Loans::out(Loans::ofBook(Loans::all(library), books.lighthouse)).first();
+        QCOMPARE(corrected.borrower, QString("Marieke de Vries-Smit"));
+        QCOMPARE(corrected.lent, QDate(2026, 2, 11));
+        QTRY_COMPARE(texts(cards(desk).at(0), "cardBorrower"), (QStringList{"Peter Jansen", "Marieke de Vries-Smit"}));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // A copy two computers each lent while apart has both loans on its card,
+    // and each is taken back on its own (#411, story 46).
+    void twoOpenLoansOfACopyAreEachTakenBack() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.pier > 0);
+        Library &library = *desk.backend->library();
+        const qint64 first = PaperCopies::of(library, books.pier).value(0).id;
+        const auto peter = Loans::lend(library, {.copy = first, .borrower = "Peter Jansen", .lent = QDate(2026, 3, 1), .note = {}, .due = {}});
+        QVERIFY(peter && Loans::takeBack(library, peter->id, QDate(2026, 3, 2)));
+        QVERIFY(Loans::lend(library, {.copy = first, .borrower = "Ada Lovelace", .lent = QDate(2026, 3, 3), .note = {}, .due = {}}));
+        // As the other computer's loan arrives: Peter's open again beside Ada's.
+        QVERIFY(Loans::correct(library, peter->id, {.borrower = {}, .lent = {}, .note = {}, .due = {}, .ended = QDate()}));
+        desk.backend->lending()->forget();
+        QVERIFY2(opened(desk, books.pier), qPrintable(desk.warnings.join('\n')));
+        desk.quicken();
+
+        QTRY_COMPARE(within(cards(desk).at(0), "cardReturned").size(), 2);
+        QCOMPARE(texts(cards(desk).at(0), "cardReturned"), (QStringList{"Back from Peter Jansen", "Back from Ada Lovelace"}));
+        QMetaObject::invokeMethod(within(cards(desk).at(0), "cardReturned").value(1), "clicked");
+        QTRY_VERIFY(desk.find("takeBackDialog") && desk.find("takeBackDialog")->property("opened").toBool());
+        QTRY_VERIFY(desk.shows("takeBackLoan"));
+        QCOMPARE(desk.find("takeBackLoan")->property("currentText").toString(), QString("Copy 1, lent to Ada Lovelace"));
+        QMetaObject::invokeMethod(desk.find("takeBackConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
+        const QList<Loan> open = Loans::out(Loans::ofBook(Loans::all(library), books.pier));
+        QCOMPARE(open.size(), 1);
+        QCOMPARE(open.first().borrower, QString("Peter Jansen"));
+        QTRY_COMPARE(texts(cards(desk).at(0), "cardReturned"), QStringList{"Returned"});
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // The words are the catalogs', the days the language's.
     void theCardIsInTheDesktopsLanguage() {
         for (const QByteArray language : {"de", "nl", "fr", "es-MX"}) {

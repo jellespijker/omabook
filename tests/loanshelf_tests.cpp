@@ -198,6 +198,8 @@ private slots:
                            "Paper"};
         labels.sort();
         QTRY_COMPARE(said(desk, "paperLabel", "said"), labels);
+        // A lent one says so in a word on the spine, not by its colour and outline alone (#411).
+        QCOMPARE(said(desk, "paperWord"), (QStringList{"1 of 2 out", "Lent out", "Overdue"}));
 
         QVERIFY(view(desk, "carousel"));
         select(desk, books.storm);
@@ -272,7 +274,7 @@ private slots:
         if (names.canConvert<QJSValue>())
             names = names.value<QJSValue>().toVariant();
         QCOMPARE(names.toStringList(), (QStringList{"Marieke de Vries", "Peter Jansen"}));
-        QCOMPARE(desk.find("lendDay")->property("text").toString(), QString("2026-03-10"));
+        QCOMPARE(desk.find("lendDay")->property("text").toString(), QString("3/10/2026"));
         desk.find("lendBorrower")->setProperty("editText", "Ada Lovelace");
         desk.find("lendWhere")->setProperty("text", "at the office");
         desk.find("lendDue")->setProperty("text", "2026-04-10");
@@ -321,7 +323,7 @@ private slots:
         QVERIFY(desk.run("library.take_back"));
         QTRY_VERIFY(desk.find("takeBackDialog")->property("opened").toBool());
         QVERIFY(!desk.shows("takeBackLoan")); // one copy out: nothing to choose
-        QCOMPARE(desk.find("takeBackDay")->property("text").toString(), QString("2026-03-10"));
+        QCOMPARE(desk.find("takeBackDay")->property("text").toString(), QString("3/10/2026"));
         desk.find("takeBackDay")->setProperty("text", "2026-03-08");
         QMetaObject::invokeMethod(desk.find("takeBackConfirm"), "clicked");
         QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
@@ -342,6 +344,46 @@ private slots:
         QVERIFY(!desk.find("takeBackConfirm")->property("enabled").toBool());
         QVERIFY(desk.closePopups());
         QVERIFY(Loans::ofBook(Loans::all(library), books.storm).first().open());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The forms start on today as the desktop writes a day, and take one
+    // typed so, or as 2026-03-08 (#411, story 33); and why is:lent is no
+    // collection's rule is said in the desktop's language too.
+    void theFormsTakeDaysAsTheDesktopWritesThem() {
+        Desk desk("nl", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        desk.quicken();
+        QVERIFY(view(desk, "covers"));
+        Library &library = *desk.backend->library();
+
+        select(desk, books.quay);
+        QVERIFY(desk.run("library.lend"));
+        QTRY_VERIFY(desk.find("lendDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("lendDay")->property("text").toString(), QString("10-03-2026"));
+        desk.find("lendBorrower")->setProperty("editText", "Ada Lovelace");
+        desk.find("lendDay")->setProperty("text", "08-03-2026");
+        desk.find("lendDue")->setProperty("text", "2026-04-10");
+        QMetaObject::invokeMethod(desk.find("lendConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("lendDialog")->property("opened").toBool());
+        const Loan quay = Loans::ofBook(Loans::all(library), books.quay).first();
+        QCOMPARE(quay.lent, QDate(2026, 3, 8));
+        QCOMPARE(quay.due, QDate(2026, 4, 10));
+
+        select(desk, books.quay);
+        QVERIFY(desk.run("library.take_back"));
+        QTRY_VERIFY(desk.find("takeBackDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("takeBackDay")->property("text").toString(), QString("10-03-2026"));
+        desk.find("takeBackDay")->setProperty("text", "09-03-2026");
+        QMetaObject::invokeMethod(desk.find("takeBackConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
+        QCOMPARE(Loans::ofBook(Loans::all(library), books.quay).first().ended, QDate(2026, 3, 9));
+
+        QCOMPARE(desk.backend->ruleProblem("is:lent"), QString("De regel van een collectie gaat uit van de eigen gegevens van de boeken; is:lent is voor de zoekopdracht, "
+                              "waar telt wat je hebt uitgeleend."));
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 

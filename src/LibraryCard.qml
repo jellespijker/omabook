@@ -8,8 +8,10 @@ import QtQuick.Layouts
 // is stamped in red, one written off NOT RETURNED. The card is the same in
 // every theme: its stock, its rules and its inks are its own, all of them
 // here, below; the words are text in the desktop's monospace, so that a
-// screen reader reads them and no font is bundled. Under it, lending the
-// copy and taking it back, with the dialogs the details have (LoanActions).
+// screen reader reads them and no font is bundled. A row is pressed to put
+// its loan right or take it out of the history (#411). Under it, lending the
+// copy and taking back each loan it has open, with the dialogs the details
+// have (LoanActions).
 ColumnLayout {
     id: card
     objectName: "libraryCard"
@@ -30,9 +32,10 @@ ColumnLayout {
     readonly property color stampRed: "#b3261e"
 
     readonly property var loans: card.card.loans || []
-    // At home to lend, or out and still in the library to take back.
+    // At home to lend, or out and still in the library to take back: each
+    // loan it has open, more than one when two computers each lent it.
     readonly property bool lendable: card.card.home === true
-    readonly property bool returnable: card.card.here === true && (card.card.open || "") !== ""
+    readonly property var open: card.card.here === true ? loans.filter(loan => loan.end === "open") : []
     // At least three rows, ruled, as an unused card has them.
     readonly property int rows: Math.max(3, loans.length)
 
@@ -131,7 +134,7 @@ ColumnLayout {
             }
             Repeater {
                 model: card.rows
-                Item {
+                AbstractButton {
                     id: row
                     required property int index
                     readonly property var loan: card.loans[index] || null
@@ -151,9 +154,15 @@ ColumnLayout {
                     objectName: loan ? "cardRow" : "cardBlank"
                     Layout.fillWidth: true
                     implicitHeight: Math.max(38, line.implicitHeight + 12)
+                    enabled: !!loan
+                    hoverEnabled: true
+                    focusPolicy: Qt.NoFocus
                     Accessible.role: Accessible.ListItem
                     Accessible.name: said
+                    Accessible.description: loan ? qsTr("Press to correct or remove this loan") : ""
                     Accessible.ignored: !loan
+                    onClicked: loanActions.correct(row.loan.id)
+                    background: Rectangle { color: row.hovered ? Qt.alpha(card.rule, 0.25) : "transparent" }
 
                     RowLayout {
                         id: line
@@ -250,7 +259,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         Layout.bottomMargin: 6
-        visible: card.lendable || card.returnable
+        visible: card.lendable || card.open.length > 0
         spacing: 6
         AppButton {
             id: cardLend
@@ -261,14 +270,18 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: loanActions.lend(card.bookId, card.card.copy)
         }
-        AppButton {
-            id: cardReturned
-            objectName: "cardReturned"
-            visible: card.returnable
-            text: qsTr("Returned")
-            Accessible.name: qsTr("%1 came back").arg(card.name)
-            focusPolicy: Qt.NoFocus
-            onClicked: loanActions.takeBack(card.bookId, card.card.open)
+        Repeater {
+            model: card.open
+            AppButton {
+                required property var modelData
+                objectName: "cardReturned"
+                // Which of two, by who has it.
+                text: card.open.length > 1 ? qsTr("Back from %1").arg(modelData.borrower) : qsTr("Returned")
+                Accessible.name: card.open.length > 1 ? qsTr("%1 came back from %2").arg(card.name).arg(modelData.borrower)
+                                                      : qsTr("%1 came back").arg(card.name)
+                focusPolicy: Qt.NoFocus
+                onClicked: loanActions.takeBack(card.bookId, modelData.id)
+            }
         }
     }
 }

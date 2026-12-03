@@ -106,6 +106,18 @@ class LoansViewTests : public QObject {
         return cells;
     }
 
+    // The line on screen of a book's loan.
+    [[nodiscard]] static QQuickItem *line(const Desk &desk, const QString &title) {
+        QList<QQuickItem *> items{desk.item("loansList")};
+        while (!items.isEmpty()) {
+            QQuickItem *item = items.takeFirst();
+            if (item->objectName() == "loanRow" && item->isVisible() && item->property("title").toString() == title)
+                return item;
+            items << item->childItems();
+        }
+        return nullptr;
+    }
+
     [[nodiscard]] static bool open(Desk &desk) {
         if (!desk.run("library.loans"))
             return false;
@@ -240,21 +252,94 @@ private slots:
         QTRY_COMPARE(rows(desk).size(), 3);
         // A search that hides it is let go of.
         desk.backend->books()->setQuery("Lighthouse");
-
-        QList<QQuickItem *> lines;
-        QList<QQuickItem *> items{desk.item("loansList")};
-        while (!items.isEmpty()) {
-            QQuickItem *item = items.takeFirst();
-            if (item->objectName() == "loanRow" && item->isVisible())
-                lines << item;
-            items << item->childItems();
-        }
-        const auto harbour =
-            std::ranges::find_if(lines, [](QQuickItem *line) { return line->property("title").toString() == "The Harbour"; });
-        QVERIFY(harbour != lines.end());
-        QMetaObject::invokeMethod(*harbour, "clicked");
+        // Pressed twice, a line goes to its book at once (#411: pressed once, it is chosen).
+        QQuickItem *harbour = line(desk, "The Harbour");
+        QVERIFY(harbour);
+        QMetaObject::invokeMethod(harbour, "doubleClicked");
         QTRY_VERIFY(!desk.find("loansView")->property("opened").toBool());
         QTRY_COMPARE(desk.find("library")->property("selectedId").toLongLong(), books.harbour);
+
+        // Pressed once, the line is chosen; the button under the list goes to its book.
+        QVERIFY(open(desk));
+        QTRY_VERIFY(line(desk, "The Storm"));
+        QMetaObject::invokeMethod(line(desk, "The Storm"), "clicked");
+        desk.settle();
+        QVERIFY(desk.find("loansView")->property("opened").toBool());
+        click(desk, "loansGoTo");
+        QTRY_VERIFY(!desk.find("loansView")->property("opened").toBool());
+        QTRY_COMPARE(desk.find("library")->property("selectedId").toLongLong(), books.storm);
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The copy is said, and has a column, only while a loan shown is of a
+    // book with more than one (#411).
+    void theCopyHasAColumnOnlyForABookWithMore() {
+        Desk desk("en", {}, false);
+        QVERIFY(lendSome(desk).quay > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        QVERIFY(open(desk));
+        QTRY_COMPARE(rows(desk).size(), 3);
+        QVERIFY(desk.shows("loansHeading-copy"));
+        // Marieke de Vries has only the storm, of one copy.
+        QMetaObject::invokeMethod(desk.find("loansBorrower"), "activated", Q_ARG(int, 2));
+        QTRY_COMPARE(column(desk, 0), QStringList{"The Storm"});
+        QTRY_VERIFY(!desk.shows("loansHeading-copy"));
+        QCOMPARE(column(desk, 1), QStringList{""});
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The line chosen is taken back, put right, or taken out of the history
+    // from the buttons under the list (#411, stories 19, 20).
+    void aLoanIsTakenBackAndPutRightFromTheView() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.quay > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        desk.quicken();
+        QVERIFY(open(desk));
+        QTRY_COMPARE(rows(desk).size(), 3);
+        const Library &library = *desk.backend->library();
+        const auto choose = [&desk](const QString &title) {
+            QQuickItem *chosen = line(desk, title);
+            QMetaObject::invokeMethod(chosen, "clicked");
+            desk.settle();
+            return chosen != nullptr;
+        };
+
+        QVERIFY(choose("The Lighthouse"));
+        click(desk, "loansTakeBack");
+        QTRY_VERIFY(desk.find("takeBackDialog") && desk.find("takeBackDialog")->property("opened").toBool());
+        QMetaObject::invokeMethod(desk.find("takeBackConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("takeBackDialog")->property("opened").toBool());
+        QCOMPARE(Loans::ofBook(Loans::all(library), books.lighthouse).first().end, Loan::End::Returned);
+        QTRY_COMPARE(column(desk, 0), (QStringList{"The Storm", "The Harbour"}));
+        QVERIFY(desk.find("loansView")->property("opened").toBool());
+
+        QVERIFY(choose("The Storm"));
+        click(desk, "loansCorrect");
+        QTRY_VERIFY(desk.find("loanEditDialog") && desk.find("loanEditDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("loanEditBorrower")->property("editText").toString(), QString("Marieke de Vries"));
+        QCOMPARE(desk.find("loanEditDue")->property("text").toString(), QString("3/5/2026"));
+        desk.find("loanEditDue")->setProperty("text", "");
+        desk.find("loanEditWhere")->setProperty("text", "at the market");
+        QMetaObject::invokeMethod(desk.find("loanEditConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("loanEditDialog")->property("opened").toBool());
+        const Loan storm = Loans::ofBook(Loans::all(library), books.storm).first();
+        QVERIFY(!storm.due.isValid());
+        QCOMPARE(storm.note, QString("at the market"));
+        QTRY_COMPARE(rows(desk).first().value(4), QString("at the market"));
+
+        QVERIFY(choose("The Harbour"));
+        click(desk, "loansCorrect");
+        QTRY_VERIFY(desk.find("loanEditDialog")->property("opened").toBool());
+        click(desk, "loanEditRemove");
+        QTRY_VERIFY(desk.shows("loanEditAsk"));
+        click(desk, "loanEditRemoveConfirm");
+        QTRY_VERIFY(!desk.find("loanEditDialog")->property("opened").toBool());
+        QVERIFY(Loans::ofBook(Loans::all(library), books.harbour).isEmpty());
+        QTRY_COMPARE(column(desk, 0), QStringList{"The Storm"});
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 

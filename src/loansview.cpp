@@ -11,6 +11,7 @@
 #include "backend.h"
 #include "lendingdesk.h"
 #include "library.h"
+#include "loanops.h"
 #include "papercopies.h"
 
 using namespace Qt::StringLiterals;
@@ -79,12 +80,15 @@ void LoansView::setBorrower(const QString &borrower) {
     arrange();
 }
 
+QString LoansView::sort() const { return sortNames.at(std::to_underlying(m_sort)); }
+
 void LoansView::sortBy(const QString &column) {
-    static const QStringList columns{"book"_L1, "copy"_L1, "borrower"_L1, "lent"_L1, "where"_L1, "due"_L1, "returned"_L1};
-    if (!columns.contains(column))
+    const auto *const found = std::ranges::find(sortNames, column);
+    if (found == sortNames.end())
         return;
-    m_descending = column == m_sort && !m_descending;
-    m_sort = column;
+    const auto by = static_cast<Sort>(found - sortNames.begin());
+    m_descending = by == m_sort && !m_descending;
+    m_sort = by;
     emit askedChanged();
     arrange();
 }
@@ -92,12 +96,12 @@ void LoansView::sortBy(const QString &column) {
 QString LoansView::renameBorrower(const QString &from, const QString &to) {
     const Library *library = m_backend ? m_backend->library() : nullptr;
     if (!library)
-        return Failure(Failure::Code::NoSuchBorrower, {from}).text();
-    const auto renamed = Loans::renameBorrower(*library, from, to);
+        return LendingDesk::noLibrary();
+    const auto renamed = LoanOps::renameBorrower(*library, from, to);
     if (!renamed)
         return renamed.error().text();
     // Shown as the loans now write the name, which a merge may write otherwise than it was typed.
-    const QList<Loan> theirs = Loans::ofBorrower(Loans::all(*library), to);
+    const QList<Loan> theirs = LoanOps::listed(*library, {.ended = true, .book = 0, .borrower = to});
     if (!m_borrower.isEmpty() && !theirs.isEmpty()) {
         m_borrower = theirs.first().borrower;
         emit askedChanged();
@@ -108,7 +112,7 @@ QString LoansView::renameBorrower(const QString &from, const QString &to) {
 
 void LoansView::refresh() {
     const Library *library = m_backend ? m_backend->library() : nullptr;
-    m_loans = library ? Loans::all(*library) : QList<Loan>();
+    m_loans = library ? LoanOps::listed(*library, {.ended = true, .book = 0, .borrower = {}}) : QList<Loan>();
     arrange();
 }
 
@@ -119,17 +123,15 @@ QList<LoansView::Row> LoansView::rowsOf(const QList<Loan> &loans) const {
     // Of each book: its title, its copies here, and the copies its loans name that are gone.
     struct Known {
         QString title;
-        QList<qint64> copies;
+        QList<PaperCopy> copies;
         QSet<QString> gone;
     };
     QHash<qint64, Known> books;
     for (const Loan &loan : m_loans) {
         if (!books.contains(loan.book)) {
             const auto book = loan.book > 0 ? library->book(loan.book) : std::nullopt;
-            Known known{.title = book ? book->meta.title : QString(), .copies = {}, .gone = {}};
-            for (const PaperCopy &copy : PaperCopies::of(*library, loan.book))
-                known.copies << copy.id;
-            books.insert(loan.book, known);
+            books.insert(loan.book,
+                         Known{.title = book ? book->meta.title : QString(), .copies = PaperCopies::of(*library, loan.book), .gone = {}});
         }
         if (!loan.copyHere)
             books[loan.book].gone.insert(loan.copyId);
@@ -138,9 +140,13 @@ QList<LoansView::Row> LoansView::rowsOf(const QList<Loan> &loans) const {
     for (const Loan &loan : loans) {
         const Known &known = books.value(loan.book);
         int copy = 0;
-        if (known.copies.size() + known.gone.size() > 1)
-            copy = loan.copyHere ? static_cast<int>(known.copies.indexOf(loan.copy)) + 1 : -1;
-        rows << Row{.loan = loan, .title = known.title, .copy = copy};
+        QString name;
+        if (known.copies.size() + known.gone.size() > 1) {
+            const auto here = std::ranges::find(known.copies, loan.copy, &PaperCopy::id);
+            copy = loan.copyHere && here != known.copies.cend() ? static_cast<int>(here - known.copies.cbegin()) + 1 : -1;
+            name = copy > 0 ? LendingDesk::nameOf(*library, *here) : QString();
+        }
+        rows << Row{.loan = loan, .title = known.title, .copy = copy, .copyName = name};
     }
     return rows;
 }
@@ -155,19 +161,24 @@ void LoansView::arrange() {
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     collator.setNumericMode(true);
     const auto byColumn = [this, &collator](const Row &a, const Row &b) {
-        if (m_sort == "book"_L1)
+        switch (m_sort) {
+            using enum Sort;
+        case Book:
             return byText(collator, a.title, b.title);
-        if (m_sort == "copy"_L1)
+        case Copy:
             return place(a.copy) <=> place(b.copy);
-        if (m_sort == "borrower"_L1)
+        case Borrower:
             return byText(collator, a.loan.borrower, b.loan.borrower);
-        if (m_sort == "where"_L1)
+        case Lent:
+            return byDay(a.loan.lent, b.loan.lent);
+        case Where:
             return byText(collator, a.loan.note, b.loan.note);
-        if (m_sort == "due"_L1)
+        case Due:
             return byDay(a.loan.due, b.loan.due);
-        if (m_sort == "returned"_L1)
+        case Returned:
             return byDay(a.loan.ended, b.loan.ended);
-        return byDay(a.loan.lent, b.loan.lent);
+        }
+        std::unreachable();
     };
     std::ranges::stable_sort(rows, [&](const Row &a, const Row &b) {
         const auto order = byColumn(a, b);
@@ -181,6 +192,7 @@ void LoansView::arrange() {
 
     beginResetModel();
     m_rows = std::move(rows);
+    m_copies = std::ranges::any_of(m_rows, [](const Row &row) { return row.copy != 0; });
     endResetModel();
     emit changed();
 }
@@ -201,6 +213,8 @@ QVariant LoansView::data(const QModelIndex &index, int role) const {
         return row.title;
     case CopyRole:
         return row.copy;
+    case CopyNameRole:
+        return row.copyName;
     case BorrowerRole:
         return row.loan.borrower;
     case LentRole:
@@ -221,7 +235,7 @@ QVariant LoansView::data(const QModelIndex &index, int role) const {
 }
 
 QHash<int, QByteArray> LoansView::roleNames() const {
-    return {{LoanIdRole, "loanId"},     {BookIdRole, "bookId"}, {TitleRole, "title"}, {CopyRole, "copy"},
+    return {{LoanIdRole, "loanId"},     {BookIdRole, "bookId"}, {TitleRole, "title"}, {CopyRole, "copy"}, {CopyNameRole, "copyName"},
             {BorrowerRole, "borrower"}, {LentRole, "lent"},     {NoteRole, "note"},   {DueRole, "due"},
             {OverdueRole, "overdue"},   {EndRole, "end"},       {EndedRole, "ended"}};
 }

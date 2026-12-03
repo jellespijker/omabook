@@ -1,11 +1,36 @@
 #include "lendingdesk.h"
 
 #include <QJsonObject>
+#include <QLocale>
 #include <algorithm>
 #include <utility>
 
 #include "library.h"
+#include "loanops.h"
 #include "papercopies.h"
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+// The desktop's short way of writing a day, with the year in full, so that a
+// day written so reads back as the same day.
+[[nodiscard]] QString dayFormat() {
+    QString format = QLocale().dateFormat(QLocale::ShortFormat);
+    if (!format.contains("yyyy"_L1))
+        format.replace("yy"_L1, "yyyy"_L1);
+    return format;
+}
+
+// A day as a person types it in a form: written so, or as 2026-03-10.
+[[nodiscard]] QDate dayOf(const QString &text) {
+    const QString given = text.trimmed();
+    if (const QDate iso = QDate::fromString(given, Qt::ISODate); iso.isValid())
+        return iso;
+    return QLocale().toDate(given, dayFormat());
+}
+
+} // namespace
 
 LendingDesk::LendingDesk(LibraryOf library, QObject *parent) : QObject(parent), m_library(std::move(library)) {}
 
@@ -38,45 +63,87 @@ QVariantList LendingDesk::copies(qint64 book) const {
     const Library *library = m_library();
     if (!library || book <= 0)
         return {};
+    const auto copies = LoanOps::copies(*library, book);
+    if (!copies)
+        return {};
     const QDate day = today();
-    const QList<Loan> open = Loans::out(Loans::ofBook(Loans::all(*library), book));
-    QVariantList copies;
-    for (const PaperCopy &copy : PaperCopies::of(*library, book)) {
-        QVariantMap one{{"copy", copy.id}, {"home", true}};
-        // The earliest, when two computers each lent it while apart.
-        const auto loan = std::ranges::find_if(open, [&copy](const Loan &loan) { return loan.copyHere && loan.copy == copy.id; });
-        if (loan != open.cend()) {
-            one.insert("home", false);
-            one.insert("loan", loan->toJson(day).toVariantMap());
-        }
-        copies << one;
+    QVariantList said;
+    for (const LoanOps::Copy &copy : *copies) {
+        QVariantList loans;
+        for (const Loan &loan : copy.open)
+            loans << loan.toJson(day).toVariantMap();
+        said << QVariantMap{{"copy", copy.copy.id}, {"name", nameOf(*library, copy.copy)}, {"home", loans.isEmpty()}, {"loans", loans}};
     }
-    return copies;
+    return said;
+}
+
+QVariantList LendingDesk::atHome(qint64 book) const {
+    const Library *library = m_library();
+    if (!library || book <= 0)
+        return {};
+    QVariantList said;
+    for (const PaperCopy &copy : LoanOps::atHome(*library, book).value_or(QList<PaperCopy>()))
+        said << QVariantMap{{"copy", copy.id}, {"name", nameOf(*library, copy)}};
+    return said;
 }
 
 QStringList LendingDesk::borrowers() const {
     const Library *library = m_library();
-    return library ? Loans::borrowers(Loans::all(*library)) : QStringList();
+    return library ? LoanOps::borrowers(*library) : QStringList();
 }
 
-bool LendingDesk::isDay(const QString &text) const { return QDate::fromString(text.trimmed(), Qt::ISODate).isValid(); }
+QVariantMap LendingDesk::loan(const QString &loan) const {
+    const Library *library = m_library();
+    if (!library)
+        return {};
+    const auto found = LoanOps::find(*library, loan);
+    return found ? found->toJson(today()).toVariantMap() : QVariantMap();
+}
+
+bool LendingDesk::isDay(const QString &text) const { return dayOf(text).isValid(); }
+
+QString LendingDesk::written(const QString &day) const {
+    return QLocale().toString(QDate::fromString(day, Qt::ISODate), dayFormat());
+}
 
 QString LendingDesk::lend(qint64 copy, const QString &borrower, const QString &on, const QString &note, const QString &due) {
     const Library *library = m_library();
     if (!library)
-        return Failure(Failure::Code::NoSuchCopy, {QString::number(copy)}).text();
-    return wrote(Loans::lend(*library, {.copy = copy,
-                                        .borrower = borrower,
-                                        .lent = QDate::fromString(on.trimmed(), Qt::ISODate),
-                                        .note = note.trimmed(),
-                                        .due = QDate::fromString(due.trimmed(), Qt::ISODate)}));
+        return noLibrary();
+    return wrote(LoanOps::lend(
+        *library, {.book = 0, .loan = {.copy = copy, .borrower = borrower, .lent = dayOf(on), .note = note.trimmed(), .due = dayOf(due)}}));
 }
 
 QString LendingDesk::takeBack(const QString &loan, const QString &day) {
     const Library *library = m_library();
     if (!library)
-        return Failure(Failure::Code::NoSuchLoan, {loan}).text();
-    return wrote(Loans::takeBack(*library, loan, QDate::fromString(day.trimmed(), Qt::ISODate)));
+        return noLibrary();
+    return wrote(LoanOps::takeBack(*library, loan, dayOf(day)));
+}
+
+QString LendingDesk::correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note,
+                             const QString &due) {
+    const Library *library = m_library();
+    if (!library)
+        return noLibrary();
+    return wrote(
+        LoanOps::correct(*library, loan, {.borrower = borrower, .lent = dayOf(lent), .note = note, .due = dayOf(due), .ended = {}}));
+}
+
+QString LendingDesk::remove(const QString &loan) {
+    const Library *library = m_library();
+    if (!library)
+        return noLibrary();
+    return wrote(LoanOps::remove(*library, loan));
+}
+
+QString LendingDesk::noLibrary() { return tr("No library is open."); }
+
+QString LendingDesk::nameOf(const Library &library, const PaperCopy &copy) {
+    // Its place among the book's copies, in the order they were added.
+    const QList<PaperCopy> copies = PaperCopies::of(library, copy.book);
+    const qint64 place = std::ranges::find(copies, copy.id, &PaperCopy::id) - copies.cbegin() + 1;
+    return tr("Copy %1").arg(QLocale().toString(place));
 }
 
 QString LendingDesk::wrote(const std::expected<Loan, Failure> &written) {
@@ -96,25 +163,26 @@ QVariantList LendingDesk::cards(qint64 book) const {
     // A copy's loans go on its card: by its number when it is or was here,
     // else by what it is called everywhere.
     const auto keyOf = [](const Loan &loan) { return loan.copy > 0 ? QString::number(loan.copy) : loan.copyId; };
-    const auto card = [&](const QString &key, qint64 copy, bool here) {
+    const auto card = [&](const QString &key, qint64 copy, const QString &name, bool here) {
         QVariantList history;
-        QString open;
+        QStringList open;
         for (const Loan &loan : loans)
             if (keyOf(loan) == key && loan.copyHere == here) {
                 history << loan.toJson(day).toVariantMap();
-                if (loan.open() && open.isEmpty())
-                    open = loan.id;
+                if (loan.open())
+                    open << loan.id;
             }
-        return QVariantMap{{"copy", copy}, {"here", here}, {"home", here && open.isEmpty()}, {"open", open}, {"loans", history}};
+        return QVariantMap{
+            {"copy", copy}, {"name", name}, {"here", here}, {"home", here && open.isEmpty()}, {"open", open}, {"loans", history}};
     };
     QVariantList cards;
     for (const PaperCopy &copy : PaperCopies::of(*library, book))
-        cards << card(QString::number(copy.id), copy.id, true);
+        cards << card(QString::number(copy.id), copy.id, nameOf(*library, copy), true);
     QStringList gone;
     for (const Loan &loan : loans)
         if (!loan.copyHere && !gone.contains(keyOf(loan))) {
             gone << keyOf(loan);
-            cards << card(keyOf(loan), loan.copy, false);
+            cards << card(keyOf(loan), loan.copy, {}, false);
         }
     return cards;
 }

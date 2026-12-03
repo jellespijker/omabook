@@ -137,6 +137,8 @@ FocusScope {
                     // The spine's length and breadth, whichever way it lies.
                     readonly property real along: flat ? width : height
                     readonly property real across: flat ? height : width
+                    // The room the paper label takes at the foot, and the gap before the title.
+                    readonly property real foot: paper ? label.reach + 5 : 0
 
                     // Places come from the shelf's start, which is the right in a
                     // right-to-left language; what is on a spine is not mirrored.
@@ -167,11 +169,11 @@ FocusScope {
 
                     // The title, and the author at the foot, set along the spine.
                     Item {
-                        width: spine.along - 16 - (spine.marked ? 14 : 0) - (spine.paper ? 14 : 0)
+                        width: spine.along - 16 - (spine.marked ? 14 : 0) - spine.foot
                         height: spine.across
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: spine.flat ? 0 : ((spine.marked ? 7 : 0) - (spine.paper ? 7 : 0))
-                        anchors.horizontalCenterOffset: spine.flat ? ((spine.marked ? 7 : 0) - (spine.paper ? 7 : 0)) : 0
+                        anchors.verticalCenterOffset: spine.flat ? 0 : ((spine.marked ? 7 : 0) - spine.foot / 2)
+                        anchors.horizontalCenterOffset: spine.flat ? ((spine.marked ? 7 : 0) - spine.foot / 2) : 0
                         rotation: spine.flat ? 0 : 90
 
                         Label {
@@ -210,9 +212,12 @@ FocusScope {
                     }
                     // A paper book carries a label at the foot, as a library's does:
                     // only its outline while it is lent out, and in the warning
-                    // colour when that is overdue. What it says is its name, as
-                    // the pill words it (#376).
+                    // colour when that is overdue. While it is out the label says
+                    // so in a word, set along the spine as the title is, so that
+                    // neither colour nor outline says it alone (#411); its name,
+                    // as the pill words it, is what a screen reader hears (#376).
                     Rectangle {
+                        id: label
                         objectName: "paperLabel"
                         readonly property string said: {
                             translator.language
@@ -221,11 +226,13 @@ FocusScope {
                         }
                         readonly property bool lent: spine.loan.state !== undefined && spine.loan.state !== "home"
                         readonly property bool warns: loanWords.warns(spine.loan)
+                        // How far along the spine it reaches: further while it has a word to say.
+                        readonly property real reach: lent ? Math.min(spine.along * 0.45, word.implicitWidth + 8) : 9
                         visible: spine.paper
-                        x: spine.flat ? spine.width - 16 : 3
-                        y: spine.flat ? 3 : spine.height - 16
-                        width: spine.flat ? 9 : spine.width - 6
-                        height: spine.flat ? spine.height - 6 : 9
+                        x: spine.flat ? spine.width - 7 - reach : 3
+                        y: spine.flat ? 3 : spine.height - 7 - reach
+                        width: spine.flat ? reach : spine.width - 6
+                        height: spine.flat ? spine.height - 6 : reach
                         radius: 1
                         color: warns ? theme.colors.orange : lent ? "transparent" : spine.ink
                         border.width: lent ? 1 : 0
@@ -233,6 +240,23 @@ FocusScope {
                         opacity: 0.85
                         Accessible.role: Accessible.StaticText
                         Accessible.name: said
+                        Label {
+                            id: word
+                            objectName: "paperWord"
+                            visible: label.lent
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, label.reach - 4)
+                            rotation: spine.flat ? 0 : 90
+                            text: {
+                                translator.language
+                                return loanWords.spine(spine.loan)
+                            }
+                            elide: Text.ElideRight
+                            font.pixelSize: Math.round(Math.max(7, Math.min(10, spine.across * 0.34)))
+                            font.bold: true
+                            color: label.warns ? theme.background : spine.ink
+                            Accessible.ignored: true
+                        }
                         HoverHandler { id: labelHover }
                         ToolTip.visible: labelHover.hovered
                         ToolTip.text: said

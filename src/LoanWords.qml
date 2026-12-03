@@ -25,6 +25,26 @@ QtObject {
                                              .arg(Number(summary.copies).toLocaleString(Qt.locale(), 'f', 0))
         return ""
     }
+    // The word on a lent book's spine, short for the pill (#411): "Overdue",
+    // "Lent out", "1 of 2 out", or nothing for a book that is at home.
+    function spine(summary) {
+        if (!summary || !summary.state)
+            return ""
+        if (summary.state === "overdue")
+            return qsTr("Overdue")
+        if (summary.state === "all_out")
+            return qsTr("Lent out")
+        if (summary.state === "some_out")
+            return qsTr("%1 of %2 out").arg(Number(summary.out).toLocaleString(Qt.locale(), 'f', 0))
+                                       .arg(Number(summary.copies).toLocaleString(Qt.locale(), 'f', 0))
+        return ""
+    }
+    // What a copy is called wherever a loan names it (#411): the name the
+    // lending desk gives a copy in the library, and of one that is gone, that
+    // it is no longer here.
+    function copyName(copy) {
+        return copy && copy.here !== false ? copy.name || "" : qsTr("A copy no longer here")
+    }
     // Whether it is said in the warning colour: a loan is overdue.
     function warns(summary) {
         return !!summary && summary.state === "overdue"

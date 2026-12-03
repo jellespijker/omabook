@@ -4,13 +4,16 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // A lent copy of the selected book came back (#376): on the day it is today,
-// or an earlier one; which copy, only when more than one is out. Its spot is
-// what it was. From the details and the book's menu.
+// or an earlier one, typed as the desktop writes days or as 2026-03-01; which
+// loan, only when more than one is open. A copy two computers each lent while
+// apart has two, each taken back on its own (#411). Its spot is what it was.
+// From the details, the book's menu, its library cards and the Loans view.
 AppPopup {
     id: dialog
     objectName: "takeBackDialog"
     property string bookTitle: ""
-    // The book's copies that are out: {loan, name}, the name as LendForm gives it.
+    // The book's open loans: {loan, name}, the name its copy's, and the
+    // borrower's beside it where the copy has more than one.
     property var out: []
     property string problem: ""
     readonly property var chosen: out[Math.max(0, which.currentIndex)] || null
@@ -19,14 +22,14 @@ AppPopup {
     // On the loan given, when it is one of them.
     function show(id, loan) {
         bookTitle = backend.book(id).title || ""
-        const copies = backend.lending.copies(id)
         const found = []
-        for (let at = 0; at < copies.length; ++at)
-            if (!copies[at].home)
-                found.push({loan: copies[at].loan, name: qsTr("Copy %1").arg(Number(at + 1).toLocaleString(Qt.locale(), 'f', 0))})
+        for (const copy of backend.lending.copies(id))
+            for (const open of copy.loans)
+                found.push({loan: open, name: copy.loans.length > 1 ? qsTr("%1, lent to %2").arg(loanWords.copyName(copy)).arg(open.borrower)
+                                                                    : loanWords.copyName(copy)})
         out = found
         which.currentIndex = Math.max(0, found.findIndex(one => one.loan.id === loan))
-        day.text = backend.lending.today
+        day.text = backend.lending.written(backend.lending.today)
         problem = ""
         open()
         day.forceActiveFocus()
@@ -74,7 +77,7 @@ AppPopup {
             id: day
             objectName: "takeBackDay"
             Layout.fillWidth: true
-            placeholderText: qsTr("Returned on (2026-03-01)")
+            placeholderText: qsTr("Returned on")
             Material.roundedScale: theme.radius
             onAccepted: dialog.takeBack()
         }

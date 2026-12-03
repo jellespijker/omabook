@@ -99,6 +99,7 @@
         <file alias="LendDialog.qml">LendDialog.qml</file>
         <file alias="LoansDialog.qml">LoansDialog.qml</file>
         <file alias="TakeBackDialog.qml">TakeBackDialog.qml</file>
+        <file alias="LoanEditDialog.qml">LoanEditDialog.qml</file>
         <file alias="LibraryCard.qml">LibraryCard.qml</file>
         <file alias="LibraryCards.qml">LibraryCards.qml</file>
         <file alias="LoanActions.qml">LoanActions.qml</file>

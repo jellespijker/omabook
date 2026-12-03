@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <array>
 #include <cstdint>
 
 #include "loans.h"
@@ -32,6 +33,9 @@ class LoansView : public QAbstractListModel {
     Q_PROPERTY(QString borrower READ borrower WRITE setBorrower NOTIFY askedChanged)
     // The column sorted by: "book", "copy", "borrower", "lent", "where", "due" or "returned".
     Q_PROPERTY(QString sort READ sort NOTIFY askedChanged)
+    // Whether a loan shown is of a book with more than one copy: only then is
+    // there a copy to say, and a column for it.
+    Q_PROPERTY(bool copies READ copies NOTIFY changed)
     Q_PROPERTY(bool descending READ descending NOTIFY askedChanged)
     Q_PROPERTY(int count READ count NOTIFY changed)
     // The names lent to, each once, in the order of the alphabet.
@@ -44,6 +48,7 @@ public:
         BookIdRole,
         TitleRole,
         CopyRole,
+        CopyNameRole,
         BorrowerRole,
         LentRole,
         NoteRole,
@@ -68,9 +73,10 @@ public:
     void setEnded(bool ended);
     [[nodiscard]] QString borrower() const { return m_borrower; }
     void setBorrower(const QString &borrower);
-    [[nodiscard]] QString sort() const { return m_sort; }
+    [[nodiscard]] QString sort() const;
     [[nodiscard]] bool descending() const noexcept { return m_descending; }
     [[nodiscard]] int count() const { return static_cast<int>(m_rows.size()); }
+    [[nodiscard]] bool copies() const noexcept { return m_copies; }
     [[nodiscard]] QStringList borrowers() const { return Loans::borrowers(m_loans); }
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
@@ -92,10 +98,18 @@ signals:
     void changed();
 
 private:
+    // The columns sorted by, in the order the view shows them, and each one's name there.
+    enum class Sort : std::uint8_t { Book, Copy, Borrower, Lent, Where, Due, Returned };
+    static constexpr std::array<QLatin1StringView, 7> sortNames{QLatin1StringView("book"),  QLatin1StringView("copy"),
+                                                                QLatin1StringView("borrower"), QLatin1StringView("lent"),
+                                                                QLatin1StringView("where"), QLatin1StringView("due"),
+                                                                QLatin1StringView("returned")};
+
     struct Row {
         Loan loan;
         QString title;
         int copy = 0; // its place among the book's copies, from 1; 0 when the book has one, -1 for one no longer here
+        QString copyName; // what that copy is called, of one here
     };
     // The rows of the loans read, as asked for.
     void arrange();
@@ -105,8 +119,9 @@ private:
     QDate m_day;
     bool m_ended = false;
     QString m_borrower;
-    QString m_sort = QStringLiteral("lent");
+    Sort m_sort = Sort::Lent;
     bool m_descending = false;
     QList<Loan> m_loans;
     QList<Row> m_rows;
+    bool m_copies = false;
 };

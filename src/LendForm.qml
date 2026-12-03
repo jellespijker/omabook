@@ -6,15 +6,16 @@ import QtQuick.Layouts
 // Lending a paper copy of a book (#376): who borrows it, completed from the
 // names lent to before; the day, today unless another is said; where it was
 // handed over; the day it is due back, when there is one; and which copy,
-// only when more than one is at home. A form and nothing around it, so that
-// wherever a book is shown it can be lent from: a dialog holds it here
-// (LendDialog.qml). The rules are the loans module's (backend.lending).
+// only when more than one is at home. Days are typed as the desktop writes
+// them, or as 2026-03-01. A form and nothing around it, so that wherever a
+// book is shown it can be lent from: a dialog holds it here (LendDialog.qml).
+// The rules are the loans module's, which copies are at home among them
+// (backend.lending.atHome).
 ColumnLayout {
     id: form
     spacing: 12
     property var bookId: 0
-    // The book's copies at home, in the order they were added, each named as
-    // it is in the book: "Copy 2" for its second.
+    // The book's copies at home, in the order they were added, each with its name.
     property var home: []
     // Why the last lend was refused, in the window's words.
     property string problem: ""
@@ -24,17 +25,12 @@ ColumnLayout {
     // Empty, for a book, on today; on the copy given, when it is at home.
     function reset(id, chosen) {
         bookId = id
-        const copies = backend.lending.copies(id)
-        const found = []
-        for (let at = 0; at < copies.length; ++at)
-            if (copies[at].home)
-                found.push({copy: copies[at].copy, name: qsTr("Copy %1").arg(Number(at + 1).toLocaleString(Qt.locale(), 'f', 0))})
-        home = found
-        copy.currentIndex = Math.max(0, found.findIndex(one => one.copy === chosen))
+        home = backend.lending.atHome(id)
+        copy.currentIndex = Math.max(0, home.findIndex(one => one.copy === chosen))
         borrower.model = backend.lending.borrowers()
         borrower.currentIndex = -1
         borrower.editText = ""
-        day.text = backend.lending.today
+        day.text = backend.lending.written(backend.lending.today)
         where.text = ""
         due.text = ""
         problem = ""
@@ -49,12 +45,14 @@ ColumnLayout {
         return problem === ""
     }
 
+    LoanWords { id: loanWords }
+
     ComboBox {
         id: copy
         objectName: "lendCopy"
         Layout.fillWidth: true
         visible: form.home.length > 1
-        model: form.home.map(one => one.name)
+        model: form.home.map(one => loanWords.copyName(one))
         Material.roundedScale: theme.radius
         Accessible.name: qsTr("Which copy")
     }
@@ -86,7 +84,7 @@ ColumnLayout {
             id: day
             objectName: "lendDay"
             Layout.fillWidth: true
-            placeholderText: qsTr("Lent on (2026-03-01)")
+            placeholderText: qsTr("Lent on")
             Material.roundedScale: theme.radius
         }
         TextField {
