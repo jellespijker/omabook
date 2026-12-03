@@ -8,6 +8,7 @@
 
 #include "bookheld.h"
 #include "booklookups.h"
+#include "failure.h"
 #include "languagecode.h"
 #include "library.h"
 #include "searchfold.h"
@@ -143,8 +144,9 @@ constexpr std::array fields{
         return "A collection's rule goes by the books' own details; knows: is for the search, where what you have read counts.";
     if (key == "notes"_L1)
         return "A collection's rule goes by the books' own details; notes: is for the search, where what you wrote counts.";
+    // A code, worded where the reason is shown, as the window shows it (#411).
     if (key == "is"_L1 && BookHeld::named(value.toLower()) == BookHeld::Way::Lent)
-        return "A collection's rule goes by the books' own details; is:lent is for the search, where what you lent counts.";
+        return Failure(Failure::Code::LentIsNoRule).text();
     return {};
 }
 

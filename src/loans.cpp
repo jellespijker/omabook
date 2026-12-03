@@ -453,8 +453,6 @@ QHash<qint64, LoanSummary> Loans::summaries(const Library &library, QDate day) {
     return summaries;
 }
 
-QSet<qint64> Loans::booksOut(const Library &library) { return booksOf(all(library)); }
-
 std::expected<PaperCopy, Failure> Loans::removeCopy(const Library &library, qint64 copy, Lent lent) {
     // At once: that the copy is not out is read before it is removed.
     const Library::Batch batch(library, Library::Batch::Lock::AtOnce);

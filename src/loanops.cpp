@@ -1,7 +1,6 @@
 #include "loanops.h"
 
 #include <QStringList>
-#include <algorithm>
 
 #include "library.h"
 
@@ -13,21 +12,32 @@ namespace {
 
 } // namespace
 
-std::expected<QList<PaperCopy>, Failure> LoanOps::atHome(const Library &library, qint64 book) {
+std::expected<QList<LoanOps::Copy>, Failure> LoanOps::copies(const Library &library, qint64 book) {
     if (!library.book(book))
         return failed(Failure::Code::NoSuchBook, {QString::number(book)});
-    const QList<Loan> open = Loans::out(Loans::all(library));
-    QList<PaperCopy> home = PaperCopies::of(library, book);
-    home.removeIf([&open](const PaperCopy &copy) {
-        return std::ranges::any_of(open, [&copy](const Loan &loan) { return loan.copyHere && loan.copy == copy.id; });
+    const QList<Loan> open = Loans::out(Loans::ofBook(Loans::all(library), book));
+    QList<Copy> copies;
+    for (const PaperCopy &copy : PaperCopies::of(library, book)) {
+        QList<Loan> its = Loans::ofCopy(open, copy.id);
+        its.removeIf([](const Loan &loan) { return !loan.copyHere; });
+        copies << Copy{.copy = copy, .open = its};
+    }
+    return copies;
+}
+
+std::expected<QList<PaperCopy>, Failure> LoanOps::atHome(const Library &library, qint64 book) {
+    return copies(library, book).transform([](const QList<Copy> &all) {
+        QList<PaperCopy> home;
+        for (const Copy &one : all)
+            if (one.open.isEmpty())
+                home << one.copy;
+        return home;
     });
-    return home;
 }
 
 std::expected<Loan, Failure> LoanOps::lend(const Library &library, const Lending &lending) {
-    if (lending.copy > 0)
-        return Loans::lend(
-            library, {.copy = lending.copy, .borrower = lending.borrower, .lent = lending.lent, .note = lending.note, .due = lending.due});
+    if (lending.loan.copy > 0)
+        return Loans::lend(library, lending.loan);
     // At once: which copies are home is read before one of them is lent.
     const Library::Batch batch(library, Library::Batch::Lock::AtOnce);
     if (!batch.begun())
@@ -35,19 +45,23 @@ std::expected<Loan, Failure> LoanOps::lend(const Library &library, const Lending
     const auto home = atHome(library, lending.book);
     if (!home)
         return std::unexpected(home.error());
-    const QString book = QString::number(lending.book);
+    // The book is named by its title, as one lent out is when it is removed (BookLentOut).
+    const QString title = library.book(lending.book)->meta.title;
     if (home->isEmpty())
         return failed(PaperCopies::of(library, lending.book).isEmpty() ? Failure::Code::BookNotOnPaper : Failure::Code::AllCopiesLent,
-                      {book});
+                      {title});
     if (home->size() > 1) {
         QStringList copies;
         for (const PaperCopy &copy : *home)
             copies << QString::number(copy.id);
-        return failed(Failure::Code::WhichCopyToLend, {book, copies.join(u", ")});
+        return failed(Failure::Code::WhichCopyToLend, {title, copies.join(u", ")});
     }
-    return Loans::lend(
-        library, {.copy = home->first().id, .borrower = lending.borrower, .lent = lending.lent, .note = lending.note, .due = lending.due});
+    Loans::Lending loan = lending.loan;
+    loan.copy = home->first().id;
+    return Loans::lend(library, loan);
 }
+
+std::expected<Loan, Failure> LoanOps::find(const Library &library, const QString &loan) { return Loans::find(library, loan); }
 
 std::expected<Loan, Failure> LoanOps::takeBack(const Library &library, const QString &loan, QDate day) {
     return Loans::takeBack(library, loan, day);

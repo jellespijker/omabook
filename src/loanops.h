@@ -11,33 +11,42 @@
 
 class Library;
 
-// What a person does with loans, written once for every front end (#375): the
-// command line, the MCP tools that call it, and the window's lend form, card
-// and Loans view. The rules of one loan are the loans module's (Loans); what
-// is here is what a front end would otherwise work out itself: which copy of a
-// book is lent when none is named, and which loans a listing shows. Nothing
-// here reads the clock or words a failure: the day is given, and a refusal is
-// a Failure for the front end to word.
+// What a person does with loans, written once for every front end (#375,
+// #411): the command line and the MCP tools that call it, and the window's
+// lending desk and Loans view, which the lend form, the library card and the
+// Loans view's lines ask. The rules of one loan are the loans module's
+// (Loans); what is here is what a front end would otherwise work out itself:
+// which copy of a book is lent when none is named, which of its copies are at
+// home and which loans each of the others has open, and which loans a listing
+// shows. Nothing here reads the clock or words a failure: the day is given,
+// and a refusal is a Failure for the front end to word.
 namespace LoanOps {
 
-// A copy lent: the one named, else the book's one copy at home.
+// A copy lent: the one named (its copy, 0 to let the book's copies at home
+// decide), else the book's one copy at home.
 struct Lending {
     qint64 book = 0; // the book, when no copy is named
-    qint64 copy = 0; // the copy; 0 to let the book's copies at home decide
-    QString borrower;
-    QDate lent;
-    QString note;
-    QDate due;
+    Loans::Lending loan;
 };
 
-// The book's paper copies that are not lent out, in the order they were
-// added: those a lending can choose from. Refused for a book there isn't.
+// A paper copy of a book and the loans it has open, in the order they were
+// lent: none while it is at home, and more than one when two computers each
+// lent it while apart, each of which is taken back on its own.
+struct Copy {
+    PaperCopy copy;
+    QList<Loan> open;
+};
+// The book's paper copies so, in the order they were added. Refused for a book there isn't.
+[[nodiscard]] std::expected<QList<Copy>, Failure> copies(const Library &library, qint64 book);
+// Of those, the ones that are not lent out: those a lending can choose from.
 [[nodiscard]] std::expected<QList<PaperCopy>, Failure> atHome(const Library &library, qint64 book);
 
 // Lends the copy named, or the book's only copy at home. Refused, beside
 // what Loans::lend refuses, for a book with no paper copy, one whose copies
 // are all out, and one with more than one at home of which none was named.
 [[nodiscard]] std::expected<Loan, Failure> lend(const Library &library, const Lending &lending);
+// The loan called so, or by a start of its id that no other loan has.
+[[nodiscard]] std::expected<Loan, Failure> find(const Library &library, const QString &loan);
 // The copy came back on `day`.
 [[nodiscard]] std::expected<Loan, Failure> takeBack(const Library &library, const QString &loan, QDate day);
 [[nodiscard]] std::expected<Loan, Failure> correct(const Library &library, const QString &loan, const Loans::Correction &correction);

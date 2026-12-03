@@ -4,6 +4,7 @@
 #include <QDate>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSet>
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -82,15 +83,18 @@ int list(const Library &library, const Asked &asked) {
     }
     QJsonArray loans;
     QJsonArray books;
+    QSet<qint64> listed;
     for (const Loan &loan : shown) {
+        listed.insert(loan.book);
         QJsonObject one = loan.toJson(*day);
         const auto book = library.book(loan.book);
         one.insert("title", book ? book->meta.title : QString());
         loans << one;
     }
-    // How much of each book is out, as the shelf says it.
+    // How much of each book listed is out, as the shelf says it.
     const QHash<qint64, LoanSummary> summaries = Loans::summaries(library, *day);
     QList<qint64> lent = summaries.keys();
+    lent.removeIf([&listed](qint64 book) { return !listed.contains(book); });
     std::ranges::sort(lent);
     for (const qint64 book : std::as_const(lent)) {
         QJsonObject one = summaries.value(book).toJson();
@@ -111,11 +115,16 @@ int borrowers(const Library &library, const Asked &asked) {
     return 0;
 }
 
+// Where the loans are listed, for a loan that is none: said here, where that is a command, and not in the window (#411).
+[[nodiscard]] QString hintFor(const Failure &failure) {
+    return failure.code() == Failure::Code::NoSuchLoan ? u"See omabook loans --all."_s : QString();
+}
+
 // What a change did to a loan, as it is now on `day`, or why it did nothing: `hint` says how to put that right.
 int answer(const std::expected<Loan, Failure> &loan, const Asked &asked, QDate day, const std::function<QString(const Loan &)> &done,
            const QString &hint = {}) {
     if (!loan)
-        return CliOutput::refuse(loan.error(), asked.json, hint);
+        return CliOutput::refuse(loan.error(), asked.json, hint.isEmpty() ? hintFor(loan.error()) : hint);
     if (asked.json)
         CliOutput::printJson(loan->toJson(day));
     else
@@ -139,11 +148,11 @@ int lend(const Library &library, const Asked &asked) {
     if (!due)
         return CliOutput::fail(due.error());
     const auto loan = LoanOps::lend(library, {.book = asked.parser->value("book").toLongLong(),
-                                              .copy = byBook ? 0 : asked.words.first().toLongLong(),
-                                              .borrower = asked.words.last(),
-                                              .lent = *on,
-                                              .note = asked.parser->value("note"),
-                                              .due = *due});
+                                              .loan = {.copy = byBook ? 0 : asked.words.first().toLongLong(),
+                                                       .borrower = asked.words.last(),
+                                                       .lent = *on,
+                                                       .note = asked.parser->value("note"),
+                                                       .due = *due}});
     const bool which = !loan && loan.error().code() == Failure::Code::WhichCopyToLend;
     return answer(
         loan, asked, *on,
@@ -183,7 +192,7 @@ int correct(const Library &library, const Asked &asked) {
 int remove(const Library &library, const Asked &asked) {
     const auto loan = LoanOps::remove(library, asked.words.first());
     if (!loan)
-        return CliOutput::refuse(loan.error(), asked.json);
+        return CliOutput::refuse(loan.error(), asked.json, hintFor(loan.error()));
     if (asked.json)
         CliOutput::printJson(QJsonObject{{"removed", loan->id}});
     else

@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QtTest>
+#include <algorithm>
 
 #include "library.h"
 #include "mcpharness.h"
@@ -225,6 +226,52 @@ private slots:
         }
         QCOMPARE(codeOf(byBook(wanted, "Peter")), QString("BookNotOnPaper"));
         QCOMPARE(codeOf(byBook(9876, "Peter")), QString("NoSuchBook"));
+    }
+
+    // A book refused for lending is named by its title, as one lent out is
+    // when it is removed, not by a number the person never typed (#411).
+    void aBookRefusedForLendingIsNamedByItsTitle() {
+        const Shelf shelf;
+        const auto byBook = [&shelf](qint64 book) {
+            return shelf.run({"loans", "lend", "Peter", "--book", QString::number(book), "--on", "2026-03-02"});
+        };
+        const Machine::Ran which = byBook(shelf.mechanics);
+        QVERIFY2(which.errors.contains("“Mechanics of Materials” has more than one paper copy at home"), qPrintable(which.errors));
+        QCOMPARE(shelf.lend(shelf.only, "Ada", "2026-03-01").code, 0);
+        const Machine::Ran allOut = byBook(shelf.statics);
+        QVERIFY2(allOut.errors.contains("Every paper copy of “Statics” is lent out."), qPrintable(allOut.errors));
+        BookMeta wish;
+        wish.title = "A book I only want";
+        qint64 wanted = 0;
+        {
+            Library library(shelf.machine.library);
+            QVERIFY(library.open());
+            wanted = library.addEntry(wish, false).id;
+        }
+        const Machine::Ran noPaper = byBook(wanted);
+        QVERIFY2(noPaper.errors.contains("“A book I only want” has no paper copy to lend."), qPrintable(noPaper.errors));
+        // A loan that is none says where the loans are listed, here where that is a command.
+        const Machine::Ran none = shelf.run({"loans", "return", "nosuchloan"});
+        QVERIFY2(none.errors.contains("See omabook loans --all."), qPrintable(none.errors));
+    }
+
+    // The books a listing in JSON says how much of is out are those of the
+    // loans it lists: one book's, or one borrower's, when asked (#411).
+    void theBooksOfAListingAreThoseOfItsLoans() {
+        const Shelf shelf;
+        QCOMPARE(shelf.lend(shelf.first, "Peter", "2026-03-02").code, 0);
+        QCOMPARE(shelf.lend(shelf.only, "Ada", "2026-03-03").code, 0);
+        const auto books = [&shelf](const QStringList &more) {
+            QList<qint64> numbers;
+            for (const QJsonValue one : shelf.loans("2026-03-10", more).value("books").toArray())
+                numbers << one.toObject().value("book").toInteger();
+            std::ranges::sort(numbers);
+            return numbers;
+        };
+        QCOMPARE(books({}), (QList<qint64>{shelf.mechanics, shelf.statics}));
+        QCOMPARE(books({"--borrower", "Peter"}), QList<qint64>{shelf.mechanics});
+        QCOMPARE(books({"--book", QString::number(shelf.statics)}), QList<qint64>{shelf.statics});
+        QCOMPARE(books({"--borrower", "Nobody"}), QList<qint64>{});
     }
 
     // A loan is put right afterwards: who, when, where, until when, and when

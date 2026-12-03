@@ -1,6 +1,7 @@
 #include "bookheld.h"
 
-#include <QSet>
+#include <QDate>
+#include <QHash>
 #include <QString>
 #include <algorithm>
 #include <memory>
@@ -23,11 +24,12 @@ std::optional<BookHeld::Way> BookHeld::named(QStringView name) {
 }
 
 BookHeld::LentOut BookHeld::lent(const Library &library) {
-    const auto out = std::make_shared<std::optional<QSet<qint64>>>();
+    const auto out = std::make_shared<std::optional<QHash<qint64, LoanSummary>>>();
     return [&library, out](const Book &book) {
+        // Lent out goes by no day: any will do, as only overdue does (#411).
         if (!*out)
-            *out = Loans::booksOut(library);
-        return (*out)->contains(book.id);
+            *out = Loans::summaries(library, QDate());
+        return (*out)->value(book.id).lentOut();
     };
 }
 
