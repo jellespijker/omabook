@@ -11,13 +11,12 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QProcess>
-#include <QRegularExpression>
-#include <QTextDocument>
 #include <QTimer>
 #include <QUrl>
 #include <algorithm>
 
 #include "bookadmission.h"
+#include "bookremoval.h"
 #include "booklookups.h"
 #include "bookwords.h"
 #include "formats.h"
@@ -25,6 +24,7 @@
 #include "jsonfile.h"
 #include "scriptai.h"
 #include "scriptapi.h"
+#include "scriptchapters.h"
 #include "scriptform.h"
 #include "scriptgraph.h"
 #include "scriptreading.h"
@@ -56,22 +56,6 @@ QStringList stringList(const QJsonValue &value) {
     for (const QJsonValue &item : value.toArray())
         list << item.toString();
     return list;
-}
-
-QString htmlFromMarkdown(const QString &markdown) {
-    QTextDocument converted;
-    converted.setMarkdown(markdown);
-    return converted.toHtml();
-}
-
-// Plain text as paragraphs: a blank line parts them, and a line's end is kept.
-QString htmlFromText(const QString &text) {
-    QString html;
-    static const QRegularExpression blank("\\n[ \\t]*\\n");
-    for (const QString &paragraph : QString(text).replace("\r\n", "\n").split(blank, Qt::SkipEmptyParts))
-        if (!paragraph.trimmed().isEmpty())
-            html += "<p>" + paragraph.trimmed().toHtmlEscaped().replace('\n', "<br>") + "</p>\n";
-    return html;
 }
 
 } // namespace
@@ -200,7 +184,7 @@ public:
         p->m_formats.append({name, list, claims, open, view});
         emit p->registered();
     }
-    Q_INVOKABLE QString markdownToHtml(const QString &text) { return htmlFromMarkdown(text); }
+    Q_INVOKABLE QString markdownToHtml(const QString &text) { return ScriptChapters::htmlFromMarkdown(text); }
     Q_INVOKABLE QString bookEntries(int token) {
         const BookSource *book = this->book(token);
         return compact(QJsonArray::fromStringList(book ? book->entries() : QStringList()));
@@ -342,13 +326,15 @@ public:
         emit p->reloadBookRequested(book->id);
         return library->book(static_cast<qint64>(id)).transform([library](const Book &now) { return compact(ScriptBook::of(library, now, true)); }).value_or("null");
     }
-    Q_INVOKABLE bool libraryRemove(double id) {
+    // A book with a paper copy lent out goes only when the plugin says so,
+    // as the person does at the command line and in the window (#405).
+    Q_INVOKABLE bool libraryRemove(double id, bool lent) {
         Library *library = this->library(true);
         const auto book = own(library, id, "removed");
         if (!book)
             return false;
-        if (const auto removed = library->remove(book->id); !removed) {
-            p->m_engine.throwError(removed.error());
+        if (const auto removed = BookRemoval::remove(*library, book->id, lent ? Loans::Lent::RemoveAnyway : Loans::Lent::Refuse); !removed) {
+            p->m_engine.throwError(removed.error().text());
             return false;
         }
         emit p->touchedLibrary();
@@ -1067,24 +1053,7 @@ QJsonObject ScriptPlugin::openBook(const QString &format, const BookSource &sour
 }
 
 std::optional<BookDescription> ScriptPlugin::described(const QJsonObject &book, QString *problem) {
-    BookDescription description;
-    QJsonObject details = book;
-    if (details.value("published").isDouble())
-        details.insert("published", QString::number(details.value("published").toInt()));
-    if (details.value("authors").isString())
-        details.insert("authors", QJsonArray::fromStringList(BookMeta::splitAuthors(details.value("authors").toString())));
-    description.meta = BookMeta::fromJson(details);
-    description.cover = book.value("cover").toString();
-    for (const QJsonValue &value : book.value("chapters").toArray()) {
-        const QJsonObject chapter = value.toObject();
-        // Whichever the script found easiest to give: HTML as it is,
-        // Markdown and plain text made into HTML here.
-        const QString html = chapter.value("html").isString()       ? chapter.value("html").toString()
-                             : chapter.value("markdown").isString() ? htmlFromMarkdown(chapter.value("markdown").toString())
-                                                                    : htmlFromText(chapter.value("text").toString());
-        description.chapters.append({chapter.value("title").toString().simplified(), html, chapter.value("file").toString(),
-                                     std::clamp(chapter.value("level").toInt(), 0, 8)});
-    }
+    BookDescription description = ScriptChapters::described(book);
     if (description.chapters.isEmpty()) {
         *problem = "open answered a book with no chapters in it.";
         return std::nullopt;

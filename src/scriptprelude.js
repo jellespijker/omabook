@@ -372,7 +372,11 @@
                 need(asked, "object", "The section");
                 return host.libraryText(Number(id) || 0, asked.section);
             },
-            remove: function (id) { return host.libraryRemove(Number(id) || 0); },
+            remove: function (id, options) {
+                var given = options === undefined ? {} : options;
+                need(given, "object", "The options");
+                return host.libraryRemove(Number(id) || 0, given.lent === true);
+            },
             setProgress: function (id, place) {
                 need(place, "object", "The place");
                 return parse(host.librarySetProgress(Number(id) || 0, JSON.stringify(place)));

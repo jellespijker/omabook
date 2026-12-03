@@ -1,0 +1,47 @@
+#include "scriptchapters.h"
+
+#include <QJsonArray>
+#include <QJsonValue>
+#include <QRegularExpression>
+#include <QTextDocument>
+#include <algorithm>
+
+namespace {
+
+// Plain text as paragraphs: a blank line parts them, and a line's end is kept.
+QString htmlFromText(const QString &text) {
+    QString html;
+    static const QRegularExpression blank("\\n[ \\t]*\\n");
+    for (const QString &paragraph : QString(text).replace("\r\n", "\n").split(blank, Qt::SkipEmptyParts))
+        if (!paragraph.trimmed().isEmpty())
+            html += "<p>" + paragraph.trimmed().toHtmlEscaped().replace('\n', "<br>") + "</p>\n";
+    return html;
+}
+
+} // namespace
+
+QString ScriptChapters::htmlFromMarkdown(const QString &markdown) {
+    QTextDocument converted;
+    converted.setMarkdown(markdown);
+    return converted.toHtml();
+}
+
+BookDescription ScriptChapters::described(const QJsonObject &book) {
+    BookDescription description;
+    QJsonObject details = book;
+    if (details.value("published").isDouble())
+        details.insert("published", QString::number(details.value("published").toInt()));
+    if (details.value("authors").isString())
+        details.insert("authors", QJsonArray::fromStringList(BookMeta::splitAuthors(details.value("authors").toString())));
+    description.meta = BookMeta::fromJson(details);
+    description.cover = book.value("cover").toString();
+    for (const QJsonValue &value : book.value("chapters").toArray()) {
+        const QJsonObject chapter = value.toObject();
+        const QString html = chapter.value("html").isString()       ? chapter.value("html").toString()
+                             : chapter.value("markdown").isString() ? htmlFromMarkdown(chapter.value("markdown").toString())
+                                                                    : htmlFromText(chapter.value("text").toString());
+        description.chapters.append({chapter.value("title").toString().simplified(), html, chapter.value("file").toString(),
+                                     std::clamp(chapter.value("level").toInt(), 0, 8)});
+    }
+    return description;
+}

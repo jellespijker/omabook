@@ -78,6 +78,7 @@ modules = [
   "filehashes", "booklog",
   "scans",
   "changelogcopies",
+  "bookremoval",
 ]
 
 [layers.services]
@@ -106,6 +107,7 @@ modules = [
   "syncwait",
   "barcodereader",
   "picturerequest", "seeing",
+  "scriptchapters",
 ]
 
 [layers.operations]
@@ -131,7 +133,6 @@ modules = [
   "manifestfacts",
   "scandecision", "scanpipeline",
   "synctakecopies",
-  "bookremoval",
   "loanops",
 ]
 

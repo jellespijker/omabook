@@ -35,7 +35,7 @@
     "src/reader.cpp": 501,
     "src/readingmarks.cpp": 596,
     "src/readingsite.cpp": 817,
-    "src/scriptplugin.cpp": 1245,
+    "src/scriptplugin.cpp": 1214,
     "src/scriptplugins.cpp": 693,
     "src/scripttools.cpp": 577,
     "src/sitedesk.cpp": 585,

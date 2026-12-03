@@ -95,8 +95,8 @@ const QList<Entry> &entries() {
          "Says where a book this plugin made has been read to, so it opens there: a story that branches opens at the "
          "branch. Any other book throws. Answers the place, as `library.progress` does. (A book that is open is moved "
          "with `reader.open(id, place)` instead.)"},
-        {"library.remove", "library.remove(id)", "",
-         "Moves a book this plugin made to the trash. Any other book throws: those are the reader's to remove."},
+        {"library.remove", "library.remove(id, {lent})", "",
+         "Trashes a book this plugin made; any other throws, as does one with a paper copy lent out unless `lent` is true."},
     };
     // After the library's, what a plugin puts in the window, the graph's and what goes into spaces, then the rest.
     static const QList<Entry> entries = library + uiEntries() + deskEntries() + graphEntries() + spaceEntries() + laterEntries() + assistEntries() + readingEntries();
