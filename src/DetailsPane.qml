@@ -392,6 +392,12 @@ Item {
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
+            LibraryCards {
+                objectName: "detailsLibraryCards"
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                bookId: pane.hasBook && !pane.launcher ? pane.book.bookId : 0
+            }
             AiUpdateSection {
                 objectName: "detailsAiUpdate"
                 Layout.fillWidth: true

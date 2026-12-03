@@ -16,7 +16,8 @@ AppPopup {
     readonly property var chosen: out[Math.max(0, which.currentIndex)] || null
     readonly property bool ready: chosen !== null && backend.lending.isDay(day.text)
 
-    function show(id) {
+    // On the loan given, when it is one of them.
+    function show(id, loan) {
         bookTitle = backend.book(id).title || ""
         const copies = backend.lending.copies(id)
         const found = []
@@ -24,7 +25,7 @@ AppPopup {
             if (!copies[at].home)
                 found.push({loan: copies[at].loan, name: qsTr("Copy %1").arg(Number(at + 1).toLocaleString(Qt.locale(), 'f', 0))})
         out = found
-        which.currentIndex = 0
+        which.currentIndex = Math.max(0, found.findIndex(one => one.loan.id === loan))
         day.text = backend.lending.today
         problem = ""
         open()

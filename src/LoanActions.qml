@@ -18,8 +18,9 @@ Item {
     // Whether a book has a copy at home, and one out.
     function canLend(id) { return backend.lending.copies(id).some(copy => copy.home) }
     function canTakeBack(id) { return backend.lending.copies(id).some(copy => !copy.home) }
-    function lend(id) { if (canLend(id)) lending.need().show(id) }
-    function takeBack(id) { if (canTakeBack(id)) takingBack.need().show(id) }
+    // A copy, or a loan, chosen beforehand (a library card's) is the one the dialog starts on.
+    function lend(id, copy) { if (canLend(id)) lending.need().show(id, copy) }
+    function takeBack(id, loan) { if (canTakeBack(id)) takingBack.need().show(id, loan) }
 
     Key { command: "library.lend"; when: library.visible && actions.lendable; onActivated: actions.lend(library.selectedId) }
     Key { command: "library.take_back"; when: library.visible && actions.takable; onActivated: actions.takeBack(library.selectedId) }

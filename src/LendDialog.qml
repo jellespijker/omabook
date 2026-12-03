@@ -8,10 +8,10 @@ AppPopup {
     id: dialog
     objectName: "lendDialog"
     property string bookTitle: ""
-    function show(id) {
+    function show(id, copy) {
         bookTitle = backend.book(id).title || ""
         open()
-        form.reset(id)
+        form.reset(id, copy)
     }
 
     widest: 520

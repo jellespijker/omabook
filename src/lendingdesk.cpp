@@ -86,3 +86,35 @@ QString LendingDesk::wrote(const std::expected<Loan, Failure> &written) {
     emit lent();
     return {};
 }
+
+QVariantList LendingDesk::cards(qint64 book) const {
+    const Library *library = m_library();
+    if (!library || book <= 0)
+        return {};
+    const QDate day = today();
+    const QList<Loan> loans = Loans::ofBook(Loans::all(*library), book);
+    // A copy's loans go on its card: by its number when it is or was here,
+    // else by what it is called everywhere.
+    const auto keyOf = [](const Loan &loan) { return loan.copy > 0 ? QString::number(loan.copy) : loan.copyId; };
+    const auto card = [&](const QString &key, qint64 copy, bool here) {
+        QVariantList history;
+        QString open;
+        for (const Loan &loan : loans)
+            if (keyOf(loan) == key && loan.copyHere == here) {
+                history << loan.toJson(day).toVariantMap();
+                if (loan.open() && open.isEmpty())
+                    open = loan.id;
+            }
+        return QVariantMap{{"copy", copy}, {"here", here}, {"home", here && open.isEmpty()}, {"open", open}, {"loans", history}};
+    };
+    QVariantList cards;
+    for (const PaperCopy &copy : PaperCopies::of(*library, book))
+        cards << card(QString::number(copy.id), copy.id, true);
+    QStringList gone;
+    for (const Loan &loan : loans)
+        if (!loan.copyHere && !gone.contains(keyOf(loan))) {
+            gone << keyOf(loan);
+            cards << card(keyOf(loan), loan.copy, false);
+        }
+    return cards;
+}

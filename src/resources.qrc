@@ -98,6 +98,8 @@
         <file alias="LendForm.qml">LendForm.qml</file>
         <file alias="LendDialog.qml">LendDialog.qml</file>
         <file alias="TakeBackDialog.qml">TakeBackDialog.qml</file>
+        <file alias="LibraryCard.qml">LibraryCard.qml</file>
+        <file alias="LibraryCards.qml">LibraryCards.qml</file>
         <file alias="LoanActions.qml">LoanActions.qml</file>
         <file alias="LookupDialog.qml">LookupDialog.qml</file>
         <file alias="PageReader.qml">PageReader.qml</file>

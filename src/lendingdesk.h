@@ -52,6 +52,13 @@ public:
     // number), "home" (whether it is in the house), "loan" (the loan it has
     // open, as Loan::toJson today, when it is out)}.
     Q_INVOKABLE QVariantList copies(qint64 book) const;
+    // A book's library cards (#377): one per paper copy it has, in the order
+    // they were added, then one per copy it had that is gone but has loans.
+    // Each is {"copy" (its number, 0 for one never here), "here", "home"
+    // (here and not out), "open" (the id of the loan it has open, or
+    // nothing), "loans" (every loan of it, in the order lent, as
+    // Loan::toJson today)}.
+    Q_INVOKABLE QVariantList cards(qint64 book) const;
     // The names lent to, each once, in the order of the alphabet.
     Q_INVOKABLE QStringList borrowers() const;
     // Whether text is a day as these take it: 2026-03-10.

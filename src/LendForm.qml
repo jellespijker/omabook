@@ -21,8 +21,8 @@ ColumnLayout {
     readonly property bool ready: borrower.editText.trim() !== "" && backend.lending.isDay(day.text)
                                   && (due.text.trim() === "" || backend.lending.isDay(due.text)) && home.length > 0
 
-    // Empty, for a book, on today.
-    function reset(id) {
+    // Empty, for a book, on today; on the copy given, when it is at home.
+    function reset(id, chosen) {
         bookId = id
         const copies = backend.lending.copies(id)
         const found = []
@@ -30,7 +30,7 @@ ColumnLayout {
             if (copies[at].home)
                 found.push({copy: copies[at].copy, name: qsTr("Copy %1").arg(Number(at + 1).toLocaleString(Qt.locale(), 'f', 0))})
         home = found
-        copy.currentIndex = 0
+        copy.currentIndex = Math.max(0, found.findIndex(one => one.copy === chosen))
         borrower.model = backend.lending.borrowers()
         borrower.currentIndex = -1
         borrower.editText = ""
