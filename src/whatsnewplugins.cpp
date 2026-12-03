@@ -65,7 +65,7 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("The window holds less memory and opens with less work, and a sync starts sooner. There is "
                     "nothing to set up."),
          "", "", "", ""},
-        {"lending", "0.12.0", Manual::tr("Lend a paper book"),
+        {"lending", "0.11.1", Manual::tr("Lend a paper book"),
          Manual::tr("{library.lend} notes who has a paper copy, since when and when it is due back, and {library.take_back} "
                     "that it came back. The shelf says what is out or overdue, and never who has it; is:lent finds it."),
          "lendButton|bookMore", "library.lend", "library", ""},
