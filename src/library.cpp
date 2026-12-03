@@ -329,17 +329,6 @@ std::expected<void, QString> Library::remove(qint64 id, std::optional<qint64> at
     return insert("DELETE FROM books WHERE id = ?", {id}).transform([](qint64) {}); // what the database said, when it failed
 }
 
-QList<Book> Library::books(const QString &query) const {
-    QHash<qint64, QStringList> formats;
-    for (QSqlQuery format = this->query("SELECT book_id, format FROM formats"); format.next();)
-        formats[format.value(0).toLongLong()] << format.value(1).toString();
-
-    return BookRows::read(this->query(BookRows::select() + " ORDER BY books.id"), [&](Book &book) {
-        book.formats = Formats::byPreference(formats.value(book.id));
-        return query.isEmpty() || book.matches(query);
-    });
-}
-
 std::optional<Book> Library::book(qint64 id) const {
     QList<Book> found = BookRows::read(query(BookRows::select() + " WHERE books.id = ?", {id}), [](Book &) { return true; });
     if (found.isEmpty())

@@ -63,7 +63,7 @@ modules = [
   "spaceparts", "spaceannotations", "heldspaces", "annotationlayers", "annotationfacts", "membernames",
   "privatebooks", "koreaderbooks", "bookspaces",
   "fileschema",
-  "libraryfiles", "libraryremovals", "booklink", "librarymerge",
+  "libraryfiles", "libraryremovals", "librarysearch", "booklink", "librarymerge",
   "bookadmission",
   "libraryhold", "syncidentity", "pluginrestore",
   "libraryrepairs", "librarypresence",

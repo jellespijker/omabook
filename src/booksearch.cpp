@@ -16,8 +16,8 @@
 // fields it looks in, the genres it knows, and what is wrong with one as a
 // collection's rule. What a search finds past a book's own details is asked
 // of the lookups it is given: what is known of the book (knows:, the
-// knowledge graph), what the reader wrote in it (notes:, #115), and the
-// words of a plugin's own book (#136).
+// knowledge graph), what the reader wrote in it (notes:, #115), the words
+// of a plugin's own book (#136), and which are lent out (is:lent, #376).
 
 using namespace Qt::StringLiterals;
 
@@ -133,6 +133,21 @@ constexpr std::array fields{
     return found == fields.end() ? nullptr : &*found;
 }
 
+// Why a field of the search is no collection's rule, or nothing when it can
+// be one. A rule holds the same books for everyone who opens the library,
+// while what is known of a book grows as it is read, what was written in it
+// is the reader's, and what is lent out is known only on your own computers
+// (#406).
+[[nodiscard]] QString notForARule(const QString &key, const QString &value) {
+    if (key == "knows"_L1)
+        return "A collection's rule goes by the books' own details; knows: is for the search, where what you have read counts.";
+    if (key == "notes"_L1)
+        return "A collection's rule goes by the books' own details; notes: is for the search, where what you wrote counts.";
+    if (key == "is"_L1 && BookHeld::named(value.toLower()) == BookHeld::Way::Lent)
+        return "A collection's rule goes by the books' own details; is:lent is for the search, where what you lent counts.";
+    return {};
+}
+
 } // namespace
 
 bool Book::matches(const QString &query) const { return matches(query, Lookups{}); }
@@ -175,14 +190,12 @@ QString Book::searchProblem(const QString &query) {
     static const QRegularExpression keyed(u"^-?([A-Za-z]+):"_s);
     for (const QString &word : words) {
         const QRegularExpressionMatch match = keyed.match(word);
+        if (!match.hasMatch())
+            continue;
         const QString key = match.captured(1).toLower();
-        // What is known of a book grows as it is read, and a rule holds the
-        // same books for everyone who opens the library.
-        if (match.hasMatch() && key == "knows"_L1)
-            return "A collection's rule goes by the books' own details; knows: is for the search, where what you have read counts.";
-        if (match.hasMatch() && key == "notes"_L1)
-            return "A collection's rule goes by the books' own details; notes: is for the search, where what you wrote counts.";
-        if (match.hasMatch() && !fieldNamed(key)) {
+        if (const QString why = notForARule(key, word.section(':', 1)); !why.isEmpty())
+            return why;
+        if (!fieldNamed(key)) {
             QStringList keys;
             for (const Field &field : fields)
                 if (field.key != "knows"_L1 && field.key != "notes"_L1)

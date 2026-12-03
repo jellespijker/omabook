@@ -378,6 +378,44 @@ private slots:
         QVERIFY(shelf.run({"loans", "--as-of", "2026-03-10"}).output.contains("a copy since removed"));
     }
 
+    // "is:lent" finds the books with a copy out wherever books are searched
+    // for (#406): `omabook list` and an agent's books_search. A collection's
+    // rule holds the same books for everyone who opens the library, so it
+    // refuses it, as it refuses knows: and notes:.
+    void theBooksLentOutAreFoundByIsLent() {
+        const Shelf shelf;
+        QCOMPARE(shelf.lend(shelf.second, "Peter", "2026-03-02").code, 0);
+        const auto listed = [&shelf](const QString &search) {
+            QList<qint64> ids;
+            for (const QJsonValue book : QJsonDocument::fromJson(shelf.run({"list", search, "--json"}).output.toUtf8()).array())
+                ids << book.toObject().value("id").toInteger();
+            return ids;
+        };
+        QCOMPARE(listed("is:lent"), QList<qint64>{shelf.mechanics});
+        {
+            McpHarness::Server agent(shelf.machine);
+            const auto found = [&agent](const QString &search) {
+                QList<qint64> ids;
+                for (const QJsonValue book : agent.data("books_search", {{"query", search}}).value("books").toArray())
+                    ids << book.toObject().value("id").toInteger();
+                return ids;
+            };
+            QCOMPARE(found("is:lent"), QList<qint64>{shelf.mechanics});
+            // (An argument starting with a minus is an option to `omabook list`; the tool takes it as a word.)
+            QCOMPARE(found("-is:lent"), QList<qint64>{shelf.statics});
+            QVERIFY2(agent.noise().isEmpty(), qPrintable(agent.noise().join('\n')));
+        }
+        // Taken back, it is lent out no longer.
+        const QString loan = shelf.loans("2026-03-10").value("loans").toArray().first().toObject().value("id").toString();
+        QCOMPARE(shelf.run({"loans", "return", loan, "--on", "2026-03-05"}).code, 0);
+        QVERIFY(listed("is:lent").isEmpty());
+
+        const Machine::Ran refused = shelf.run({"collections", "add", "Out", "--rule", "is:lent"});
+        QCOMPARE(refused.code, 1);
+        QVERIFY2(refused.errors.contains("is:lent"), qPrintable(refused.errors));
+        QVERIFY2(shelf.run({"collections", "add", "Paper", "--rule", "is:paper"}).code == 0, "is:paper stays a rule");
+    }
+
     // Two books folded into one: the loans of both are loans of the book kept.
     void aMergedBookKeepsTheLoansOfBoth() {
         const Shelf shelf;
