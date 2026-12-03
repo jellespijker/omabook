@@ -3624,5 +3624,19 @@
   "due %1": "à rendre %1",
   "Book %1 has no paper copy to lend.": "Le livre %1 n'a pas d'exemplaire papier à prêter.",
   "Every paper copy of book %1 is lent out.": "Tous les exemplaires papier du livre %1 sont prêtés.",
-  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Le livre %1 a plus d'un exemplaire papier à la maison ; dites lequel prêter : %2."
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Le livre %1 a plus d'un exemplaire papier à la maison ; dites lequel prêter : %2.",
+  "A book no longer in the library": "Un livre qui n’est plus dans la bibliothèque",
+  "Due back": "À rendre le",
+  "Ended loans too": "Aussi les prêts terminés",
+  "Everyone": "Tout le monde",
+  "Lent on": "Prêté le",
+  "Loans": "Prêts",
+  "New name": "Nouveau nom",
+  "Not coming back · %1": "Ne reviendra pas · %1",
+  "Nothing is lent out.": "Rien n’est prêté.",
+  "Nothing is lent to %1 now.": "Rien n’est prêté à %1 en ce moment.",
+  "Nothing was ever lent.": "Rien n’a jamais été prêté.",
+  "Rename": "Renommer",
+  "Show every loan: who has which of your paper books, and since when": "Afficher tous les prêts : qui a lequel de vos livres papier, et depuis quand",
+  "Where": "Où"
 }

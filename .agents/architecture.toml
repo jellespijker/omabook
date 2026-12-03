@@ -153,7 +153,7 @@ modules = [
   "readingstatsview", "annotationlayerview", "meaningfinder", "plugindesk", "devicedesk", "snapshotdesk", "qrview", "backenddetails",
   "readaloud", "linkinbox", "installterminal", "speechinstall", "dictationkeys", "transcriptdesk", "heldkeys",
   "hubdesk",
-  "screenshotview", "styledesk", "lendingdesk",
+  "screenshotview", "styledesk", "lendingdesk", "loansview",
   "reportdesk",
   "aiupdatedesk",
   "chronologyhistorydesk",

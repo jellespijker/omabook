@@ -3624,5 +3624,19 @@
   "due %1": "vence %1",
   "Book %1 has no paper copy to lend.": "El libro %1 no tiene ningún ejemplar en papel para prestar.",
   "Every paper copy of book %1 is lent out.": "Todos los ejemplares en papel del libro %1 están prestados.",
-  "Book %1 has more than one paper copy at home; say which to lend: %2.": "El libro %1 tiene más de un ejemplar en papel en casa; di cuál prestar: %2."
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "El libro %1 tiene más de un ejemplar en papel en casa; di cuál prestar: %2.",
+  "A book no longer in the library": "Un libro que ya no está en la biblioteca",
+  "Due back": "Devolver el",
+  "Ended loans too": "También los préstamos terminados",
+  "Everyone": "Todos",
+  "Lent on": "Prestado el",
+  "Loans": "Préstamos",
+  "New name": "Nombre nuevo",
+  "Not coming back · %1": "No volverá · %1",
+  "Nothing is lent out.": "No hay nada prestado.",
+  "Nothing is lent to %1 now.": "Ahora no hay nada prestado a %1.",
+  "Nothing was ever lent.": "Nunca se ha prestado nada.",
+  "Rename": "Renombrar",
+  "Show every loan: who has which of your paper books, and since when": "Mostrar todos los préstamos: quién tiene cuál de tus libros en papel, y desde cuándo",
+  "Where": "Dónde"
 }

@@ -76,7 +76,7 @@ ApplicationWindow {
     readonly property bool touch: touchscreen || touchSeen
     readonly property bool dialogOpen: library.popupOpen || help.opened || edit.opened || lookup.opened || prefs.opened || removal.opened
                                        || libraries.opened || pluginList.opened || pluginAsk.opened || aiSettings.opened
-                                       || aiUpdate.opened || tidyUp.opened || readingStats.opened || readingSites.opened || phones.opened || snapshotsPanel.opened || hubs.opened || graphBuild.opened || askLibrary.opened || changeIt.opened
+                                       || aiUpdate.opened || tidyUp.opened || readingStats.opened || loansPanel.opened || readingSites.opened || phones.opened || snapshotsPanel.opened || hubs.opened || graphBuild.opened || askLibrary.opened || changeIt.opened
                                        || collectionEditor.opened || commandMenu.opened || publishing.opened || subscribing.opened
                                        || (!!readerLoader.item && readerLoader.item.popupOpen) || tour.running
                                        || (!!graphLoader.item && graphLoader.item.popupOpen)
@@ -458,6 +458,8 @@ ApplicationWindow {
     PluginForm { id: pluginForm }
     LazyDialog { id: tidyUp; TidyDialog {} }
     LazyDialog { id: readingStats; ReadingStatsDialog {} }
+    LazyDialog { id: loansPanel; LoansDialog {} }
+    Key { command: "library.loans"; when: library.visible; onActivated: loansPanel.need().show() }
     LazyDialog { id: collectionEditor; CollectionDialog {} }
     PublishDialog { id: publishing }
     SubscribeDialog { id: subscribing }

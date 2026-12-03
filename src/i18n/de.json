@@ -3492,5 +3492,19 @@
   "due %1": "fällig %1",
   "Book %1 has no paper copy to lend.": "Buch %1 hat kein Papierexemplar zum Verleihen.",
   "Every paper copy of book %1 is lent out.": "Jedes Papierexemplar von Buch %1 ist verliehen.",
-  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Von Buch %1 ist mehr als ein Papierexemplar zu Hause; sag, welches verliehen wird: %2."
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Von Buch %1 ist mehr als ein Papierexemplar zu Hause; sag, welches verliehen wird: %2.",
+  "A book no longer in the library": "Ein Buch, das nicht mehr in der Bibliothek ist",
+  "Due back": "Zurück bis",
+  "Ended loans too": "Auch beendete Ausleihen",
+  "Everyone": "Alle",
+  "Lent on": "Verliehen am",
+  "Loans": "Ausleihen",
+  "New name": "Neuer Name",
+  "Not coming back · %1": "Kommt nicht zurück · %1",
+  "Nothing is lent out.": "Nichts ist verliehen.",
+  "Nothing is lent to %1 now.": "%1 hat gerade nichts geliehen.",
+  "Nothing was ever lent.": "Es wurde noch nie etwas verliehen.",
+  "Rename": "Umbenennen",
+  "Show every loan: who has which of your paper books, and since when": "Alle Ausleihen zeigen: wer welches deiner Papierbücher hat, und seit wann",
+  "Where": "Wo"
 }

@@ -1,0 +1,225 @@
+#include "loansview.h"
+
+#include <QCollator>
+#include <QHash>
+#include <QSet>
+#include <algorithm>
+#include <compare>
+#include <limits>
+
+#include "backend.h"
+#include "lendingdesk.h"
+#include "library.h"
+#include "papercopies.h"
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+// A day that was said before one that wasn't, whichever way round the rest goes.
+[[nodiscard]] std::strong_ordering byDay(QDate a, QDate b) {
+    if (a.isValid() != b.isValid())
+        return a.isValid() ? std::strong_ordering::less : std::strong_ordering::greater;
+    return a.toJulianDay() <=> b.toJulianDay();
+}
+
+[[nodiscard]] std::strong_ordering byText(const QCollator &collator, const QString &a, const QString &b) {
+    if (a.isEmpty() != b.isEmpty())
+        return a.isEmpty() ? std::strong_ordering::greater : std::strong_ordering::less;
+    return collator.compare(a, b) <=> 0;
+}
+
+// A copy no longer here after those that are.
+[[nodiscard]] int place(int copy) { return copy < 0 ? std::numeric_limits<int>::max() : copy; }
+
+} // namespace
+
+LoansView::LoansView(QObject *parent) : QAbstractListModel(parent), m_day(QDate::currentDate()) {}
+
+QObject *LoansView::backend() const { return m_backend; }
+
+void LoansView::setBackend(QObject *backend) {
+    auto *given = qobject_cast<Backend *>(backend);
+    if (given == m_backend)
+        return;
+    if (m_backend)
+        m_backend->lending()->disconnect(this);
+    m_backend = given;
+    // The lending desk says when what is lent may read otherwise: a loan
+    // written, the books changed, another library.
+    if (m_backend)
+        connect(m_backend->lending(), &LendingDesk::changed, this, &LoansView::refresh);
+    emit backendChanged();
+    refresh();
+}
+
+void LoansView::setDay(const QString &day) {
+    const QDate given = QDate::fromString(day, Qt::ISODate);
+    if (!given.isValid() || given == m_day)
+        return;
+    m_day = given;
+    emit askedChanged();
+    arrange();
+}
+
+void LoansView::setEnded(bool ended) {
+    if (ended == m_ended)
+        return;
+    m_ended = ended;
+    emit askedChanged();
+    arrange();
+}
+
+void LoansView::setBorrower(const QString &borrower) {
+    if (borrower == m_borrower)
+        return;
+    m_borrower = borrower;
+    emit askedChanged();
+    arrange();
+}
+
+void LoansView::sortBy(const QString &column) {
+    static const QStringList columns{"book"_L1, "copy"_L1, "borrower"_L1, "lent"_L1, "where"_L1, "due"_L1, "returned"_L1};
+    if (!columns.contains(column))
+        return;
+    m_descending = column == m_sort && !m_descending;
+    m_sort = column;
+    emit askedChanged();
+    arrange();
+}
+
+QString LoansView::renameBorrower(const QString &from, const QString &to) {
+    const Library *library = m_backend ? m_backend->library() : nullptr;
+    if (!library)
+        return Failure(Failure::Code::NoSuchBorrower, {from}).text();
+    const auto renamed = Loans::renameBorrower(*library, from, to);
+    if (!renamed)
+        return renamed.error().text();
+    // Shown as the loans now write the name, which a merge may write otherwise than it was typed.
+    const QList<Loan> theirs = Loans::ofBorrower(Loans::all(*library), to);
+    if (!m_borrower.isEmpty() && !theirs.isEmpty()) {
+        m_borrower = theirs.first().borrower;
+        emit askedChanged();
+    }
+    m_backend->lending()->forget();
+    return {};
+}
+
+void LoansView::refresh() {
+    const Library *library = m_backend ? m_backend->library() : nullptr;
+    m_loans = library ? Loans::all(*library) : QList<Loan>();
+    arrange();
+}
+
+QList<LoansView::Row> LoansView::rowsOf(const QList<Loan> &loans) const {
+    const Library *library = m_backend ? m_backend->library() : nullptr;
+    if (!library)
+        return {};
+    // Of each book: its title, its copies here, and the copies its loans name that are gone.
+    struct Known {
+        QString title;
+        QList<qint64> copies;
+        QSet<QString> gone;
+    };
+    QHash<qint64, Known> books;
+    for (const Loan &loan : m_loans) {
+        if (!books.contains(loan.book)) {
+            const auto book = loan.book > 0 ? library->book(loan.book) : std::nullopt;
+            Known known{.title = book ? book->meta.title : QString(), .copies = {}, .gone = {}};
+            for (const PaperCopy &copy : PaperCopies::of(*library, loan.book))
+                known.copies << copy.id;
+            books.insert(loan.book, known);
+        }
+        if (!loan.copyHere)
+            books[loan.book].gone.insert(loan.copyId);
+    }
+    QList<Row> rows;
+    for (const Loan &loan : loans) {
+        const Known &known = books.value(loan.book);
+        const bool several = known.copies.size() + known.gone.size() > 1;
+        const int copy = !several ? 0 : loan.copyHere ? static_cast<int>(known.copies.indexOf(loan.copy)) + 1 : -1;
+        rows << Row{.loan = loan, .title = known.title, .copy = copy};
+    }
+    return rows;
+}
+
+void LoansView::arrange() {
+    QList<Loan> loans = m_ended ? m_loans : Loans::out(m_loans);
+    if (!m_borrower.isEmpty())
+        loans = Loans::ofBorrower(loans, m_borrower);
+    QList<Row> rows = rowsOf(loans);
+
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    collator.setNumericMode(true);
+    const auto byColumn = [this, &collator](const Row &a, const Row &b) {
+        if (m_sort == "book"_L1)
+            return byText(collator, a.title, b.title);
+        if (m_sort == "copy"_L1)
+            return place(a.copy) <=> place(b.copy);
+        if (m_sort == "borrower"_L1)
+            return byText(collator, a.loan.borrower, b.loan.borrower);
+        if (m_sort == "where"_L1)
+            return byText(collator, a.loan.note, b.loan.note);
+        if (m_sort == "due"_L1)
+            return byDay(a.loan.due, b.loan.due);
+        if (m_sort == "returned"_L1)
+            return byDay(a.loan.ended, b.loan.ended);
+        return byDay(a.loan.lent, b.loan.lent);
+    };
+    std::ranges::stable_sort(rows, [&](const Row &a, const Row &b) {
+        const auto order = byColumn(a, b);
+        if (order != 0)
+            return m_descending ? order > 0 : order < 0;
+        // The same in the column: the oldest loan first, then by its book.
+        if (const auto lent = byDay(a.loan.lent, b.loan.lent); lent != 0)
+            return lent < 0;
+        return byText(collator, a.title, b.title) < 0;
+    });
+
+    beginResetModel();
+    m_rows = rows;
+    endResetModel();
+    emit changed();
+}
+
+int LoansView::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : count(); }
+
+QVariant LoansView::data(const QModelIndex &index, int role) const {
+    if (!index.isValid() || index.row() >= m_rows.size())
+        return {};
+    const Row &row = m_rows.at(index.row());
+    const QJsonObject loan = row.loan.toJson(m_day);
+    switch (role) {
+    case LoanIdRole:
+        return row.loan.id;
+    case BookIdRole:
+        return row.loan.book;
+    case TitleRole:
+        return row.title;
+    case CopyRole:
+        return row.copy;
+    case BorrowerRole:
+        return row.loan.borrower;
+    case LentRole:
+        return loan.value("lent"_L1).toString();
+    case NoteRole:
+        return row.loan.note;
+    case DueRole:
+        return loan.value("due"_L1).toString();
+    case OverdueRole:
+        return loan.value("overdue"_L1).toBool();
+    case EndRole:
+        return loan.value("end"_L1).toString();
+    case EndedRole:
+        return loan.value("ended"_L1).toString();
+    default:
+        return {};
+    }
+}
+
+QHash<int, QByteArray> LoansView::roleNames() const {
+    return {{LoanIdRole, "loanId"},     {BookIdRole, "bookId"}, {TitleRole, "title"}, {CopyRole, "copy"},
+            {BorrowerRole, "borrower"}, {LentRole, "lent"},     {NoteRole, "note"},   {DueRole, "due"},
+            {OverdueRole, "overdue"},   {EndRole, "end"},       {EndedRole, "ended"}};
+}

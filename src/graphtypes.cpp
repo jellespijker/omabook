@@ -14,6 +14,7 @@
 #include "graphtenants.h"
 #include "heldkeys.h"
 #include "inksurface.h"
+#include "loansview.h"
 #include "marginnotes.h"
 #include "meaningfinder.h"
 #include "modelhelp.h"
@@ -52,6 +53,8 @@ void registerGraphTypes() {
         qmlRegisterType<ModelSearch>("Omabook", 1, 0, "ModelSearch");
         // The reading statistics and the year's goal (#68).
         qmlRegisterType<ReadingStatsView>("Omabook", 1, 0, "ReadingStats");
+        // Every loan of the library, for the Loans view (#378).
+        qmlRegisterType<LoansView>("Omabook", 1, 0, "LoansView");
         // Others' annotations on it, as a layer beside one's own (#85).
         qmlRegisterType<AnnotationLayerView>("Omabook", 1, 0, "AnnotationLayerView");
         // Dictating into a field (#148): the window's note fields, and plugins' views.

@@ -3492,5 +3492,19 @@
   "due %1": "terug %1",
   "Book %1 has no paper copy to lend.": "Boek %1 heeft geen papieren exemplaar om uit te lenen.",
   "Every paper copy of book %1 is lent out.": "Elk papieren exemplaar van boek %1 is uitgeleend.",
-  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Van boek %1 is meer dan één papieren exemplaar thuis; zeg welk je uitleent: %2."
+  "Book %1 has more than one paper copy at home; say which to lend: %2.": "Van boek %1 is meer dan één papieren exemplaar thuis; zeg welk je uitleent: %2.",
+  "A book no longer in the library": "Een boek dat niet meer in de bibliotheek staat",
+  "Due back": "Terug op",
+  "Ended loans too": "Ook afgelopen uitleningen",
+  "Everyone": "Iedereen",
+  "Lent on": "Uitgeleend op",
+  "Loans": "Uitleningen",
+  "New name": "Nieuwe naam",
+  "Not coming back · %1": "Komt niet terug · %1",
+  "Nothing is lent out.": "Er is niets uitgeleend.",
+  "Nothing is lent to %1 now.": "Er is nu niets aan %1 uitgeleend.",
+  "Nothing was ever lent.": "Er is nooit iets uitgeleend.",
+  "Rename": "Hernoemen",
+  "Show every loan: who has which of your paper books, and since when": "Alle uitleningen tonen: wie welk van je papieren boeken heeft, en sinds wanneer",
+  "Where": "Waar"
 }
