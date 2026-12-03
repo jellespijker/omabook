@@ -257,7 +257,9 @@ private slots:
         QVERIFY(harbour);
         QMetaObject::invokeMethod(harbour, "doubleClicked");
         QTRY_VERIFY(!desk.find("loansView")->property("opened").toBool());
-        QTRY_COMPARE(desk.find("library")->property("selectedId").toLongLong(), books.harbour);
+        // It stays selected once the shelf has taken in the rows the search hid (#413).
+        desk.settle();
+        QCOMPARE(desk.find("library")->property("selectedId").toLongLong(), books.harbour);
 
         // Pressed once, the line is chosen; the button under the list goes to its book.
         QVERIFY(open(desk));

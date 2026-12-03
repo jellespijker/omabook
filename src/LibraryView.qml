@@ -51,8 +51,8 @@ Item {
     // Space and Enter: the selected book is read, or the selected stack opened.
     function openSelected() { if (shelf) shelf.activate() }
     function select(id) {
-        const row = backend.books.rowOf(id)
-        if (row >= 0 && shelf) shelf.show(row)
+        rowsKeeper.keep = id // A reload the shelf has yet to take in keeps this book (#413).
+        if (backend.books.rowOf(id) >= 0 && shelf) shelf.show(backend.books.rowOf(id))
     }
     function move(where) { if (shelf) shelf.move(where) }
     // Each order starts the way it is most wanted; Shift+S turns it round.
@@ -138,7 +138,7 @@ Item {
     // A reload replaces every row, so the selection is kept by the book, not
     // by its place on the shelf.
     Connections {
-        target: backend.books
+        id: rowsKeeper; target: backend.books
         property var keep: 0
         function onModelAboutToBeReset() { keep = view.selectedId }
         // Once the shelf itself has taken the new rows in.
