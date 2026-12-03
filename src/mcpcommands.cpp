@@ -398,12 +398,17 @@ const bool registered = [] {
                   "changes: show the numbered proposals to the user, then apply the ones they pick with "
                   "collections_sort_apply, which takes them from this list without asking the model again. With "
                   "\"within\", it sorts the books of that collection that are in none inside it yet into collections "
-                  "inside it, there or new; they stay in it too.",
-                  schema({{"within", string("A collection's path, to propose collections inside it for its books.")}}), ReadOnly,
+                  "inside it, there or new; they stay in it too. With \"scan\", only the books that came from that "
+                  "scan (scans_list) are proposed for, as when a scan is done.",
+                  schema({{"within", string("A collection's path, to propose collections inside it for its books.")},
+                          {"scan", integer("A scan's number, to propose collections for the books it brought in.")}}),
+                  ReadOnly,
                   [](const QJsonObject &arguments) {
                       QStringList asked{"collections", "sort"};
                       if (const QString within = arguments.value("within").toString().trimmed(); !within.isEmpty())
                           asked << within;
+                      if (arguments.contains("scan"))
+                          asked << "--scan" << QString::number(arguments.value("scan").toInteger());
                       return command(asked);
                   }, true});
 

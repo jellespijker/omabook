@@ -98,10 +98,11 @@ enum class Code : std::uint16_t {
     IsbnUnknown,     // {the ISBN, 13 digits}: no catalog that is on knows it
     IsbnNotLookedUp, // {the ISBN, 13 digits; what the catalogs that could not answer said}
     // A scan's findings settled (library, #398).
-    NoSuchScan,        // {scan's number}
-    NoSuchFinding,     // {finding's number}
-    FindingNotWaiting, // {finding's number}: it was added or dismissed already
-    InkNotKept,      // {page number, from 1}
+    NoSuchScan,         // {scan's number}
+    ScanBroughtNoBooks, // {scan's number}: none of its findings made a paper copy that is still there (#386)
+    NoSuchFinding,      // {finding's number}
+    FindingNotWaiting,  // {finding's number}: it was added or dismissed already
+    InkNotKept,         // {page number, from 1}
     // One's reading added up, and the year's goal (library, #68).
     NoSuchCollection, // {name}
     NoSuchYear,       // {year}

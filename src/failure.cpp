@@ -114,6 +114,8 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::IsbnUnknown, tr("No catalog that is on knows a book with the ISBN %1. See omabook plugins for the catalogs.")},
     {Failure::Code::IsbnNotLookedUp, tr("The ISBN %1 could not be looked up: %2")},
     {Failure::Code::NoSuchScan, tr("There is no scan %1 in the library.")},
+    {Failure::Code::ScanBroughtNoBooks,
+     tr("Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.")},
     {Failure::Code::NoSuchFinding, tr("There is no finding %1 in the library.")},
     {Failure::Code::FindingNotWaiting, tr("Finding %1 does not wait for an answer: it was added or dismissed already.")},
     {Failure::Code::InkNotKept, tr("The ink on page %1 could not be kept.")},

@@ -5,7 +5,9 @@
 #include <QFile>
 #include <QHash>
 #include <QJsonDocument>
+#include <QSet>
 #include <cstdio>
+#include <expected>
 #include <optional>
 
 #include "bookops.h"
@@ -15,6 +17,7 @@
 #include "keptproposals.h"
 #include "numberoptions.h"
 #include "readingformat.h"
+#include "scans.h"
 #include "settings.h"
 
 using namespace Qt::StringLiterals;
@@ -60,7 +63,8 @@ constexpr auto usage = "Usage: omabook collections [list|add|rule|rename|move|in
                        "                                    collections inside that one for the books in it that are in none\n"
                        "                                    of its own yet; they stay in it too. Picking takes from the list\n"
                        "                                    the last sort gave, asking nothing again (--again asks afresh);\n"
-                       "                                    --pick N=path takes a proposal under another name\n"
+                       "                                    --pick N=path takes a proposal under another name; --scan N\n"
+                       "                                    sorts only the books that came from that scan\n"
                        "  import <file|link> [--as <name>] [--dry-run]  Subscribe to a collection someone shared: an\n"
                        "                                    .omabook-space file, or a gist or GitHub file link to follow. Its\n"
                        "                                    books you have are matched, the others become wishlist entries, in\n"
@@ -136,6 +140,48 @@ void printList(const QJsonArray &collections, bool json) {
     }
 }
 
+// What a sort places, and where: the books to place, the collections to place
+// them in, the books whose collections show the model the library's ways, and
+// what the model is told besides.
+struct Sorting {
+    QList<Collection> collections;
+    QList<Book> books;
+    QList<Book> examples;
+    QString besides;
+};
+
+// Within one collection: its books not yet in one of its own, sorted into the
+// collections inside it, there or new. With --scan, only the books that came
+// from that scan are placed (#386); one that brought in none is refused.
+std::expected<Sorting, QString> sortingOf(const Library &library, const std::optional<Collection> &scope,
+                                          const QCommandLineParser &parser) {
+    Sorting sorting{.collections = library.collections(), .books = library.books(), .examples = {}, .besides = {}};
+    if (scope) {
+        const QString prefix = scope->path + "/";
+        sorting.books = scope->of(sorting.books);
+        sorting.collections.removeIf([&](const Collection &collection) { return !collection.path.startsWith(prefix); });
+        sorting.besides = "\n\nEvery book given is already in the collection \"" + scope->path
+                          + "\", and stays there. Place each in a collection inside it: every path you give starts with \"" + prefix
+                          + "\". When none inside it fits and a new one wouldn't have company, leave the book undecided.";
+    }
+    sorting.examples = sorting.books;
+    if (!parser.isSet("scan"))
+        return sorting;
+    const QString number = parser.value("scan");
+    if (const auto why = Numbers::notNumbers({number}))
+        return std::unexpected(*why);
+    const auto scan = Scans::scan(library, number.toLongLong());
+    if (!scan)
+        return std::unexpected(Failure(Failure::Code::NoSuchScan, {number}).text());
+    QSet<qint64> came;
+    for (const Scans::Came &book : Scans::books(library, *scan))
+        came.insert(book.book);
+    if (came.isEmpty())
+        return std::unexpected(Failure(Failure::Code::ScanBroughtNoBooks, {number}).text());
+    sorting.books.removeIf([&came](const Book &book) { return !came.contains(book.id); });
+    return sorting;
+}
+
 // "1,3=Some/Path": the numbers picked, and another path for some; none when one
 // of them is no number (#230).
 std::optional<QHash<int, QString>> pickedOf(const QString &given) {
@@ -190,6 +236,7 @@ int Collections::run(const QStringList &arguments) {
                               "a collection of that path instead.", "numbers"});
     parser.addOption({"parent", "add: make it inside this collection.", "path"});
     parser.addOption({"again", "sort: ask the AI again rather than pick from the list the last sort gave."});
+    parser.addOption({"scan", "sort: only the books that came from this scan, by its number.", "number"});
     CollectionShare::addOptions(parser);
     CollectionImport::addOptions(parser);
     parser.addOption({{"h", "help"}, "Show this help."});
@@ -234,8 +281,6 @@ int Collections::run(const QStringList &arguments) {
         return 0;
     }
     if (sub == "sort") {
-        QList<Collection> collections = library.collections();
-        QList<Book> books = library.books();
         // Within one collection: its books not yet in one of its own, sorted
         // into the collections inside it, there or new.
         const QString within = words.mid(1).join(' ').trimmed();
@@ -244,10 +289,11 @@ int Collections::run(const QStringList &arguments) {
             scope = library.collectionNamed(within);
             if (!scope)
                 return fail("There is no collection " + within + ". omabook collections lists them.");
-            const QString prefix = scope->path + "/";
-            books = scope->of(books);
-            collections.removeIf([&](const Collection &collection) { return !collection.path.startsWith(prefix); });
         }
+        const auto sorted = sortingOf(library, scope, parser);
+        if (!sorted)
+            return fail(sorted.error());
+        const auto &[collections, books, examples, besides] = *sorted;
         // Picking from the list asks nothing again: the proposals are the
         // ones the last sort of this library listed, numbers and all. Only
         // a sort without --pick or --apply (or with --again) asks the AI.
@@ -267,12 +313,8 @@ int Collections::run(const QStringList &arguments) {
                 if (proposal.kind == "collection" && proposal.collectionId == 0 && !proposed.contains(proposal.collection))
                     proposed << proposal.collection;
             QString answer;
-            AiRequest request = Curation::collectionsRequest(batch, collections, books, proposed);
-            if (scope)
-                request.system += "\n\nEvery book given is already in the collection \"" + scope->path
-                                  + "\", and stays there. Place each in a collection inside it: every path you give "
-                                    "starts with \"" + scope->path + "/\". When none inside it fits and a new one "
-                                    "wouldn't have company, leave the book undecided.";
+            AiRequest request = Curation::collectionsRequest(batch, collections, examples, proposed);
+            request.system += besides;
             if (!BookOps::ask(request, &answer, &error))
                 return fail(error);
             for (Proposal proposal : Curation::collectionsFrom(answer, batch, collections)) {

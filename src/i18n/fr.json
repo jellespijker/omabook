@@ -3653,5 +3653,6 @@
   "The loan of “%1”": "Le prêt de « %1 »",
   "There is no scan %1 in the library.": "Il n'y a pas de scan %1 dans la bibliothèque.",
   "There is no finding %1 in the library.": "Il n'y a pas de trouvaille %1 dans la bibliothèque.",
-  "Finding %1 does not wait for an answer: it was added or dismissed already.": "La trouvaille %1 n'attend pas de réponse : elle a déjà été ajoutée ou écartée."
+  "Finding %1 does not wait for an answer: it was added or dismissed already.": "La trouvaille %1 n'attend pas de réponse : elle a déjà été ajoutée ou écartée.",
+  "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "Le scan %1 n'a apporté aucun livre à classer : aucune de ses trouvailles n'a donné un exemplaire papier encore dans la bibliothèque."
 }
