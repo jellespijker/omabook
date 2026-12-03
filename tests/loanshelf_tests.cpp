@@ -130,6 +130,28 @@ class LoanShelfTests : public QObject {
         return titles;
     }
 
+    // The rule a new collection is given by "Use the shelf's search and
+    // filters", and what the dialog then says of it under the rule; nothing
+    // when the dialog doesn't open or offer it.
+    struct FromShelf {
+        QString rule;
+        QString said;
+    };
+    [[nodiscard]] static FromShelf ruleFromShelf(Desk &desk) {
+        const auto property = [&desk](const QString &name, const char *what) {
+            QObject *item = desk.find(name);
+            return item ? item->property(what) : QVariant();
+        };
+        QMetaObject::invokeMethod(desk.window, "newCollection", Q_ARG(QVariant, QString()), Q_ARG(QVariant, 0));
+        if (!QTest::qWaitFor([&] { return property("collectionFromShelf", "visible").toBool(); }, 3000))
+            return {};
+        QMetaObject::invokeMethod(desk.find("collectionFromShelf"), "clicked");
+        const FromShelf made{property("collectionRule", "text").toString(), property("collectionMatches", "text").toString()};
+        QMetaObject::invokeMethod(desk.find("collectionDialog"), "close");
+        std::ignore = QTest::qWaitFor([&] { return !property("collectionDialog", "visible").toBool(); }, 3000);
+        return made;
+    }
+
 private slots:
     void initTestCase() { QQuickStyle::setStyle("Material"); }
 
@@ -204,6 +226,31 @@ private slots:
         QVERIFY(shelf->choices("held").contains(QVariantMap{{"value", "lent"}, {"count", 3}}));
         shelf->setFilter("held", "lent");
         QTRY_COMPARE(titlesShown(desk), (QStringList{"The Harbour", "The Lighthouse", "The Storm"}));
+    }
+
+    // A shelf filtered to "Lent out", taken into a new collection's rule, asks
+    // for is:lent, never for the wishlist, which holds other books; and the
+    // dialog says why that is no rule, as it does of knows: (#406, #409).
+    void aShelfFilteredToLentOutGivesARuleOfIsLent() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        BookListModel *shelf = desk.backend->books();
+
+        shelf->setFilter("held", "lent");
+        QTRY_COMPARE(titlesShown(desk), (QStringList{"The Harbour", "The Lighthouse", "The Storm"}));
+        const FromShelf lent = ruleFromShelf(desk);
+        QCOMPARE(lent.rule, QString("is:lent"));
+        QCOMPARE(lent.said,
+                 QString("A collection's rule goes by the books' own details; is:lent is for the search, where what you lent counts."));
+        // The wishlist is still asked for by its own name.
+        shelf->setFilter("held", "wishlist");
+        QTRY_COMPARE(titlesShown(desk), QStringList{"The Wish"});
+        const FromShelf wished = ruleFromShelf(desk);
+        QCOMPARE(wished.rule, QString("is:wishlist"));
+        QVERIFY2(wished.said.startsWith("The rule find"), qPrintable(wished.said)); // counted, not refused
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
     void lendingAsksWhichCopyOnlyWhenTwoAreHome() {

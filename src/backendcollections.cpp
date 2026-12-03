@@ -5,7 +5,9 @@
 #include "backend.h"
 
 #include <QJsonObject>
+#include <utility>
 
+#include "bookheld.h"
 #include "spacelinks.h"
 #include "subscribedspace.h"
 
@@ -16,6 +18,15 @@ QString searchValue(const QString &value) {
     QString plain = value;
     plain.remove('"');
     return plain.contains(' ') ? '"' + plain + '"' : plain;
+}
+
+// The shelf's "held" filter as words of a search, by the names the filter
+// goes by (BookHeld), so "Lent out" asks for is:lent (#409). "both" is kept
+// from before; any other value the filter takes for the wishlist, and so does this.
+QStringList heldRule(const QString &value) {
+    if (value == "both")
+        return {"is:digital", "is:paper"};
+    return {"is:" + BookHeld::names.at(std::to_underlying(BookHeld::named(value).value_or(BookHeld::Way::Wishlist)))};
 }
 
 } // namespace
@@ -186,8 +197,7 @@ QString Backend::shelfRule() const {
         if (kind == "status")
             words << "status:" + value;
         else if (kind == "held")
-            words << (value == "digital" ? QStringList{"is:digital"} : value == "paper" ? QStringList{"is:paper"}
-                      : value == "both" ? QStringList{"is:digital", "is:paper"} : QStringList{"is:wishlist"});
+            words << heldRule(value);
         else if (kind == "language")
             words << "lang:" + value;
         else
