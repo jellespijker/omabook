@@ -13,6 +13,7 @@
 #include <QTemporaryDir>
 #include <QUuid>
 #include <QtTest>
+#include <ctime>
 #include <functional>
 #include <map>
 #include <utility>
@@ -237,6 +238,32 @@ double secondsOf(const std::function<void()> &work) {
     return static_cast<double>(timer.nsecsElapsed()) / 1e9;
 }
 
+// How long `work` takes on the clock and in this process's own processor time.
+// The processor time doesn't grow when other programs share the machine, as on
+// a build machine running several tickets' checks at once (#403); the clock
+// still counts the waits on the disk that writing row by row would add (#104).
+struct Took {
+    double wall = 0;
+    double processor = 0;
+};
+Took tookBy(const std::function<void()> &work) {
+    const std::clock_t started = std::clock();
+    const double wall = secondsOf(work);
+    return {wall, static_cast<double>(std::clock() - started) / CLOCKS_PER_SEC};
+}
+
+// Whether a first open or a reconcile took long enough to be a regression:
+// three seconds of processor time for each time the library analysed (the 30 s
+// of #104 at ten times), or ten on the clock, which a busy machine stays under
+// and the three minutes of #104 at ten times does not.
+QString tooSlow(const char *what, const Took &took, int scale) {
+    if (took.processor >= 3.0 * scale)
+        return QString("%1 took %2 s of processor time").arg(what).arg(took.processor);
+    if (took.wall >= 10.0 * scale)
+        return QString("%1 took %2 s").arg(what).arg(took.wall);
+    return {};
+}
+
 // The scale of the large library: 1 (as large as the library analysed),
 // or what OMABOOK_FIRSTOPEN_SCALE says (10 for the measure of #104).
 int largeScale() {
@@ -316,7 +343,7 @@ private slots:
         const double filling = secondsOf([&] { fillLikeARealLibrary(db, scale); });
         forgetTheLog(db);
         qint64 operations = 0;
-        const double first = secondsOf([&] {
+        const Took first = tookBy([&] {
             Library library(dir.path());
             QVERIFY(library.open());
             QSqlQuery count = ChangeLog::query(library, "SELECT COUNT(*) FROM snapshot_ops");
@@ -324,7 +351,7 @@ private slots:
         });
         bypass(db);
         qint64 reconciled = 0;
-        const double reconcile = secondsOf([&] {
+        const Took reconcile = tookBy([&] {
             Library library(dir.path());
             QVERIFY(library.open());
             QSqlQuery count = ChangeLog::query(library, "SELECT COUNT(*) FROM ops");
@@ -337,22 +364,23 @@ private slots:
         Library library(dir.path());
         QVERIFY(library.open());
         const double compacting = secondsOf([&] { Compaction::compact(library); });
-        qInfo().noquote() << QString("at %1x (%2 books, filled in %3 s): first open %4 s writing %5 operations, reconcile %6 s writing %9, "
+        qInfo().noquote() << QString("at %1x (%2 books, filled in %3 s): first open %4 writing %5 operations, reconcile %6 writing %9, "
                                      "open again %7 s, compaction %8 s")
                                  .arg(scale)
                                  .arg(1511 * scale)
                                  .arg(filling, 0, 'f', 1)
-                                 .arg(first, 0, 'f', 2)
+                                 .arg(QString("%1 s (%2 s of processor time)").arg(first.wall, 0, 'f', 2).arg(first.processor, 0, 'f', 2))
                                  .arg(operations)
-                                 .arg(reconcile, 0, 'f', 2)
+                                 .arg(QString("%1 s (%2 s of processor time)").arg(reconcile.wall, 0, 'f', 2).arg(reconcile.processor, 0, 'f', 2))
                                  .arg(again, 0, 'f', 2)
                                  .arg(compacting, 0, 'f', 2)
                                  .arg(reconciled);
         QVERIFY(operations > 10000 * scale);
         QVERIFY(reconciled > 0);
-        // Three seconds for each time the library analysed: the 30 s of #104 at ten times.
-        QVERIFY2(first < 3.0 * scale, qPrintable(QString("the first open took %1 s").arg(first)));
-        QVERIFY2(reconcile < 3.0 * scale, qPrintable(QString("reconciling took %1 s").arg(reconcile)));
+        const QString firstOpen = tooSlow("the first open", first, scale);
+        QVERIFY2(firstOpen.isEmpty(), qPrintable(firstOpen));
+        const QString reconciling = tooSlow("reconciling", reconcile, scale);
+        QVERIFY2(reconciling.isEmpty(), qPrintable(reconciling));
     }
 };
 
