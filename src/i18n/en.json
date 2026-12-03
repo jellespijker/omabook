@@ -2814,7 +2814,7 @@
   "The recovery key of %1, shown this once": "The recovery key of %1, shown this once",
   "The recovery key, shown this once": "The recovery key, shown this once",
   "The rule finds %Ln books.": {
-    "one": "The rule find %Ln books.",
+    "one": "The rule finds %Ln book.",
     "other": "The rule finds %Ln books."
   },
   "The rule is a search: author:, title:, series:, tag:, genre: (fiction, nonfiction, or a tag), format:, lang:, about:, status:, is: and rating:. \"Quotes\" keep words together, -word leaves out, and OR joins: genre:fiction OR series:Dune. A new book joins every collection whose rule finds it.": "The rule is a search: author:, title:, series:, tag:, genre: (fiction, nonfiction, or a tag), format:, lang:, about:, status:, is: and rating:. \"Quotes\" keep words together, -word leaves out, and OR joins: genre:fiction OR series:Dune. A new book joins every collection whose rule finds it.",
