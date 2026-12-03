@@ -121,6 +121,8 @@ struct ReducedAnnotation {
 // A paper copy (#394) is folded as one of those is: of each field (its
 // book's id, when it was added) the latest written, a removal a tombstone.
 using ReducedCopy = ReducedAnnotation;
+// So are a scan and a finding of one (#401): of each field the latest written.
+using ReducedScan = ReducedAnnotation;
 
 struct ReducedState {
     QMap<QString, ReducedBook> books;
@@ -131,6 +133,8 @@ struct ReducedState {
     QMap<QString, ReducedDay> days;
     QMap<QString, ReducedAnnotation> annotations;
     QMap<QString, ReducedCopy> copies;
+    QMap<QString, ReducedScan> scans;
+    QMap<QString, ReducedScan> findings;
 };
 
 // What one computer wrote of the operations added, which is what its rows are:

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <print>
 
 #include "hubremote.h"
@@ -18,6 +19,7 @@
 #include "pluginfilesync.h"
 #include "pluginprivacy.h"
 #include "remote.h"
+#include "scanphotosync.h"
 #include "scriptplugins.h"
 #include "settings.h"
 #include "sync.h"
@@ -303,6 +305,37 @@ int answerPluginFiles(const QCommandLineParser &parser) {
     return 0;
 }
 
+// What omabook sync asks of this computer for the photos of the scans
+// (ScanPhotoSync): which it holds and lacks, or to take those in a request.
+int answerScanPhotos(const QCommandLineParser &parser) {
+    const auto library = openCliLibrary(parser);
+    if (!library)
+        return failLine(library.error());
+    if (!parser.isSet("take-scan-photos")) {
+        printJsonObject(ScanPhotoSync::survey(**library));
+        return 0;
+    }
+    QFile file(parser.value("take-scan-photos"));
+    if (!file.open(QIODevice::ReadOnly))
+        return failLine(parser.value("take-scan-photos") + " can't be read.");
+    printJsonObject(ScanPhotoSync::take(**library, QJsonDocument::fromJson(file.readAll()).object()));
+    return 0;
+}
+
+// The answer to what the other side of a sync asks of this computer, when it
+// asks something (addAskedOptions).
+[[nodiscard]] std::optional<int> answerAsked(const QCommandLineParser &parser) {
+    if (parser.isSet("replicate"))
+        return answerReplication(parser);
+    if (parser.isSet("identity"))
+        return answerIdentity(parser);
+    if (parser.isSet("plugin-files") || parser.isSet("take-plugin-files"))
+        return answerPluginFiles(parser);
+    if (parser.isSet("scan-photos") || parser.isSet("take-scan-photos"))
+        return answerScanPhotos(parser);
+    return std::nullopt;
+}
+
 // What the other side of a sync is asked (`omabook sync --replicate` and the
 // rest), and --pair for a library a hub's isn't paired with yet (#214).
 void addAskedOptions(QCommandLineParser &parser) {
@@ -319,6 +352,8 @@ void addAskedOptions(QCommandLineParser &parser) {
     parser.addOption({"plugin-files", "What omabook sync asks of this computer: record what plugins' data/ folders hold, and print it."});
     parser.addOption({"take-plugin-files",
                       "What omabook sync asks of this computer: take in the files of plugins' data/ folders this file names.", "file"});
+    parser.addOption({"scan-photos", "What omabook sync asks of this computer: which photos of scans it holds, and which it lacks."});
+    parser.addOption({"take-scan-photos", "What omabook sync asks of this computer: take in the photos of scans this file names.", "file"});
 }
 
 // The moment snapshot taken before the sync wrote here, or why there is none (#291).
@@ -396,12 +431,8 @@ int runSyncCli(const QStringList &arguments) {
     addAskedOptions(parser);
     if (!parseArguments(parser, "sync", arguments, 1))
         return 1;
-    if (parser.isSet("replicate"))
-        return answerReplication(parser);
-    if (parser.isSet("identity"))
-        return answerIdentity(parser);
-    if (parser.isSet("plugin-files") || parser.isSet("take-plugin-files"))
-        return answerPluginFiles(parser);
+    if (const std::optional<int> answered = answerAsked(parser))
+        return *answered;
     const auto options = parseSyncOptions(parser);
     if (!options)
         return failLine(options.error());

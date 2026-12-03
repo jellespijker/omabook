@@ -37,6 +37,12 @@ constexpr std::array entities{"collection"_L1, "node"_L1,  "fact"_L1,   "edge"_L
 // a note, where it stands) is kept until this one knows it, as a book's is.
 constexpr std::array copyFields{"book"_L1, "added"_L1, "removed"_L1};
 
+// What is said of a scan and of one of its findings (#401, ChangeLogScans). A
+// field a later Omabook says of them (the spot of a photo, say) is kept until
+// this one knows it.
+constexpr std::array scanFields{"started"_L1, "photos"_L1};
+constexpr std::array findingFields{"scan"_L1, "photo"_L1, "area"_L1, "kind"_L1, "read"_L1, "state"_L1};
+
 struct Forgotten {
     QString entity;
     QString field;
@@ -74,6 +80,10 @@ bool OpKinds::known(const SpaceOperation &op) {
         return travelsOfABook(op.field) || among(ownBookFields, op.field);
     if (op.entity == "copy"_L1)
         return among(copyFields, op.field);
+    if (op.entity == "scan"_L1)
+        return among(scanFields, op.field);
+    if (op.entity == "finding"_L1)
+        return among(findingFields, op.field);
     return among(entities, op.entity);
 }
 

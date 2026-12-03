@@ -24,8 +24,12 @@ class Library;
 // is settled by the person (#398): it made a paper copy after all, or it is
 // dismissed; a scan is open for as long as one waits, and is kept after.
 //
-// This computer's own for now: a scan is not in the change log, and its
-// photos, files under the library's folder, go nowhere (#401).
+// A scan is one's own on every computer one has (#401): it and its findings
+// are in the change log of the personal space, each by a global id
+// (ChangeLogScans), and in no other space; its photos, files under the
+// library's folder, go beside the log to those computers (ScanPhotoSync).
+// Numbers here (a scan's, a finding's, a photo's, a finding's paper copy)
+// are this computer's alone.
 namespace Scans {
 
 // What was read off a barcode: a book's ISBN, as 13 digits.
@@ -146,5 +150,31 @@ struct Came {
 // is kept, with its photos and findings. Refused for a number that is no
 // scan's (NoSuchScan); a scan in which nothing waits is answered as it is.
 [[nodiscard]] std::expected<Scan, Failure> close(const Library &library, qint64 scan);
+
+// A scan as another computer says it, by what it is called everywhere: when
+// it was started and the size of each of its photos, in their order.
+struct SaidScan {
+    QString id;
+    qint64 started = 0;
+    QList<QSize> photos;
+};
+// Takes one in when it isn't here: made, with a place kept for each photo,
+// whose file comes once a sync brings it. Whether it was made. Nothing is
+// said of it in the log: the log said it.
+bool take(const Library &library, const SaidScan &said);
+// A finding as another computer says it, by what it is called everywhere,
+// of a scan here: its photo by its place in the scan, counted from 1, the
+// rest as it is kept (Finding::toJson's names, the area as a page region's),
+// and the paper copy by its number here, 0 for none here.
+struct SaidFinding {
+    QString id;
+    qint64 scan = 0;
+    int photo = 0;
+    QString area, kind, read, state, why;
+    qint64 copy = 0;
+};
+// Takes one in: made here when it isn't, else what became of it as said.
+// Whether that changed anything.
+bool take(const Library &library, const SaidFinding &said);
 
 } // namespace Scans

@@ -352,6 +352,10 @@ void SpaceFold::add(const SpaceOperation &op) {
         foldAnnotation(m_state.annotations[op.id], op);
     else if (op.entity == "copy"_L1)
         foldAnnotation(m_state.copies[op.id], op);
+    else if (op.entity == "scan"_L1)
+        foldAnnotation(m_state.scans[op.id], op);
+    else if (op.entity == "finding"_L1)
+        foldAnnotation(m_state.findings[op.id], op);
 }
 
 ReducedState SpaceFold::finish() {

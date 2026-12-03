@@ -27,6 +27,7 @@
 #include "synctakecopies.h"
 #include "synctakegraph.h"
 #include "synctakelog.h"
+#include "synctakescans.h"
 
 using namespace Qt::StringLiterals;
 
@@ -394,6 +395,9 @@ SyncTake::Taken SyncTake::take(Library &library, std::span<const SpaceOperation>
     if (!peer.dryRun)
         summary.graphTaken += SyncTakeGraph::take(library, taking.merged, booksHere(taking), log.sameThings,
                                                   {.theirs = log.theirThings, .names = log.thingNames});
+    // The scans after the paper copies, so a finding finds the copy it made (#401).
+    if (!peer.dryRun)
+        SyncTakeScans::take(library, taking.merged);
     // Their books, each as the log says they hold it, for what this side lacks.
     Taken taken{.books = {}, .gone = taking.gone};
     for (const auto &value : peer.books) {

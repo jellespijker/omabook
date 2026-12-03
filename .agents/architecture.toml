@@ -78,6 +78,7 @@ modules = [
   "filehashes", "booklog",
   "scans",
   "changelogcopies",
+  "changelogscans",
   "bookremoval",
 ]
 
@@ -133,6 +134,7 @@ modules = [
   "manifestfacts",
   "scandecision", "scanpipeline",
   "synctakecopies",
+  "synctakescans", "scanphotosync",
   "loanops",
   "asread", "scansettling",
 ]

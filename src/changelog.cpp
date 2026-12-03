@@ -16,6 +16,7 @@
 #include "changelogfields.h"
 #include "changeloggraph.h"
 #include "changelogremovals.h"
+#include "changelogscans.h"
 #include "graph.h"
 #include "hlc.h"
 #include "library.h"
@@ -178,6 +179,7 @@ void logRows(const Library &library, const QHash<QString, QList<qint64>> &dirty)
                                             .readingBooks = dirty.value(u"reading_log"_s)});
     ChangeLogAnnotations::syncRowsToLog(library, dirty.value(u"annotation"_s));
     ChangeLogCopies::syncRowsToLog(library, dirty.value(u"copy"_s), dirty.value(u"copy_removed"_s));
+    ChangeLogScans::syncRowsToLog(library, dirty.value(u"scan"_s), dirty.value(u"finding"_s));
 }
 
 [[nodiscard]] bool countersMatch(const Library &library) {
@@ -228,6 +230,7 @@ void ChangeLog::writeBaseline(const Library &library) {
     ChangeLogGraph::syncToLog(library, true);
     ChangeLogAnnotations::syncToLog(library, true);
     ChangeLogCopies::syncToLog(library, true);
+    ChangeLogScans::syncToLog(library, true);
     baseline.finish();
     ChangeLog::exec(library, "DELETE FROM log_dirty"); // all of it is in the log now
     markLogged(library);
@@ -252,6 +255,7 @@ void ChangeLog::reconcile(const Library &library) {
     ChangeLogAnnotations::syncToLog(library, false);
     ChangeLogAnnotations::detectDeleted(library);
     ChangeLogCopies::syncToLog(library, false);
+    ChangeLogScans::syncToLog(library, false);
     ChangeLog::exec(library, "DELETE FROM log_dirty"); // all of it is in the log now
     markLogged(library);
 }

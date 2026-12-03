@@ -50,7 +50,8 @@ Replicated replicate(Library &library, const Remote &remote, const QJsonObject &
 // manifest it answered: once more when books moved, for what their arrival
 // wrote, and when there is anything to carry to the other side, which is
 // another of one's own computers, once the books are where they go, so what
-// is filed on arrival finds them (SpaceCarry::worthCarrying).
+// is filed on arrival finds them (SpaceCarry::worthCarrying). Then the
+// photos of the scans each side lacks go there (ScanPhotoSync, #401).
 void finish(Library &library, const Remote &remote, const QJsonObject &manifest, SyncSummary &summary, const SyncOptions &options);
 
 // There: takes in a request from replicate() and answers it.

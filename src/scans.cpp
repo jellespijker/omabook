@@ -13,6 +13,7 @@
 
 #include "bookplace.h"
 #include "changelog.h"
+#include "changelogscans.h"
 #include "library.h"
 #include "papercopies.h"
 #include "spaces.h"
@@ -59,6 +60,12 @@ constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Findin
 [[nodiscard]] QString keptAt(qint64 scan, int position) { return u".scans/%1/%2.jpg"_s.arg(scan).arg(position); }
 
 [[nodiscard]] Failure unwritable(const QString &why = {}) { return Failure(Failure::Code::LibraryUnwritable, {why}); }
+
+// A scan or a finding written here, for the log to say so to one's other
+// computers (ChangeLogScans): marked as the triggers mark a book's row.
+void sayWritten(const Library &library, const QString &entity, qint64 id) {
+    ChangeLog::exec(library, u"INSERT OR IGNORE INTO log_dirty VALUES (?, ?)"_s, {entity, id});
+}
 
 // Writes the photo's file, and its row once the file is there.
 [[nodiscard]] std::expected<Scans::Photo, Failure> keep(const Library &library, qint64 scan, int position, const ScanPhoto &photo) {
@@ -112,6 +119,9 @@ constexpr QLatin1StringView findingColumns = "id, scan_id, photo_id, area, kind,
 // A finding that waits becomes this: with the copy it made when added, and why when it waits on.
 [[nodiscard]] std::expected<Finding, Failure> settled(const Library &library, qint64 id, Finding::State state, qint64 copy,
                                                       Finding::Why why) {
+    const Library::Batch batch(library);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
     auto finding = Scans::finding(library, id);
     if (!finding)
         return std::unexpected(Failure(Failure::Code::NoSuchFinding, {QString::number(id)}));
@@ -120,6 +130,7 @@ constexpr QLatin1StringView findingColumns = "id, scan_id, photo_id, area, kind,
     if (!ChangeLog::exec(library, u"UPDATE scan_findings SET state = ?, copy_id = ?, why = ? WHERE id = ?"_s,
                          {nameOf(state), copy, nameOf(why), id}))
         return std::unexpected(unwritable());
+    sayWritten(library, QString(ChangeLogScans::findingEntity), id);
     finding->state = state;
     finding->copy = copy;
     finding->why = why;
@@ -206,10 +217,14 @@ std::expected<Scans::Scan, Failure> Scans::start(const Library &library, std::sp
         }
         scan.photos << *kept;
     }
+    sayWritten(library, QString(ChangeLogScans::scanEntity), scan.id);
     return scan;
 }
 
 std::expected<Scans::Finding, Failure> Scans::record(const Library &library, Finding finding) {
+    const Library::Batch batch(library);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
     const auto id = ChangeLog::insert(
         library, u"INSERT INTO scan_findings (scan_id, photo_id, area, kind, read, state, copy_id, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
         {finding.scan, finding.photo, PageRegion::areaText(finding.area), kindOf(finding.read),
@@ -218,6 +233,7 @@ std::expected<Scans::Finding, Failure> Scans::record(const Library &library, Fin
     if (!id)
         return std::unexpected(unwritable(id.error()));
     finding.id = *id;
+    sayWritten(library, QString(ChangeLogScans::findingEntity), finding.id);
     return finding;
 }
 
@@ -292,4 +308,49 @@ std::expected<Scans::Scan, Failure> Scans::close(const Library &library, qint64 
     if (!closed)
         return std::unexpected(Failure(Failure::Code::NoSuchScan, {QString::number(scan)}));
     return *closed;
+}
+
+bool Scans::take(const Library &library, const SaidScan &said) {
+    const QString entity = QString(ChangeLogScans::scanEntity);
+    if (said.id.isEmpty() || Spaces::localId(library, entity, said.id) > 0)
+        return false;
+    const Library::Batch batch(library);
+    const auto id = ChangeLog::insert(library, u"INSERT INTO scans (started) VALUES (?)"_s, {said.started});
+    if (!id)
+        return false;
+    for (qsizetype place = 0; place < said.photos.size(); ++place) {
+        const int position = static_cast<int>(place) + 1;
+        const QSize size = said.photos.at(place);
+        if (!ChangeLog::insert(library, u"INSERT INTO scan_photos (scan_id, position, file, width, height) VALUES (?, ?, ?, ?, ?)"_s,
+                               {*id, position, keptAt(*id, position), size.width(), size.height()}))
+            return false;
+    }
+    Spaces::setGlobalId(library, entity, *id, said.id);
+    return true;
+}
+
+bool Scans::take(const Library &library, const SaidFinding &said) {
+    const Library::Batch batch(library);
+    QSqlQuery photo =
+        ChangeLog::query(library, u"SELECT id FROM scan_photos WHERE scan_id = ? AND position = ?"_s, {said.scan, said.photo});
+    if (said.id.isEmpty() || !photo.next())
+        return false;
+    const qint64 photoId = photo.value(0).toLongLong();
+    photo.finish();
+    // What this Omabook has no name for waits, as it does when it is read back.
+    const QString state = nameOf(stateNamed(said.state));
+    const QString entity = QString(ChangeLogScans::findingEntity);
+    if (const qint64 here = Spaces::localId(library, entity, said.id); here > 0) {
+        const auto kept = finding(library, here);
+        if (!kept || (nameOf(kept->state) == state && kept->copy == said.copy && nameOf(kept->why) == said.why))
+            return false;
+        return ChangeLog::exec(library, u"UPDATE scan_findings SET state = ?, copy_id = ?, why = ? WHERE id = ?"_s,
+                               {state, said.copy, said.why, here});
+    }
+    const auto id = ChangeLog::insert(
+        library, u"INSERT INTO scan_findings (scan_id, photo_id, area, kind, read, state, copy_id, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s,
+        {said.scan, photoId, said.area, said.kind, said.read, state, said.copy, said.why});
+    if (id)
+        Spaces::setGlobalId(library, entity, *id, said.id);
+    return id.has_value();
 }
