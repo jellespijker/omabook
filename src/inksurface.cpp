@@ -15,7 +15,7 @@
 
 #include "inkcodec.h"
 #include "inknodes.h"
-#include "threadclock.h"
+#include "shelfkit/core/threadclock.h"
 
 using Ink::can;
 using Ink::deviceId;
@@ -269,7 +269,7 @@ void InkSurface::applyChange(const Ink::Change &change) {
 }
 
 QSGNode *InkSurface::updatePaintNode(QSGNode *old, [[maybe_unused]] UpdatePaintNodeData *data) {
-    const ThreadClock clock;
+    const shelfkit::ThreadClock clock;
     const bool fresh = old == nullptr;
     QSGNode *root = m_nodes->root(old);
     std::vector<const Ink::Stroke *> order = InkNodes::shown(m_sheet, m_writing, m_lasso, m_dirty);

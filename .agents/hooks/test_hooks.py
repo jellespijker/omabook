@@ -191,6 +191,15 @@ class Architecture(HarnessTest):
         self.repo.write("src/stray.cpp", "int x = 1;\n")
         self.assertFires(self.repo.run("check_architecture.py", "--changed", "src/stray.cpp"), "unplaced")
 
+    def test_only_the_window_includes_what_the_kit_draws(self) -> None:
+        self.repo.write("src/library.cpp", '#include "shelfkit/quick/graphcanvas.h"\n')
+        found = self.repo.run("check_architecture.py", "--changed", "src/library.cpp")
+        self.assertFires(found, "library includes shelfkit/quick/graphcanvas.h (shelfkit_quick)")
+        self.repo.write("src/library.cpp", '#include "shelfkit/core/graphlayout.h"\n')
+        self.assertQuiet(self.repo.run("check_architecture.py", "--changed", "src/library.cpp"))
+        self.repo.write("src/graphmodel.cpp", '#include "shelfkit/quick/graphcanvas.h"\n')
+        self.assertQuiet(self.repo.run("check_architecture.py", "--changed", "src/graphmodel.cpp"))
+
 
 class Wording(HarnessTest):
     def test_a_sentence_below_the_front_ends_is_a_finding(self) -> None:

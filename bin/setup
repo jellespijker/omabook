@@ -17,6 +17,9 @@ driver catalog "Omabook's translation catalogs, key by key"
 driver architecture "Omabook's architecture.toml, table by table and name by name"
 driver baseline "Omabook's harness baselines, key by key, the lower ceiling kept"
 echo "bin/setup: merge drivers catalog, architecture and baseline registered."
+# shelfkit, the parts shared with another app, is a submodule pinned to a commit (ADR 0008).
+git submodule update --init
+echo "bin/setup: submodules checked out."
 [[ "${1:-}" == --merge-drivers ]] && exit 0
 
 if command -v uvx >/dev/null; then

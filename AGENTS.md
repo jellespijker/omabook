@@ -24,7 +24,8 @@ the code**, not after a check fails:
 | [.agents/rules/25-design-patterns.md](.agents/rules/25-design-patterns.md) | A new class, interface or dependency |
 | [.agents/rules/30-size-and-complexity.md](.agents/rules/30-size-and-complexity.md) | Growing a file or a function |
 
-Once per clone: `bin/setup` (the harness's hooks and the merge drivers). Before
+Once per clone: `bin/setup` (the harness's hooks, the merge drivers, and shelfkit,
+the submodule in `external/shelfkit`: ADR 0008). Before
 handing work in: `bin/check`.
 Never skip the hooks (`--no-verify`) and never edit a baseline by hand.
 

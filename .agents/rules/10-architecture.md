@@ -13,7 +13,14 @@ on the layers below it. The map is `.agents/architecture.toml`; the check is
   library                      the library and the knowledge graph
   formats                      opening and reading book files
   foundation                   settings, logging, theme, interface files, text cleaning
+  shelfkit_core                the kit's parts with no window: the graph's layout, the thread clock
 ```
+
+`shelfkit_quick`, the kit's drawn parts (the graph's drawing and canvas), is the
+window's: only `window` and `app` include `shelfkit/quick/…`. The kit is a submodule
+in `external/shelfkit` (ADR 0008); its headers are placed by their folder, and
+its code is judged by the kit's own harness, not by Omabook's budgets. A change to
+the kit is made in shelfkit, and Omabook moves its pin.
 
 Two more rules:
 
@@ -79,3 +86,4 @@ before you start; write one when your change decides something the next person w
 - [0001: Owned spaces, replicated as change logs, in place of state sync](../../docs/adr/0001-owned-spaces-and-replicated-logs.md)
 - [0005: Failures below the front ends are codes, worded where they are shown](../../docs/adr/0005-failures-are-codes-worded-where-shown.md)
 - [0008: Each AI capability has its own provider, local unless the person allows a hosted one](../../docs/adr/0008-a-provider-per-ai-capability.md)
+- [0008: Parts shared with another app come from shelfkit](../../docs/adr/0008-shared-parts-come-from-shelfkit.md)

@@ -12,7 +12,7 @@
 
 #include "chronologyframe.h"
 #include "graphkinds.h"
-#include "threadclock.h"
+#include "shelfkit/core/threadclock.h"
 
 using Chronology::Chart::Mark;
 using ChronologyFrame::faded;
@@ -388,7 +388,7 @@ void ChronologyCanvas::addName(Words &words, const Mark &mark, double to, double
 }
 
 QSGNode *ChronologyCanvas::updatePaintNode(QSGNode *old, [[maybe_unused]] UpdatePaintNodeData *data) {
-    const ThreadClock clock;
+    const shelfkit::ThreadClock clock;
     QSGNode *root = old;
     // The scene graph owns the nodes; they are made again whenever it let them go.
     if (!root) {

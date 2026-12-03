@@ -42,4 +42,11 @@ fileignoreconfig:
   # packages with: a public key block only, no secret packet in it.
   - filename: share/omabook/omabook-repo.asc
     checksum: 663a526601a6003ab0ded27908448b1187b39102f32488f703002666ad075a22
+  # shelfkit, pinned as a submodule (ADR 0008, #389): the gitlink is the kit's
+  # public commit, and the recipe names that commit and the SHA-256 of GitHub's
+  # tarball of it. No secret. Moving the pin changes both: review, then renew.
+  - filename: external/shelfkit
+    checksum: 3c8e0382bdc9d7ee3784307b6e132062ed81f163e6d9c722b83d7d5f8923e646
+  - filename: packaging/omarchy-pkgs/PKGBUILD
+    checksum: 10fa2be94991eb5198540781698db708ab62a565d246a021c26f61529819a9a0
 version: "1.0"

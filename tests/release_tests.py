@@ -5,7 +5,8 @@
 - upload-symbols says nothing is uploaded where a Sentry secret is missing, and fails where an upload does (#19);
 - upload-library-symbols fetches the libraries' symbols by build id and uploads them and nothing else (#327);
 - sign and verify: pacman takes what was signed, and nothing tampered with or signed by another key (#21),
-  with keys made for the test in a folder that goes with it.
+  with keys made for the test in a folder that goes with it;
+- kit-pinned: the recipe fetches the shelfkit commit the submodule pins, and no other (ADR 0008, #389).
 
 Nothing here reaches the network: sentry-cli, curl and pacman are stand-ins. A test whose tools aren't installed is skipped.
 Run: python3 tests/release_tests.py
@@ -32,8 +33,12 @@ class Scratch(unittest.TestCase):
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="omb-")
         self.root = Path(self.folder.name)
-        # No secret of this computer's reaches a tool under test.
-        self.environment = {name: value for name, value in os.environ.items() if not name.startswith(("SENTRY_", "OMABOOK_", "GNUPG"))}
+        # No secret of this computer's reaches a tool under test, and no GIT_DIR
+        # or GIT_INDEX_FILE: git run here works on the scratch folder's own
+        # repository, never on the checkout the tests run from.
+        self.environment = {
+            name: value for name, value in os.environ.items() if not name.startswith(("SENTRY_", "OMABOOK_", "GNUPG", "GIT_"))
+        }
 
     def tearDown(self) -> None:
         self.folder.cleanup()
@@ -325,6 +330,41 @@ class Signing(Scratch):
             done = self.sign(secret)
             self.assertNotEqual(done.returncode, 0, f"signed with {secret[:40]!r}: {done.stdout}")
             self.assertFalse((self.release / (self.package.name + ".sig")).exists())
+
+
+class KitPinned(Scratch):
+    """A checkout whose external/shelfkit pins a made-up commit, and a recipe that names one."""
+
+    PINNED = "1" * 40
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.passes("git", "init", "-q")
+        self.passes("git", "update-index", "--add", "--cacheinfo", f"160000,{self.PINNED},external/shelfkit")
+        self.passes("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "pin the kit")
+
+    def recipe(self, commit: str) -> Path:
+        recipe = self.root / "PKGBUILD"
+        recipe.write_text(f"pkgname=omabook\n_shelfkit={commit}\nsha256sums=('SKIP'\n            'abc')\n", encoding="utf-8")
+        return recipe
+
+    def test_the_pinned_commit_passes(self) -> None:
+        self.assertIn(self.PINNED, self.passes(TOOLS / "kit-pinned", self.recipe(self.PINNED)))
+
+    def test_another_commit_fails(self) -> None:
+        self.assertIn(f"_shelfkit={self.PINNED}", self.fails(TOOLS / "kit-pinned", self.recipe("2" * 40)))
+
+    def test_a_recipe_without_the_kit_fails(self) -> None:
+        recipe = self.root / "PKGBUILD"
+        recipe.write_text("pkgname=omabook\n", encoding="utf-8")
+        self.assertIn("names no _shelfkit", self.fails(TOOLS / "kit-pinned", recipe))
+
+    @unittest.skipUnless((TOOLS.parents[1] / ".git").exists(), "not a git checkout (a package's build)")
+    def test_the_recipe_in_this_repository_is_pinned_as_its_submodule(self) -> None:
+        root = TOOLS.parents[1]
+        recipe = root / "packaging/omarchy-pkgs/PKGBUILD"
+        done = subprocess.run([str(TOOLS / "kit-pinned"), str(recipe)], cwd=root, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":

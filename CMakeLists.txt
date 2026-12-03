@@ -29,6 +29,14 @@ pkg_check_modules(OPUS REQUIRED IMPORTED_TARGET opus)
 # ZXing-cpp reads the barcodes in a scan's photos (#382); only src/barcodes.cpp includes it.
 pkg_check_modules(ZXING REQUIRED IMPORTED_TARGET zxing)
 
+# shelfkit, the parts shared with another app (ADR 0008): a submodule pinned to
+# a commit. shelfkit_core sits below foundation, shelfkit_quick in the window
+# (.agents/architecture.toml); omabook_core holds both layers, so it links both.
+if(NOT EXISTS ${CMAKE_SOURCE_DIR}/external/shelfkit/CMakeLists.txt)
+  message(FATAL_ERROR "external/shelfkit is empty: run `git submodule update --init` (ADR 0008).")
+endif()
+add_subdirectory(external/shelfkit EXCLUDE_FROM_ALL)
+
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
 file(GLOB omabook_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
@@ -38,6 +46,7 @@ include(src/reports.cmake)
 add_library(omabook_core STATIC ${omabook_sources})
 target_include_directories(omabook_core PUBLIC src)
 target_link_libraries(omabook_core PUBLIC
+  shelfkit_core shelfkit_quick
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Sql Qt6::Concurrent Qt6::Multimedia Qt6::WebSockets
   PkgConfig::LIBARCHIVE PkgConfig::POPPLER_QT6 PkgConfig::LIBSODIUM PkgConfig::OPUS PkgConfig::ZXING)
 target_link_libraries(omabook_core PRIVATE Qt6::GuiPrivate)

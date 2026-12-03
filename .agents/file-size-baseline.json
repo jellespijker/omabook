@@ -22,7 +22,7 @@
     "src/folio.cpp": 1431,
     "src/goodreads.cpp": 745,
     "src/graphcanvas.cpp": 510,
-    "src/graphmodel.cpp": 918,
+    "src/graphmodel.cpp": 890,
     "src/graphtools.cpp": 709,
     "src/hardcover.cpp": 564,
     "src/librarian.cpp": 518,

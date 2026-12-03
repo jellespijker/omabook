@@ -1003,7 +1003,9 @@ beside it), the one proposed to omarchy-pkgs. Three workflows hold a release to 
   clean `archlinux:latest`, tests included, and publishes the package (and the signed
   repository). It proves the package people install passed every suite.
 - **Release, recipe job** (on the same tag) builds the recipe exactly as omarchy-pkgs' builder
-  does: the tag's tarball from GitHub, its sha256 filled in, dependencies from pacman, makepkg
+  does: the tag's tarball from GitHub, its sha256 filled in, and shelfkit as a second source at
+  the commit the tag's submodule pins (`packaging/release/kit-pinned` fails the job otherwise;
+  the Release check holds the recipe to it on every push), dependencies from pacman, makepkg
   as an ordinary user in `en_US.UTF-8`. It attaches the filled-in `PKGBUILD`,
   `omarchy-package.json`, `check-summary.txt` and `package-size.txt` to the release, which is
   what the omarchy-pkgs pull request needs. It proves the recipe builds and passes `check()`

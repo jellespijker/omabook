@@ -8,7 +8,6 @@
 #include "chronologymodel.h"
 #include "chronologyproposals.h"
 #include "dictationkeys.h"
-#include "graphcanvas.h"
 #include "graphkinds.h"
 #include "graphmodel.h"
 #include "graphtenants.h"
@@ -22,13 +21,14 @@
 #include "pdfpageitem.h"
 #include "qrview.h"
 #include "readingstatsview.h"
+#include "shelfkit/quick/graphcanvas.h"
 
 void registerGraphTypes() {
     // Once, however many backends are made; a static's first use is the
     // one that runs it, whichever thread gets there.
     [[maybe_unused]] static const bool registered = [] {
         qmlRegisterType<GraphBrowser>("Omabook", 1, 0, "GraphBrowser");
-        qmlRegisterType<GraphCanvas>("Omabook", 1, 0, "GraphCanvas");
+        qmlRegisterType<shelfkit::GraphCanvas>("Omabook", 1, 0, "GraphCanvas");
         qmlRegisterType<GraphMark>("Omabook", 1, 0, "GraphMark");
         qmlRegisterType<GraphTenants>("Omabook", 1, 0, "GraphTenants");
         qmlRegisterType<ChronologyBrowser>("Omabook", 1, 0, "ChronologyBrowser");

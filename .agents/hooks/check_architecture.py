@@ -4,7 +4,10 @@
 Checks, for the code as a change leaves it:
   - every module in src/ is placed in a layer;
   - a module includes only its own layer and the layers in its `uses`;
-  - Qt Quick and QML headers are included only where the window lives.
+  - Qt Quick and QML headers are included only where the window lives;
+  - a layer of shelfkit (`headers` in the map: a folder of the kit's headers)
+    is used only by the layers that name it, so nothing below the window
+    includes shelfkit_quick.
 
 Includes that broke the rules before this check existed are listed in
 .agents/architecture-baseline.json. They may disappear, never be added. When
@@ -37,6 +40,7 @@ SYSTEM_INCLUDE = re.compile(r"^\s*#\s*include\s+<(\w+)", re.MULTILINE)
 @dataclass(frozen=True)
 class Layers:
     layer_of: dict[str, str]
+    folders: dict[str, str]  # a folder of the kit's headers, and its layer
     uses: dict[str, frozenset[str]]
     window_only: tuple[str, ...]
     window_layers: frozenset[str]
@@ -50,9 +54,15 @@ class Layers:
                 if module in layer_of:
                     raise SystemExit(f"check_architecture: {module} is in both {layer_of[module]} and {name}")
                 layer_of[module] = name
+        folders = {layer["headers"]: name for name, layer in config["layers"].items() if "headers" in layer}
         uses = {name: frozenset([name, *layer["uses"]]) for name, layer in config["layers"].items()}
         qt = config.get("qt", {})
-        return cls(layer_of, uses, tuple(qt.get("window_only", ())), frozenset(qt.get("allowed_in", ())))
+        return cls(layer_of, folders, uses, tuple(qt.get("window_only", ())), frozenset(qt.get("allowed_in", ())))
+
+    def layer_of_include(self, target: str) -> str | None:
+        """The layer of an included header, given as written without its `.h`."""
+        folder = next((layer for folder, layer in self.folders.items() if target.startswith(folder)), None)
+        return folder or self.layer_of.get(Path(target).name)
 
     def violations(self, path: str, text: str) -> list[str]:
         module = Path(path).stem
@@ -61,7 +71,7 @@ class Layers:
             return [f"{path}: unplaced -> add `{module}` to a layer in .agents/architecture.toml"]
         found = []
         for target in sorted(set(LOCAL_INCLUDE.findall(text)) - {module}):
-            target_layer = self.layer_of.get(Path(target).name)
+            target_layer = self.layer_of_include(target)
             if target_layer and target_layer not in self.uses[layer]:
                 found.append(f"{path}: {layer} includes {target}.h ({target_layer})")
         if layer not in self.window_layers:

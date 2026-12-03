@@ -4,11 +4,24 @@
 from __future__ import annotations
 
 import re
+import subprocess
 
 from harness import ROOT, git
 
 
+def kit() -> None:
+    """A worktree `herdr-kanban claim` made has no submodules yet: shelfkit is checked out here (ADR 0008)."""
+    if (ROOT / ".gitmodules").exists() and not (ROOT / "external/shelfkit/CMakeLists.txt").exists():
+        done = subprocess.run(["git", "submodule", "update", "--init"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        print(
+            "shelfkit checked out (git submodule update --init)."
+            if done.returncode == 0
+            else f"shelfkit is missing and `git submodule update --init` failed: {done.stderr.strip()}"
+        )
+
+
 def main() -> None:
+    kit()
     branch = git("branch", "--show-current", check=False).strip()
     ticket = re.fullmatch(r"kanban/issue-(\d+)", branch)
     print(f"Branch {branch or '(detached)'}" + (f", ticket #{ticket.group(1)}: name it in every commit." if ticket else "."))

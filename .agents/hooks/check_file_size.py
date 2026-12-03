@@ -25,7 +25,8 @@ from harness import ROOT, Scope, git, report
 
 BASELINE = ROOT / ".agents/file-size-baseline.json"
 CHECKED = frozenset({".cpp", ".h", ".qml", ".js", ".py", ".sh"})
-EXCLUDED = ("tests/data/",)
+# The kit in external/ (ADR 0008) keeps to its own budgets, in its own repository.
+EXCLUDED = ("tests/data/", "external/")
 BUDGETS = {"tests/*": 1000, "*": 500}
 
 

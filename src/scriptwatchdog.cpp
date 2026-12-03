@@ -26,7 +26,7 @@ void ScriptWatchdog::arm(std::chrono::milliseconds limit) {
     {
         const std::scoped_lock lock(m_mutex);
         m_armed = true;
-        m_worked = ThreadClock();
+        m_worked = shelfkit::ThreadClock();
         m_limit = limit;
         m_cap = std::chrono::steady_clock::now() + limit * capTimes;
     }

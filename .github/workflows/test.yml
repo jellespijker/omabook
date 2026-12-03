@@ -22,6 +22,8 @@ jobs:
         run: pacman -Syu --noconfirm --needed git
 
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # shelfkit (ADR 0008)
 
       - name: Install the package's dependencies
         # The package lives in omarchy-pkgs, so its PKGBUILD is the one list of what the app needs and CI reads it rather than keeping a copy.

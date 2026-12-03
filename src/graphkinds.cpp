@@ -5,7 +5,7 @@
 #include <QStringList>
 #include <algorithm>
 
-#include "graphcanvas.h"
+#include "shelfkit/quick/graphcanvas.h"
 
 namespace {
 
@@ -61,7 +61,7 @@ QString colorKey(const QString &kind) {
 }
 
 QColor color(const QString &kind, const QVariantMap &colors, const QColor &foreground, const QColor &background) {
-    return GraphPaint::color(colorKey(kind), colors, foreground, background);
+    return shelfkit::GraphPaint::color(colorKey(kind), colors, foreground, background);
 }
 
 const QPainterPath &glyph(const QString &kind) {
@@ -127,7 +127,8 @@ void GraphMark::setBackground(const QColor &color) {
 void GraphMark::paint(QPainter *painter) {
     painter->setRenderHint(QPainter::Antialiasing);
     const QColor fill = GraphKinds::color(m_kind, m_colors, m_foreground, m_background);
-    const bool darkTheme = GraphPaint::luminance(m_background) < GraphPaint::luminance(m_foreground);
-    GraphPaint::disc(painter, QPointF(width() / 2, height() / 2), std::min(width(), height()) / 2 - 0.5, GraphKinds::glyph(m_kind), fill,
-                     GraphPaint::inkOn(fill, darkTheme ? m_background : m_foreground, darkTheme ? m_foreground : m_background));
+    const bool darkTheme = shelfkit::GraphPaint::luminance(m_background) < shelfkit::GraphPaint::luminance(m_foreground);
+    shelfkit::GraphPaint::disc(
+        painter, QPointF(width() / 2, height() / 2), std::min(width(), height()) / 2 - 0.5, GraphKinds::glyph(m_kind), fill,
+        shelfkit::GraphPaint::inkOn(fill, darkTheme ? m_background : m_foreground, darkTheme ? m_foreground : m_background));
 }

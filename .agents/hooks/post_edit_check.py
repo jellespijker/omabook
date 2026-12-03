@@ -19,6 +19,7 @@ from pathlib import Path
 from harness import ROOT, relative
 
 HOOKS = Path(__file__).resolve().parent
+KIT = "external/"
 CHECKS = (
     "check_format.py",
     "check_ast_grep.py",
@@ -36,7 +37,8 @@ def main() -> int:
         path = relative((payload.get("tool_input") or {}).get("file_path", ""))
     except (ValueError, TypeError, AttributeError):
         return 0
-    if not path or not (ROOT / path).is_file():
+    # The kit's files (external/shelfkit, ADR 0008) are checked by the kit's own harness.
+    if not path or path.startswith(KIT) or not (ROOT / path).is_file():
         return 0
     failed = False
     for check in CHECKS:

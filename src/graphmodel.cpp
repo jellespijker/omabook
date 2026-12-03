@@ -4,7 +4,6 @@
 #include <QJsonArray>
 #include <QThread>
 #include <algorithm>
-#include <cmath>
 #include <functional>
 #include <ranges>
 #include <utility>
@@ -432,19 +431,28 @@ void GraphBrowser::say(const QHash<qint64, QPointF> &places, bool holdInside) {
     m_nodes.clear();
     for (const Shown &shown : std::as_const(m_shown)) {
         const auto was = places.constFind(shown.node.id);
-        m_nodes.append({.id = shown.node.id,
-                        .kind = shown.node.kind,
-                        .name = shown.node.name,
-                        .color = GraphKinds::colorKey(shown.node.kind),
-                        .caption = shown.from,
-                        .degree = shown.links,
-                        .outer = shown.outer,
-                        .at = was == places.constEnd() ? std::nullopt : std::optional(*was),
-                        .fixed = holdInside && !shown.outer});
+        // By assignment: what the kit's Node gains later keeps its default.
+        Node node;
+        node.id = shown.node.id;
+        node.kind = shown.node.kind;
+        node.name = shown.node.name;
+        node.color = GraphKinds::colorKey(shown.node.kind);
+        node.caption = shown.from;
+        node.degree = shown.links;
+        node.outer = shown.outer;
+        node.at = was == places.constEnd() ? std::nullopt : std::optional(*was);
+        node.fixed = holdInside && !shown.outer;
+        m_nodes.append(std::move(node));
     }
     m_edges.clear();
-    for (const Link &link : std::as_const(m_links))
-        m_edges.append({.from = link.from, .to = link.to, .kind = link.edge.relation(), .across = link.edge.across()});
+    for (const Link &link : std::as_const(m_links)) {
+        Edge edge;
+        edge.from = link.from;
+        edge.to = link.to;
+        edge.kind = link.edge.relation();
+        edge.across = link.edge.across();
+        m_edges.append(std::move(edge));
+    }
 }
 
 const QPainterPath &GraphBrowser::glyph(const QString &kind) const { return GraphKinds::glyph(kind); }
@@ -602,44 +610,8 @@ void GraphBrowser::jumpTo(qint64 node) {
 }
 
 void GraphBrowser::step(const QString &direction) {
-    if (m_shown.isEmpty())
-        return;
-    const int from = rowOf(m_selected);
-    if (from < 0) {
-        // Nothing selected yet: the centre, or the best connected node (the
-        // first of them, when several are).
-        const int centre = rowOf(m_centre);
-        select(centre >= 0 ? m_shown.at(centre).node.id : std::ranges::max_element(m_shown, {}, &Shown::links)->node.id);
-        return;
-    }
-    const QPointF way = direction == "left" ? QPointF(-1, 0) : direction == "right" ? QPointF(1, 0)
-                        : direction == "up" ? QPointF(0, -1) : QPointF(0, 1);
-    const QList<QPointF> &at = positions();
-    // How far a node is that way, counting what is off to the side double;
-    // nothing for a node more than sixty degrees off.
-    const auto cost = [&](int row) {
-        const QPointF to = at.at(row) - at.at(from);
-        const double along = to.x() * way.x() + to.y() * way.y();
-        const double across = std::abs(to.x() * way.y() - to.y() * way.x());
-        return along <= 0 || across > along * 1.75 ? -1.0 : along + across * 2;
-    };
-    int best = -1;
-    double least = 0;
-    const auto consider = [&](int row) {
-        const double costs = row == from ? -1 : cost(row);
-        if (costs >= 0 && (best < 0 || costs < least)) {
-            best = row;
-            least = costs;
-        }
-    };
-    for (const int row : beside(from))
-        consider(row);
-    // No edge leads that way: the nearest node there, so no part of the
-    // picture is out of the keyboard's reach.
-    for (int row = 0; best < 0 && row < m_shown.size(); ++row)
-        consider(row);
-    if (best >= 0)
-        select(m_shown.at(best).node.id);
+    if (const qint64 next = toward(m_selected, direction); next != 0)
+        select(next);
 }
 
 void GraphBrowser::advance(int by) {

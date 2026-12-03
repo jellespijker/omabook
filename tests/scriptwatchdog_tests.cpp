@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "scriptwatchdog.h"
-#include "threadclock.h"
+#include "shelfkit/core/threadclock.h"
 
 namespace {
 
@@ -50,7 +50,7 @@ private slots:
         QVERIFY(!fired);
         QCOMPARE(waited.toString(), QString("done"));
 
-        const ThreadClock worked;
+        const shelfkit::ThreadClock worked;
         watchdog.arm(limit);
         engine.evaluate("for (;;) {}");
         watchdog.disarm();

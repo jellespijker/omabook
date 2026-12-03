@@ -12,7 +12,7 @@
 #include "graph.h"
 #include "graphcontext.h"
 #include "graphcut.h"
-#include "graphdrawing.h"
+#include "shelfkit/quick/graphdrawing.h"
 
 class Backend;
 
@@ -42,7 +42,7 @@ signals:
 // A book's graph is never ahead of its reader: it is asked for up to the
 // place the reader is at, and nothing here (the search, a node's relations,
 // what is around a node) looks past what that returned.
-class GraphBrowser : public GraphDrawing {
+class GraphBrowser : public shelfkit::GraphDrawing {
     Q_OBJECT
     // The Backend whose library is browsed. Not called `backend`, so a view
     // can bind it to the window's `backend` without meaning this property.

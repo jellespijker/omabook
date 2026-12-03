@@ -1,0 +1,47 @@
+#!/bin/bash
+set -euo pipefail
+
+# Fails when a recipe fetches another shelfkit than the one the submodule pins
+# (ADR 0008, #389). GitHub's tarball of a tag leaves a submodule's folder empty,
+# so the recipe fetches the kit as a second source at the commit in _shelfkit;
+# a release whose recipe names another commit would build Omabook against a kit
+# it was never tested with.
+#
+#   kit-pinned <PKGBUILD> [<tree-ish>]     the commit only (tree-ish: HEAD when not given)
+#   kit-pinned --sum <PKGBUILD> [<tree-ish>]   and the kit's tarball against its checksum
+#
+# Run from inside the checkout whose submodule is meant.
+check_sum=0
+if [[ ${1:-} == --sum ]]; then
+  check_sum=1
+  shift
+fi
+recipe=${1:?usage: kit-pinned [--sum] <PKGBUILD> [<tree-ish>]}
+tree=${2:-HEAD}
+
+pinned=$(git ls-tree "$tree" external/shelfkit | awk '$2 == "commit" { print $3 }')
+if [[ -z $pinned ]]; then
+  echo "kit-pinned: $tree has no submodule at external/shelfkit" >&2
+  exit 1
+fi
+named=$(sed -n "s/^_shelfkit=['\"]\{0,1\}\([0-9a-f]*\).*/\1/p" "$recipe")
+if [[ -z $named ]]; then
+  echo "kit-pinned: $recipe names no _shelfkit commit" >&2
+  exit 1
+fi
+if [[ $named != "$pinned" ]]; then
+  echo "kit-pinned: $recipe fetches shelfkit $named, the submodule pins $pinned" >&2
+  echo "  -> set _shelfkit=$pinned and its checksum (the second entry of sha256sums)" >&2
+  exit 1
+fi
+
+if ((check_sum)); then
+  # The second checksum is the kit's: the line after sha256sums=('...'.
+  sum=$(awk '/^sha256sums=\(/ { getline; gsub(/[^0-9a-f]/, ""); print; exit }' "$recipe")
+  got=$(curl -fsSL "https://github.com/jellespijker/shelfkit/archive/$pinned.tar.gz" | sha256sum | cut -d' ' -f1)
+  if [[ $sum != "$got" ]]; then
+    echo "kit-pinned: shelfkit $pinned's tarball is $got, $recipe says $sum" >&2
+    exit 1
+  fi
+fi
+echo "kit-pinned: $recipe fetches shelfkit $pinned, as the submodule pins"

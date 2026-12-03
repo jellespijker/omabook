@@ -12,14 +12,14 @@
 
 [layers.foundation]
 summary = "Settings, logging, theme and interface files, text cleaning, the script API table: no knowledge of books."
-uses = []
+uses = ["shelfkit_core"]
 modules = [
-  "bookmeta", "commandtable", "crypto", "freedmemory", "customization", "filepicker", "graphlayout", "hlc", "collation", "htmlclean", "log", "markupfilter", "pagelayout",
+  "bookmeta", "commandtable", "crypto", "freedmemory", "customization", "filepicker", "hlc", "collation", "htmlclean", "log", "markupfilter", "pagelayout",
   "hyphenation", "person", "readingformat", "scriptapi", "scriptapigraph", "scriptapiui", "scriptform", "secretfile", "secretstore", "settings", "settingsfile", "settingsupgrade", "jsonfile", "spaceinvite", "spacekey", "spacekeys", "theme", "themechoice",
   "translator", "failure", "failuresnapshots", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
   "inkpicture", "scriptapiassist", "scriptapireading",
   "oggpages", "opuswriter", "opusreader", "scriptapireach", "scriptapiguide", "scriptapitesting", "untrustedtext", "httpserver",
-  "deviceoptions", "helprequest", "qrcode", "portholder", "threadclock", "pdfsketch", "aicapability", "inklines", "voicegrammar",
+  "deviceoptions", "helprequest", "qrcode", "portholder", "pdfsketch", "aicapability", "inklines", "voicegrammar",
   "hubplace",
   "scriptwarnings",
   "sshkey", "hubowner", "hubcomputers", "hubkeyfile", "hubobservers",
@@ -38,7 +38,7 @@ modules = [
 
 [layers.formats]
 summary = "Opening and reading book files: archives, EPUB, PDF, comics, FictionBook, text, conversion."
-uses = ["foundation"]
+uses = ["foundation", "shelfkit_core"]
 modules = [
   "bookarchive", "booksignature", "bookplace", "booksource", "booktext", "passagematch", "comic", "converter", "describeddocument", "document", "epub", "fb2",
   "formatprovider", "formatreaders", "formats", "documenttext", "markdownbook", "mobi", "pdfdoc", "pdfpages", "textdoc", "pagetext",
@@ -47,7 +47,7 @@ modules = [
 
 [layers.library]
 summary = "The library and the knowledge graph: storage, books, their sides and marks, catalogs, searching what is known."
-uses = ["formats", "foundation"]
+uses = ["formats", "foundation", "shelfkit_core"]
 modules = [
   "annotationanchors", "annotationschema", "unplacednotes", "booksides", "catalog", "changelog", "changelogannotations", "changelogcollections", "chronology", "eventtime", "changelogbaseline",
   "compaction", "changelogfields", "changelogremovals", "changeloggraph", "graph", "graphcontext", "graphcut", "graphfacts", "graphlayers",
@@ -83,7 +83,7 @@ modules = [
 
 [layers.services]
 summary = "What talks to the outside or to a model: AI, metadata sources, reading sites, Calibre, plugins, the help's content."
-uses = ["library", "formats", "foundation"]
+uses = ["library", "formats", "foundation", "shelfkit_core"]
 modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
   "graphbeside", "graphbuilder", "graphdescribe", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
@@ -112,7 +112,7 @@ modules = [
 
 [layers.operations]
 summary = "What the command line, the MCP server and the window all do, each written once: book operations, collections, sync, graph and plugin tools."
-uses = ["services", "library", "formats", "foundation"]
+uses = ["services", "library", "formats", "foundation", "shelfkit_core"]
 modules = [
   "bookmatch", "bookops", "isbnlookup", "chronologyexport", "chronologyops", "collectionimport", "collections", "collectionshare", "following", "graphbatch", "graphbyhand", "graphchoice", "graphcommands", "graphgrowth", "graphprint", "graphreading", "graphtools", "keptproposals", "olderpeer", "pairing", "pluginargument", "pluginfilesync", "scriptsession", "pluginpackage", "plugintools",
   "scripttools", "scriptruns", "scriptscratch", "scriptexamples", "scriptplugincli", "pluginswitch", "scriptwriting", "pluginerrors", "sharedcollection", "sharedkeys", "sharedspaces", "spacecarry", "spacefiles", "subscriptions", "sync", "synclog", "syncmanifest", "synccopies", "syncrenames", "synctake", "synctakeannotations", "synctakecollections", "synctakegraph", "synctakelog", "syncplan", "syncguard",
@@ -140,14 +140,14 @@ modules = [
 # belongs in operations or below.
 [layers.commands]
 summary = "The command line and the MCP server."
-uses = ["operations", "services", "library", "formats", "foundation"]
+uses = ["operations", "services", "library", "formats", "foundation", "shelfkit_core"]
 modules = ["aicommands", "aiupdatecommands", "historycommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "mcpbulk", "agentplaces", "tidytools", "hubautocommands", "hubobservercommands", "stylecommands", "styletools", "reportcommands", "skillcommands", "papercopycommands", "loancommands", "bookremovecommands", "bookremovetools", "papercopytools", "isbncommands", "isbntools", "scancommands", "scantools", "foliocommands", "loantools"]
 
 [layers.window]
 summary = "The window: QML-facing models, the reader, the assistant and the dialogs' back ends."
-uses = ["operations", "services", "library", "formats", "foundation"]
+uses = ["operations", "services", "library", "formats", "foundation", "shelfkit_quick", "shelfkit_core"]
 modules = [
-  "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelfbooks", "shelffilter", "graphcanvas", "graphdrawing", "graphkinds", "graphjobs", "graphmodel",
+  "assistant", "backend", "backendimport", "backendcollections", "backendlibrary", "backendlookup", "backendpicker", "backendsync", "booklistmodel", "shelfbooks", "shelffilter", "graphkinds", "graphjobs", "graphmodel",
   "chronologycanvas", "chronologycard", "chronologyframe", "chronologymodel", "chronologyproposals", "graphtenants", "graphtypes",
   "interface", "librarian", "librarianapply", "librarianfind", "libraryupgrade", "pageformat", "pluginmanager", "pluginmanageracts", "portalfilepicker", "reader", "readerlibrary", "readingmarks", "readingpluginmarks", "readingpassages", "marginnotes", "spacedesk",
   "pdfpageitem", "inksurface", "inksurfacetouch", "inksurfacecover", "inknodes", "inkselection", "readinghighlights", "readingink", "readinglineink", "backendplugins", "annotationfinder", "readingselection",
@@ -162,7 +162,7 @@ modules = [
 
 [layers.app]
 summary = "main(): wires everything together."
-uses = ["window", "commands", "operations", "services", "library", "formats", "foundation"]
+uses = ["window", "commands", "operations", "services", "library", "formats", "foundation", "shelfkit_quick", "shelfkit_core"]
 modules = ["main", "reportsetup", "startrefusal"]
 
 [qt]
@@ -170,3 +170,15 @@ modules = ["main", "reportsetup", "startrefusal"]
 # them can't be used without one. QJSEngine (script plugins) is not QML.
 window_only = ["QQuick", "QQml"]
 allowed_in = ["window", "app"]
+
+[layers.shelfkit_core]
+summary = "The kit's parts that run with no window: the graph's layout, the thread clock."
+uses = []
+headers = "shelfkit/core/"
+modules = []
+
+[layers.shelfkit_quick]
+summary = "The kit's parts that are drawn: the graph's drawing and canvas. Only the window includes them."
+uses = ["shelfkit_core"]
+headers = "shelfkit/quick/"
+modules = []

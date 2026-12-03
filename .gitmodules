@@ -1,0 +1,3 @@
+[submodule "external/shelfkit"]
+	path = external/shelfkit
+	url = https://github.com/jellespijker/shelfkit.git

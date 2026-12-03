@@ -5,6 +5,8 @@ set -euo pipefail
 # their own build folder. Slower than bin/test; run it before a release and
 # after touching anything that holds a pointer.
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shelfkit, a submodule (ADR 0008): fetched here when a clone or a worktree lacks it.
+[[ -f "$root/external/shelfkit/CMakeLists.txt" ]] || git -C "$root" submodule update --init external/shelfkit
 cmake -S "$root" -B "$root/build-sanitize" -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined" >/dev/null
 cmake --build "$root/build-sanitize" -j"$("$root/bin/jobs")"

@@ -27,6 +27,15 @@ jobs:
         run: pacman -Syu --noconfirm --needed git
 
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # shelfkit (ADR 0008)
+
+      - name: See that the recipe fetches the kit the submodule pins
+        # GitHub's tarball of a tag leaves external/shelfkit empty, so the recipe fetches
+        # shelfkit as a second source (ADR 0008): the commit and its checksum must match.
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          packaging/release/kit-pinned --sum packaging/omarchy-pkgs/PKGBUILD
 
       - name: Install the recipe's dependencies
         # packaging/omarchy-pkgs/PKGBUILD is the one list of what the package needs.

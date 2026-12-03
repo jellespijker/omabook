@@ -47,6 +47,8 @@ COPY bin /src/bin
 COPY src /src/src
 COPY share /src/share
 COPY tests /src/tests
+# shelfkit, a submodule (ADR 0008): the checkout must have it.
+COPY external /src/external
 # The program alone: the suites are run by the release and its checks.
 RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release >/dev/null \
     && cmake --build /build --target omabook -j"$(/src/bin/jobs)" \

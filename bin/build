@@ -2,5 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shelfkit, a submodule (ADR 0008): fetched here when a clone or a worktree lacks it.
+[[ -f "$root/external/shelfkit/CMakeLists.txt" ]] || git -C "$root" submodule update --init external/shelfkit
 cmake -S "$root" -B "$root/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
 cmake --build "$root/build" -j"$("$root/bin/jobs")"

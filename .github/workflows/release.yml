@@ -56,6 +56,15 @@ jobs:
         run: pacman -Syu --noconfirm --needed git base-devel pacman-contrib github-cli gnupg
 
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # shelfkit (ADR 0008)
+
+      - name: See that the recipe fetches the kit the submodule pins
+        # The recipe job and omarchy-pkgs build the tag's tarball, which leaves the
+        # submodule empty; the recipe brings shelfkit as a second source (ADR 0008).
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          packaging/release/kit-pinned --sum packaging/omarchy-pkgs/PKGBUILD
 
       - name: Write the recipe
         # packaging/omarchy-pkgs/PKGBUILD, building the checked-out tree instead of downloading the tag.
@@ -249,9 +258,16 @@ jobs:
           curl -fsSL "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$tag.tar.gz" -o "$RUNNER_TEMP/source.tar.gz"
           sum=$(sha256sum "$RUNNER_TEMP/source.tar.gz" | cut -d' ' -f1)
           mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/recipe"
-          sed -e "s/^pkgver=.*/pkgver=$version/" -e "s/^sha256sums=.*/sha256sums=('$sum')/" \
+          # The first checksum is the tag's; the second, shelfkit's, stays as the recipe has it.
+          sed -e "s/^pkgver=.*/pkgver=$version/" -e "s/^sha256sums=('[^']*'/sha256sums=('$sum'/" \
             packaging/omarchy-pkgs/PKGBUILD > "$RUNNER_TEMP/out/PKGBUILD"
           grep -qx "pkgver=$version" "$RUNNER_TEMP/out/PKGBUILD" && grep -q "$sum" "$RUNNER_TEMP/out/PKGBUILD"
+          # The tag's submodule pins the kit this recipe fetches (a tag before #389 has none).
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          if [[ -n $(git ls-tree "$tag" external/shelfkit) ]]; then
+            packaging/release/kit-pinned "$RUNNER_TEMP/out/PKGBUILD" "$tag"
+          fi
           cp packaging/omarchy-pkgs/.omarchy/package.json "$RUNNER_TEMP/out/omarchy-package.json"
           # makepkg downloads the source itself and checks it against the sum, as omarchy-pkgs does.
           cp "$RUNNER_TEMP/out/PKGBUILD" "$RUNNER_TEMP/recipe/"

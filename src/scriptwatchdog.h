@@ -7,7 +7,7 @@
 #include <mutex>
 #include <thread>
 
-#include "threadclock.h"
+#include "shelfkit/core/threadclock.h"
 
 // Stops a script that doesn't come back. JavaScript runs on the thread that
 // called it, so a timer there would never fire; this one waits on a thread
@@ -41,7 +41,7 @@ private:
     std::condition_variable m_wake;
     bool m_armed = false;
     bool m_quit = false;
-    ThreadClock m_worked; // Made anew on the script's thread at each arm().
+    shelfkit::ThreadClock m_worked; // Made anew on the script's thread at each arm().
     std::chrono::milliseconds m_limit{};
     std::chrono::steady_clock::time_point m_cap;
     std::thread m_thread;

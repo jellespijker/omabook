@@ -32,7 +32,6 @@
 #include "fixtures.h"
 #include "formats.h"
 #include "graph.h"
-#include "graphcanvas.h"
 #include "graphjobs.h"
 #include "graphmodel.h"
 #include "hubdesk.h"
@@ -44,11 +43,12 @@
 #include "readingsite.h"
 #include "secretstore.h"
 #include "settings.h"
+#include "shelfkit/core/threadclock.h"
+#include "shelfkit/quick/graphcanvas.h"
 #include "sitedesk.h"
 #include "snapshotdesk.h"
 #include "theme.h"
 #include "themechoice.h"
-#include "threadclock.h"
 #include "translator.h"
 #include <QQuickTextDocument>
 #include <QTextBlock>
@@ -2405,7 +2405,7 @@ private slots:
             // Switching to a view, jumping to the far end of the library and
             // sorting it again each take well under a second, because a view
             // only builds the books in sight: its own work, not waits for a processor.
-            const ThreadClock timer;
+            const shelfkit::ThreadClock timer;
             desk.backend->setView(views.at(i));
             QTRY_VERIFY(desk.find(shows.at(i)));
             QObject *shelf = desk.find("shelfLoader")->property("item").value<QObject *>();
@@ -3648,14 +3648,14 @@ private:
     struct GraphParts {
         QQuickItem *pane = nullptr;
         GraphBrowser *browser = nullptr;
-        GraphCanvas *canvas = nullptr;
+        shelfkit::GraphCanvas *canvas = nullptr;
     };
     static GraphParts graphParts(const Desk &desk, const QString &name) {
         GraphParts parts;
         parts.pane = qobject_cast<QQuickItem *>(desk.find(name));
         if (parts.pane) {
             parts.browser = parts.pane->property("browser").value<GraphBrowser *>();
-            parts.canvas = parts.pane->findChild<GraphCanvas *>("graphCanvas");
+            parts.canvas = parts.pane->findChild<shelfkit::GraphCanvas *>("graphCanvas");
         }
         return parts;
     }
@@ -4860,7 +4860,7 @@ private slots:
         const GraphParts graph = graphParts(desk, "readerGraph");
         QTRY_VERIFY(page.formatOf("Ilse Varga").hasProperty(QTextFormat::TextUnderlineColor));
         const auto inGraph = [&](const QString &kind) {
-            return graph.canvas->colorOf(std::ranges::find(graph.browser->nodes(), kind, &GraphDrawing::Node::kind)->color);
+            return graph.canvas->colorOf(std::ranges::find(graph.browser->nodes(), kind, &shelfkit::GraphDrawing::Node::kind)->color);
         };
         QCOMPARE(page.formatOf("Ilse Varga").underlineColor(), inGraph("character"));
         QCOMPARE(page.formatOf("Glass Harbour").underlineColor(), inGraph("place"));
