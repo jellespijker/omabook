@@ -16,7 +16,7 @@ uses = ["shelfkit_core"]
 modules = [
   "bookmeta", "commandtable", "crypto", "freedmemory", "customization", "filepicker", "hlc", "collation", "htmlclean", "log", "markupfilter", "pagelayout",
   "hyphenation", "person", "readingformat", "scriptapi", "scriptapigraph", "scriptapiui", "scriptform", "secretfile", "secretstore", "settings", "settingsfile", "settingsupgrade", "jsonfile", "spaceinvite", "spacekey", "spacekeys", "theme", "themechoice",
-  "translator", "failure", "failuresnapshots", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
+  "translator", "failure", "failurecode", "failuresnapshots", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
   "inkpicture", "scriptapiassist", "scriptapireading",
   "oggpages", "opuswriter", "opusreader", "scriptapireach", "scriptapiguide", "scriptapitesting", "untrustedtext", "httpserver",
   "deviceoptions", "helprequest", "qrcode", "portholder", "pdfsketch", "aicapability", "inklines", "voicegrammar",
