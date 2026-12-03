@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <compare>
 #include <limits>
+#include <utility>
 
 #include "backend.h"
 #include "lendingdesk.h"
@@ -136,8 +137,9 @@ QList<LoansView::Row> LoansView::rowsOf(const QList<Loan> &loans) const {
     QList<Row> rows;
     for (const Loan &loan : loans) {
         const Known &known = books.value(loan.book);
-        const bool several = known.copies.size() + known.gone.size() > 1;
-        const int copy = !several ? 0 : loan.copyHere ? static_cast<int>(known.copies.indexOf(loan.copy)) + 1 : -1;
+        int copy = 0;
+        if (known.copies.size() + known.gone.size() > 1)
+            copy = loan.copyHere ? static_cast<int>(known.copies.indexOf(loan.copy)) + 1 : -1;
         rows << Row{.loan = loan, .title = known.title, .copy = copy};
     }
     return rows;
@@ -169,16 +171,16 @@ void LoansView::arrange() {
     };
     std::ranges::stable_sort(rows, [&](const Row &a, const Row &b) {
         const auto order = byColumn(a, b);
-        if (order != 0)
-            return m_descending ? order > 0 : order < 0;
+        if (std::is_neq(order))
+            return m_descending ? std::is_gt(order) : std::is_lt(order);
         // The same in the column: the oldest loan first, then by its book.
-        if (const auto lent = byDay(a.loan.lent, b.loan.lent); lent != 0)
-            return lent < 0;
-        return byText(collator, a.title, b.title) < 0;
+        if (const auto lent = byDay(a.loan.lent, b.loan.lent); std::is_neq(lent))
+            return std::is_lt(lent);
+        return std::is_lt(byText(collator, a.title, b.title));
     });
 
     beginResetModel();
-    m_rows = rows;
+    m_rows = std::move(rows);
     endResetModel();
     emit changed();
 }

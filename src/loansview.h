@@ -38,7 +38,8 @@ class LoansView : public QAbstractListModel {
     Q_PROPERTY(QStringList borrowers READ borrowers NOTIFY changed)
 
 public:
-    enum Role : std::uint16_t {
+    // Qt's roles are ints, handed to data() and roleNames() as such.
+    enum Role : std::uint16_t { // NOLINT(cppcoreguidelines-use-enum-class): see above
         LoanIdRole = Qt::UserRole + 1,
         BookIdRole,
         TitleRole,
