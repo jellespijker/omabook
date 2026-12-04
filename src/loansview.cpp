@@ -144,7 +144,7 @@ QList<LoansView::Row> LoansView::rowsOf(const QList<Loan> &loans) const {
         if (known.copies.size() + known.gone.size() > 1) {
             const auto here = std::ranges::find(known.copies, loan.copy, &PaperCopy::id);
             copy = loan.copyHere && here != known.copies.cend() ? static_cast<int>(here - known.copies.cbegin()) + 1 : -1;
-            name = copy > 0 ? LendingDesk::nameOf(*library, *here) : QString();
+            name = copy > 0 ? PaperCopies::nameOf(*library, *here) : QString();
         }
         rows << Row{.loan = loan, .title = known.title, .copy = copy, .copyName = name};
     }

@@ -89,8 +89,6 @@ public:
     // Why nothing is lent, taken back or put right while no library is open:
     // the window's own words, as it is the window that has none (#411).
     [[nodiscard]] static QString noLibrary();
-    // What a copy is called wherever a loan names it: "Copy 2" for a book's second.
-    [[nodiscard]] static QString nameOf(const Library &library, const PaperCopy &copy);
 
     // The library changed, or another one is open: read again when asked.
     void forget();

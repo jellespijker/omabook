@@ -39,9 +39,10 @@ QtObject {
                                        .arg(Number(summary.copies).toLocaleString(Qt.locale(), 'f', 0))
         return ""
     }
-    // What a copy is called wherever a loan names it (#411): the name the
-    // lending desk gives a copy in the library, and of one that is gone, that
-    // it is no longer here.
+    // What a copy is called wherever a loan names it (#411): of a copy in the
+    // library the name it has everywhere (PaperCopies::nameOf, which the
+    // lending desk hands on as "name", #408), and of one that is gone, that it
+    // is no longer here.
     function copyName(copy) {
         return copy && copy.here !== false ? copy.name || "" : qsTr("A copy no longer here")
     }

@@ -2,7 +2,6 @@
 
 #include <QJsonObject>
 #include <QLocale>
-#include <algorithm>
 #include <utility>
 
 #include "library.h"
@@ -72,7 +71,8 @@ QVariantList LendingDesk::copies(qint64 book) const {
         QVariantList loans;
         for (const Loan &loan : copy.open)
             loans << loan.toJson(day).toVariantMap();
-        said << QVariantMap{{"copy", copy.copy.id}, {"name", nameOf(*library, copy.copy)}, {"home", loans.isEmpty()}, {"loans", loans}};
+        said << QVariantMap{
+            {"copy", copy.copy.id}, {"name", PaperCopies::nameOf(*library, copy.copy)}, {"home", loans.isEmpty()}, {"loans", loans}};
     }
     return said;
 }
@@ -83,7 +83,7 @@ QVariantList LendingDesk::atHome(qint64 book) const {
         return {};
     QVariantList said;
     for (const PaperCopy &copy : LoanOps::atHome(*library, book).value_or(QList<PaperCopy>()))
-        said << QVariantMap{{"copy", copy.id}, {"name", nameOf(*library, copy)}};
+        said << QVariantMap{{"copy", copy.id}, {"name", PaperCopies::nameOf(*library, copy)}};
     return said;
 }
 
@@ -136,13 +136,6 @@ QString LendingDesk::remove(const QString &loan) {
 
 QString LendingDesk::noLibrary() { return tr("No library is open."); }
 
-QString LendingDesk::nameOf(const Library &library, const PaperCopy &copy) {
-    // Its place among the book's copies, in the order they were added.
-    const QList<PaperCopy> copies = PaperCopies::of(library, copy.book);
-    const qint64 place = std::ranges::find(copies, copy.id, &PaperCopy::id) - copies.cbegin() + 1;
-    return tr("Copy %1").arg(QLocale().toString(place));
-}
-
 QString LendingDesk::wrote(const std::expected<Loan, Failure> &written) {
     if (!written)
         return written.error().text();
@@ -174,7 +167,7 @@ QVariantList LendingDesk::cards(qint64 book) const {
     };
     QVariantList cards;
     for (const PaperCopy &copy : PaperCopies::of(*library, book))
-        cards << card(QString::number(copy.id), copy.id, nameOf(*library, copy), true);
+        cards << card(QString::number(copy.id), copy.id, PaperCopies::nameOf(*library, copy), true);
     QStringList gone;
     for (const Loan &loan : loans)
         if (!loan.copyHere && !gone.contains(keyOf(loan))) {
