@@ -42,10 +42,18 @@ ColumnLayout {
             Binding { target: slot.item; property: "copy"; value: slot.modelData }
         }
     }
-    AppButton {
-        objectName: "copyAdd"
-        runs: "library.copy_add"
-        text: section.copies.length > 0 ? qsTr("Add Another Copy") : qsTr("Add a Paper Copy")
-        onClicked: win.editCopy(section.bookId, null)
+    // In a Flow, and wrapping its caption, so that a long one ("Weiteres
+    // Exemplar hinzufügen") in a narrow pane takes two lines rather than
+    // making the whole column wider than the pane (#417).
+    Flow {
+        Layout.fillWidth: true
+        AppButton {
+            objectName: "copyAdd"
+            runs: "library.copy_add"
+            wraps: true
+            width: Math.min(implicitWidth, parent.width)
+            text: section.copies.length > 0 ? qsTr("Add Another Copy") : qsTr("Add a Paper Copy")
+            onClicked: win.editCopy(section.bookId, null)
+        }
     }
 }

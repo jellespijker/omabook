@@ -318,13 +318,14 @@ AppPopup {
                 }
             }
         }
-        // What is done with the line chosen.
-        Flow {
-            Layout.fillWidth: true
-            spacing: 8
-            visible: loans.count > 0
+        // What is done with the line chosen, then Close: one row of buttons
+        // that wraps, rather than a row of its own over Close's, so that in
+        // a low window and a language of longer words the list keeps room
+        // and Close stays in the dialog (#417).
+        DialogActions {
             AppButton {
                 objectName: "loansGoTo"
+                visible: loans.count > 0
                 enabled: !!dialog.chosen && dialog.chosen.bookId > 0
                 text: qsTr("Go to the book")
                 focusPolicy: Qt.NoFocus
@@ -332,6 +333,7 @@ AppPopup {
             }
             AppButton {
                 objectName: "loansTakeBack"
+                visible: loans.count > 0
                 enabled: !!dialog.chosen && dialog.chosen.end === "open" && dialog.chosen.bookId > 0
                          && loanActions.canTakeBack(dialog.chosen.bookId)
                 text: qsTr("Returned")
@@ -340,13 +342,12 @@ AppPopup {
             }
             AppButton {
                 objectName: "loansCorrect"
+                visible: loans.count > 0
                 enabled: !!dialog.chosen
                 text: qsTr("Correct…")
                 focusPolicy: Qt.NoFocus
                 onClicked: loanActions.correct(dialog.chosen.loanId)
             }
-        }
-        DialogActions {
             AppButton { objectName: "loansClose"; text: qsTr("Close"); onClicked: dialog.close() }
         }
     }
