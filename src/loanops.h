@@ -49,6 +49,13 @@ struct Copy {
 [[nodiscard]] std::expected<Loan, Failure> find(const Library &library, const QString &loan);
 // The copy came back on `day`.
 [[nodiscard]] std::expected<Loan, Failure> takeBack(const Library &library, const QString &loan, QDate day);
+// The copy is not coming back, as of `day` (#408): its loan ends as written
+// off and the copy leaves the library (CopyOps::remove, told to go ahead
+// though it is lent out), as one operation. Its card stays with the book; of
+// its last copy the book stays, on the wishlist. A loan whose copy was
+// removed already is only ended. Refused, with nothing changed, as
+// Loans::writeOff refuses.
+[[nodiscard]] std::expected<Loan, Failure> writeOff(const Library &library, const QString &loan, QDate day);
 [[nodiscard]] std::expected<Loan, Failure> correct(const Library &library, const QString &loan, const Loans::Correction &correction);
 // A loan entered by mistake taken out of the history; what it was.
 [[nodiscard]] std::expected<Loan, Failure> remove(const Library &library, const QString &loan);

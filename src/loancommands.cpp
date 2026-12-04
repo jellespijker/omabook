@@ -171,6 +171,16 @@ int takeBack(const Library &library, const Asked &asked) {
     });
 }
 
+int writeOff(const Library &library, const Asked &asked) {
+    const auto on = dayOf(*asked.parser, u"on"_s);
+    if (!on)
+        return CliOutput::fail(on.error());
+    return answer(LoanOps::writeOff(library, asked.words.first(), *on), asked, *on, [](const Loan &loan) {
+        return u"Paper copy %1 is not coming back from %2: written off on %3 and removed; loan %4 stays in the history."_s.arg(loan.copy)
+            .arg(loan.borrower, said(loan.ended), loan.id);
+    });
+}
+
 int correct(const Library &library, const Asked &asked) {
     const auto day = dayOf(*asked.parser, u"as-of"_s);
     const auto lent = correctedDay(*asked.parser, u"lent"_s, false);
@@ -219,8 +229,8 @@ struct Verb {
     int (*run)(const Library &library, const Asked &asked) = nullptr;
 };
 constexpr std::array verbs{Verb{""_L1, 0, 0, list},           Verb{"borrowers"_L1, 0, 0, borrowers}, Verb{"lend"_L1, 1, 2, lend},
-                           Verb{"return"_L1, 1, 1, takeBack}, Verb{"correct"_L1, 1, 1, correct},     Verb{"remove"_L1, 1, 1, remove},
-                           Verb{"rename"_L1, 2, 2, rename}};
+                           Verb{"return"_L1, 1, 1, takeBack}, Verb{"writeoff"_L1, 1, 1, writeOff},   Verb{"correct"_L1, 1, 1, correct},
+                           Verb{"remove"_L1, 1, 1, remove},   Verb{"rename"_L1, 2, 2, rename}};
 
 void describe(QCommandLineParser &parser) {
     parser.setApplicationDescription(
@@ -230,6 +240,8 @@ void describe(QCommandLineParser &parser) {
         "  lend <copy> <borrower>    lend a paper copy (omabook copies <book> gives its number);\n"
         "                            lend <borrower> --book <book> lends the book's one copy at home\n"
         "  return <loan>             the copy came back (--on a day, today when not given)\n"
+        "  writeoff <loan>           the copy is not coming back: the loan ends as written off (--on a day) and the\n"
+        "                            copy leaves the library; the book stays, on the wishlist when it was its last\n"
         "  correct <loan>            put right --borrower, --lent, --note, --due or --ended (none takes a due day or an end away)\n"
         "  remove <loan>             take a loan entered by mistake out of the history\n"
         "  borrowers                 the names lent to\n"
@@ -245,12 +257,16 @@ void describe(QCommandLineParser &parser) {
     parser.addOption({"book", "List one book's loans; with lend, lend the book's one copy at home.", "book"});
     parser.addOption({"borrower", "List one person's loans; with correct, who borrowed it.", "name"});
     parser.addOption({"as-of", "The day overdue is reckoned by, as 2026-03-10; today when not given.", "day"});
-    parser.addOption({"on", "With lend, the day it was lent; with return, the day it came back. Today when not given.", "day"});
+    parser.addOption({"on",
+                      "With lend, the day it was lent; with return, the day it came back; with writeoff, the day it was "
+                      "written off. Today when not given.",
+                      "day"});
     parser.addOption({"due", "With lend or correct: the day it is due back (with correct, none for no day).", "day"});
     parser.addOption({"note", "With lend or correct: where it was handed over, or anything else to remember.", "text"});
     parser.addOption({"lent", "With correct: the day it was lent.", "day"});
     parser.addOption({"ended", "With correct: the day it came back or was written off; none to have it out again.", "day"});
-    parser.addPositionalArgument("verb", "What to do; nothing to list the loans.", "[lend|return|correct|remove|borrowers|rename ...]");
+    parser.addPositionalArgument("verb", "What to do; nothing to list the loans.",
+                                 "[lend|return|writeoff|correct|remove|borrowers|rename ...]");
 }
 
 } // namespace

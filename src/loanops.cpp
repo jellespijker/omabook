@@ -2,6 +2,7 @@
 
 #include <QStringList>
 
+#include "copyops.h"
 #include "library.h"
 
 namespace {
@@ -68,6 +69,23 @@ std::expected<Loan, Failure> LoanOps::find(const Library &library, const QString
 
 std::expected<Loan, Failure> LoanOps::takeBack(const Library &library, const QString &loan, QDate day) {
     return Loans::takeBack(library, loan, day);
+}
+
+std::expected<Loan, Failure> LoanOps::writeOff(const Library &library, const QString &loan, QDate day) {
+    // At once: the loan is read, ended and its copy removed with no other writer between.
+    const Library::Batch batch(library, Library::Batch::Lock::AtOnce);
+    if (!batch.begun())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    // The loan is ended first: what it refuses (no such loan, no day, one that
+    // ended) it refuses before writing anything, so a refused write-off leaves
+    // the copy too. A batch can't be undone: after it, only a library that
+    // can't be written fails, and the copy is still here, lent to no one.
+    const auto ended = Loans::writeOff(library, loan, day);
+    if (!ended || !ended->copyHere)
+        return ended;
+    if (const auto removed = CopyOps::remove(library, ended->copy, Loans::Lent::RemoveAnyway); !removed)
+        return std::unexpected(removed.error());
+    return Loans::find(library, ended->id);
 }
 
 std::expected<Loan, Failure> LoanOps::correct(const Library &library, const QString &loan, const Loans::Correction &correction) {

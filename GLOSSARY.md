@@ -116,6 +116,10 @@ _Avoid_: On loan, borrowed, checked out, away, missing
 How a loan ends when its copy comes back, on the day it did: what the window and the command line say of it, and what a person presses ("Returned"). Taking back is the act (`takeBack`, `omabook loans return`); returned is what the loan then is.
 _Avoid_: Checked in, given back, take back (as what the loan is)
 
+**Written off**:
+How a loan ends when its copy is not coming back, on the day that was said: the loan ends and the copy leaves the library, as one operation, while the loan stays in the history and the copy's card with the book; a book whose last copy it was stays, on the wishlist. Writing off is the act (`LoanOps::writeOff`, `omabook loans writeoff`, the tool `loan_write_off`); "Not coming back" is what a person presses in the window, and NOT RETURNED what the card stamps.
+_Avoid_: Lost, gave away, write-off (as what the loan is)
+
 **Library card**:
 A paper copy's whole history of loans, shown in the book's details as an old lending library kept one in the book's pocket: a row per loan with who had it and the day it went out and came back, stamped. A copy that is gone keeps its card when it was lent (`LendingDesk::cards`).
 _Avoid_: Loan history, ticket, record
