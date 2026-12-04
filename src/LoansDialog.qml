@@ -335,7 +335,7 @@ AppPopup {
                 objectName: "loansTakeBack"
                 visible: loans.count > 0
                 enabled: !!dialog.chosen && dialog.chosen.end === "open" && dialog.chosen.bookId > 0
-                         && loanActions.canTakeBack(dialog.chosen.bookId)
+                         && loanActions.hasCopyOut(dialog.chosen.bookId)
                 text: qsTr("Returned")
                 focusPolicy: Qt.NoFocus
                 onClicked: loanActions.takeBack(dialog.chosen.bookId, dialog.chosen.loanId)

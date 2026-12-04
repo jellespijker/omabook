@@ -61,6 +61,15 @@ class LoanShelfTests : public QObject {
         return books;
     }
 
+    // The book given a file beside its paper copies, and the window told.
+    [[nodiscard]] static bool withAFile(Desk &desk, qint64 book) {
+        const QString file = desk.dir.filePath(QString("book%1.txt").arg(book));
+        if (!Fixtures::write(file, "The first words.\n") || !desk.backend->library()->addFormat(book, file))
+            return false;
+        desk.backend->reload();
+        return true;
+    }
+
     [[nodiscard]] static QString day(QDate date) { return QLocale().toString(date, QLocale::ShortFormat); }
 
     // Every item of a name that is on the shelf, in the view shown (not in the details beside it).
@@ -462,17 +471,45 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // What a write-off will do is the lending desk's to say, by the library's
+    // rule (#419): the last paper copy of a book that has a file leaves the
+    // book as an ebook, on no wishlist.
+    void writingOffTheLastCopyOfAnEbookKeepsTheEbook() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        Library &library = *desk.backend->library();
+        QVERIFY(withAFile(desk, books.lighthouse));
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        QVERIFY(view(desk, "covers"));
+
+        select(desk, books.lighthouse);
+        QTRY_VERIFY(desk.shows("writeOffButton"));
+        QVERIFY(desk.run("library.write_off"));
+        QTRY_VERIFY(desk.find("writeOffDialog") && desk.find("writeOffDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("writeOffWhat")->property("text").toString(),
+                 QString("It is the book's only paper copy: the book stays in your library as an ebook."));
+        QMetaObject::invokeMethod(desk.find("writeOffConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("writeOffDialog")->property("opened").toBool());
+        QVERIFY(PaperCopies::of(library, books.lighthouse).isEmpty());
+        QCOMPARE(library.book(books.lighthouse)->held(), QString("digital"));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // In German (whose words are longer), under a mouse and under fingers,
-    // the question and the details' row of buttons fit at every size (#407).
+    // the question and the details' row of buttons fit at every size (#407),
+    // with each thing a write-off can say it will do (#419): of one of two
+    // copies, of the last, and of the last of a book with a file.
     void writingOffFitsInGerman() {
         QStringList problems;
         for (const bool touch : {false, true}) {
             Desk desk("de", touch ? QByteArray() : lightTheme, touch);
             const Books books = lendSome(desk);
             QVERIFY(books.storm > 0);
+            QVERIFY(withAFile(desk, books.storm));
             QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
             QVERIFY(view(desk, "covers"));
-            select(desk, books.harbour);
             for (const QSize &size : dialogSizes()) {
                 QVERIFY(desk.resize(size));
                 desk.settle(2);
@@ -486,11 +523,14 @@ private slots:
                                         .arg(size.height())
                                         .arg(problem);
                 };
-                look("details");
-                QVERIFY(desk.run("library.write_off"));
-                QVERIFY(desk.waitForPopup());
-                look("dialog");
-                QVERIFY(desk.closePopups());
+                for (const qint64 book : {books.harbour, books.lighthouse, books.storm}) {
+                    select(desk, book);
+                    look("details");
+                    QVERIFY(desk.run("library.write_off"));
+                    QVERIFY(desk.waitForPopup());
+                    look("dialog");
+                    QVERIFY(desk.closePopups());
+                }
             }
             QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
         }

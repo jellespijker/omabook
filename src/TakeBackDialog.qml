@@ -10,20 +10,25 @@ import QtQuick.Layouts
 // From the details, the book's menu, its library cards and the Loans view.
 //
 // Or, with notComingBack, it is not coming back (#407): asked the same way,
-// with what follows said first, the loan is written off and the copy leaves
-// the library (backend.lending.writeOff, one operation below the window).
+// with what follows said first, as the lending desk says it (#419), the loan
+// is written off and the copy leaves the library (backend.lending.writeOff,
+// one operation below the window).
 AppPopup {
     id: dialog
-    objectName: notComingBack ? "writeOffDialog" : "takeBackDialog"
+    objectName: says.part + "Dialog"
     property bool notComingBack: false
-    // Its parts are named after the dialog, for the tests.
-    readonly property string named: notComingBack ? "writeOff" : "takeBack"
+    // What differs between the two: the start of its parts' names (for the
+    // tests), the heading, the day's placeholder, the button and the desk's
+    // call it makes.
+    readonly property var says: notComingBack
+        ? {"part": "writeOff", "heading": qsTr("“%1” is not coming back"), "day": qsTr("Written off on"),
+           "confirm": qsTr("Not coming back"), "write": "writeOff"}
+        : {"part": "takeBack", "heading": qsTr("“%1” came back"), "day": qsTr("Returned on"),
+           "confirm": qsTr("Returned"), "write": "takeBack"}
     property string bookTitle: ""
     // The book's open loans: {loan, name}, the name its copy's, and the
     // borrower's beside it where the copy has more than one.
     property var out: []
-    // Whether the book has no other paper copy: written off, it stays, on the wishlist.
-    property bool onlyCopy: false
     property string problem: ""
     readonly property var chosen: out[Math.max(0, which.currentIndex)] || null
     readonly property bool ready: chosen !== null && backend.lending.isDay(day.text)
@@ -31,14 +36,12 @@ AppPopup {
     // On the loan given, when it is one of them.
     function show(id, loan) {
         bookTitle = backend.book(id).title || ""
-        const copies = backend.lending.copies(id)
         const found = []
-        for (const copy of copies)
+        for (const copy of backend.lending.copies(id))
             for (const open of copy.loans)
                 found.push({loan: open, name: copy.loans.length > 1 ? qsTr("%1, lent to %2").arg(loanWords.copyName(copy)).arg(open.borrower)
                                                                     : loanWords.copyName(copy)})
         out = found
-        onlyCopy = copies.length === 1
         which.currentIndex = Math.max(0, found.findIndex(one => one.loan.id === loan))
         day.text = backend.lending.written(backend.lending.today)
         problem = ""
@@ -48,8 +51,7 @@ AppPopup {
     function finish() {
         if (!ready)
             return
-        problem = notComingBack ? backend.lending.writeOff(chosen.loan.id, day.text)
-                                : backend.lending.takeBack(chosen.loan.id, day.text)
+        problem = backend.lending[says.write](chosen.loan.id, day.text)
         if (problem === "")
             close()
     }
@@ -61,15 +63,14 @@ AppPopup {
     DialogBody {
         Label {
             Layout.fillWidth: true
-            text: dialog.notComingBack ? qsTr("“%1” is not coming back").arg(dialog.bookTitle)
-                                       : qsTr("“%1” came back").arg(dialog.bookTitle)
+            text: dialog.says.heading.arg(dialog.bookTitle)
             textFormat: Text.PlainText
             font.pixelSize: 18
             wrapMode: Text.Wrap
         }
         ComboBox {
             id: which
-            objectName: dialog.named + "Loan"
+            objectName: dialog.says.part + "Loan"
             Layout.fillWidth: true
             visible: dialog.out.length > 1
             model: dialog.out.map(one => one.name)
@@ -78,7 +79,7 @@ AppPopup {
         }
         // Who had it, since when: said here, where only the person looking sees it.
         Label {
-            objectName: dialog.named + "Who"
+            objectName: dialog.says.part + "Who"
             Layout.fillWidth: true
             visible: dialog.chosen !== null
             text: dialog.chosen ? qsTr("Lent to %1 on %2").arg(dialog.chosen.loan.borrower).arg(loanWords.day(dialog.chosen.loan.lent)) : ""
@@ -86,21 +87,20 @@ AppPopup {
             color: theme.colors.muted
             wrapMode: Text.Wrap
         }
-        // What writing it off does, before it is done.
+        // What writing it off does, before it is done: the lending desk's words.
         Label {
             objectName: "writeOffWhat"
             Layout.fillWidth: true
             visible: dialog.notComingBack
-            text: dialog.onlyCopy ? qsTr("It is the book's only paper copy: the book stays in your library, on the wishlist.")
-                                  : qsTr("The copy leaves your library; its library card stays with the book.")
+            text: dialog.notComingBack && dialog.chosen ? backend.lending.afterWriteOff(dialog.chosen.loan.id) : ""
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
         TextField {
             id: day
-            objectName: dialog.named + "Day"
+            objectName: dialog.says.part + "Day"
             Layout.fillWidth: true
-            placeholderText: dialog.notComingBack ? qsTr("Written off on") : qsTr("Returned on")
+            placeholderText: dialog.says.day
             Material.roundedScale: theme.radius
             onAccepted: dialog.finish()
         }
@@ -113,10 +113,10 @@ AppPopup {
             wrapMode: Text.Wrap
         }
         actions: [
-            AppButton { objectName: dialog.named + "Cancel"; text: qsTr("Cancel"); onClicked: dialog.close() },
+            AppButton { objectName: dialog.says.part + "Cancel"; text: qsTr("Cancel"); onClicked: dialog.close() },
             AppButton {
-                objectName: dialog.named + "Confirm"
-                text: dialog.notComingBack ? qsTr("Not coming back") : qsTr("Returned")
+                objectName: dialog.says.part + "Confirm"
+                text: dialog.says.confirm
                 primary: true
                 enabled: dialog.ready
                 onClicked: dialog.finish()

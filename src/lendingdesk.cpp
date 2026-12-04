@@ -123,7 +123,28 @@ QString LendingDesk::writeOff(const QString &loan, const QString &day) {
     const Library *library = m_library();
     if (!library)
         return noLibrary();
-    return wrote(LoanOps::writeOff(*library, loan, dayOf(day)));
+    return wrote(LoanOps::writeOff(*library, loan, dayOf(day)).transform([](const LoanOps::WrittenOff &written) { return written.loan; }));
+}
+
+QString LendingDesk::afterWriteOff(const QString &loan) const {
+    const Library *library = m_library();
+    if (!library)
+        return {};
+    const auto after = LoanOps::afterWriteOff(*library, loan);
+    if (!after)
+        return {};
+    switch (*after) {
+        using enum LoanOps::AfterWriteOff;
+    case LoanOnly:
+        return tr("The copy was removed from your library before: only its loan ends.");
+    case KeepsCopies:
+        return tr("The copy leaves your library; its library card stays with the book.");
+    case KeepsFile:
+        return tr("It is the book's only paper copy: the book stays in your library as an ebook.");
+    case Wishlist:
+        return tr("It is the book's only paper copy: the book stays in your library, on the wishlist.");
+    }
+    std::unreachable();
 }
 
 QString LendingDesk::correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due) {

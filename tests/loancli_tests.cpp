@@ -375,6 +375,47 @@ private slots:
         QCOMPARE(PaperCopies::of(library, shelf.mechanics).size(), 1);
     }
 
+    // What a write-off did to the book is said as it was (#419): of the last
+    // copy of a book with a file, the book stays as the file and is on no
+    // wishlist (ADR 0021); of a copy removed before, only the loan ended.
+    void aWriteOffSaysWhatItDidToTheBook() {
+        const Shelf shelf;
+        {
+            Library library(shelf.machine.library);
+            QVERIFY(library.open());
+            const QString file = shelf.machine.dir.filePath("statics.txt");
+            QVERIFY(Fixtures::write(file, "The first words.\n"));
+            QVERIFY(library.addFormat(shelf.statics, file));
+        }
+        const QString id = shelf.lendJson(shelf.only, "Ada", "2026-03-04").value("id").toString();
+        const Machine::Ran gone = shelf.run({"loans", "writeoff", id, "--on", "2026-06-01"});
+        QVERIFY2(gone.code == 0, qPrintable(gone.output + gone.errors));
+        QVERIFY2(gone.output.contains("and removed") && gone.output.contains("stays, as its file") && !gone.output.contains("wishlist"),
+                 qPrintable(gone.output));
+        const auto listed = [&shelf](const QString &search) {
+            QList<qint64> ids;
+            for (const QJsonValue book : QJsonDocument::fromJson(shelf.run({"list", search, "--json"}).output.toUtf8()).array())
+                ids << book.toObject().value("id").toInteger();
+            return ids;
+        };
+        QVERIFY(listed("is:wishlist").isEmpty());
+        QCOMPARE(listed("is:digital"), QList<qint64>{shelf.statics});
+
+        // The JSON says it too, for an agent.
+        const QString first = shelf.lendJson(shelf.first, "Peter", "2026-03-02").value("id").toString();
+        const QJsonObject left =
+            QJsonDocument::fromJson(shelf.run({"loans", "writeoff", first, "--on", "2026-06-01", "--json"}).output.toUtf8()).object();
+        QCOMPARE(left.value("end").toString(), QString("written_off"));
+        QCOMPARE(left.value("book_after").toString(), QString("keeps_copies"));
+
+        // A copy removed before: only its loan ends, and nothing says it was removed now.
+        const QString lent = shelf.lendJson(shelf.second, "Peter", "2026-03-02").value("id").toString();
+        QCOMPARE(shelf.run({"copies", "remove", QString::number(shelf.second), "--lent"}).code, 0);
+        const Machine::Ran late = shelf.run({"loans", "writeoff", lent, "--on", "2026-06-01"});
+        QVERIFY2(late.code == 0, qPrintable(late.output + late.errors));
+        QVERIFY2(!late.output.contains("and removed") && late.output.contains("removed before"), qPrintable(late.output));
+    }
+
     // A loan entered by mistake is taken out of the history, and the copy is home.
     void aLoanEnteredByMistakeIsRemoved() {
         const Shelf shelf;

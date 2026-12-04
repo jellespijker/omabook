@@ -16,21 +16,21 @@ Item {
     readonly property bool lendable: copies.some(copy => copy.home)
     readonly property bool takable: copies.some(copy => !copy.home)
 
-    // Whether a book has a copy at home, and one out.
-    function canLend(id) { return backend.lending.copies(id).some(copy => copy.home) }
-    function canTakeBack(id) { return backend.lending.copies(id).some(copy => !copy.home) }
+    // Whether a book has a copy at home (to lend), and one out (to take back or write off).
+    function hasCopyHome(id) { return backend.lending.copies(id).some(copy => copy.home) }
+    function hasCopyOut(id) { return backend.lending.copies(id).some(copy => !copy.home) }
     // A copy, or a loan, chosen beforehand (a library card's) is the one the dialog starts on.
-    function lend(id, copy) { if (canLend(id)) lending.need().show(id, copy) }
-    function takeBack(id, loan) { if (canTakeBack(id)) takingBack.need().show(id, loan) }
+    function lend(id, copy) { if (hasCopyHome(id)) lending.need().show(id, copy) }
+    function takeBack(id, loan) { if (hasCopyOut(id)) takingBack.need().show(id, loan) }
     // A copy out that is not coming back: asks, then writes its loan off.
-    function writeOff(id, loan) { if (canTakeBack(id)) writingOff.need().show(id, loan) }
+    function writeOff(id, loan) { if (hasCopyOut(id)) writingOff.need().show(id, loan) }
     // A loan put right, or taken out of the history.
     function correct(loan) { if (loan) correcting.need().show(loan) }
 
     Key { command: "library.lend"; when: library.visible && actions.lendable; onActivated: actions.lend(library.selectedId) }
     Key { command: "library.take_back"; when: library.visible && actions.takable; onActivated: actions.takeBack(library.selectedId) }
-    LazyDialog { id: lending; LendDialog {} }
     Key { command: "library.write_off"; when: library.visible && actions.takable; onActivated: actions.writeOff(library.selectedId) }
+    LazyDialog { id: lending; LendDialog {} }
     LazyDialog { id: takingBack; TakeBackDialog {} }
     LazyDialog { id: writingOff; TakeBackDialog { notComingBack: true } }
     LazyDialog { id: correcting; LoanEditDialog {} }

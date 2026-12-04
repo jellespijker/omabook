@@ -82,8 +82,9 @@ void registerLending() {
 void registerWritingOff() {
     registerTool({"loan_write_off", "Write off a lent copy that is not coming back",
                   "Records that a lent paper copy is not coming back: the loan ends as written off, today or on the day given, "
-                  "and the copy leaves the library at once. The loan stays in the history; a book whose last copy this was "
-                  "stays too, on the wishlist. Ask the user before writing a loan off.",
+                  "and the copy leaves the library at once. The loan stays in the history and the book stays: of its last copy, "
+                  "as its file, or on the wishlist when it has no file either. book_after says which: keeps_copies, keeps_file, "
+                  "wishlist, or copy_removed_before when only the loan ended. Ask the user before writing a loan off.",
                   schema({{"loan", loanId()}, {"on", day(u"The day it was written off; today when not given"_s)}}, {"loan"}), Destructive,
                   [](const QJsonObject &arguments) {
                       return loans(QStringList{u"writeoff"_s, arguments.value("loan"_L1).toString()}

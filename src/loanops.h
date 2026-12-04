@@ -3,6 +3,7 @@
 #include <QDate>
 #include <QList>
 #include <QString>
+#include <cstdint>
 #include <expected>
 
 #include "failure.h"
@@ -49,13 +50,32 @@ struct Copy {
 [[nodiscard]] std::expected<Loan, Failure> find(const Library &library, const QString &loan);
 // The copy came back on `day`.
 [[nodiscard]] std::expected<Loan, Failure> takeBack(const Library &library, const QString &loan, QDate day);
+// What writing a loan off does beside ending it (#419), by the library's
+// rule of how a book is held (BookHeld, ADR 0021): its copy leaves, unless
+// it was removed already; the book stays, and of its last copy it is held
+// as its file, or with no file either, it is on the wishlist.
+enum class AfterWriteOff : std::uint8_t {
+    LoanOnly,    // the copy was removed before: only the loan ends
+    KeepsCopies, // the copy leaves; the book has another paper copy
+    KeepsFile,   // the copy leaves, the book's last; the book stays as its file
+    Wishlist,    // the copy leaves, the book's last; with no file, the book is on the wishlist
+};
+// What writing the loan off would do now: what a front end says before
+// asking. Refused as find refuses.
+[[nodiscard]] std::expected<AfterWriteOff, Failure> afterWriteOff(const Library &library, const QString &loan);
+// A loan written off, and what that did.
+struct WrittenOff {
+    Loan loan;
+    AfterWriteOff after = AfterWriteOff::LoanOnly;
+};
 // The copy is not coming back, as of `day` (#408): its loan ends as written
 // off and the copy leaves the library (CopyOps::remove, told to go ahead
-// though it is lent out), as one operation. Its card stays with the book; of
-// its last copy the book stays, on the wishlist. A loan whose copy was
-// removed already is only ended. Refused, with nothing changed, as
-// Loans::writeOff refuses.
-[[nodiscard]] std::expected<Loan, Failure> writeOff(const Library &library, const QString &loan, QDate day);
+// though it is lent out), with no other writer between; its card stays with
+// the book. A loan whose copy was removed already is only ended. Refused,
+// with nothing changed, as Loans::writeOff refuses. Once the loan has ended
+// the copy is removed; should the library refuse that write, the failure is
+// answered and the loan stays written off, its copy still here, lent to no one.
+[[nodiscard]] std::expected<WrittenOff, Failure> writeOff(const Library &library, const QString &loan, QDate day);
 [[nodiscard]] std::expected<Loan, Failure> correct(const Library &library, const QString &loan, const Loans::Correction &correction);
 // A loan entered by mistake taken out of the history; what it was.
 [[nodiscard]] std::expected<Loan, Failure> remove(const Library &library, const QString &loan);

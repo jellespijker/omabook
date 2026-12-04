@@ -11,6 +11,7 @@
 #include <expected>
 #include <functional>
 #include <optional>
+#include <utility>
 
 #include "clioutput.h"
 #include "library.h"
@@ -171,14 +172,49 @@ int takeBack(const Library &library, const Asked &asked) {
     });
 }
 
+// What a write-off did to the book, as the JSON says it.
+[[nodiscard]] QString afterName(LoanOps::AfterWriteOff after) {
+    switch (after) {
+        using enum LoanOps::AfterWriteOff;
+    case LoanOnly:
+        return u"copy_removed_before"_s;
+    case KeepsCopies:
+        return u"keeps_copies"_s;
+    case KeepsFile:
+        return u"keeps_file"_s;
+    case Wishlist:
+        return u"wishlist"_s;
+    }
+    std::unreachable();
+}
+
+// The same, said to a person: the copy's half, then the book's.
+[[nodiscard]] QString told(const LoanOps::WrittenOff &written) {
+    using enum LoanOps::AfterWriteOff;
+    const Loan &loan = written.loan;
+    const QString copy = written.after == LoanOnly ? u"Paper copy %1, removed before, is not coming back from %2: written off on %3"_s
+                                                   : u"Paper copy %1 is not coming back from %2: written off on %3 and removed"_s;
+    const QString book = written.after == KeepsFile  ? u" The book stays, as its file."_s
+                         : written.after == Wishlist ? u" The book stays, on the wishlist."_s
+                                                     : QString();
+    return (copy + u"; loan %4 stays in the history.%5"_s).arg(loan.copy).arg(loan.borrower, said(loan.ended), loan.id, book);
+}
+
 int writeOff(const Library &library, const Asked &asked) {
     const auto on = dayOf(*asked.parser, u"on"_s);
     if (!on)
         return CliOutput::fail(on.error());
-    return answer(LoanOps::writeOff(library, asked.words.first(), *on), asked, *on, [](const Loan &loan) {
-        return u"Paper copy %1 is not coming back from %2: written off on %3 and removed; loan %4 stays in the history."_s.arg(loan.copy)
-            .arg(loan.borrower, said(loan.ended), loan.id);
-    });
+    const auto written = LoanOps::writeOff(library, asked.words.first(), *on);
+    if (!written)
+        return CliOutput::refuse(written.error(), asked.json, hintFor(written.error()));
+    if (!asked.json) {
+        CliOutput::print(stdout, told(*written));
+        return 0;
+    }
+    QJsonObject loan = written->loan.toJson(*on);
+    loan.insert("book_after", afterName(written->after));
+    CliOutput::printJson(loan);
+    return 0;
 }
 
 int correct(const Library &library, const Asked &asked) {
@@ -242,6 +278,7 @@ void describe(QCommandLineParser &parser) {
         "  return <loan>             the copy came back (--on a day, today when not given)\n"
         "  writeoff <loan>           the copy is not coming back: the loan ends as written off (--on a day) and the\n"
         "                            copy leaves the library; the book stays, on the wishlist when it was its last\n"
+        "                            copy and it has no file either\n"
         "  correct <loan>            put right --borrower, --lent, --note, --due or --ended (none takes a due day or an end away)\n"
         "  remove <loan>             take a loan entered by mistake out of the history\n"
         "  borrowers                 the names lent to\n"

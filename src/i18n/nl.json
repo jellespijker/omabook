@@ -3551,10 +3551,12 @@
   "%1 is not coming back": "%1 komt niet terug",
   "%1 is not coming back from %2": "%1 komt niet terug van %2",
   "A lent copy of the selected book is not coming back: write it off (asks first)": "Een uitgeleend exemplaar van het gekozen boek komt niet terug: afschrijven (vraagt eerst)",
+  "It is the book's only paper copy: the book stays in your library as an ebook.": "Het is het enige papieren exemplaar van het boek: het boek blijft als e-boek in je bibliotheek.",
   "It is the book's only paper copy: the book stays in your library, on the wishlist.": "Het is het enige papieren exemplaar van het boek: het boek blijft in je bibliotheek, op de verlanglijst.",
   "Not back from %1": "Niet terug van %1",
   "Not coming back": "Komt niet terug",
   "The copy leaves your library; its library card stays with the book.": "Het exemplaar verlaat je bibliotheek; de uitleenkaart blijft bij het boek.",
+  "The copy was removed from your library before: only its loan ends.": "Het exemplaar was al eerder uit je bibliotheek verwijderd: alleen de uitlening eindigt.",
   "Written off on": "Afgeschreven op",
   "“%1” is not coming back": "‘%1’ komt niet terug"
 }

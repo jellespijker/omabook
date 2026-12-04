@@ -117,7 +117,7 @@ How a loan ends when its copy comes back, on the day it did: what the window and
 _Avoid_: Checked in, given back, take back (as what the loan is)
 
 **Written off**:
-How a loan ends when its copy is not coming back, on the day that was said: the loan ends and the copy leaves the library, as one operation, while the loan stays in the history and the copy's card with the book; a book whose last copy it was stays, on the wishlist. Writing off is the act (`LoanOps::writeOff`, `omabook loans writeoff`, the tool `loan_write_off`); "Not coming back" is what a person presses in the window, and NOT RETURNED what the card stamps.
+How a loan ends when its copy is not coming back, on the day that was said: the loan ends and the copy leaves the library, as one operation, while the loan stays in the history and the copy's card with the book; a book whose last copy it was stays, as its file, or on the wishlist when it has no file either (ADR 0021). A loan whose copy was removed before is only ended. Writing off is the act (`LoanOps::writeOff`, `omabook loans writeoff`, the tool `loan_write_off`); "Not coming back" is what a person presses in the window, and NOT RETURNED what the card stamps.
 _Avoid_: Lost, gave away, write-off (as what the loan is)
 
 **Library card**:

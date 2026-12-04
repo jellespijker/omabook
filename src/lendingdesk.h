@@ -84,6 +84,11 @@ public:
     // as written off and the copy leaves the library, as one operation
     // (LoanOps::writeOff). Why not, or nothing.
     Q_INVOKABLE QString writeOff(const QString &loan, const QString &day);
+    // What writing the loan off will do, said before it is done (#419;
+    // LoanOps::afterWriteOff): the copy leaves, and of the book's last copy
+    // whether the book stays as an ebook or goes on the wishlist. Nothing for
+    // a loan there isn't.
+    Q_INVOKABLE QString afterWriteOff(const QString &loan) const;
     // What was recorded of a loan, put right: who, the day it was lent, where,
     // and the day it is due back (none when empty). Why not, or nothing.
     Q_INVOKABLE QString correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due);

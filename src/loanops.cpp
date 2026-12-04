@@ -2,6 +2,7 @@
 
 #include <QStringList>
 
+#include "bookheld.h"
 #include "copyops.h"
 #include "library.h"
 
@@ -9,6 +10,20 @@ namespace {
 
 [[nodiscard]] std::unexpected<Failure> failed(Failure::Code code, const QStringList &arguments) {
     return std::unexpected(Failure(code, arguments));
+}
+
+// What writing off a loan still open does, read before it is written.
+[[nodiscard]] LoanOps::AfterWriteOff afterFor(const Library &library, const Loan &loan) {
+    using enum LoanOps::AfterWriteOff;
+    if (!loan.copyHere)
+        return LoanOnly;
+    const auto book = library.book(loan.book);
+    if (!book || PaperCopies::of(library, loan.book).size() > 1)
+        return KeepsCopies;
+    // The book as it will be, without its last copy, asked as the shelf asks it.
+    Book after = *book;
+    after.paper = false;
+    return BookHeld::passes(after, BookHeld::Way::Wishlist) ? Wishlist : KeepsFile;
 }
 
 } // namespace
@@ -71,7 +86,11 @@ std::expected<Loan, Failure> LoanOps::takeBack(const Library &library, const QSt
     return Loans::takeBack(library, loan, day);
 }
 
-std::expected<Loan, Failure> LoanOps::writeOff(const Library &library, const QString &loan, QDate day) {
+std::expected<LoanOps::AfterWriteOff, Failure> LoanOps::afterWriteOff(const Library &library, const QString &loan) {
+    return find(library, loan).transform([&library](const Loan &found) { return afterFor(library, found); });
+}
+
+std::expected<LoanOps::WrittenOff, Failure> LoanOps::writeOff(const Library &library, const QString &loan, QDate day) {
     // At once: the loan is read, ended and its copy removed with no other writer between.
     const Library::Batch batch(library, Library::Batch::Lock::AtOnce);
     if (!batch.begun())
@@ -81,11 +100,14 @@ std::expected<Loan, Failure> LoanOps::writeOff(const Library &library, const QSt
     // the copy too. A batch can't be undone: after it, only a library that
     // can't be written fails, and the copy is still here, lent to no one.
     const auto ended = Loans::writeOff(library, loan, day);
-    if (!ended || !ended->copyHere)
-        return ended;
+    if (!ended)
+        return std::unexpected(ended.error());
+    const AfterWriteOff after = afterFor(library, *ended);
+    if (after == AfterWriteOff::LoanOnly)
+        return WrittenOff{.loan = *ended, .after = after};
     if (const auto removed = CopyOps::remove(library, ended->copy, Loans::Lent::RemoveAnyway); !removed)
         return std::unexpected(removed.error());
-    return Loans::find(library, ended->id);
+    return Loans::find(library, ended->id).transform([after](const Loan &gone) { return WrittenOff{.loan = gone, .after = after}; });
 }
 
 std::expected<Loan, Failure> LoanOps::correct(const Library &library, const QString &loan, const Loans::Correction &correction) {
