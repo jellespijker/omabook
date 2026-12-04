@@ -264,7 +264,9 @@ jobs:
           grep -qx "pkgver=$version" "$RUNNER_TEMP/out/PKGBUILD" && grep -q "$sum" "$RUNNER_TEMP/out/PKGBUILD"
           # The tag's submodule pins the kit this recipe fetches (a tag before #389 has none).
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git fetch --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          # A tag push has checked the tag out already; fetching it again would clobber it (#418).
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null \
+            || git fetch --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
           if [[ -n $(git ls-tree "$tag" external/shelfkit) ]]; then
             packaging/release/kit-pinned "$RUNNER_TEMP/out/PKGBUILD" "$tag"
           fi
