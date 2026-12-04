@@ -220,6 +220,22 @@ private slots:
         QCOMPARE(server.data("book_get", {{"id", kept}}).value("held").toString(), QString("paper"));
         QVERIFY2(server.noise().isEmpty(), qPrintable(server.noise().join('\n')));
     }
+
+    // A copy called by its place among the book's copies is numbered in the
+    // desktop's own digits, as every number the window shows is (#419).
+    void aCopysPlaceIsNumberedInTheDesktopsDigits() {
+        const Machine machine;
+        Library library(machine.library);
+        QVERIFY(library.open());
+        const qint64 book = entry(library, "Counted", true);
+        const auto second = PaperCopies::add(library, book);
+        QVERIFY(second);
+        const QLocale before;
+        QLocale::setDefault(QLocale(QLocale::Arabic, QLocale::Egypt));
+        const QString name = PaperCopies::nameOf(library, *second);
+        QLocale::setDefault(before);
+        QCOMPARE(name, QString::fromUtf8("Copy ٢"));
+    }
 };
 
 QTEST_GUILESS_MAIN(PaperCopiesTests)

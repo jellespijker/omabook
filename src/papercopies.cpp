@@ -1,5 +1,6 @@
 #include "papercopies.h"
 
+#include <QLocale>
 #include <QSqlQuery>
 #include <QUuid>
 #include <QVariant>
@@ -212,8 +213,8 @@ QString PaperCopies::nameOf(const Library &library, const PaperCopy &copy) {
         return copy.details.note;
     // Where it stands comes here, before its place among the copies, once a copy stands somewhere (#396).
     QSqlQuery before = ChangeLog::query(library, u"SELECT COUNT(*) FROM paper_copies WHERE book_id = ? AND id < ?"_s, {copy.book, copy.id});
-    // "Copy 2"
-    return PaperCopy::tr("Copy %1").arg(before.next() ? before.value(0).toLongLong() + 1 : 1);
+    // "Copy 2", in the desktop's digits where the window has set them (#419).
+    return PaperCopy::tr("Copy %1").arg(QLocale().toString(before.next() ? before.value(0).toLongLong() + 1 : 1));
 }
 
 std::expected<PaperCopy, Failure> PaperCopies::add(const Library &library, qint64 book, std::optional<qint64> at,
