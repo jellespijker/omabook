@@ -3680,5 +3680,14 @@
   "The paper copies of book %1 have details of their own, so they are not removed all at once. Remove each by itself.": "Los ejemplares en papel del libro %1 tienen detalles propios, así que no se quitan todos a la vez. Quita cada uno por separado.",
   "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "Lo que distingue este ejemplar de otro del mismo libro. Deja vacío lo que no sepas: el ejemplar se llama por su edición, o si no por su nota.",
   "Year of this edition": "Año de esta edición",
-  "“%1” is not a year.": "“%1” no es un año."
+  "“%1” is not a year.": "“%1” no es un año.",
+  "%1 is not coming back": "%1 no volverá",
+  "%1 is not coming back from %2": "%1 no volverá de %2",
+  "A lent copy of the selected book is not coming back: write it off (asks first)": "Un ejemplar prestado del libro elegido no volverá: darlo por perdido (pregunta antes)",
+  "It is the book's only paper copy: the book stays in your library, on the wishlist.": "Es el único ejemplar en papel del libro: el libro se queda en tu biblioteca, en la lista de deseos.",
+  "Not back from %1": "No volvió de %1",
+  "Not coming back": "No volverá",
+  "The copy leaves your library; its library card stays with the book.": "El ejemplar sale de tu biblioteca; su tarjeta de préstamo se queda con el libro.",
+  "Written off on": "Dado por perdido el",
+  "“%1” is not coming back": "«%1» no volverá"
 }

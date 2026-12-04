@@ -395,6 +395,109 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // A copy that is not coming back is written off (#407, stories 16 to 18):
+    // from the book's menu or its key, and from the details beside Returned,
+    // after asking. The loan ends as written off on the day said and the copy
+    // leaves the library; of the book's last copy the book stays, on the
+    // wishlist. Cancelled, nothing changes.
+    void aCopyThatIsNotComingBackIsWrittenOff() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.storm > 0);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(desk.resize(QSize(1280, 900)));
+        desk.quicken();
+        QVERIFY(view(desk, "covers"));
+        Library &library = *desk.backend->library();
+
+        // Nothing out, nothing to write off.
+        select(desk, books.quay);
+        QTRY_VERIFY(desk.shows("lendButton"));
+        QVERIFY(!desk.shows("writeOffButton"));
+        QVERIFY(!desk.run("library.write_off"));
+
+        // One of the harbour's two copies is out: written off on the day said,
+        // the other copy stays.
+        select(desk, books.harbour);
+        QTRY_VERIFY(desk.shows("writeOffButton"));
+        QVERIFY(desk.run("library.write_off"));
+        QTRY_VERIFY(desk.find("writeOffDialog") && desk.find("writeOffDialog")->property("opened").toBool());
+        QVERIFY(!desk.shows("writeOffLoan")); // one copy out: nothing to choose
+        QCOMPARE(desk.find("writeOffWho")->property("text").toString(), "Lent to Peter Jansen on " + day(QDate(2026, 2, 20)));
+        QCOMPARE(desk.find("writeOffWhat")->property("text").toString(),
+                 QString("The copy leaves your library; its library card stays with the book."));
+        QCOMPARE(desk.find("writeOffDay")->property("text").toString(), QString("3/10/2026"));
+        desk.find("writeOffDay")->setProperty("text", "2026-03-09");
+        QMetaObject::invokeMethod(desk.find("writeOffConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("writeOffDialog")->property("opened").toBool());
+        const QList<Loan> harbour = Loans::ofBook(Loans::all(library), books.harbour);
+        QCOMPARE(harbour.size(), 1);
+        QCOMPARE(harbour.first().end, Loan::End::WrittenOff);
+        QCOMPARE(harbour.first().ended, QDate(2026, 3, 9));
+        QCOMPARE(PaperCopies::of(library, books.harbour).size(), 1);
+        QTRY_VERIFY(!desk.shows("writeOffButton"));
+
+        // The lighthouse's only copy: asked, and cancelled, nothing changes.
+        select(desk, books.lighthouse);
+        QTRY_VERIFY(desk.shows("writeOffButton"));
+        QMetaObject::invokeMethod(desk.find("writeOffButton"), "clicked");
+        QTRY_VERIFY(desk.find("writeOffDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("writeOffWhat")->property("text").toString(),
+                 QString("It is the book's only paper copy: the book stays in your library, on the wishlist."));
+        QMetaObject::invokeMethod(desk.find("writeOffCancel"), "clicked");
+        QTRY_VERIFY(!desk.find("writeOffDialog")->property("opened").toBool());
+        QVERIFY(Loans::ofBook(Loans::all(library), books.lighthouse).first().open());
+        QCOMPARE(PaperCopies::of(library, books.lighthouse).size(), 1);
+
+        // Confirmed: the book stays, on the wishlist, and its pill says so.
+        QMetaObject::invokeMethod(desk.find("writeOffButton"), "clicked");
+        QTRY_VERIFY(desk.find("writeOffDialog")->property("opened").toBool());
+        QMetaObject::invokeMethod(desk.find("writeOffConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("writeOffDialog")->property("opened").toBool());
+        QCOMPARE(Loans::ofBook(Loans::all(library), books.lighthouse).first().end, Loan::End::WrittenOff);
+        QVERIFY(PaperCopies::of(library, books.lighthouse).isEmpty());
+        QStringList pills{"Overdue · due " + day(QDate(2026, 3, 5)), "Paper", "Paper", "Paper × 2", "Wishlist", "Wishlist"};
+        pills.sort();
+        QTRY_COMPARE(said(desk, "heldBadgeText"), pills);
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // In German (whose words are longer), under a mouse and under fingers,
+    // the question and the details' row of buttons fit at every size (#407).
+    void writingOffFitsInGerman() {
+        QStringList problems;
+        for (const bool touch : {false, true}) {
+            Desk desk("de", touch ? QByteArray() : lightTheme, touch);
+            const Books books = lendSome(desk);
+            QVERIFY(books.storm > 0);
+            QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+            QVERIFY(view(desk, "covers"));
+            select(desk, books.harbour);
+            for (const QSize &size : dialogSizes()) {
+                QVERIFY(desk.resize(size));
+                desk.settle(2);
+                const auto look = [&](const QString &state) {
+                    Survey survey{desk.window, desk.touch, {}};
+                    survey.walk();
+                    for (const QString &problem : std::as_const(survey.problems))
+                        problems << QString("%1%2 %3x%4: %5")
+                                        .arg(state, touch ? " touch" : "")
+                                        .arg(size.width())
+                                        .arg(size.height())
+                                        .arg(problem);
+                };
+                look("details");
+                QVERIFY(desk.run("library.write_off"));
+                QVERIFY(desk.waitForPopup());
+                look("dialog");
+                QVERIFY(desk.closePopups());
+            }
+            QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+        }
+        problems.removeDuplicates();
+        QVERIFY2(problems.isEmpty(), qPrintable(problems.mid(0, 40).join('\n')));
+    }
+
     // The pill in the other languages: the words are the catalogs'.
     void thePillIsInTheDesktopsLanguage() {
         for (const QByteArray language : {"de", "nl", "fr", "es-MX"}) {

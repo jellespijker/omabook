@@ -119,6 +119,13 @@ QString LendingDesk::takeBack(const QString &loan, const QString &day) {
     return wrote(LoanOps::takeBack(*library, loan, dayOf(day)));
 }
 
+QString LendingDesk::writeOff(const QString &loan, const QString &day) {
+    const Library *library = m_library();
+    if (!library)
+        return noLibrary();
+    return wrote(LoanOps::writeOff(*library, loan, dayOf(day)));
+}
+
 QString LendingDesk::correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due) {
     const Library *library = m_library();
     if (!library)

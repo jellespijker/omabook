@@ -265,6 +265,15 @@ Item {
                     focusPolicy: Qt.NoFocus
                     onClicked: loanActions.takeBack(pane.book.bookId)
                 }
+                // Or not back at all (#407): it asks first.
+                AppButton {
+                    objectName: "writeOffButton"
+                    runs: "library.write_off"
+                    visible: !pane.launcher && pane.copies.some(copy => !copy.home)
+                    text: qsTr("Not coming back")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: loanActions.writeOff(pane.book.bookId)
+                }
                 AppButton {
                     objectName: "removeButton"
                     runs: "library.remove"

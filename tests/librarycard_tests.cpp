@@ -227,6 +227,38 @@ private slots:
         QVERIFY(desk.closePopups());
     }
 
+    // A copy that is not coming back is written off from its card (#407):
+    // the copy leaves, and its card stays with the book, stamped NOT RETURNED.
+    void aCopyIsWrittenOffFromItsCard() {
+        Desk desk("en", {}, false);
+        const Books books = lendSome(desk);
+        QVERIFY(books.pier > 0);
+        QVERIFY2(opened(desk, books.lighthouse), qPrintable(desk.warnings.join('\n')));
+        desk.quicken();
+        const Library &library = *desk.backend->library();
+
+        QCOMPARE(texts(cards(desk).at(0), "cardWriteOff"), QStringList{"Not coming back"});
+        QVERIFY(within(cards(desk).at(1), "cardWriteOff").isEmpty()); // at home
+        QVERIFY(within(cards(desk).at(2), "cardWriteOff").isEmpty()); // gone already
+        QMetaObject::invokeMethod(within(cards(desk).at(0), "cardWriteOff").value(0), "clicked");
+        QTRY_VERIFY(desk.find("writeOffDialog") && desk.find("writeOffDialog")->property("opened").toBool());
+        QCOMPARE(desk.find("writeOffWho")->property("text").toString(), "Lent to Marieke de Vries on " + day(QDate(2026, 2, 10)));
+        QMetaObject::invokeMethod(desk.find("writeOffConfirm"), "clicked");
+        QTRY_VERIFY(!desk.find("writeOffDialog")->property("opened").toBool());
+        QCOMPARE(PaperCopies::of(library, books.lighthouse).size(), 1);
+
+        // The copy never lent is left (now the one copy, so "Copy 1"); the
+        // written-off one's card stays, as a copy no longer here.
+        QTRY_COMPARE(texts(cards(desk).at(1), "cardName"), QStringList{"A copy no longer here"});
+        QCOMPARE(cards(desk).size(), 3);
+        QCOMPARE(texts(cards(desk).at(0), "cardName"), QStringList{"Copy 1"});
+        QVERIFY(texts(cards(desk).at(0), "cardBorrower").isEmpty());
+        QCOMPARE(texts(cards(desk).at(1), "cardBorrower"), (QStringList{"Peter Jansen", "Marieke de Vries"}));
+        QCOMPARE(texts(cards(desk).at(1), "cardStamp"),
+                 (QStringList{day(QDate(2026, 1, 5)), day(QDate(2026, 2, 1)), day(QDate(2026, 2, 10)), "NOT RETURNED"}));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // A row of a card is pressed to put its loan right (#411, story 19).
     void aLoanIsPutRightFromItsRow() {
         Desk desk("en", {}, false);

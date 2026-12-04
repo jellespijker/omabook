@@ -10,8 +10,8 @@ import QtQuick.Layouts
 // here, below; the words are text in the desktop's monospace, so that a
 // screen reader reads them and no font is bundled. A row is pressed to put
 // its loan right or take it out of the history (#411). Under it, lending the
-// copy and taking back each loan it has open, with the dialogs the details
-// have (LoanActions).
+// copy, and taking back or writing off (#407) each loan it has open, with the
+// dialogs the details have (LoanActions).
 ColumnLayout {
     id: card
     objectName: "libraryCard"
@@ -281,6 +281,20 @@ ColumnLayout {
                                                       : qsTr("%1 came back").arg(card.name)
                 focusPolicy: Qt.NoFocus
                 onClicked: loanActions.takeBack(card.bookId, modelData.id)
+            }
+        }
+        // Or not back at all (#407): asked first, the loan is written off
+        // and the copy leaves; this card stays with the book.
+        Repeater {
+            model: card.open
+            AppButton {
+                required property var modelData
+                objectName: "cardWriteOff"
+                text: card.open.length > 1 ? qsTr("Not back from %1").arg(modelData.borrower) : qsTr("Not coming back")
+                Accessible.name: card.open.length > 1 ? qsTr("%1 is not coming back from %2").arg(card.name).arg(modelData.borrower)
+                                                      : qsTr("%1 is not coming back").arg(card.name)
+                focusPolicy: Qt.NoFocus
+                onClicked: loanActions.writeOff(card.bookId, modelData.id)
             }
         }
     }

@@ -15,8 +15,8 @@
 class Library;
 
 // The loans of one's paper copies as the window shows them, and lending and
-// taking a copy back from it (#376): where a book is shown, how much of it is
-// lent out (the one LoanSummary the pill, the spine and the carousel word),
+// taking a copy back from it (#376), or writing it off (#407): where a book
+// is shown, how much of it is lent out (the one LoanSummary the pill, the spine and the carousel word),
 // its copies with the loans each has open, and the names lent to before; and
 // putting a loan right or taking it out of the history (#411). Every rule is
 // the loans module's; this only asks it, on the day it is today.
@@ -80,6 +80,10 @@ public:
     Q_INVOKABLE QString lend(qint64 copy, const QString &borrower, const QString &on, const QString &note, const QString &due);
     // The loan's copy came back on the day; why not, or nothing.
     Q_INVOKABLE QString takeBack(const QString &loan, const QString &day);
+    // The loan's copy is not coming back, as of the day (#407): the loan ends
+    // as written off and the copy leaves the library, as one operation
+    // (LoanOps::writeOff). Why not, or nothing.
+    Q_INVOKABLE QString writeOff(const QString &loan, const QString &day);
     // What was recorded of a loan, put right: who, the day it was lent, where,
     // and the day it is due back (none when empty). Why not, or nothing.
     Q_INVOKABLE QString correct(const QString &loan, const QString &borrower, const QString &lent, const QString &note, const QString &due);
