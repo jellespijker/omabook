@@ -152,25 +152,6 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
-    // A card is headed by what the copy is called everywhere else (#408):
-    // its edition, else its note, else its place among the copies.
-    void aCardIsHeadedByTheCopysName() {
-        Desk desk("en", {}, false);
-        const Books books = lendSome(desk);
-        QVERIFY(books.pier > 0);
-        Library &library = *desk.backend->library();
-        const QList<PaperCopy> copies = PaperCopies::of(library, books.lighthouse);
-        QCOMPARE(copies.size(), 2);
-        QVERIFY(PaperCopies::change(library, copies.at(0).id, {.isbn = {}, .edition = "6th", .year = 0, .publisher = {}, .note = {}}));
-        QVERIFY(PaperCopies::change(library, copies.at(1).id, {.isbn = {}, .edition = {}, .year = 0, .publisher = {}, .note = "signed"}));
-        QVERIFY2(opened(desk, books.lighthouse), qPrintable(desk.warnings.join('\n')));
-        const QList<QQuickItem *> shown = cards(desk);
-        QCOMPARE(shown.size(), 3);
-        QCOMPARE(texts(shown.at(0), "cardName"), QStringList{"6th"});
-        QCOMPARE(texts(shown.at(1), "cardName"), QStringList{"signed"});
-        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
-    }
-
     // Cream stock, ruled rows, a monospace hand: the same in a dark theme and a light one.
     void theCardLooksTheSameInEveryTheme() {
         QList<QColor> stock;

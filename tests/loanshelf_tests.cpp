@@ -288,11 +288,18 @@ private slots:
         QCOMPARE(quay.first().note, QString("at the office"));
         QTRY_VERIFY(desk.backend->books()->get(desk.backend->books()->rowOf(books.quay)).value("held").toString() == "paper");
 
-        // Two at home: the second is chosen.
+        // Two at home: the second is chosen. Each is called as it is
+        // everywhere else (PaperCopies::nameOf, #408): by its edition, else its place.
+        QVERIFY(PaperCopies::change(library, PaperCopies::of(library, books.pier).at(1).id,
+                                    {.isbn = {}, .edition = "6th", .year = 0, .publisher = {}, .note = {}}));
         select(desk, books.pier);
         QVERIFY(desk.run("library.lend"));
         QTRY_VERIFY(desk.find("lendDialog")->property("opened").toBool());
         QTRY_VERIFY(desk.shows("lendCopy"));
+        QVariant choices = desk.find("lendCopy")->property("model");
+        if (choices.canConvert<QJSValue>())
+            choices = choices.value<QJSValue>().toVariant();
+        QCOMPARE(choices.toStringList(), (QStringList{"Copy 1", "6th"}));
         desk.find("lendCopy")->setProperty("currentIndex", 1);
         desk.find("lendBorrower")->setProperty("editText", "peter jansen");
         QMetaObject::invokeMethod(desk.find("lendConfirm"), "clicked");
