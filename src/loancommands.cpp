@@ -194,9 +194,11 @@ int takeBack(const Library &library, const Asked &asked) {
     const Loan &loan = written.loan;
     const QString copy = written.after == LoanOnly ? u"Paper copy %1, removed before, is not coming back from %2: written off on %3"_s
                                                    : u"Paper copy %1 is not coming back from %2: written off on %3 and removed"_s;
-    const QString book = written.after == KeepsFile  ? u" The book stays, as its file."_s
-                         : written.after == Wishlist ? u" The book stays, on the wishlist."_s
-                                                     : QString();
+    QString book;
+    if (written.after == KeepsFile)
+        book = u" The book stays, as its file."_s;
+    else if (written.after == Wishlist)
+        book = u" The book stays, on the wishlist."_s;
     return (copy + u"; loan %4 stays in the history.%5"_s).arg(loan.copy).arg(loan.borrower, said(loan.ended), loan.id, book);
 }
 
