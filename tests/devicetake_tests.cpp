@@ -14,6 +14,7 @@
 
 #include "devicetake.h"
 #include "fixtures.h"
+#include "kindleclippings.h"
 #include "koreaderdocument.h"
 #include "koreadersamples.h"
 #include "koreadersidecar.h"
@@ -64,6 +65,28 @@ namespace {
     }
     QSqlDatabase::removeDatabase(name);
     return written;
+}
+
+// A Kindle's clippings: a highlight with its note, a highlight alone, a bookmark,
+// a German highlight, and an article's clip it doesn't know.
+[[nodiscard]] QByteArray clippings() {
+    return "\xEF\xBB\xBFHarbour (Ann Author)\r\n"
+           "- Your Highlight on page 4 | Location 180-182 | Added on Wednesday, 4 November 2026 08:00:00\r\n\r\n"
+           "said she had \"never\" been\r\n==========\r\n"
+           "Harbour (Ann Author)\r\n"
+           "- Your Note on page 4 | Location 182 | Added on Wednesday, 4 November 2026 08:01:00\r\n\r\n"
+           "A lie?\r\n==========\r\n"
+           "Harbour (Ann Author)\r\n"
+           "- Your Highlight on page 2 | Location 90-91 | Added on Wednesday, 4 November 2026 08:05:00\r\n\r\n"
+           "lantern swung over the quay\r\n==========\r\n"
+           "Harbour (Ann Author)\r\n"
+           "- Your Bookmark on page 5 | Location 200 | Added on Wednesday, 4 November 2026 08:10:00\r\n\r\n\r\n==========\r\n"
+           "Der Hafen (Ann Author; Bo Fern)\r\n"
+           "- Ihre Markierung bei Position 10-12 | Hinzugef\xC3\xBCgt am Mittwoch, 4. November 2026 08:00:00\r\n\r\n"
+           "Morgen kam.\r\n==========\r\n"
+           "Some Article (Somebody)\r\n"
+           "- Clip This Article on Location 1 | Added on Wednesday, 4 November 2026 08:00:00\r\n\r\n"
+           "words\r\n==========\r\n";
 }
 } // namespace
 
@@ -282,6 +305,52 @@ private slots:
         QVERIFY2(broken, qPrintable(whyNot(broken)));
         QCOMPARE(broken->left.size(), 1);
         QCOMPARE(broken->left.first().why.code(), Failure::Code::KoboUnreadable);
+    }
+
+    void aKindlesClippingsAreRead() {
+        const QList<KindleClippings::Clipping> read = KindleClippings::read(QString::fromUtf8(clippings()));
+        QCOMPARE(read.size(), 4);
+        QCOMPARE(read.at(0).title, u"Harbour"_s);
+        QCOMPARE(read.at(0).authors, QStringList{u"Ann Author"_s});
+        QCOMPARE(read.at(0).kind, u"margin-note"_s);
+        QCOMPARE(read.at(0).quote, u"said she had \"never\" been"_s);
+        QCOMPARE(read.at(0).note, u"A lie?"_s);
+        QCOMPARE(read.at(0).created, QDateTime(QDate(2026, 11, 4), QTime(8, 0)).toSecsSinceEpoch());
+        QCOMPARE(read.at(1).kind, u"highlight"_s);
+        QCOMPARE(read.at(2).kind, u"bookmark"_s);
+        QCOMPARE(read.at(3).title, u"Der Hafen"_s);
+        QCOMPARE(read.at(3).authors, (QStringList{u"Ann Author"_s, u"Bo Fern"_s}));
+        QCOMPARE(read.at(3).kind, u"highlight"_s);
+        QCOMPARE(read.at(3).created, 0);
+        QVERIFY(read.at(0).id != read.at(1).id);
+    }
+
+    void whatAKindleMarkedComesBackOnce() {
+        QTemporaryDir dir;
+        Library library(dir.filePath("Library"));
+        QVERIFY(library.open());
+        QVERIFY(Fixtures::chapteredEpub(dir.filePath("harbour.epub"), "Harbour", chapters()));
+        const qint64 id = library.add(dir.filePath("harbour.epub")).id;
+        const QString device = dir.filePath("Kindle");
+        QVERIFY(QDir().mkpath(device + "/system") && QDir().mkpath(device + "/documents"));
+        QVERIFY(Fixtures::write(device + "/documents/My Clippings.txt", clippings()));
+
+        const auto taken = DeviceTake::take(library, device);
+        QVERIFY2(taken, qPrintable(whyNot(taken)));
+        QCOMPARE(taken->device, u"Kindle"_s);
+        QCOMPARE(taken->taken.size(), 1);
+        QCOMPARE(taken->taken.first().book, id);
+        QCOMPARE(taken->taken.first().highlights, 1);
+        QCOMPARE(taken->taken.first().notes, 1);
+        QCOMPARE(taken->taken.first().bookmarks, 0);
+        QVERIFY(!taken->taken.first().place);
+        QCOMPARE(taken->left.size(), 1);
+        QCOMPARE(taken->left.first().why.arguments(), QStringList{u"Der Hafen"_s});
+        QCOMPARE(library.annotations(id).size(), 2);
+
+        const auto again = DeviceTake::take(library, device);
+        QVERIFY(again && again->taken.isEmpty());
+        QCOMPARE(library.annotations(id).size(), 2);
     }
 };
 

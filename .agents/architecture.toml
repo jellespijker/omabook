@@ -42,7 +42,7 @@ uses = ["foundation", "shelfkit_core"]
 modules = [
   "bookarchive", "booksignature", "bookplace", "booksource", "booktext", "passagematch", "comic", "converter", "describeddocument", "document", "epub", "fb2",
   "formatprovider", "formatreaders", "formats", "documenttext", "markdownbook", "mobi", "pdfdoc", "pdfpages", "textdoc", "pagetext",
-  "textstretches", "stylelexicon", "stylemeasure", "koreaderdocument", "koreadersidecar", "koboreader", "zipedit", "opfdetails", "epubdetails", "sentences", "transcriptstore", "recordingbook",
+  "textstretches", "stylelexicon", "stylemeasure", "koreaderdocument", "koreadersidecar", "koboreader", "kindleclippings", "zipedit", "opfdetails", "epubdetails", "sentences", "transcriptstore", "recordingbook",
 ]
 
 [layers.library]

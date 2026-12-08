@@ -10,7 +10,7 @@
 
 // What an e-reader says of a book that was read on it (#422, #423), in one
 // shape whichever software kept it: KOReader beside the book, or a Kobo's
-// own reader in its database. DeviceTake takes it into the library.
+// own reader in its database, or a Kindle in its clippings. DeviceTake takes it into the library.
 namespace DeviceSaid {
 
 // A highlight (with or without a note) or a bookmark made on the device.
@@ -50,7 +50,7 @@ struct All {
 };
 
 // Everything the e-reader mounted at `folder` says: KOReader's sidecars,
-// then the Kobo's database.
+// then the Kobo's database, then the Kindle's clippings.
 [[nodiscard]] All under(const QString &folder);
 
 } // namespace DeviceSaid
