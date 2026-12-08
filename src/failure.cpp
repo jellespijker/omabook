@@ -366,6 +366,7 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::NothingToSend, tr("%1 has no file to send.")},
     {Failure::Code::NotInLibrary, tr("%1 is on the e-reader but not in the library, so nothing of it was taken.")},
     {Failure::Code::SidecarUnreadable, tr("What KOReader keeps in %1 can't be read.")},
+    {Failure::Code::KoboUnreadable, tr("What the Kobo keeps of its books, in %1, can't be read: %2")},
     {Failure::Code::NotCopied, tr("The book couldn't be copied to %1: %2")},
     {Failure::Code::MailNotSetUp,
      tr("Set up sending by mail first: the Kindle's address, your mail server and the address you send from, in Phones and e-readers.")},

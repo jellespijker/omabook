@@ -42,7 +42,7 @@ uses = ["foundation", "shelfkit_core"]
 modules = [
   "bookarchive", "booksignature", "bookplace", "booksource", "booktext", "passagematch", "comic", "converter", "describeddocument", "document", "epub", "fb2",
   "formatprovider", "formatreaders", "formats", "documenttext", "markdownbook", "mobi", "pdfdoc", "pdfpages", "textdoc", "pagetext",
-  "textstretches", "stylelexicon", "stylemeasure", "koreaderdocument", "koreadersidecar", "zipedit", "opfdetails", "epubdetails", "sentences", "transcriptstore", "recordingbook",
+  "textstretches", "stylelexicon", "stylemeasure", "koreaderdocument", "koreadersidecar", "koboreader", "zipedit", "opfdetails", "epubdetails", "sentences", "transcriptstore", "recordingbook",
 ]
 
 [layers.library]
@@ -118,7 +118,7 @@ modules = [
   "bookmatch", "bookops", "isbnlookup", "chronologyexport", "chronologyops", "collectionimport", "collections", "collectionshare", "following", "graphbatch", "graphbyhand", "graphchoice", "graphcommands", "graphgrowth", "graphprint", "graphreading", "graphtools", "keptproposals", "olderpeer", "pairing", "pluginargument", "pluginfilesync", "scriptsession", "pluginpackage", "plugintools",
   "scripttools", "scriptruns", "scriptscratch", "scriptexamples", "scriptplugincli", "pluginswitch", "scriptwriting", "pluginerrors", "sharedcollection", "sharedkeys", "sharedspaces", "spacecarry", "spacefiles", "subscriptions", "sync", "synclog", "syncmanifest", "synccopies", "syncrenames", "synctake", "synctakeannotations", "synctakecollections", "synctakegraph", "synctakelog", "syncplan", "syncguard",
   "noterecognition", "annotationedits", "annotationexport", "pdfannotations", "spaceswitch", "meaningsearch",
-  "kosyncroutes", "opdsroutes", "deviceserver", "deviceserving", "serveservice", "koreadersync", "sendbook", "devicetake",
+  "kosyncroutes", "opdsroutes", "deviceserver", "deviceserving", "serveservice", "koreadersync", "sendbook", "devicetake", "devicesaid",
   "hubkeeper", "hubrequests", "hubdaemon", "hubschedule", "hubsnapshots", "stopsignals",
   "hubsession", "hublinks",
   "hubremote", "hubsync", "hubsyncsteps", "booksetting",

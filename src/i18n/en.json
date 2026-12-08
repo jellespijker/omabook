@@ -3134,6 +3134,7 @@
   "What plugins mark in the text is hidden": "What plugins mark in the text is hidden",
   "What plugins mark in the text is shown": "What plugins mark in the text is shown",
   "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.",
+  "What the Kobo keeps of its books, in %1, can't be read: %2": "What the Kobo keeps of its books, in %1, can't be read: %2",
   "What the hub calls this computer": "What the hub calls this computer",
   "What the library knows about it, your stars, and how far you are. {library.edit} edits the details and {library.lookup} looks them up online.": "What the library knows about it, your stars, and how far you are. {library.edit} edits the details and {library.lookup} looks them up online.",
   "What the plugin %1 keeps private couldn't be noted in this library, so nothing is synced until it can be: see to %2": "What the plugin %1 keeps private couldn't be noted in this library, so nothing is synced until it can be: see to %2",

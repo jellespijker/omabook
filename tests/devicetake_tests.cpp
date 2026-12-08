@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -42,6 +44,27 @@ namespace {
     return written.open(QIODevice::ReadWrite) && written.setFileTime(QDateTime::fromSecsSinceEpoch(at), QFileDevice::FileModificationTime);
 }
 
+// A Kobo's database as its own reader keeps it: the book, its chapters, and its marks.
+[[nodiscard]] bool koboDatabase(const QString &device, const QStringList &statements) {
+    const QString name = u"stand-in-kobo"_s;
+    bool written = QDir().mkpath(device + u"/.kobo"_s);
+    {
+        QSqlDatabase database = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
+        database.setDatabaseName(device + u"/.kobo/KoboReader.sqlite"_s);
+        written = written && database.open();
+        QSqlQuery query(database);
+        const QStringList tables{
+            u"CREATE TABLE content (ContentID TEXT, ContentType INTEGER, BookID TEXT, Title TEXT, Attribution TEXT, VolumeIndex INTEGER, "
+            "___PercentRead INTEGER, ChapterIDBookmarked TEXT, ReadStatus INTEGER, DateLastRead TEXT)"_s,
+            u"CREATE TABLE Bookmark (BookmarkID TEXT, VolumeID TEXT, ContentID TEXT, Text TEXT, Annotation TEXT, DateCreated TEXT, "
+            "Type TEXT, Color INTEGER, Hidden TEXT)"_s};
+        for (const QString &statement : tables + statements)
+            written = written && query.exec(statement);
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(name);
+    return written;
+}
 } // namespace
 
 class DeviceTakeTest : public QObject {
@@ -195,6 +218,70 @@ private slots:
         const auto none = DeviceTake::take(library, dir.filePath("gone"));
         QVERIFY(!none);
         QCOMPARE(none.error().code(), Failure::Code::NoDeviceFolder);
+    }
+
+    void whatAKoboReadComesBackOnce() {
+        QTemporaryDir dir;
+        Library library(dir.filePath("Library"));
+        QVERIFY(library.open());
+        QVERIFY(Fixtures::chapteredEpub(dir.filePath("harbour.epub"), "Harbour", chapters()));
+        const qint64 id = library.add(dir.filePath("harbour.epub")).id;
+        const QString device = dir.filePath("KOBOeReader");
+        QVERIFY(QDir().mkpath(device + "/Books"));
+        QVERIFY(QFile::copy(library.formatPath(id, "epub"), device + "/Books/Harbour.epub"));
+        const QString book = u"file:///mnt/onboard/Books/Harbour.epub"_s;
+        const QString three = book + u"#(2)chapter3.xhtml"_s;
+        QVERIFY(koboDatabase(
+            device,
+            {u"INSERT INTO content VALUES ('%1', 6, NULL, 'Harbour', 'Ann Author', -1, 55, '%2', 1, '2026-11-05T09:00:00Z')"_s.arg(book,
+                                                                                                                                   three),
+             u"INSERT INTO content VALUES ('%1#(1)chapter2.xhtml', 9, '%1', 'Two', NULL, 1, 0, NULL, 0, NULL)"_s.arg(book),
+             u"INSERT INTO content VALUES ('%2', 9, '%1', 'Three', NULL, 2, 0, NULL, 0, NULL)"_s.arg(book, three),
+             u"INSERT INTO content VALUES ('file:///mnt/onboard/Elsewhere.epub', 6, NULL, 'Not Here', 'Someone', -1, 10, NULL, 1, "
+             "'2026-11-01T09:00:00Z')"_s,
+             u"INSERT INTO Bookmark VALUES ('b1', '%1', '%1#(1)chapter2.xhtml', 'lantern swung over the quay', NULL, "
+             "'2026-11-04T08:00:00.000', 'highlight', 2, 'false')"_s.arg(book),
+             u"INSERT INTO Bookmark VALUES ('b2', '%1', '%2', 'said she had', 'A lie?', '2026-11-04T08:05:00Z', 'note', 0, 'false')"_s.arg(
+                 book, three),
+             u"INSERT INTO Bookmark VALUES ('b3', '%1', '%2', NULL, NULL, '2026-11-04T08:10:00Z', 'dogear', NULL, 'false')"_s.arg(book,
+                                                                                                                                  three),
+             u"INSERT INTO Bookmark VALUES ('b4', '%1', '%2', 'hidden one', NULL, '2026-11-04T08:20:00Z', 'highlight', 0, 'true')"_s.arg(
+                 book, three)}));
+
+        const auto taken = DeviceTake::take(library, device);
+        QVERIFY2(taken, qPrintable(whyNot(taken)));
+        QCOMPARE(taken->device, u"Kobo"_s);
+        QCOMPARE(taken->taken.size(), 1);
+        const DeviceTake::Taken &harbour = taken->taken.first();
+        QCOMPARE(harbour.book, id);
+        QCOMPARE(harbour.from, u"Books/Harbour.epub"_s);
+        QCOMPARE(harbour.highlights, 1);
+        QCOMPARE(harbour.notes, 1);
+        QCOMPARE(harbour.bookmarks, 1);
+        QVERIFY(harbour.place);
+        QCOMPARE(taken->left.size(), 1);
+        QCOMPARE(taken->left.first().why.code(), Failure::Code::NotInLibrary);
+        const QList<Annotation> here = library.annotations(id);
+        QCOMPARE(here.size(), 3);
+        const auto highlight = std::ranges::find_if(here, [](const Annotation &each) { return each.kind == "highlight"; });
+        QVERIFY(highlight != here.end());
+        QCOMPARE(highlight->place.section, 1);
+        QCOMPARE(highlight->color, u"blue"_s);
+        QCOMPARE(highlight->created, QDateTime::fromString(u"2026-11-04T08:00:00Z"_s, Qt::ISODate).toSecsSinceEpoch());
+        QCOMPARE(library.progress(id).place.section, 2);
+        QCOMPARE(library.progress(id).percent, 55.0);
+        QCOMPARE(library.progress(id).updated, QDateTime::fromString(u"2026-11-05T09:00:00Z"_s, Qt::ISODate).toSecsSinceEpoch());
+
+        const auto again = DeviceTake::take(library, device);
+        QVERIFY(again && again->taken.isEmpty());
+        QCOMPARE(library.annotations(id).size(), 3);
+
+        // A database that isn't one is named, and KOReader's sidecars are taken all the same.
+        QVERIFY(Fixtures::write(device + "/.kobo/KoboReader.sqlite", "not a database"));
+        const auto broken = DeviceTake::take(library, device);
+        QVERIFY2(broken, qPrintable(whyNot(broken)));
+        QCOMPARE(broken->left.size(), 1);
+        QCOMPARE(broken->left.first().why.code(), Failure::Code::KoboUnreadable);
     }
 };
 

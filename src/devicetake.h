@@ -12,7 +12,8 @@ class Library;
 
 // Taking back from an e-reader what was read on it (#422): the highlights,
 // notes and bookmarks made there, the place it was read to and whether it was
-// finished, from what KOReader keeps beside each book. Written once for the
+// finished, from what KOReader keeps beside each book and what a Kobo keeps
+// in its own database (DeviceSaid). Written once for the
 // command line, the MCP server and the window.
 namespace DeviceTake {
 

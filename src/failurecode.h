@@ -231,6 +231,7 @@ enum class Code : std::uint16_t {
     NothingToSend,         // {book's title}
     NotInLibrary,          // {title, or file name}: a book on an e-reader that isn't in the library (#422)
     SidecarUnreadable,     // {file}: what KOReader keeps of a book can't be read (#422)
+    KoboUnreadable,        // {database, the database's reason}: a Kobo's own can't be read (#423)
     NotCopied,             // {where to, the system's reason}
     MailNotSetUp,          // {}
     MailUnreachable,       // {server, the network's reason}

@@ -68,8 +68,8 @@ int take(const QCommandLineParser &parser, const QString &folder) {
 int runDeviceCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        u"Take back from an e-reader what was read on it: the highlights, notes and bookmarks made in KOReader, the "
-        "place each book was read to and whether it was finished. Each is taken once; one removed here since isn't "
+        u"Take back from an e-reader what was read on it: the highlights, notes and bookmarks made in KOReader or in a "
+        "Kobo's own reader, the place each book was read to and whether it was finished. Each is taken once; one removed here since isn't "
         "brought back."_s);
     parser.addHelpOption();
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
