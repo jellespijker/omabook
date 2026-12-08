@@ -97,8 +97,12 @@ A book of a kind its plugin keeps the person's own (a notebook, `"private"` in i
 _Avoid_: Hidden book, secret book, personal book
 
 **Paper copy**:
-One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021). A copy carries only what sets it apart from another copy of the same book: its own ISBN, edition, year, publisher and a note, any of which may be left unsaid. It is called by the first of those that names it: its edition, else its note, else "Copy 2" by the order the copies were added (`PaperCopies::nameOf`).
+One physical book one has, of a book in the library: a record of its own under the book, with a number no other copy is ever given. A book has any number of them, beside any number of file formats, and is paper for as long as it has one (`PaperCopies`, ADR 0021). A copy carries only what sets it apart from another copy of the same book: its own ISBN, edition, year, publisher and a note, any of which may be left unsaid. It is called by the first of those that names it: its edition, else its note, else the name of its spot, else "Copy 2" by the order the copies were added (`PaperCopies::nameOf`).
 _Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
+
+**Spot**:
+Where paper copies stand: one node of a tree the person builds, of any depth and with any names, such as Study › Left cabinet › Shelf 2, or a box in the attic. A spot has a name and the spot it is in, and no fixed level; it is shown by its path from the top. A paper copy stands in one spot or in none. Spots are one's own: on one's own computers and in no shared or published space (`SpotTree`, ADR 0024). Spots and collections are two trees: a spot carries no rule and no graph.
+_Avoid_: Location, place (a point in a book), shelf (a book's reading status, and how the library is shown), room, bookcase (for a spot in general)
 
 **Loan**:
 One time a paper copy left the house: who borrowed it, the day it was lent, where it was handed over and when it is due back when those were said, and how it ended, returned or written off as not coming back. A loan is of one copy, outlives it, and is one's own: on one's own computers and in no shared or published space (`Loans`).

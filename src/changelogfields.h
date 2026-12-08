@@ -2,6 +2,7 @@
 
 #include <QHash>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QtTypes>
 #include <optional>
@@ -36,6 +37,13 @@ struct Context {
 };
 
 [[nodiscard]] Map logged(const Library &library, const QString &entity, const QString &globalId);
+// Of every thing of `entity` the log has, by its global id, the latest word of
+// each field (`own` unread): what a record kept in the log alone is read from,
+// a loan or a spot. Of two at one stamp the larger device's (SpaceReducer).
+[[nodiscard]] QMap<QString, Map> latestOf(const Library &library, const QString &entity);
+// Whether the log says a thing was removed: a removal ("removed", "1") later
+// than anything else said of it (SpaceReducer::isRemoved).
+[[nodiscard]] bool saysRemoved(const Map &fields);
 
 // What the row says now of `field`, unless this device already wrote it: an
 // operation for every change of a row here, whatever another computer wrote

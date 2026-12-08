@@ -13,10 +13,10 @@
 // book it is of, by that book's global id (`book`), and when it was added
 // (`added`, said once, by the computer that first says anything of it), and
 // what sets it apart (#395): `isbn`, `edition`, `year`, `publisher` and
-// `note`, each said from the first time it is not empty, an empty one after
-// that being how it is taken away. What a later release keeps of a copy
-// (where it stands) is another field of the same entity, added to what is
-// written here and to the fields OpKinds knows of it.
+// `note`, and where it stands (#396): `spot`, its spot's id. Each is said
+// from the first time it is not empty, an empty one after that being how it
+// is taken away. What a later release keeps of a copy is another field of the
+// same entity, added to what is written here and to the fields OpKinds knows of it.
 //
 // One removed on purpose is a tombstone (`removed`, "1"), and stays removed:
 // nothing here says it is back. One that went with its book has none: the

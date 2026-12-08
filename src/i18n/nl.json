@@ -3548,7 +3548,6 @@
   "Publisher of this edition": "Uitgever van deze editie",
   "Remove This Copy": "Dit exemplaar verwijderen",
   "The paper copies of book %1 have details of their own, so they are not removed all at once. Remove each by itself.": "De papieren exemplaren van boek %1 hebben eigen details en worden daarom niet allemaal tegelijk verwijderd. Verwijder ze elk afzonderlijk.",
-  "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "Wat dit exemplaar onderscheidt van een ander van hetzelfde boek. Laat leeg wat je niet weet: het exemplaar wordt genoemd naar zijn editie, of anders zijn notitie.",
   "Year of this edition": "Jaar van deze editie",
   "“%1” is not a year.": "“%1” is geen jaartal.",
   "%1 is not coming back": "%1 komt niet terug",
@@ -3718,5 +3717,17 @@
   "Where: a folder in %1, or sftp:, rest:, s3:, b2:, azure:, rclone: or hub:": "Waar: een map in %1, of sftp:, rest:, s3:, b2:, azure:, rclone: of hub:",
   "Work on These": "Hieraan werken",
   "Work…": "Werk…",
-  "{library.hubs} now sets up a hub's AI, libraries, background work and backups from this computer, with no shell on the hub. Work that keeps failing stops, and the shelf says why and what to do.": "{library.hubs} stelt nu de AI, bibliotheken, het achtergrondwerk en de back-ups van een hub in vanaf deze computer, zonder shell op de hub. Werk dat steeds mislukt stopt, en de plank zegt waarom en wat te doen."
+  "{library.hubs} now sets up a hub's AI, libraries, background work and backups from this computer, with no shell on the hub. Work that keeps failing stops, and the shelf says why and what to do.": "{library.hubs} stelt nu de AI, bibliotheken, het achtergrondwerk en de back-ups van een hub in vanaf deze computer, zonder shell op de hub. Werk dat steeds mislukt stopt, en de plank zegt waarom en wat te doen.",
+  "A spot needs a name.": "Een standplaats heeft een naam nodig.",
+  "Add Spot": "Standplaats toevoegen",
+  "In no spot": "Op geen standplaats",
+  "More than one spot is called “%1”: %2. Say which by more of its path.": "Meer dan één standplaats heet “%1”: %2. Zeg welke met meer van zijn pad.",
+  "New spot (Study > Left cabinet)": "Nieuwe standplaats (Werkkamer > Linkerkast)",
+  "New spot in %1": "Nieuwe standplaats in %1",
+  "Put a paper copy in a spot of your own, such as Study › Left cabinet: spots nest as deep as you like. Choose or add one when you change a copy in a book's details, which then say where each copy stands.": "Zet een papieren exemplaar op een standplaats van jezelf, zoals Werkkamer › Linkerkast: standplaatsen nesten zo diep als je wilt. Kies of voeg er een toe als je een exemplaar wijzigt in de details van een boek, die dan zeggen waar elk exemplaar staat.",
+  "There is a spot %1 already.": "Er is al een standplaats %1.",
+  "There is no spot “%1”.": "Er is geen standplaats “%1”.",
+  "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.": "Wat dit exemplaar onderscheidt van een ander van hetzelfde boek, en waar het staat. Laat leeg wat je niet weet: het exemplaar wordt genoemd naar zijn editie, of anders zijn notitie, of anders zijn standplaats.",
+  "Where each paper copy stands": "Waar elk papieren exemplaar staat",
+  "Where it stands": "Waar het staat"
 }

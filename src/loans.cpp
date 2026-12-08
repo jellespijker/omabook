@@ -35,38 +35,8 @@ constexpr auto removedField = "removed"_L1;
 constexpr auto returned = "returned"_L1;
 constexpr auto writtenOff = "written_off"_L1;
 
-// The latest word of one field, and what it is later than.
-struct Word {
-    qint64 hlc = -1;
-    QString device;
-    QString value;
-};
-using Fields = QHash<QString, Word>;
-
-// Of every loan the log has, the latest word of each field: of two at one
-// time the larger device's, as of any field (SpaceReducer).
-[[nodiscard]] QMap<QString, Fields> said(const Library &library) {
-    QMap<QString, Fields> loans;
-    for (QSqlQuery query = ChangeLog::query(library,
-                                            u"SELECT i.name, o.field, o.value, o.hlc, d.name FROM live_ops AS o "
-                                            "JOIN log_ids AS d ON d.id = o.device JOIN log_ids AS i ON i.id = o.id "
-                                            "WHERE o.entity = ? ORDER BY o.hlc, d.name, o.value"_s,
-                                            {QString(entity)});
-         query.next();)
-        loans[query.value(0).toString()].insert(
-            query.value(1).toString(),
-            {.hlc = query.value(3).toLongLong(), .device = query.value(4).toString(), .value = query.value(2).toString()});
-    return loans;
-}
-
-// Whether the log says it was deleted: a removal later than anything else said of it (SpaceReducer::isRemoved).
-[[nodiscard]] bool isRemoved(const Fields &fields) {
-    const auto removed = fields.constFind(QString(removedField));
-    if (removed == fields.cend() || removed->value != "1"_L1)
-        return false;
-    return std::ranges::all_of(
-        fields, [&removed](const Word &word) { return std::tie(word.hlc, word.device) <= std::tie(removed->hlc, removed->device); });
-}
+// What the log says of a loan: of each field the latest word (ChangeLogFields::latestOf).
+using Fields = ChangeLogFields::Map;
 
 [[nodiscard]] QDate dayOf(const QString &said) { return QDate::fromString(said, Qt::ISODate); }
 [[nodiscard]] QString saidOf(QDate day) { return day.isValid() ? day.toString(Qt::ISODate) : QString(); }
@@ -387,9 +357,9 @@ std::expected<qsizetype, Failure> Loans::renameBorrower(const Library &library, 
 QList<Loan> Loans::all(const Library &library) {
     QList<Loan> loans;
     CopiesHere copies(library);
-    const QMap<QString, Fields> logged = said(library);
+    const QMap<QString, Fields> logged = ChangeLogFields::latestOf(library, QString(entity));
     for (auto loan = logged.cbegin(); loan != logged.cend(); ++loan)
-        if (!isRemoved(*loan))
+        if (!ChangeLogFields::saysRemoved(*loan))
             loans << loanFrom(loan.key(), *loan, copies);
     std::ranges::stable_sort(loans, {}, &Loan::lent);
     return loans;

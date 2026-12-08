@@ -13,7 +13,8 @@
 class Library;
 
 // What sets one copy apart from another of the same book (#395): the edition
-// it is, and a note of one's own. All of it may be left unsaid. The ISBN is
+// it is, a note of one's own, and where it stands (#396). All of it may be
+// left unsaid. The ISBN is
 // this copy's, the edition one has; the book's own ISBN is another matter,
 // since that one is part of what the book is across computers (ADR 0009).
 struct CopyDetails {
@@ -22,6 +23,10 @@ struct CopyDetails {
     int year = 0;    // the year this edition is of, 0 when unsaid
     QString publisher;
     QString note; // "signed", "grandfather's"
+    // Where it stands (#396): its spot, by the id the spot has on every
+    // computer (SpotTree), empty for nowhere said. A spot removed since
+    // leaves it in the nearest spot above that one.
+    QString spot;
 
     [[nodiscard]] bool isEmpty() const { return *this == CopyDetails{}; }
     [[nodiscard]] bool operator==(const CopyDetails &) const = default;
@@ -75,7 +80,9 @@ void nameMigrated(const Library &library);
 // The step to the format in which a copy carries what sets it apart (52,
 // #395). The columns themselves are not in it: SQL has no way to add a column
 // only where it is missing, and a step can be taken again. withDetails adds
-// them, to a library of any format, before anything reads a copy.
+// them, to a library of any format, before anything reads a copy; so also the
+// column of where a copy stands (#396), which needs no format of its own: an
+// Omabook from before it reads the columns it knows by name.
 [[nodiscard]] QStringList detailsStep();
 void withDetails(const Library &library);
 
@@ -96,8 +103,8 @@ void withDetails(const Library &library);
 // The number here of the copy called so, also of one that is gone; 0 for one never here.
 [[nodiscard]] qint64 numberOf(const Library &library, const QString &globalId);
 // What a copy is called wherever it is shown, by the first thing that sets it
-// apart: its edition, else its note, else "Copy 2" by its place among the
-// book's copies in the order they were added. In the language of the window
+// apart: its edition, else its note, else the name of the spot it stands in,
+// else "Copy 2" by its place among the book's copies in the order they were added. In the language of the window
 // there, in English on the command line.
 [[nodiscard]] QString nameOf(const Library &library, const PaperCopy &copy);
 

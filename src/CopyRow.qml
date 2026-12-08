@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // One paper copy in a book's details (#395): what it is called, what else is
-// known of it, and the way to change or remove it. What is built on copies
+// known of it, where it stands (#396), and the way to change or remove it. What is built on copies
 // and has something to show of one (where it stands, whom it is lent to)
 // puts it inside a row, under these lines:
 //
@@ -19,7 +19,7 @@ ColumnLayout {
 
     spacing: 2
     Accessible.role: Accessible.ListItem
-    Accessible.name: [row.copy.name || "", row.copy.about || ""].filter(part => part !== "").join(", ")
+    Accessible.name: [row.copy.name || "", row.copy.about || "", row.copy.spot_path || ""].filter(part => part !== "").join(", ")
 
     RowLayout {
         Layout.fillWidth: true
@@ -39,6 +39,17 @@ ColumnLayout {
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: row.copy.about || ""
+                textFormat: Text.PlainText
+                color: theme.colors.muted
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+            }
+            // Where it stands (#396): the path of its spot, "Study › Left cabinet › Shelf 2".
+            Label {
+                objectName: "copySpot"
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: row.copy.spot_path || ""
                 textFormat: Text.PlainText
                 color: theme.colors.muted
                 font.pixelSize: 12

@@ -28,7 +28,7 @@
 #include "bookremovecommands.h"
 #include "booksetting.h"
 #include "calibreplugin.h"
-#include "catalog.h"
+#include "catalogcommands.h"
 #include "chronologycommands.h"
 #include "clioutput.h"
 #include "collections.h"
@@ -76,6 +76,7 @@
 #include "sitedesk.h"
 #include "snapshotcommands.h"
 #include "spacecommands.h"
+#include "spotcommands.h"
 #include "synccommands.h"
 #include "theme.h"
 #include "themechoice.h"
@@ -1517,44 +1518,6 @@ int customize(const QStringList &arguments) {
     return 0;
 }
 
-int catalog(const QStringList &arguments) {
-    Command command("catalog", "Write the library, or the books matching a search, as one file: csv for a spreadsheet, "
-                               "bibtex for references.");
-    command.parser.addPositionalArgument("search", "Words to look for, as omabook list takes them.", "[search...]");
-    command.parser.addOption({"format", "csv or bibtex; csv when not given.", "format", "csv"});
-    command.parser.addOption({"output", "Write to this file instead of standard output.", "file"});
-    if (!command.parse(arguments, 0))
-        return 1;
-    QString error;
-    const auto library = command.library(&error);
-    if (!library)
-        return fail(error);
-    const QList<Book> books = library->books(command.parser.positionalArguments().join(' '));
-    const QString format = command.parser.value("format").toLower();
-    QByteArray made = Catalog::make(books, format);
-    if (made.isNull()) {
-        // Not one of Omabook's own: a format a script plugin writes.
-        Settings settings;
-        CommandScripts scripts(&settings, library->root());
-        const QStringList added = scripts.plugins().catalogFormats();
-        if (!added.contains(format))
-            return fail("There is no catalog format " + format + "; use csv or bibtex"
-                        + (added.isEmpty() ? QString() : ", or one a plugin adds: " + added.join(", ")) + ".");
-        made = scripts.plugins().makeCatalog(format, books, &error);
-        if (made.isNull())
-            return fail(error);
-    }
-    if (!command.parser.isSet("output")) {
-        fwrite(made.constData(), 1, made.size(), stdout);
-        return 0;
-    }
-    QSaveFile file(command.parser.value("output"));
-    file.setDirectWriteFallback(false);
-    if (!file.open(QIODevice::WriteOnly) || file.write(made) != made.size() || !file.commit())
-        return fail("The catalog can't be written to " + command.parser.value("output"));
-    return 0;
-}
-
 int ask(const QStringList &arguments) {
     Command command("ask", "Ask the AI a question about a book, with the book's text to go on.");
     command.parser.addPositionalArgument("book", "A book's number in the library, a book file, or \"all\" to ask about the library as a whole.");
@@ -1693,6 +1656,7 @@ constexpr std::array cliCommands{
     CliCommand{"folio"_L1, runFolioCli},
     CliCommand{"bookmarks"_L1, runBookmarksCli},
     CliCommand{"copies"_L1, runCopiesCli},
+    CliCommand{"spots"_L1, runSpotsCli},
     CliCommand{"loans"_L1, runLoansCli},
     CliCommand{"annotations"_L1, runAnnotationsCli},
     CliCommand{"logs"_L1, runLogsCli},
@@ -1735,7 +1699,7 @@ constexpr std::array cliCommands{
     CliCommand{"plugins"_L1, plugins},
     CliCommand{"plugin"_L1, runPluginCli},
     CliCommand{"calibre"_L1, calibre},
-    CliCommand{"catalog"_L1, catalog},
+    CliCommand{"catalog"_L1, runCatalogCli},
     CliCommand{"collections"_L1, Collections::run},
     CliCommand{"customize"_L1, customize},
     CliCommand{"theme"_L1, runThemeCli},

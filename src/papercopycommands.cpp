@@ -69,13 +69,20 @@ constexpr std::array details{std::pair{"isbn"_L1, "Its own ISBN, the edition's: 
                              std::pair{"edition"_L1, R"(Which edition it is, as you would say it: "6th", "Folio Society".)"_L1},
                              std::pair{"year"_L1, "The year this edition is of; 0 for none."_L1},
                              std::pair{"publisher"_L1, "Who published this edition."_L1},
-                             std::pair{"note"_L1, R"(A note of your own on this copy: "signed", "grandfather's".)"_L1}};
+                             std::pair{"note"_L1, R"(A note of your own on this copy: "signed", "grandfather's".)"_L1},
+                             std::pair{"spot"_L1, R"(Where it stands: a spot's path ("Study > Left cabinet > Shelf 2"), the )"
+                                                  R"(end of one that ends no other ("Shelf 2"), or its id; empty for nowhere. )"
+                                                  R"(omabook spots lists them and adds one.)"_L1}};
 
 // What the options say of a copy: each one given, an empty one to take it away. Why not, when the year is none.
 [[nodiscard]] std::expected<CopyOps::Said, QString> saidBy(const QCommandLineParser &parser) {
     const auto given = [&parser](QLatin1StringView name) { return parser.isSet(name) ? std::optional(parser.value(name)) : std::nullopt; };
-    CopyOps::Said said{
-        .isbn = given("isbn"_L1), .edition = given("edition"_L1), .publisher = given("publisher"_L1), .note = given("note"_L1), .year = {}};
+    CopyOps::Said said{.isbn = given("isbn"_L1),
+                       .edition = given("edition"_L1),
+                       .publisher = given("publisher"_L1),
+                       .note = given("note"_L1),
+                       .year = {},
+                       .spot = given("spot"_L1)};
     if (const auto year = given("year"_L1)) {
         const auto number = year->trimmed().isEmpty() ? std::optional<qint64>(0) : Numbers::whole(year->trimmed());
         if (!number || *number > std::numeric_limits<int>::max())
@@ -105,7 +112,7 @@ constexpr std::array details{std::pair{"isbn"_L1, "Its own ISBN, the edition's: 
     return Asked{.what = named ? std::get<1>(*verb) : Asked::What::List, .number = words.last().toLongLong(), .said = *said};
 }
 
-// A copy in a line: its number, what it is called, when it was added, and what else is known of it.
+// A copy in a line: its number, what it is called, when it was added, what else is known of it, and where it stands.
 [[nodiscard]] QString lineOf(const QJsonObject &copy) {
     QStringList known;
     if (const QString isbn = copy.value("isbn"_L1).toString(); !isbn.isEmpty())
@@ -115,6 +122,8 @@ constexpr std::array details{std::pair{"isbn"_L1, "Its own ISBN, the edition's: 
             known << said;
     if (const int year = copy.value("year"_L1).toInt(); year > 0)
         known << QString::number(year);
+    if (const QString spot = copy.value("spot_path"_L1).toString(); !spot.isEmpty())
+        known << u"in "_s + spot;
     const QString day = QDateTime::fromSecsSinceEpoch(copy.value("added"_L1).toInteger()).date().toString(Qt::ISODate);
     return u"%1\t%2\tadded %3\t%4"_s.arg(copy.value("id"_L1).toInteger()).arg(copy.value("name"_L1).toString(), day, known.join(", "_L1));
 }
@@ -148,8 +157,9 @@ int said(const Library &library, const std::expected<PaperCopy, Failure> &copy, 
 int runCopiesCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription("List a book's paper copies, the physical books you have of it, add one, say what sets one apart, "
-                                     "or remove one. A copy can carry its own ISBN, edition, year, publisher and a note, and is called "
-                                     "by the first of its edition and its note it has, else \"Copy 2\" by the order they were added. "
+                                     "or remove one. A copy can carry its own ISBN, edition, year, publisher and a note, and stand in "
+                                     "a spot (omabook spots). It is called by the first it has of its edition, its note and the "
+                                     "name of its spot, else \"Copy 2\" by the order they were added. "
                                      "With set, only what you name changes, and an option given empty takes that away. A book is paper "
                                      "for as long as it has a copy; with its last copy removed it stays in the library, on the wishlist "
                                      "when it has no file either.");
@@ -161,7 +171,7 @@ int runCopiesCli(const QStringList &arguments) {
                       "folder"});
     parser.addOption({"lent", "With remove: remove the copy also when it is lent out. Its loan is kept, open until it is ended."});
     for (const auto &[name, help] : details)
-        parser.addOption({QString(name), QString(help), name == "year"_L1 ? u"year"_s : u"text"_s});
+        parser.addOption({QString(name), QString(help), name == "year"_L1 || name == "spot"_L1 ? QString(name) : u"text"_s});
     parser.addPositionalArgument("book", "The book's number, to list its copies.", "<book> | add <book> | set <copy> | remove <copy>");
     QStringList rest = arguments;
     rest.removeAt(1);

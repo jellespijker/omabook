@@ -82,6 +82,11 @@ enum class Code : std::uint16_t {
     NoSuchCopy,        // {paper copy's number}
     NotAYear,          // {what was given}: of a paper copy's edition (#395)
     CopiesHaveDetails, // {book's number}: "no paper copy" said of a book whose copies carry details of their own
+    // Spots, where paper copies stand (library, #396).
+    NoSuchSpot,    // {what was given for it}
+    WhichSpot,     // {what was given for it, the paths of the spots it names}
+    SpotNeedsName, // {}
+    SpotThere,     // {its path}: every spot a path names is there already
     // Lending paper copies (library, #374).
     NoSuchLoan,        // {what was given for it}: none is called so, or more than one starts so
     NoSuchBorrower,    // {name}

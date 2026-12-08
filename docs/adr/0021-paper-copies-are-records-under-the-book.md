@@ -19,7 +19,7 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
 - **A paper copy is a record of its own under the book** (`PaperCopies`, the table `paper_copies`). The
   book stays the record of the work: title, authors, collections, tags, reading. A copy carries only what
   differs between two physical books of it: its own ISBN, edition, year, publisher and a note (#395),
-  any of which may be left unsaid; its spot comes with its own ticket. A book has any number of copies
+  any of which may be left unsaid; and where it stands, its spot (#396, ADR 0024). A book has any number of copies
   beside any number of files.
 - **There is no edition level** between a book and its copies. Two editions of a work are one book with a
   copy each; a file and a paper copy of different editions are one book; a translation is another book,
@@ -55,7 +55,7 @@ Paper pill, `is:paper`, a merge, a sync) read that one mark.
   latest written winning; one written after the copy was removed elsewhere is news of the copy, as any
   field of it is. The library's format is 52.
 - **One function says what a copy is called** (`PaperCopies::nameOf`), for every front end: its edition,
-  else its note, else its spot once a copy has one (#396), else "Copy 2" by its place among the book's
+  else its note, else the name of its spot (#396), else "Copy 2" by its place among the book's
   copies in the order they were added. Nobody labels copies.
 - **A copy's ISBN finds its book, and pairs nothing.** `BookMatch` (a bare ISBN looked up, a barcode
   scanned) finds a book by the ISBN of one of its copies as by the book's own. It is no entry key of the

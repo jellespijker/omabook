@@ -3681,7 +3681,6 @@
   "Publisher of this edition": "Éditeur de cette édition",
   "Remove This Copy": "Retirer cet exemplaire",
   "The paper copies of book %1 have details of their own, so they are not removed all at once. Remove each by itself.": "Les exemplaires papier du livre %1 ont des détails qui leur sont propres ; ils ne sont donc pas retirés tous à la fois. Retirez-les un par un.",
-  "What sets this copy apart from another of the same book. Leave empty what you don't know: the copy is called by its edition, or else its note.": "Ce qui distingue cet exemplaire d’un autre du même livre. Laissez vide ce que vous ignorez : l’exemplaire est désigné par son édition, ou sinon par sa note.",
   "Year of this edition": "Année de cette édition",
   "“%1” is not a year.": "« %1 » n’est pas une année.",
   "%1 is not coming back": "%1 ne reviendra pas",
@@ -3856,5 +3855,17 @@
   "Where: a folder in %1, or sftp:, rest:, s3:, b2:, azure:, rclone: or hub:": "Où : un dossier de %1, ou sftp:, rest:, s3:, b2:, azure:, rclone: ou hub:",
   "Work on These": "Travailler sur celles-ci",
   "Work…": "Travail…",
-  "{library.hubs} now sets up a hub's AI, libraries, background work and backups from this computer, with no shell on the hub. Work that keeps failing stops, and the shelf says why and what to do.": "{library.hubs} règle maintenant l'IA, les bibliothèques, le travail en arrière-plan et les sauvegardes d'un hub depuis cet ordinateur, sans shell sur le hub. Le travail qui échoue sans cesse s'arrête, et l'étagère dit pourquoi et quoi faire."
+  "{library.hubs} now sets up a hub's AI, libraries, background work and backups from this computer, with no shell on the hub. Work that keeps failing stops, and the shelf says why and what to do.": "{library.hubs} règle maintenant l'IA, les bibliothèques, le travail en arrière-plan et les sauvegardes d'un hub depuis cet ordinateur, sans shell sur le hub. Le travail qui échoue sans cesse s'arrête, et l'étagère dit pourquoi et quoi faire.",
+  "A spot needs a name.": "Un emplacement a besoin d’un nom.",
+  "Add Spot": "Ajouter un emplacement",
+  "In no spot": "Dans aucun emplacement",
+  "More than one spot is called “%1”: %2. Say which by more of its path.": "Plus d’un emplacement s’appelle « %1 » : %2. Précisez lequel avec une plus grande partie de son chemin.",
+  "New spot (Study > Left cabinet)": "Nouvel emplacement (Bureau > Armoire de gauche)",
+  "New spot in %1": "Nouvel emplacement dans %1",
+  "Put a paper copy in a spot of your own, such as Study › Left cabinet: spots nest as deep as you like. Choose or add one when you change a copy in a book's details, which then say where each copy stands.": "Rangez un exemplaire papier dans un emplacement à vous, comme Bureau › Armoire de gauche : les emplacements s’imbriquent aussi profondément que vous le voulez. Choisissez-en ou ajoutez-en un quand vous modifiez un exemplaire dans les détails d’un livre, qui disent alors où se trouve chaque exemplaire.",
+  "There is a spot %1 already.": "Il y a déjà un emplacement %1.",
+  "There is no spot “%1”.": "Il n’y a pas d’emplacement « %1 ».",
+  "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.": "Ce qui distingue cet exemplaire d’un autre du même livre, et où il se trouve. Laissez vide ce que vous ignorez : l’exemplaire est désigné par son édition, ou sinon par sa note, ou sinon par son emplacement.",
+  "Where each paper copy stands": "Où se trouve chaque exemplaire papier",
+  "Where it stands": "Où il se trouve"
 }

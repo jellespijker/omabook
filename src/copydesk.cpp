@@ -12,6 +12,7 @@
 #include "library.h"
 #include "numberoptions.h"
 #include "papercopies.h"
+#include "spots.h"
 
 using namespace Qt::StringLiterals;
 
@@ -54,9 +55,12 @@ QVariantList CopyDesk::of(qint64 bookId) const {
     QVariantList copies;
     if (library == nullptr)
         return copies;
+    const SpotTree spots(*library);
     for (const QJsonValue described : CopyOps::of(*library, bookId)) {
         QVariantMap copy = described.toObject().toVariantMap();
         copy.insert(u"about"_s, aboutOf(described.toObject()));
+        // The spot it stands in, which the dialog offers: the one it was put in, or the nearest above that one still there.
+        copy.insert(u"spot"_s, spots.standing(copy.value(u"spot"_s).toString()));
         copies << copy;
     }
     return copies;
@@ -89,6 +93,27 @@ QString CopyDesk::change(qint64 copyId, const QVariantMap &details) {
         return changed.error().text();
     emit wrote();
     return {};
+}
+
+QVariantList CopyDesk::spots() const {
+    const Library *const library = m_library();
+    QVariantList spots;
+    if (library == nullptr)
+        return spots;
+    const SpotTree tree(*library);
+    for (const Spot &spot : tree.all())
+        spots << QVariantMap{{u"id"_s, spot.id}, {u"path"_s, tree.pathText(spot.id)}};
+    return spots;
+}
+
+QVariantMap CopyDesk::addSpot(const QString &path, const QString &in) {
+    const Library *const library = m_library();
+    if (library == nullptr)
+        return {};
+    const auto added = Spots::add(*library, path, in);
+    if (!added)
+        return {{u"problem"_s, added.error().text()}};
+    return {{u"id"_s, added->id}};
 }
 
 QString CopyDesk::remove(qint64 copyId) {

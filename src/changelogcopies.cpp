@@ -25,16 +25,6 @@ namespace {
 
 constexpr auto entity = "copy"_L1;
 
-// Whether the log says it is removed: a removal later than anything else said of it (SpaceReducer::isRemoved).
-[[nodiscard]] bool isRemoved(const ChangeLogFields::Map &existing) {
-    const auto removed = existing.constFind(u"removed"_s);
-    if (removed == existing.cend() || removed->value != "1"_L1)
-        return false;
-    return std::ranges::all_of(existing, [&removed](const ChangeLogFields::Logged &field) {
-        return std::tie(field.hlc, field.device) <= std::tie(removed->hlc, removed->device);
-    });
-}
-
 // The ids that are one book, read from the log when one is first asked about: seldom, and then once for a write.
 class SameBooks {
 public:
@@ -83,7 +73,7 @@ void tombstone(const Library &library, const QString &gid) {
     if (gid.isEmpty())
         return;
     const ChangeLogFields::Map existing = ChangeLogFields::logged(library, QString(entity), gid);
-    if (existing.isEmpty() || isRemoved(existing))
+    if (existing.isEmpty() || ChangeLogFields::saysRemoved(existing))
         return;
     ChangeLog::append(library, {Spaces::personalSpace(library), QString(entity), gid, u"removed"_s, u"1"_s, Spaces::tickHlc(library)});
 }
@@ -95,7 +85,8 @@ QList<std::pair<QString, QString>> ChangeLogCopies::detailFields(const CopyDetai
             {u"edition"_s, details.edition},
             {u"year"_s, details.year > 0 ? QString::number(details.year) : QString()},
             {u"publisher"_s, details.publisher},
-            {u"note"_s, details.note}};
+            {u"note"_s, details.note},
+            {u"spot"_s, details.spot}};
 }
 
 void ChangeLogCopies::setDetail(CopyDetails &details, const QString &field, const QString &value) {
@@ -109,6 +100,8 @@ void ChangeLogCopies::setDetail(CopyDetails &details, const QString &field, cons
         details.publisher = value;
     else if (field == "note"_L1)
         details.note = value;
+    else if (field == "spot"_L1)
+        details.spot = value;
 }
 
 void ChangeLogCopies::syncToLog(const Library &library, bool baseline) {
@@ -145,7 +138,7 @@ ChangeLogCopies::Of ChangeLogCopies::of(const Library &library, qint64 book) {
     for (const QString &gid : std::as_const(named)) {
         const ChangeLogFields::Map existing = ChangeLogFields::logged(library, QString(entity), gid);
         // Still of this book, as the latest word of it says, and not removed.
-        if (existing.value(u"book"_s).value != bookGid || isRemoved(existing))
+        if (existing.value(u"book"_s).value != bookGid || ChangeLogFields::saysRemoved(existing))
             continue;
         PaperCopies::Said copy{.id = gid, .book = book, .added = existing.value(u"added"_s).value.toLongLong(), .details = {}};
         for (auto field = existing.cbegin(); field != existing.cend(); ++field)

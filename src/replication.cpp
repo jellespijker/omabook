@@ -48,10 +48,10 @@ enum class Use : std::uint8_t { Taking, Sending };
 // What travels of one's own spaces, the personal one and a story's world,
 // whatever field it is: the general graph, the reading log, the spaces
 // followed, the bookmarks and highlights, the year's goal, the books plugins
-// keep private, the paper copies and their loans (#374), and the scans and
-// their findings (#401).
+// keep private, the paper copies and their loans (#374), the scans and
+// their findings (#401), and the spots the copies stand in (#396).
 constexpr std::array ownEntities{"node"_L1, "fact"_L1,    "edge"_L1, "reading_log"_L1, "subscription"_L1, "annotation"_L1,
-                                 "goal"_L1, "private"_L1, "copy"_L1, "loan"_L1,        "scan"_L1,         "finding"_L1};
+                                 "goal"_L1, "private"_L1, "copy"_L1, "loan"_L1,        "scan"_L1,         "finding"_L1, "spot"_L1};
 
 [[nodiscard]] bool ofOwnSpaces(const QString &entity) {
     return std::ranges::any_of(ownEntities, [&entity](QLatin1StringView own) { return entity == own; });

@@ -53,6 +53,30 @@ ChangeLogFields::Map ChangeLogFields::logged(const Library &library, const QStri
     return map;
 }
 
+QMap<QString, ChangeLogFields::Map> ChangeLogFields::latestOf(const Library &library, const QString &entity) {
+    QMap<QString, Map> things;
+    for (QSqlQuery query = ChangeLog::query(library,
+                                            u"SELECT i.name, o.field, o.value, o.hlc, d.name FROM live_ops AS o "
+                                            "JOIN log_ids AS d ON d.id = o.device JOIN log_ids AS i ON i.id = o.id "
+                                            "WHERE o.entity = ? ORDER BY o.hlc, d.name, o.value"_s,
+                                            {entity});
+         query.next();) {
+        Logged &latest = things[query.value(0).toString()][query.value(1).toString()];
+        latest.hlc = query.value(3).toLongLong();
+        latest.device = query.value(4).toString();
+        latest.value = query.value(2).toString();
+    }
+    return things;
+}
+
+bool ChangeLogFields::saysRemoved(const Map &fields) {
+    const auto removed = fields.constFind(u"removed"_s);
+    if (removed == fields.cend() || removed->value != "1"_L1)
+        return false;
+    return std::ranges::all_of(
+        fields, [&removed](const Logged &field) { return std::tie(field.hlc, field.device) <= std::tie(removed->hlc, removed->device); });
+}
+
 namespace {
 
 // The stamp of a value new on this device: the row's own time, unless that is

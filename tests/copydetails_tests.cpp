@@ -79,8 +79,8 @@ private slots:
     // A copy is called by the first thing that sets it apart: its edition,
     // else its note, else its place among the book's copies in the order they
     // were added. Its ISBN, year and publisher name nothing. Where it stands
-    // comes between the note and the place once a copy stands somewhere
-    // (#396): until then a copy says nothing of a spot.
+    // comes between the note and the place (#396, the spots' suite); a copy
+    // put in no spot stands nowhere.
     void aCopyIsCalledByWhatSetsItApart() {
         const Machine machine;
         Server server(machine);
@@ -89,7 +89,7 @@ private slots:
         QCOMPARE(server.data("copy_add", {{"book", book}, {"note", "grandfather's"}}).value("name").toString(), "grandfather's");
         const QJsonObject plain = server.data("copy_add", {{"book", book}, {"isbn", isbn}, {"year", 1974}, {"publisher", "Harper"}});
         QCOMPARE(plain.value("name").toString(), "Copy 3");
-        QVERIFY2(!plain.contains("spot"), "a copy stands nowhere yet: its spot is #396's, between its note and its place");
+        QCOMPARE(plain.value("spot").toString(), QString());
         QStringList names;
         for (const QJsonObject &copy : copiesOf(server, book))
             names << copy.value("name").toString();

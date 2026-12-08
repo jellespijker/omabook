@@ -28,14 +28,16 @@ constexpr std::array ownBookFields{"path"_L1, "formats"_L1};
 // general graph and a story's world, the bookmarks and highlights, the
 // spaces followed, what a published or shared space says of itself, and
 // the year's reading goal (#68), the books plugins keep private (#127), and
-// the loans of one's paper copies (#374).
-constexpr std::array entities{"collection"_L1, "node"_L1,  "fact"_L1,   "edge"_L1,  "reading_log"_L1, "subscription"_L1, "annotation"_L1,
-                              "world"_L1,      "space"_L1, "member"_L1, "owner"_L1, "goal"_L1,        "private"_L1,      "loan"_L1};
+// the loans of one's paper copies (#374), and the spots they stand in (#396).
+constexpr std::array entities{"collection"_L1, "node"_L1,   "fact"_L1,  "edge"_L1,  "reading_log"_L1, "subscription"_L1, "annotation"_L1,
+                              "world"_L1,      "space"_L1,  "member"_L1, "owner"_L1, "goal"_L1,        "private"_L1,      "loan"_L1,
+                              "spot"_L1};
 
 // What is said of a paper copy (#394): the book it is of, when it was added,
-// that it was removed, and what sets it apart (#395). A field a later Omabook
-// says of one (where it stands) is kept until this one knows it, as a book's is.
-constexpr std::array copyFields{"book"_L1, "added"_L1, "removed"_L1, "isbn"_L1, "edition"_L1, "year"_L1, "publisher"_L1, "note"_L1};
+// that it was removed, what sets it apart (#395) and where it stands (#396). A
+// field a later Omabook says of one is kept until this one knows it, as a book's is.
+constexpr std::array copyFields{"book"_L1,    "added"_L1, "removed"_L1, "isbn"_L1, "edition"_L1,
+                                "year"_L1,    "publisher"_L1, "note"_L1, "spot"_L1};
 
 // What is said of a scan and of one of its findings (#401, ChangeLogScans). A
 // field a later Omabook says of them (the spot of a photo, say) is kept until

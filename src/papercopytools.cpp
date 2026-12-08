@@ -1,6 +1,6 @@
 #include "mcp.h"
 
-// The tools of a book's paper copies (#393) and of what each carries (#395):
+// The tools of a book's paper copies (#393), of what each carries (#395) and where it stands (#396):
 // each names the command (papercopycommands), which does the work and prints JSON.
 
 namespace {
@@ -15,7 +15,7 @@ using namespace Qt::StringLiterals;
 // What a tool says of a copy, as the command's options: each one named, an empty one too.
 [[nodiscard]] QStringList details(const QJsonObject &arguments) {
     QStringList options;
-    for (const QLatin1StringView name : {"isbn"_L1, "edition"_L1, "publisher"_L1, "note"_L1})
+    for (const QLatin1StringView name : {"isbn"_L1, "edition"_L1, "publisher"_L1, "note"_L1, "spot"_L1})
         if (arguments.contains(name))
             options << u"--%1=%2"_s.arg(name, arguments.value(name).toString());
     if (arguments.contains("year"_L1))
@@ -32,6 +32,8 @@ using namespace Qt::StringLiterals;
     properties.insert("year"_L1, integer("The year this edition is of; 0 for none."));
     properties.insert("publisher"_L1, string("Who published this edition."));
     properties.insert("note"_L1, string(R"(The user's own note on this copy: "signed", "grandfather's".)"));
+    properties.insert("spot"_L1, string("Where it stands: a spot's id or path as spots_list gives it, or the end of a path that ends "
+                                        "no other (\"Shelf 2\"); empty for nowhere. spot_add adds one."));
     made.insert("properties"_L1, properties);
     return made;
 }
@@ -41,8 +43,9 @@ const bool registered = [] {
     registerTool({"copies_list", "List a book's paper copies",
                   "The paper copies of a book: the physical books the user has of it, each with its number, when it was added, "
                   "what sets it apart (\"isbn\", \"edition\", \"year\", \"publisher\", \"note\"; empty or 0 where nothing was "
-                  "said) and its \"name\": what to call it, which is its edition, else its note, else \"Copy 2\" by the order "
-                  "the copies were added. A book has any number of them beside any number of files, and is paper (\"held\" is "
+                  "said), where it stands (\"spot\", its spot's id, and \"spot_path\", as \"Study › Left cabinet › Shelf "
+                  "2\"; empty for nowhere said) and its \"name\": what to call it, which is its edition, else its note, else "
+                  "the name of its spot, else \"Copy 2\" by the order the copies were added. A book has any number of them beside any number of files, and is paper (\"held\" is "
                   "\"paper\" or \"both\", is:paper finds it) for as long as it has one.",
                   schema({{"book", integer("The book's number.", 1)}}, {"book"}), ReadOnly,
                   [](const QJsonObject &arguments) { return command({u"copies"_s, numbered(arguments, "book"_L1)}); }});
@@ -54,9 +57,10 @@ const bool registered = [] {
                       return command(QStringList{u"copies"_s, u"add"_s, numbered(arguments, "book"_L1)} + details(arguments));
                   }});
     registerTool({"copy_set", "Say what sets a paper copy apart",
-                  "Changes a paper copy's own ISBN, edition, year, publisher or note, by the number copies_list gives it. Only "
+                  "Changes a paper copy's own ISBN, edition, year, publisher or note, or where it stands, by the number "
+                  "copies_list gives it. Only "
                   "what is given changes; an empty text, or a year of 0, takes that away. Answers the copy as it is now, with "
-                  "its \"name\". What is no ISBN is refused.",
+                  "its \"name\". What is no ISBN is refused, and so is a spot that is none or that names more than one.",
                   withDetails(schema({{"copy", integer("The copy's number.", 1)}}, {"copy"})), Changes, [](const QJsonObject &arguments) {
                       return command(QStringList{u"copies"_s, u"set"_s, numbered(arguments, "copy"_L1)} + details(arguments));
                   }});
