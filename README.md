@@ -372,6 +372,18 @@ Omabook always looks like Omarchy, with or without it. Its colors come from one 
 
 In the picker the arrow keys show each theme on the whole window as you reach it; `Enter` keeps it and `Esc` puts back what there was. Per color, the colors in `style.json` win over the theme, the theme over Tokyo Night, so a theme that lacks a color still has one. The theme's `muted` is made readable when it is too faint for text (Omarchy's themes use it for borders): it is moved towards the foreground until it reaches 4.5:1. `omabook theme import <name>` turns a saved Aether blueprint (`~/.config/aether/blueprints/<name>.json`) into a theme of your own. Choosing a theme changes Omabook only; `omarchy theme set` changes the desktop. `omabook info --json` and `omabook theme show` say which theme is in use and why.
 
+## Phones and e-readers
+
+The library goes with you to a phone, a tablet or an e-reader, and what you read there comes back.
+
+- **A catalog for reading apps.** Omabook serves the library as an OPDS catalog, which KOReader, Librera, Moon+ Reader and most other reading apps can browse and download from: every book, the ones you are reading, the ones added last, each collection, and a search. Books a plugin keeps private are never in it. `Shift+D` (*Phones and e-readers*, also in the settings) says whether it is served, by whom and where: this computer only, the home network, or the tailnet. Scan its QR code with the phone, or copy the address, the user name and the password.
+- **Served with the window closed.** A switch in the same panel sets up a service of your own (`omabook-serve.service`, no administrator needed) that serves from the moment you log in, and the window leaves serving to it. `omabook serve` does the same in a terminal, on port 6622 unless you name another.
+- **From the hub, with no computer awake.** A [hub](#the-hub-in-a-container-a-nas-a-raspberry-pi) serves its library to phones and e-readers itself, set up from any of your computers under *Phones…* in the Hubs panel.
+- **Your place, both ways.** KOReader's progress sync is served beside the catalog (`omabook koreader serve-as <name>`, then `omabook serve --koreader`): set KOReader's sync to Omabook's address, and the page you reach on the e-reader becomes the book's place in the library, and the other way round, so the catch-up, who is who and the graph go as far as you read there. A sync server you already use works too: `omabook koreader login <server> <name>` and `omabook koreader sync`.
+- **Sending a book.** `omabook send <id>` copies a book onto the e-reader mounted over USB, in a format it reads: an EPUB for a Kobo or a PocketBook, a Kindle's own format for a Kindle, converted with Calibre first when the book has none, and the new format is kept with the book. `--kindle` mails it to a Kindle's Send-to-Kindle address instead, through your own mail server.
+- **Taking back.** `omabook device take <folder>` (the MCP tool `device_take`) brings back from the e-reader mounted there what you did in KOReader, in a Kobo's own reader or on a Kindle: its highlights, notes and bookmarks, on their passages, the place each book was read to when it is later than the library's, and a book finished there marked read. A book is found by its file, or else by its title and authors; each highlight comes once, one you removed since doesn't come back, and the books on the e-reader that aren't in the library are named. `--dry-run` says what would come. In the window, **Bring Back** in Phones and e-readers does the same.
+- **Other catalogs.** `omabook opds <address>` browses any OPDS catalog, such as Standard Ebooks', and `--add <number>` adds a book from it.
+
 ## Several computers
 
 Each computer keeps its own whole library. A sync brings two of them in step over ssh, so anything ssh reaches works, and with [Tailscale](https://tailscale.com) that is every computer you own, by name, from anywhere:
@@ -967,7 +979,8 @@ For whoever changes the format: add a step to the list in `Library::open` (never
 ## Known limits
 
 - Books with DRM can't be opened; Omabook says so rather than failing blankly.
-- Sending books to an e-reader is not there yet. Details are written back into EPUBs only (`omabook embed`), not into PDFs, comics or other formats.
+- Details are written back into EPUBs only (`omabook embed`), not into PDFs, comics or other formats.
+- Taking back from a Kindle brings its highlights and notes only: its clippings hold no place a book can be opened at, and a bookmark there holds no words. Their dates are read when the Kindle is set to English.
 - A sync carries books, reading places, collections, the graph and bookmarks, not the AI's notes or a book's own reading format.
 - A line's length in characters is counted from the widths of the font's lowercase letters, weighted as often as each is met in English; in a script whose letters run wider or narrower (Chinese, Japanese, Korean) a line holds fewer or more characters than the measure says.
 - Pages are cut by Omabook, from the lines Qt's text layout gives, so a paragraph's first or last line is never left alone on a page and a heading goes over with what follows it; a page can come out a line or two short for that. A picture taller than a page is cut across pages.
