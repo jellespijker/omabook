@@ -19,7 +19,7 @@ AppPopup {
     objectName: "hubs"
     widest: 680
 
-    // What is shown: "list", "computers", "phones" or "ai" (of `chosen`, a host), or "link".
+    // What is shown: "list", "computers", "phones", "ai", "libraries", "work" or "backups" (of `chosen`, a host), or "link".
     property string page: "list"
     property string chosen: ""
     // The hub in the list the keys act on.
@@ -48,6 +48,14 @@ AppPopup {
             phones.begin()
         else if (which === "ai")
             aiPage.begin()
+        else if (which === "libraries")
+            librariesPage.begin()
+        else if (which === "work")
+            workPage.begin()
+        else if (which === "backups")
+            backupsPage.begin()
+        if (which !== "backups")
+            hubsDesk.forgetRecoveryKey()
         if (which !== "link")
             keyboard.forceActiveFocus()
     }
@@ -87,6 +95,7 @@ AppPopup {
     closePolicy: Popup.CloseOnPressOutside
     onAboutToShow: {
         page = "list"
+        hubsDesk.forgetRecoveryKey()
         at = 0
         unlinking = ""
         forgetting = ""
@@ -95,6 +104,8 @@ AppPopup {
         hubsDesk.refresh()
     }
     onOpened: keyboard.forceActiveFocus()
+    // A recovery key shown is not kept past the panel (#329).
+    onClosed: hubsDesk.forgetRecoveryKey()
 
     DialogBody {
         id: keyboard
@@ -106,7 +117,7 @@ AppPopup {
             const entered = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
             let taken = true
             if (event.key === Qt.Key_Escape) dialog.back()
-            else if (dialog.page === "link" || dialog.page === "phones" || dialog.page === "ai") taken = false
+            else if (["link", "phones", "ai", "libraries", "work", "backups"].indexOf(dialog.page) >= 0) taken = false
             else if (asking && entered) dialog.sure()
             else if (dialog.page === "computers") taken = computers.key(event)
             else if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && plain)) dialog.pick(dialog.at + 1)
@@ -120,6 +131,9 @@ AppPopup {
                 hubsDesk.cancelWork(dialog.picked.host)
             else if (event.key === Qt.Key_I && plain && dialog.picked && dialog.picked.state === "reachable" && dialog.picked.ai)
                 dialog.show("ai", dialog.picked.host)
+            else if ((event.key === Qt.Key_L || event.key === Qt.Key_W || event.key === Qt.Key_B) && plain && dialog.picked
+                     && dialog.picked.state === "reachable" && dialog.picked.libraryList)
+                dialog.show(event.key === Qt.Key_L ? "libraries" : event.key === Qt.Key_W ? "work" : "backups", dialog.picked.host)
             else if (event.key === Qt.Key_T && plain && dialog.idle && dialog.picked && dialog.picked.work
                      && (dialog.picked.work.stopped || dialog.picked.work.given_up))
                 hubsDesk.retryWork(dialog.picked.host)
@@ -149,6 +163,9 @@ AppPopup {
                     : dialog.page === "computers" ? qsTr("The computers linked to %1").arg(dialog.chosen)
                     : dialog.page === "phones" ? qsTr("Phones and e-readers through %1").arg(dialog.chosen)
                     : dialog.page === "ai" ? qsTr("The AI %1 works with").arg(dialog.chosen)
+                    : dialog.page === "libraries" ? qsTr("The libraries %1 keeps").arg(dialog.chosen)
+                    : dialog.page === "work" ? qsTr("What %1 works on").arg(dialog.chosen)
+                    : dialog.page === "backups" ? qsTr("The backups of %1").arg(dialog.chosen)
                     : qsTr("Hubs")
                 font.pixelSize: 16
                 font.bold: true
@@ -166,6 +183,11 @@ AppPopup {
                 : hubsDesk.doing === "preview" ? qsTr("Seeing what a sync with %1 would do…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "ai" ? qsTr("Setting the AI on %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "aitest" ? qsTr("%1 is testing its AI…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "libraries" ? qsTr("Setting the libraries on %1…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "worksetup" ? qsTr("Setting what %1 works on…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "backups" ? qsTr("Setting the backups on %1…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "snapshots" ? qsTr("Looking through the snapshots on %1…").arg(hubsDesk.doingHost)
+                : hubsDesk.doing === "restore" ? qsTr("Putting the book back on %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "retry" ? qsTr("Asking %1 to try its work again…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "cancel" ? qsTr("Stopping the work under way on %1…").arg(hubsDesk.doingHost)
                 : hubsDesk.doing === "auto" ? qsTr("Syncing with %1 by itself…").arg(hubsDesk.doingHost)
@@ -255,6 +277,7 @@ AppPopup {
                 onComputersWanted: dialog.show("computers", modelData.host)
                 onPhonesWanted: dialog.show("phones", modelData.host)
                 onAiWanted: dialog.show("ai", modelData.host)
+                onSetupWanted: (page) => dialog.show(page, modelData.host)
                 onSyncWanted: (dryRun) => hubsDesk.syncNow(modelData.host, dryRun)
                 onUnlinkWanted: dialog.unlinking = modelData.host
                 onUnlinkLeft: dialog.unlinking = ""
@@ -299,6 +322,30 @@ AppPopup {
             id: aiPage
             Layout.fillWidth: true
             visible: dialog.page === "ai"
+            hub: dialog.current
+            busy: !dialog.idle
+        }
+
+        HubLibrariesPage {
+            id: librariesPage
+            Layout.fillWidth: true
+            visible: dialog.page === "libraries"
+            hub: dialog.current
+            busy: !dialog.idle
+        }
+
+        HubWorkPage {
+            id: workPage
+            Layout.fillWidth: true
+            visible: dialog.page === "work"
+            hub: dialog.current
+            busy: !dialog.idle
+        }
+
+        HubBackupsPage {
+            id: backupsPage
+            Layout.fillWidth: true
+            visible: dialog.page === "backups"
             hub: dialog.current
             busy: !dialog.idle
         }

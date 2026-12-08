@@ -94,7 +94,7 @@ inline const char *const found =
 struct Hub {
     QTemporaryDir dir;
     FakeServer server;
-    HubKeeper keeper{dir.filePath(u"libraries"_s)};
+    HubKeeper keeper{dir.filePath(u"libraries"_s), dir.filePath(u"state/libraries-aside.json"_s)};
     HubRequests requests = HubRequests::usual();
     HubSync sync{dir.filePath(u"scratch"_s)};
     HubComputers computers{dir.filePath(u"state"_s), dir.filePath(u"home/.ssh/authorized_keys"_s), {u"/usr/bin/omabook"_s}};

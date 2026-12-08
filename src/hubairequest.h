@@ -8,7 +8,7 @@
 
 #include "failure.h"
 
-// What a computer may change of its hub's AI (#329, ADR 0021), and the checks
+// What a computer may change of its hub's AI (#329, ADR 0023), and the checks
 // it is held to before anything is touched. The request is typed: only these
 // fields, each of its type, and nothing that names a program, a command or a
 // path on the hub.

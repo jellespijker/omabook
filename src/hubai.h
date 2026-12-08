@@ -10,12 +10,13 @@
 #include "failure.h"
 
 class CapabilityTest;
+class HubChanges;
 class HubRequests;
 class SecretStore;
 class Settings;
 struct HubAiChoice;
 
-// The hub's AI, as its owner's computers see and set it (#329, ADR 0021), in
+// The hub's AI, as its owner's computers see and set it (#329, ADR 0023), in
 // the hub's own settings (HubPlace::settings) and secrets, and nowhere else.
 // Asked over the daemon's socket, and through a computer's session:
 //   {"request": "ai"}: how it stands: {"provider", "address", "model", "hosted" (allowed), "key" (whether one is
@@ -45,9 +46,6 @@ public:
         std::function<void()> changed;  // and once it is: the work goes on by it
     };
 
-    // How many changes the record keeps.
-    static constexpr qsizetype kept = 100;
-
     explicit HubAi(Parts parts);
     ~HubAi();
     HubAi(const HubAi &) = delete;
@@ -62,8 +60,7 @@ public:
     void addTo(HubRequests &requests);
 
 private:
-    [[nodiscard]] QString changesFile() const;
-    [[nodiscard]] QJsonArray changes() const;
+    [[nodiscard]] HubChanges changes() const;
     [[nodiscard]] std::expected<void, Failure> record(const HubAiChoice &choice, const QString &computer) const;
     [[nodiscard]] QJsonObject tested() const;
 

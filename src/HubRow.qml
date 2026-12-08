@@ -27,6 +27,8 @@ Rectangle {
     signal retryWanted()
     signal phonesWanted()
     signal aiWanted()
+    // Its libraries, background work or backups, set from here (#329): "libraries", "work" or "backups".
+    signal setupWanted(string page)
 
     readonly property var hub: modelData
     readonly property var libraries: hub.libraries || []
@@ -142,8 +144,9 @@ Rectangle {
             }
             Detail {
                 objectName: "hubAiTooOld"
-                visible: row.hub.state === "reachable" && row.hub.ai === undefined
-                text: qsTr("Its AI can't be set from this computer: update Omabook on the hub.")
+                visible: row.hub.state === "reachable" && (row.hub.ai === undefined || row.hub.libraryList === undefined)
+                text: row.hub.ai === undefined ? qsTr("Its AI can't be set from this computer: update Omabook on the hub.")
+                    : qsTr("Its libraries, work and backups can't be set from this computer: update Omabook on the hub.")
             }
             Repeater {
                 model: row.hub.state === "reachable" ? row.warnings : []
@@ -230,6 +233,24 @@ Rectangle {
                     enabled: !row.busy
                     text: qsTr("Preview")
                     onClicked: row.syncWanted(true)
+                }
+                AppButton {
+                    objectName: "hubShowLibraries"
+                    visible: !row.unlinking && row.hub.state === "reachable" && row.hub.libraryList !== undefined
+                    text: qsTr("Libraries…")
+                    onClicked: row.setupWanted("libraries")
+                }
+                AppButton {
+                    objectName: "hubShowWork"
+                    visible: !row.unlinking && row.hub.state === "reachable" && row.hub.work !== undefined && row.hub.work.choice !== undefined
+                    text: qsTr("Work…")
+                    onClicked: row.setupWanted("work")
+                }
+                AppButton {
+                    objectName: "hubShowBackups"
+                    visible: !row.unlinking && row.hub.state === "reachable" && row.hub.backups !== undefined
+                    text: qsTr("Backups…")
+                    onClicked: row.setupWanted("backups")
                 }
                 AppButton {
                     objectName: "hubShowPhones"

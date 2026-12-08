@@ -4,7 +4,7 @@
 
 #include <QJsonObject>
 
-#include "hubaiclient.h"
+#include "hubclient.h"
 #include "hubdesk.h"
 #include "hubstanding.h"
 
@@ -12,7 +12,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-[[nodiscard]] HubAiClient::Ask asking(const HubDesk::Hubs &hubs, const QString &host) {
+[[nodiscard]] HubClient::Ask asking(const HubDesk::Hubs &hubs, const QString &host) {
     return [&hubs, host](const QJsonObject &request) { return hubs.ask(host, request); };
 }
 
@@ -23,11 +23,11 @@ void HubDesk::setAi(const QString &host, const QVariantMap &choice) {
     request.insert("request"_L1, u"ai-set"_s);
     request.insert("capability"_L1, u"quick"_s);
     work(u"ai"_s, host, [this, hubs = m_hubs.get(), host, request] {
-        const HubAiClient::Ask ask = asking(*hubs, host);
+        const HubClient::Ask ask = asking(*hubs, host);
         // "ai" first: a hub from before is told as such, and is never sent a key.
-        auto set = HubAiClient::asked(host, ask, {{"request", "ai"}});
+        auto set = HubClient::asked(host, ask, {{"request", "ai"}});
         if (set)
-            set = HubAiClient::asked(host, ask, request);
+            set = HubClient::asked(host, ask, request);
         const bool applied = set && set->value("applied"_L1).toBool();
         Outcome outcome{.said = set ? QString() : set.error().text(),
                         .failed = !set,
@@ -51,7 +51,7 @@ void HubDesk::setAi(const QString &host, const QVariantMap &choice) {
 
 void HubDesk::testAi(const QString &host, bool hostedOnce) {
     work(u"aitest"_s, host, [hubs = m_hubs.get(), host, hostedOnce] {
-        const auto tested = HubAiClient::test(host, asking(*hubs, host), hostedOnce, std::chrono::milliseconds(300));
+        const auto tested = HubClient::testAi(host, asking(*hubs, host), hostedOnce, std::chrono::milliseconds(300));
         Outcome outcome{.said = tested ? QString() : tested.error().text(),
                         .failed = !tested,
                         .states = {},

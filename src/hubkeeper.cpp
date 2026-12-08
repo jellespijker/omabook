@@ -1,7 +1,11 @@
 #include "hubkeeper.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
 #include <QScopeGuard>
 #include <algorithm>
 #include <array>
@@ -60,7 +64,22 @@ QString HubKeeper::momentName(Moment moment) {
     return QString::fromLatin1(names.at(static_cast<std::size_t>(moment)));
 }
 
-HubKeeper::HubKeeper(QString folder) : m_folder(std::move(folder)) {}
+namespace {
+
+// The names in a file of names, a JSON array; none where there is no file.
+[[nodiscard]] QStringList namesIn(const QString &file) {
+    QFile read(file);
+    QStringList names;
+    if (read.open(QIODevice::ReadOnly))
+        for (const auto &name : QJsonDocument::fromJson(read.readAll()).array())
+            names << name.toString();
+    names.sort();
+    return names;
+}
+
+} // namespace
+
+HubKeeper::HubKeeper(QString folder, QString aside) : m_folder(std::move(folder)), m_asideFile(std::move(aside)) {}
 
 HubKeeper::~HubKeeper() = default;
 
@@ -68,6 +87,18 @@ std::expected<void, Failure> HubKeeper::open() {
     const Turn turn(*this);
     if (!turn.had())
         return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    const QStringList aside = namesIn(m_asideFile);
+    for (const QString &name : QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        if (aside.contains(name) || !QFileInfo::exists(Library::databaseIn(QDir(m_folder).filePath(name))))
+            continue;
+        if (const auto adopted = adopt(name); !adopted)
+            return adopted;
+    }
+    return {};
+}
+
+std::expected<void, Failure> HubKeeper::adopt(const QString &name) {
+    const QString root = QDir(m_folder).filePath(name);
     // A library in an older format is brought up to date as it opens: a
     // write that changes much, so what comes before such a write comes first,
     // and refusing it leaves the library as it was, and the hub unopened (#208).
@@ -78,24 +109,19 @@ std::expected<void, Failure> HubKeeper::open() {
         return QString();
     });
     const auto restore = qScopeGuard([&previous] { LibraryMigrations::beforeUpgrading(previous); });
-    const QDir folder(m_folder);
-    for (const QString &name : folder.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QString root = folder.filePath(name);
-        if (!QFileInfo::exists(Library::databaseIn(root)))
-            continue;
-        auto hold = LibraryHold::take(root);
-        if (!hold)
-            return std::unexpected(hold.error());
-        auto library = std::make_unique<Library>(root);
-        library->onBringingUpToDate([](const QString &said) { qCInfo(lcHub).noquote() << said; });
-        QString error;
-        if (!library->open(&error)) {
-            qCWarning(lcHub).noquote() << "The library in" << root << "can't be kept:" << error;
-            return std::unexpected(Failure::said(error));
-        }
-        qCInfo(lcHub).noquote() << "Keeping the library" << name << "in" << root;
-        m_kept.push_back(std::make_unique<Kept>(Kept{.name = name, .hold = std::move(*hold), .library = std::move(library)}));
+    auto hold = LibraryHold::take(root);
+    if (!hold)
+        return std::unexpected(hold.error());
+    auto library = std::make_unique<Library>(root);
+    library->onBringingUpToDate([](const QString &said) { qCInfo(lcHub).noquote() << said; });
+    QString error;
+    if (!library->open(&error)) {
+        qCWarning(lcHub).noquote() << "The library in" << root << "can't be kept:" << error;
+        return std::unexpected(Failure::said(error));
     }
+    qCInfo(lcHub).noquote() << "Keeping the library" << name << "in" << root;
+    m_kept.push_back(std::make_unique<Kept>(Kept{.name = name, .hold = std::move(*hold), .library = std::move(library)}));
+    std::ranges::sort(m_kept, {}, [](const auto &kept) { return kept->name; });
     return {};
 }
 
@@ -104,6 +130,58 @@ QStringList HubKeeper::names() const {
     for (const auto &kept : m_kept)
         names << kept->name;
     return names;
+}
+
+QStringList HubKeeper::aside() const { return namesIn(m_asideFile); }
+
+std::expected<void, Failure> HubKeeper::writeAside(const QStringList &names) const {
+    QSaveFile file(m_asideFile);
+    if (m_asideFile.isEmpty() || !QDir().mkpath(QFileInfo(m_asideFile).path()) || !file.open(QIODevice::WriteOnly)
+        || file.write(QJsonDocument(QJsonArray::fromStringList(names)).toJson()) < 0 || !file.commit())
+        return std::unexpected(Failure(Failure::Code::HubChangeUnrecorded, {m_asideFile}));
+    return {};
+}
+
+std::expected<void, Failure> HubKeeper::make(const QString &name) {
+    const Turn turn(*this);
+    if (!turn.had())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    const QString root = QDir(m_folder).filePath(name);
+    if (QFileInfo::exists(root))
+        return std::unexpected(Failure(Failure::Code::HubLibraryExists, {name}));
+    if (!QDir().mkpath(root))
+        return std::unexpected(Failure(Failure::Code::HubLibraryNotMade, {name, root}));
+    return adopt(name);
+}
+
+std::expected<void, Failure> HubKeeper::setAside(const QString &name) {
+    const Turn turn(*this);
+    if (!turn.had())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    const auto found = std::ranges::find(m_kept, name, [](const auto &kept) { return kept->name; });
+    if (found == m_kept.end())
+        return std::unexpected(Failure(Failure::Code::HubNoSuchLibrary, {name}));
+    // Written first: one that comes back at the next start would be a surprise.
+    QStringList names = namesIn(m_asideFile);
+    names << name;
+    names.sort();
+    if (const auto written = writeAside(names); !written)
+        return written;
+    m_kept.erase(found);
+    qCInfo(lcHub).noquote() << "The library" << name << "is set aside: kept no more, its folder as it was.";
+    return {};
+}
+
+std::expected<void, Failure> HubKeeper::keepAgain(const QString &name) {
+    const Turn turn(*this);
+    if (!turn.had())
+        return std::unexpected(Failure(Failure::Code::LibraryBusy));
+    QStringList names = namesIn(m_asideFile);
+    if (!names.removeOne(name) || !QFileInfo::exists(Library::databaseIn(QDir(m_folder).filePath(name))))
+        return std::unexpected(Failure(Failure::Code::HubLibraryNotAside, {name}));
+    if (const auto adopted = adopt(name); !adopted)
+        return adopted;
+    return writeAside(names);
 }
 
 std::expected<Library *, Failure> HubKeeper::find(const QString &name) const {

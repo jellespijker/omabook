@@ -70,6 +70,12 @@ using namespace Qt::StringLiterals;
 
 } // namespace
 
+HubRequests::Answer HubSnapshots::listing(const Snapshots &snapshots) { return listed(snapshots); }
+
+HubRequests::Answer HubSnapshots::restoring(const Snapshots &snapshots) { return restored(snapshots); }
+
+HubRequests::Answer HubSnapshots::diffing(const Snapshots &snapshots) { return diffed(snapshots); }
+
 void HubSnapshots::answer(HubRequests &requests, const Snapshots &snapshots) {
     requests.add(u"snapshots"_s, listed(snapshots));
     requests.add(u"snapshot-diff"_s, diffed(snapshots));

@@ -35,6 +35,15 @@ HubSchedule::HubSchedule(HubKeeper &keeper, QString stateFolder)
 
 void HubSchedule::daily(const QString &name, QTime at, Job job) { m_jobs.insert_or_assign(name, Planned{.job = std::move(job), .at = at}); }
 
+void HubSchedule::moveDaily(const QString &name, QTime at) {
+    const auto planned = m_jobs.find(name);
+    if (planned == m_jobs.end() || !planned->second.at)
+        return;
+    planned->second.at = at;
+    if (m_timer.isActive())
+        wake();
+}
+
 void HubSchedule::every(const QString &name, std::chrono::seconds interval, Job job) {
     m_jobs.insert_or_assign(name, Planned{.job = std::move(job), .at = std::nullopt, .interval = interval});
 }

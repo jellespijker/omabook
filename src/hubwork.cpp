@@ -71,11 +71,13 @@ HubSchedule::Job HubWork::job() {
     return [this](HubKeeper &) { return look(); };
 }
 
-std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
+std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model, const HubWorkChoice &choice) {
     QList<Job> jobs;
     const QDateTime now = QDateTime::currentDateTime();
     const auto found = m_keeper.whole([&](std::span<Library *const> libraries) -> std::expected<void, Failure> {
-        for (const Library *library : libraries)
+        for (const Library *library : libraries) {
+            if (!choice.covers(QFileInfo(library->root()).fileName()))
+                continue;
             for (const Book &book : library->books()) {
                 if (book.formats.isEmpty())
                     continue;
@@ -91,6 +93,7 @@ std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
                 if (m_log.due(job.key(), now))
                     jobs << std::move(job);
             }
+        }
         return {};
     });
     if (!found)
@@ -98,9 +101,11 @@ std::expected<QList<HubWork::Job>, Failure> HubWork::due(const QString &model) {
     return jobs;
 }
 
-std::expected<HubAi::Waiting, Failure> HubWork::waiting() {
+std::expected<HubAi::Waiting, Failure> HubWork::waiting() { return waiting(m_choice()); }
+
+std::expected<HubAi::Waiting, Failure> HubWork::waiting(const HubWorkChoice &choice) {
     // No model's name in the key: nothing is logged under it, so every book with a file is listed.
-    const auto jobs = due({});
+    const auto jobs = due({}, choice);
     if (!jobs)
         return std::unexpected(jobs.error());
     QList<Job> left;
@@ -154,11 +159,12 @@ std::expected<void, Failure> HubWork::look() {
     // Nothing is asked of a model the hub may not use: the status says why.
     if (!quick.available)
         return {};
-    const auto jobs = due(quick.model.isEmpty() ? quick.provider : quick.provider + u'/' + quick.model);
+    const HubWorkChoice choice = m_choice();
+    const auto jobs = due(quick.model.isEmpty() ? quick.provider : quick.provider + u'/' + quick.model, choice);
     if (!jobs)
         return std::unexpected(jobs.error());
-    // Stopped, and not yet time to try one again: they all wait.
-    if (!m_streak.mayStart(QDateTime::currentDateTime())) {
+    // Off, paused, or stopped and not yet time to try one again: they all wait.
+    if (!choice.runs(QDateTime::currentDateTime()) || !m_streak.mayStart(QDateTime::currentDateTime())) {
         const std::scoped_lock lock(m_lock);
         m_waiting = *jobs;
         return {};
@@ -374,6 +380,23 @@ int HubWork::forgetFailures() {
 
 int HubWork::retryNow() {
     const int forgiven = forgetFailures();
+    lookSoon();
+    return forgiven;
+}
+
+void HubWork::reconsider() {
+    const HubWorkChoice choice = m_choice();
+    bool covered = true;
+    {
+        const std::scoped_lock lock(m_lock);
+        covered = !m_running || (choice.runs(QDateTime::currentDateTime()) && choice.covers(m_running->job.library));
+    }
+    if (!covered)
+        stopForChange();
+    lookSoon();
+}
+
+void HubWork::lookSoon() {
     // After the request is answered: looking goes through every library.
     QMetaObject::invokeMethod(
         &m_context,
@@ -382,7 +405,6 @@ int HubWork::retryNow() {
                 qCWarning(lcHub).noquote() << "The hub's work can't go on:" << looked.error().english();
         },
         Qt::QueuedConnection);
-    return forgiven;
 }
 
 void HubWork::note(const Job &job, const QString &outcome, const QString &said, const QString &code) {
@@ -420,7 +442,7 @@ QJsonObject HubWork::status() const {
     const QList<HubWorkLog::Kept> givenUp = m_log.givenUp();
     QJsonObject stopped = m_streak.toJson();
     const std::scoped_lock lock(m_lock);
-    QJsonObject status{{"waiting", m_waiting.size()}, {"last", last}};
+    QJsonObject status{{"waiting", m_waiting.size()}, {"last", last}, {"choice", m_choice().toJson(QDateTime::currentDateTime())}};
     if (!stopped.isEmpty()) {
         stopped.insert("waiting"_L1, m_waiting.size());
         status.insert("stopped"_L1, stopped);

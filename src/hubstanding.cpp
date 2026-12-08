@@ -62,6 +62,11 @@ QVariantMap HubStanding::of(const HubDesk::Hubs &hubs, const QString &host) {
     // Its AI (#329), which a hub of before it can't have set from here.
     if (const auto ai = hubs.ask(host, {{"request", "ai"}}); ai)
         shown.insert(u"ai"_s, ai->toVariantMap());
+    // Its libraries and backups as its owner sets them (#329), which a hub of before can't have set from here.
+    if (const auto libraries = hubs.ask(host, {{"request", "libraries"}}); libraries)
+        shown.insert(u"libraryList"_s, libraries->toVariantMap());
+    if (const auto backups = hubs.ask(host, {{"request", "backups"}}); backups)
+        shown.insert(u"backups"_s, backups->toVariantMap());
     // A hub of before #184 has no word of its snapshots: nothing is shown of them.
     if (const auto snapshots = hubs.ask(host, {{"request", "snapshots"}}); snapshots) {
         shown.insert(u"snapshots"_s, snapshots->value("set_up"_L1).toBool());

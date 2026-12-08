@@ -402,25 +402,21 @@ ApplicationWindow {
         }
 
         // Crash reports, said once in a build that can send them (#18, ReportsNote.qml).
-        Loader {
+        NoteSlot {
             id: reportsNote
-            readonly property Item below: calibreOffer.visible ? calibreOffer : toast.visible ? toast : null
+            below: calibreOffer.visible ? calibreOffer : toast.visible ? toast : null
             source: typeof reportsDesk !== "undefined" && reportsDesk.noticeOffered && !win.inReader ? "ReportsNote.qml" : ""
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: below ? below.top : parent.bottom; bottomMargin: below ? 12 : 24 }
         }
         // A hub whose background work has stopped (#329, HubTroubleNote.qml).
-        Loader {
+        NoteSlot {
             id: hubTrouble
-            readonly property Item below: reportsNote.item ? reportsNote : reportsNote.below
+            below: reportsNote.item ? reportsNote : reportsNote.below
             source: typeof hubsDesk !== "undefined" && hubsDesk.troubles.length > 0 && !win.inReader ? "HubTroubleNote.qml" : ""
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: below ? below.top : parent.bottom; bottomMargin: below ? 12 : 24 }
         }
         // The tour, offered once, above whatever else is being said.
         TourNote {
             readonly property Item below: hubTrouble.item ? hubTrouble : hubTrouble.below
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: below ? below.top : parent.bottom
-            anchors.bottomMargin: below ? 12 : 24
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: below ? below.top : parent.bottom; bottomMargin: below ? 12 : 24 }
         }
         // Work that goes on with its own dialog or pane closed still shows:
         // a line along the top of the window for as long as anything is at

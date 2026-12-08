@@ -31,6 +31,11 @@ namespace HubSnapshots {
 //     one book put back, in the keeper's lock after its moment snapshot ({"restored", "undo"}).
 // A whole library is restored into a new folder on a computer, not through the hub.
 void answer(HubRequests &requests, const Snapshots &snapshots);
+// Those of listing a library's snapshots, comparing and putting a book back, for the
+// hub's owner's computers to ask by names of their own (HubBackups, #329).
+[[nodiscard]] HubRequests::Answer listing(const Snapshots &snapshots);
+[[nodiscard]] HubRequests::Answer restoring(const Snapshots &snapshots);
+[[nodiscard]] HubRequests::Answer diffing(const Snapshots &snapshots);
 
 // The job that copies the snapshots to each destination (#182), after the
 // nightly one: one that can't be reached or isn't there (a second disk

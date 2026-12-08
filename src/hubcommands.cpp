@@ -2,6 +2,7 @@
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -18,7 +19,6 @@
 #include <tuple>
 #include <unistd.h>
 
-#include "hubai.h"
 #include "hubaicommands.h"
 #include "hubcomputers.h"
 #include "hubdaemon.h"
@@ -34,6 +34,8 @@
 #include "hubschedule.h"
 #include "hubsecrets.h"
 #include "hubsession.h"
+#include "hubsetup.h"
+#include "hubsetupcommands.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
 #include "hubstreak.h"
@@ -102,9 +104,10 @@ int run(const QCommandLineParser &parser) {
     }
     if (HubDaemon::answersAt(place.socket()))
         return failLine(Failure(Failure::Code::HubRunning, {place.socket()}).text());
-    const Snapshots snapshots(SnapshotPlace::ofHub(place)); // before the keeper, which runs its moment snapshots
-    const SnapshotDestinations destinations(SnapshotPlace::ofHub(place));
-    HubKeeper keeper(folder);
+    Snapshots snapshots(SnapshotPlace::ofHub(place)); // before the keeper, which runs its moment snapshots
+    SnapshotDestinations destinations(SnapshotPlace::ofHub(place));
+    // Those its owner's computers set aside are kept no more (#329).
+    HubKeeper keeper(folder, QDir(place.state()).filePath(u"libraries-aside.json"_s));
     const SnapshotHealth health(snapshots);
     HubRequests requests = HubRequests::usual();
     HubSync syncs; // before the daemon, which hands it its requests
@@ -131,14 +134,16 @@ int run(const QCommandLineParser &parser) {
     HubWork work(keeper, place.state(), place.settings());
     work.addTo(requests);
     schedule.every(u"work"_s, std::chrono::minutes(10), work.job());
-    // Its AI, as its owner's computers see, set and test it (#329); a change takes up the work again.
-    HubAi ai({.settings = place.settings(),
-              .state = place.state(),
-              .secrets = secrets,
-              .waiting = [&work] { return work.waiting(); },
-              .changing = [&work] { work.stopForChange(); },
-              .changed = [&work] { std::ignore = work.retryNow(); }});
-    ai.addTo(requests);
+    // Its AI, libraries, what its work covers and its backups, as its owner's computers see and set them (#329).
+    HubSetup setup({.settings = place.settings(),
+                    .state = place.state(),
+                    .keeper = keeper,
+                    .work = work,
+                    .schedule = schedule,
+                    .snapshots = snapshots,
+                    .destinations = destinations,
+                    .secrets = secrets});
+    setup.addTo(requests);
     // Phones and e-readers, served by the hub itself as a computer chose (#193).
     HubDevices devices(keeper, place);
     devices.addTo(requests);
@@ -268,6 +273,8 @@ void printWork(const QJsonObject &work, const QString &host) {
                               host.isEmpty() ? QString() : u' ' + host, stopped["next"_L1].toString()));
         return;
     }
+    if (const QString choice = workChoiceLine(work.value("choice"_L1).toObject()); !choice.isEmpty())
+        printLine(stdout, choice);
     const QString more = waiting > 0 ? u", and %1 more waiting"_s.arg(waiting) : QString();
     if (const QJsonObject running = work.value("running"_L1).toObject(); !running.isEmpty())
         printLine(stdout, u"Work: building the graph of %1 (%2 of %3 requests, by %4)%5. omabook hub cancel stops it."_s.arg(
@@ -366,14 +373,17 @@ int retry(const QStringList &words) {
     return 0;
 }
 
+// How the hub at `host` is asked, or this one for an empty host.
+[[nodiscard]] HubClient::Ask askerOf(const QString &host) {
+    return [words = host.isEmpty() ? QStringList() : QStringList{host}](const QJsonObject &request) { return askedOf(words, request); };
+}
+
 // The commands that ask a running hub, this one or the one at <host>; none when `what` is none of them.
 std::optional<int> askingAHub(const QString &what, const QStringList &words, const QCommandLineParser &parser) {
     if (what == u"ai"_s)
-        return runHubAiCommand(words, parser, [](const QString &host) {
-            return HubAiClient::Ask([words = host.isEmpty() ? QStringList() : QStringList{host}](const QJsonObject &request) {
-                return askedOf(words, request);
-            });
-        });
+        return runHubAiCommand(words, parser, askerOf);
+    if (isHubSetupCommand(what))
+        return runHubSetupCommand(what, words, parser, askerOf);
     if (words.size() > 1)
         return std::nullopt;
     if (what == u"status"_s)
@@ -402,7 +412,13 @@ int runHubCli(const QStringList &arguments) {
         "retry [<host>] takes up work that failed or stopped again at once; "
         "ai [<host>] shows the AI the hub works with, ai set [<host>] changes it (--provider, --address, --model, --hosted on|off, "
         "--read-key, --forget-key; hosted work on the books waiting is allowed only with --yes), and ai test [<host>] has the hub "
-        "send it one small request; "
+        "send it one small request; libraries [<host>] lists the hub's libraries, libraries make|aside|keep <name> [<host>] makes one, "
+        "sets one aside or keeps it again; work [<host>] says what its background work covers, work on|off|resume|pause <hours>|cover "
+        "all|<library>,... [<host>] changes it (more books going to someone else's computer only with --yes); backups [<host>] shows "
+        "its snapshots, their schedule and destinations, backups setup|hour <0-23>|add <name> <where>|remove <name> [<host>] sets them "
+        "up (a recovery key is shown once), and backups snapshots <library>, diff <library> <snapshot> and restore <library> <snapshot> "
+        "<book> [<host>] put a "
+        "book back after asking; "
         "sync [<host>] syncs this library with the hub, as omabook sync <host> does (--dry-run first, to see what it would "
         "do; --pair, once, for a library the hub's isn't paired with yet; --auto on|off to sync with it by itself, and --background on|off "
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
@@ -411,10 +427,13 @@ int runHubCli(const QStringList &arguments) {
         "report and nothing else, such as a home automation system (docs/hub-report.md); on the hub itself, list and remove "
         "take no host; observe is what such a key runs there."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(u"what"_s, u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | add "
-                                            u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
-                                            "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+    parser.addPositionalArgument(
+        u"what"_s, u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | libraries|work|backups ... "
+                   u"[<host>] | add "
+                   u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
+                   "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
     addHubAiOptions(parser);
+    addHubSetupOptions(parser);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
     parser.addOption({u"json"_s, u"With status, ai, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});

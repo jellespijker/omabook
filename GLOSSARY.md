@@ -263,6 +263,14 @@ _Avoid_: Linked computer (for this), client, viewer, subscriber
 A hub's background work after jobs failed one after another for a reason that is the hub's, not a book's: no more are started until a person says to try again, its settings change or a single try some hours on succeeds (`HubStreak`).
 _Avoid_: Paused, disabled
 
+**Paused work**:
+A hub's background work its owner chose to stop until a time, or switched off, from a linked computer or on the hub (`HubWorkChoice`): nothing failed, and it goes on by itself when the time comes.
+_Avoid_: Stopped (that is work that kept failing)
+
+**Set aside** (of a hub's library):
+A library in the hub's folder that the hub keeps no more, as its owner chose: not synced, worked on or snapshotted, its folder left as it is, until it is kept again (`HubKeeper::setAside`).
+_Avoid_: Removed, deleted, archived
+
 **Hub report**:
 What a hub tells an observer: how the hub and its work and backups stand, and what the owner has been reading in one library, private books left out and titles only if the owner allowed them.
 _Avoid_: Status (that is what the owner's computers are told), feed, statistics

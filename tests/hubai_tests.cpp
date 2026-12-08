@@ -1,4 +1,4 @@
-// A hub's AI set from a linked computer (#329, ADR 0021): over the computer's
+// A hub's AI set from a linked computer (#329, ADR 0023): over the computer's
 // session, by its owner's computers alone, a typed change checked whole before
 // anything is touched; hosted work on the hub's books confirmed by how many
 // wait; each change recorded with the computer that made it; a key kept in the
@@ -19,8 +19,8 @@
 #include <memory>
 
 #include "hubai.h"
-#include "hubaiclient.h"
 #include "hubairequest.h"
+#include "hubclient.h"
 #include "hubdaemon.h"
 #include "hubplace.h"
 #include "hubsecrets.h"
@@ -87,7 +87,7 @@ struct SetHub {
                 {"address", address},  {"model", "graph-model"}, {"hosted", false}};
     }
 
-    [[nodiscard]] HubAiClient::Ask asking() {
+    [[nodiscard]] HubClient::Ask asking() {
         return [this](const QJsonObject &request) -> std::expected<QJsonObject, Failure> {
             const QJsonObject answer = fromLaptop(request);
             if (!answer.value("ok"_L1).toBool())
@@ -355,13 +355,13 @@ private slots:
 
     void aHubFromBeforeIsToldAsSuchAndGetsNoKey() {
         QStringList asked;
-        const HubAiClient::Ask old = [&asked](const QJsonObject &request) -> std::expected<QJsonObject, Failure> {
+        const HubClient::Ask old = [&asked](const QJsonObject &request) -> std::expected<QJsonObject, Failure> {
             asked << request.value("request"_L1).toString();
             return std::unexpected(Failure::said(Failure(Failure::Code::HubUnknownRequest, {asked.last()}).english()));
         };
-        const auto tested = HubAiClient::test(u"nas"_s, old, false);
+        const auto tested = HubClient::testAi(u"nas"_s, old, false);
         QVERIFY(!tested);
-        QCOMPARE(tested.error().code(), Failure::Code::HubAiTooOld);
+        QCOMPARE(tested.error().code(), Failure::Code::HubTooOld);
         QCOMPARE(asked, QStringList{u"ai"_s});
     }
 

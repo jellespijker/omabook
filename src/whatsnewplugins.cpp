@@ -8,7 +8,8 @@
 // memory held by a window left open (#349), and where MCP tools write (#346). And the 0.10.0 release's: observers of
 // a hub (#335), and relation notes kept to the place they were said at (#347). And the 0.11.0 release's: less
 // memory and a quicker start (#353). And the 0.12.0 release's: lending paper copies (#376), and a book's paper
-// copies in its details (#395).
+// copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), and a hub
+// set up from a linked computer (#329).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -78,5 +79,9 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks "
                     "into the library, from KOReader, a Kobo or a Kindle, with how far you read each book."),
          "", "library.devices", "library", ""},
+        {"hub-setup", "0.12.1", Manual::tr("Set your hub up from here"),
+         Manual::tr("{library.hubs} now sets up a hub's AI, libraries, background work and backups from this computer, with "
+                    "no shell on the hub. Work that keeps failing stops, and the shelf says why and what to do."),
+         "", "library.hubs", "library", ""},
     };
 }

@@ -104,8 +104,15 @@ inline constexpr auto hub = std::to_array<Wording>({
     {Failure::Code::HubAiAddress,
      tr("The hub takes an AI server's address only as an http or https address with a host, with no user name, password or query, "
         "and not a link-local one.")},
-    {Failure::Code::HubAiUnrecorded, tr("The hub can't record who changes its AI in %1, so nothing was changed.")},
-    {Failure::Code::HubAiTooOld, tr("Omabook on the hub at %1 can't have its AI set from here: update Omabook on the hub.")},
+    {Failure::Code::HubChangeUnrecorded, tr("The hub can't record which computer made this change in %1, so nothing was changed.")},
+    {Failure::Code::HubTooOld, tr("Omabook on the hub at %1 can't do this from here yet: update Omabook on the hub.")},
+    {Failure::Code::HubSetField, tr("The hub doesn't take %1 as it was given, so nothing was changed.")},
+    {Failure::Code::HubLibraryName, tr("%1 can't name a library on the hub: use letters, digits, spaces, dashes and underscores.")},
+    {Failure::Code::HubLibraryExists, tr("The hub has a library called %1 already.")},
+    {Failure::Code::HubLibraryNotMade, tr("The hub couldn't make the library %1: %2")},
+    {Failure::Code::HubLibraryNotAside, tr("The hub has no library called %1 set aside.")},
+    {Failure::Code::HubDestinationOutside,
+     tr("On the hub's own disks, its snapshots go only to a folder in %1, where the hub's second disk is.")},
     {Failure::Code::HubFixReach,
      tr("Check that the AI server is running and that the hub can reach it at the address set for its AI (AI… in the Hubs panel, or "
         "omabook hub ai): inside a container, localhost is the container itself.")},

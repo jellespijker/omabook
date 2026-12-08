@@ -115,7 +115,7 @@ struct Answered {
                                                      .errorString = answered.errorString,
                                                      .said = AiFailures::serverSaid(answered.body),
                                                      .model = route.model,
-                                                     .keySet = true}));
+                                                     .key = route.server.key}));
     if (Gemini::declined(answered.body))
         return std::unexpected(Failure(Code::AiDeclined));
     return Gemini::textOf(answered.body).trimmed();
@@ -182,6 +182,6 @@ std::expected<QString, Failure> Seeing::ask(const Route &route, const Picture &p
                                           .errorString = answered.errorString,
                                           .said = AiFailures::serverSaid(answered.body),
                                           .model = model,
-                                          .keySet = !route.server.currentKey().isEmpty()}));
+                                          .key = route.server.currentKey()}));
     return PictureRequest::textOf(answered.body);
 }

@@ -43,8 +43,9 @@ public:
     // lock: refusing it refuses the write, which then changes nothing.
     using Before = std::function<std::expected<void, Failure>(Library &library, Moment moment)>;
 
-    // The libraries in `folder`: each folder in it that holds an Omabook library.
-    explicit HubKeeper(QString folder);
+    // The libraries in `folder`: each folder in it that holds an Omabook
+    // library, but those the file `aside` names (#329): set aside, kept no more.
+    explicit HubKeeper(QString folder, QString aside = {});
     ~HubKeeper();
     HubKeeper(const HubKeeper &) = delete;
     HubKeeper &operator=(const HubKeeper &) = delete;
@@ -57,6 +58,16 @@ public:
     [[nodiscard]] const QString &folder() const noexcept { return m_folder; }
     // The names of the libraries it keeps (their folders' names), sorted.
     [[nodiscard]] QStringList names() const;
+    // The names of the libraries in its folder it has set aside, sorted.
+    [[nodiscard]] QStringList aside() const;
+
+    // A new library called `name`, a folder's name, made in its folder and
+    // kept from now on (#329): refused where that folder is there already.
+    [[nodiscard]] std::expected<void, Failure> make(const QString &name);
+    // The library called `name` kept no more, as it stands, until it is kept
+    // again: its folder stays, and it isn't opened at the next start.
+    [[nodiscard]] std::expected<void, Failure> setAside(const QString &name);
+    [[nodiscard]] std::expected<void, Failure> keepAgain(const QString &name);
 
     // Adds what is done before each write that changes much: #181 takes its
     // moment snapshot here. Added before open(), as opening may upgrade a
@@ -83,8 +94,11 @@ private:
     class Turn;
 
     [[nodiscard]] std::expected<Library *, Failure> find(const QString &name) const;
+    // The library in the folder `name` held and opened, and kept; in the lock.
+    [[nodiscard]] std::expected<void, Failure> adopt(const QString &name);
+    [[nodiscard]] std::expected<void, Failure> writeAside(const QStringList &names) const;
 
-    QString m_folder;
+    QString m_folder, m_asideFile;
     std::vector<std::unique_ptr<Kept>> m_kept;
     std::vector<Before> m_before;
     std::mutex m_lock;

@@ -47,6 +47,9 @@ class HubDesk : public QObject {
     // "devices": its phones and e-readers, as the request "devices" answers (HubDevices::status, #193),
     // with "said": why it can't serve them as chosen, in the window's language,
     // "ai": its AI, as the request "ai" answers (HubAi, #329), and "aiConfirm" while it asks for a yes,
+    // "libraryList": its libraries, as "libraries" answers (HubLibraries), "backups": as "backups" answers
+    // (HubBackups), "workConfirm" while a change to what its work covers asks for a yes, "backupSnapshots":
+    // {"library", "snapshots"} and "backupDiff": {"library", "snapshot", "books": the changed ones} as asked,
     // and with automatic sync: "auto" (switched on), "autoLast" (when its last sync began), "autoRefused" (what
     // it was refused with, and what to do), "autoUnreached" (its last try didn't reach the hub), "autoWaiting"
     // ("battery", "metered": why it waits now, SyncWait)}.
@@ -70,6 +73,9 @@ class HubDesk : public QObject {
     // this computer's (#214): {"host", "there" (the hub's library), "here" (this computer's),
     // "dryRun"}, for pair() to pair them (#217); empty otherwise.
     Q_PROPERTY(QVariantMap unpaired READ unpaired NOTIFY changed)
+    // A recovery key the hub just made (#329), shown this once: {"host", "for" (a destination's name, or empty
+    // for the snapshots' own), "key"}; kept nowhere else here, and forgotten as the page closes.
+    Q_PROPERTY(QVariantMap recoveryKey READ recoveryKey NOTIFY changed)
     // The hubs whose background work has stopped (#329), for the shelf to say, but for those put away:
     // [{"host", "since", "waiting", "why", "todo"}].
     Q_PROPERTY(QVariantList troubles READ troubles NOTIFY changed)
@@ -130,6 +136,7 @@ public:
     [[nodiscard]] bool automatic() const noexcept { return m_auto != nullptr; }
     [[nodiscard]] bool background() const;
     [[nodiscard]] QVariantList troubles() const;
+    [[nodiscard]] QVariantMap recoveryKey() const { return m_recoveryKey; }
 
     // Each hub asked again how it stands.
     Q_INVOKABLE void refresh();
@@ -158,6 +165,24 @@ public:
     Q_INVOKABLE void testAi(const QString &host, bool hostedOnce);
     // No yes after all.
     Q_INVOKABLE void leaveAiConfirm(const QString &host);
+    // The hub's libraries (#329): a new one made, one set aside (`keep` false) or kept again.
+    Q_INVOKABLE void makeLibrary(const QString &host, const QString &name);
+    Q_INVOKABLE void keepLibrary(const QString &host, const QString &name, bool keep);
+    // What its background work covers changed as `change` says (work-set's fields: "on", "libraries",
+    // "pause_hours", "confirm"); where the hub asks for a yes first, "workConfirm" says what for.
+    Q_INVOKABLE void setWork(const QString &host, const QVariantMap &change);
+    Q_INVOKABLE void leaveWorkConfirm(const QString &host);
+    // Its backups: the snapshots set up, a destination added (its credentials by name) or removed, the hour of
+    // the nightly snapshot; a recovery key made is in recoveryKey.
+    Q_INVOKABLE void setUpBackups(const QString &host);
+    Q_INVOKABLE void addDestination(const QString &host, const QString &name, const QString &location, const QVariantMap &credentials);
+    Q_INVOKABLE void removeDestination(const QString &host, const QString &name);
+    Q_INVOKABLE void setBackupHour(const QString &host, int hour);
+    Q_INVOKABLE void forgetRecoveryKey();
+    // A library's snapshots on the hub, what changed since one, and a book put back as it holds it, once the person said yes.
+    Q_INVOKABLE void listSnapshots(const QString &host, const QString &library);
+    Q_INVOKABLE void compareSnapshot(const QString &host, const QString &library, const QString &snapshot);
+    Q_INVOKABLE void restoreBook(const QString &host, const QVariantMap &asked);
     // Has the hub at `host` try its failed work again (#329).
     Q_INVOKABLE void retryWork(const QString &host);
     // What `troubles` lists now is said on the shelf no more; a new stop is.
@@ -203,6 +228,10 @@ private:
     void sync(const QString &host, bool dryRun, bool pair);
     void work(const QString &doing, const QString &host, std::function<Outcome()> job);
     void finish(const QString &doing, const QString &host, const Outcome &outcome);
+    // A request of the hub's owner (HubSetup, #329) asked as `doing`, how it stands asked again, and `done`
+    // said where it went through; `keep` adds to its state what the answer says beside it.
+    void askSetup(const QString &doing, const QString &host, const QJsonObject &request, const QString &done,
+                  std::function<void(const QJsonObject &answer, QVariantMap &state)> keep = {});
 
     std::unique_ptr<Hubs> m_hubs;
     QList<HubLinks::Hub> m_linked;
@@ -210,7 +239,7 @@ private:
     QFuture<void> m_job, m_check;
     QDateTime m_checked;
     QMap<QString, QString> m_putAway; // by host, the "since" of the stop put away
-    QVariantMap m_synced, m_unpaired;
+    QVariantMap m_synced, m_unpaired, m_recoveryKey;
     QString m_doing, m_doingHost, m_status;
     bool m_failed = false;
     Automatic m_automatic;

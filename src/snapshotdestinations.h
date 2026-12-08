@@ -68,6 +68,10 @@ public:
 
     explicit SnapshotDestinations(SnapshotPlace place);
 
+    // The place as it is now, once the snapshots it copies were set up while
+    // this was in use (a hub's, from a linked computer: #329).
+    void follow(SnapshotPlace place) { m_place = std::move(place); }
+
     // How every destination on a hub is reached, set once as the program starts (HubStoreBridge::linked).
     static void reachHubsBy(HubReach reach);
 

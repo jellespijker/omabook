@@ -99,9 +99,9 @@ void printJson(const QJsonObject &answer) {
     return request;
 }
 
-int set(const QString &host, const QCommandLineParser &parser, const HubAiClient::Ask &ask) {
+int set(const QString &host, const QCommandLineParser &parser, const HubClient::Ask &ask) {
     // Asked first: a hub from before is told as such, and is never sent a key.
-    const auto now = HubAiClient::asked(host, ask, {{"request", "ai"}});
+    const auto now = HubClient::asked(host, ask, {{"request", "ai"}});
     if (!now)
         return failLine(now.error().text());
     auto request = change(parser, *now);
@@ -113,7 +113,7 @@ int set(const QString &host, const QCommandLineParser &parser, const HubAiClient
             return failLine(u"Give the key on standard input, such as: omabook hub ai set <host> --read-key < file"_s);
         request->insert("key"_L1, key);
     }
-    auto answer = HubAiClient::asked(host, ask, *request);
+    auto answer = HubClient::asked(host, ask, *request);
     if (answer && !answer->value("applied"_L1).toBool()) {
         const QJsonObject confirm = answer->value("confirm"_L1).toObject();
         printLine(stdout, u"Books waiting: %1. The hub would send up to about %2 characters of them, in %3 requests, to %4, "
@@ -123,7 +123,7 @@ int set(const QString &host, const QCommandLineParser &parser, const HubAiClient
         if (!parser.isSet(u"yes"_s))
             return failLine(u"Nothing was changed. To allow this, run the same command with --yes."_s);
         request->insert("confirm"_L1, QJsonObject{{"books", confirm["books"_L1]}});
-        answer = HubAiClient::asked(host, ask, *request);
+        answer = HubClient::asked(host, ask, *request);
     }
     if (!answer)
         return failLine(answer.error().text());
@@ -136,8 +136,8 @@ int set(const QString &host, const QCommandLineParser &parser, const HubAiClient
     return 0;
 }
 
-int test(const QString &host, const QCommandLineParser &parser, const HubAiClient::Ask &ask) {
-    const auto tested = HubAiClient::test(host, ask, parser.isSet(u"send-once"_s));
+int test(const QString &host, const QCommandLineParser &parser, const HubClient::Ask &ask) {
+    const auto tested = HubClient::testAi(host, ask, parser.isSet(u"send-once"_s));
     if (!tested)
         return failLine(tested.error().text());
     const bool passed = tested->value("state"_L1).toString() == "passed"_L1;
@@ -164,21 +164,23 @@ void addHubAiOptions(QCommandLineParser &parser) {
     parser.addOption({u"hosted"_s, u"With ai set: whether the work may go to someone else's computer."_s, u"on|off"_s});
     parser.addOption({u"read-key"_s, u"With ai set: keep the provider's key, read from standard input."_s});
     parser.addOption({u"forget-key"_s, u"With ai set: forget the provider's key."_s});
-    parser.addOption({u"yes"_s, u"With ai set: allow hosted work on the books waiting, as told."_s});
+    parser.addOption(
+        {u"yes"_s,
+         u"With ai set or work: allow hosted work on the books waiting, as told; with backups restore: put the book back without asking."_s});
     parser.addOption({u"send-once"_s, u"With ai test: send this one test to someone else's computer."_s});
 }
 
-int runHubAiCommand(QStringList words, const QCommandLineParser &parser, const std::function<HubAiClient::Ask(const QString &host)> &ask) {
+int runHubAiCommand(QStringList words, const QCommandLineParser &parser, const std::function<HubClient::Ask(const QString &host)> &ask) {
     const QString what = words.value(0) == "set"_L1 || words.value(0) == "test"_L1 ? words.takeFirst() : QString();
     if (words.size() > 1)
         return failLine(u"Usage: omabook hub ai [set|test] [<host>]"_s);
     const QString host = words.value(0);
-    const HubAiClient::Ask asking = ask(host);
+    const HubClient::Ask asking = ask(host);
     if (what == "set"_L1)
         return set(host, parser, asking);
     if (what == "test"_L1)
         return test(host, parser, asking);
-    const auto answer = HubAiClient::asked(host, asking, {{"request", "ai"}});
+    const auto answer = HubClient::asked(host, asking, {{"request", "ai"}});
     if (!answer)
         return failLine(answer.error().text());
     if (parser.isSet(u"json"_s))

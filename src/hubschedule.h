@@ -37,6 +37,8 @@ public:
 
     // `job` once a day at `at`, local time; the first time at once.
     void daily(const QString &name, QTime at, Job job);
+    // The daily job `name` at `at` from now on (#329), when it is one.
+    void moveDaily(const QString &name, QTime at);
     // `job` once every `interval`; the first time at once.
     void every(const QString &name, std::chrono::seconds interval, Job job);
 

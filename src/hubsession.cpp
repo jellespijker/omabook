@@ -23,9 +23,13 @@ const QStringList &ownRequests() {
 
 [[nodiscard]] QByteArray compact(const QJsonObject &object) { return QJsonDocument(object).toJson(QJsonDocument::Compact); }
 
-// The requests that set the hub up or send from it (#329): its owner's computers alone, asked at each.
-[[nodiscard]] bool forTheOwner(const QString &request) {
-    return request == "ai"_L1 || request == "ai-set"_L1 || request == "ai-test"_L1 || request == "work-retry"_L1;
+// The requests that set the hub up or send from it (#329, ADR 0023): its owner's computers alone, asked at each.
+const QStringList &forTheOwner() {
+    static const QStringList owner{
+        u"ai"_s,           u"ai-set"_s,           u"ai-test"_s,    u"backup-diff"_s,     u"backup-hour"_s,        u"backup-restore"_s,
+        u"backup-setup"_s, u"backup-snapshots"_s, u"backups"_s,    u"destination-add"_s, u"destination-remove"_s, u"libraries"_s,
+        u"library-keep"_s, u"library-make"_s,     u"work-retry"_s, u"work-set"_s};
+    return owner;
 }
 
 // The longest piece of what a client sent that the log keeps.
@@ -50,8 +54,12 @@ QString HubSession::shown(QStringView said) {
 QJsonObject HubSession::hello() { return {{"request", "hello"}, {"protocol", protocol}}; }
 
 const QStringList &HubSession::relayed() {
-    static const QStringList relayed{u"ai"_s,     u"ai-set"_s, u"ai-test"_s, u"devices"_s,     u"devices-set"_s, u"snapshots"_s,
-                                     u"status"_s, u"sync"_s,   u"work"_s,    u"work-cancel"_s, u"work-retry"_s};
+    static const QStringList relayed = [] {
+        QStringList relayed{u"devices"_s, u"devices-set"_s, u"snapshots"_s, u"status"_s, u"sync"_s, u"work"_s, u"work-cancel"_s};
+        relayed << forTheOwner();
+        relayed.sort();
+        return relayed;
+    }();
     return relayed;
 }
 
@@ -145,7 +153,7 @@ QJsonObject HubSession::answerTo(const QJsonObject &asked) {
         return HubRequests::refusal(name.isEmpty() ? Failure(Failure::Code::HubBadRequest)
                                                    : Failure(Failure::Code::HubUnknownRequest, {name}));
     }
-    if (forTheOwner(name) && !m_computers.isOwner(still->identity)) {
+    if (forTheOwner().contains(name) && !m_computers.isOwner(still->identity)) {
         qCWarning(lcHub).noquote() << still->name << "isn't the hub owner's: its request" << name << "was refused.";
         return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
     }

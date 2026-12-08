@@ -315,8 +315,15 @@ enum class Code : std::uint16_t {
     // A hub's AI set from a linked computer (#329).
     HubAiField,      // {the field}: not taken as it was given
     HubAiAddress,    // {}: no address the hub takes for an AI server
-    HubAiUnrecorded, // {the file}: the change can't be recorded, so it isn't made
-    HubAiTooOld,     // {host}: its Omabook is from before
+    HubChangeUnrecorded, // {the file}: the change can't be recorded, so it isn't made
+    HubTooOld,           // {host}: its Omabook is from before the request
+    // A hub's libraries, background work and backups set from a linked computer (#329).
+    HubSetField,           // {the field}: not taken as it was given, so nothing was changed
+    HubLibraryName,        // {name}: no name for a library on the hub
+    HubLibraryExists,      // {name}
+    HubLibraryNotMade,     // {name, why}
+    HubLibraryNotAside,    // {name}: no library of that name is set aside
+    HubDestinationOutside, // {the folder}: a destination on the hub's own disks is a folder in it
     // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
     DetailsUnreadable,  // {file}
     DetailsNotAnObject, // {file}

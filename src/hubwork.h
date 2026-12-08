@@ -21,6 +21,7 @@
 #include "hublinks.h"
 #include "hubschedule.h"
 #include "hubstreak.h"
+#include "hubworkchoice.h"
 #include "hubworklog.h"
 
 class HubKeeper;
@@ -116,8 +117,14 @@ public:
     // The hub's AI is about to change (#329): the job under way is let go of, unrecorded, so nothing more goes the old way.
     void stopForChange();
     // What waits for its graph, and about how much that sends, for a yes to hosted work: every book with a file
-    // no model has done or skipped, its requests and characters reckoned from a few of them.
+    // no model has done or skipped, its requests and characters reckoned from a few of them; of the libraries
+    // `choice` covers, else of those the work covers now.
     [[nodiscard]] std::expected<HubAi::Waiting, Failure> waiting();
+    [[nodiscard]] std::expected<HubAi::Waiting, Failure> waiting(const HubWorkChoice &choice);
+    // Works as `choice` says from now on (#329): on or off, which libraries, a pause. Every library, without.
+    void follow(std::function<HubWorkChoice()> choice) { m_choice = std::move(choice); }
+    // The choice changed: a job under way that it no longer covers is let go of, and the work looks again.
+    void reconsider();
     [[nodiscard]] bool busy() const;
 
     // {"running": {library, book, title, kind: "graph", capability: "quick",
@@ -125,7 +132,7 @@ public:
     //  many more are due, "unavailable": the quick capability's status when
     //  the hub has no model for it, "last": [{library, book, title, outcome
     //  ("done", "skipped", "failed", "cancelled"), at, said}], the latest first,
-    //  "stopped" while the work is stopped (HubStreak::toJson, with "waiting"),
+    //  "stopped" while the work is stopped (HubStreak::toJson, with "waiting"), "choice" (HubWorkChoice::toJson),
     //  "given_up": {count, title and said of the latest} for books left alone}.
     [[nodiscard]] QJsonObject status() const;
     [[nodiscard]] Standing standing() const;
@@ -145,7 +152,9 @@ private:
         bool cancelled = false;
     };
 
-    [[nodiscard]] std::expected<QList<Job>, Failure> due(const QString &model);
+    [[nodiscard]] std::expected<QList<Job>, Failure> due(const QString &model, const HubWorkChoice &choice);
+    // looked() at once, after the request that asked is answered.
+    void lookSoon();
     // The job made ready in its library; nothing when there is nothing to do for it.
     [[nodiscard]] std::optional<Started> prepare(const Job &job);
     [[nodiscard]] std::expected<void, Failure> start(const Started &started);
@@ -165,6 +174,7 @@ private:
     HubWorkLog m_log; // what it has done
     HubStreak m_streak;
     QString m_scratch, m_settings, m_name;
+    std::function<HubWorkChoice()> m_choice = [] { return HubWorkChoice(); };
     std::unique_ptr<Library> m_copy; // the worker's while it runs
     std::atomic_bool m_stop{false};
     bool m_dropped = false;    // the job under way was let go of for a change to the AI

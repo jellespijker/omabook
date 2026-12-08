@@ -1,10 +1,6 @@
 #include "hubai.h"
 
-#include <QDateTime>
 #include <QDir>
-#include <QFile>
-#include <QJsonDocument>
-#include <QSaveFile>
 #include <utility>
 
 #include "aiendpoint.h"
@@ -12,6 +8,7 @@
 #include "capabilitytest.h"
 #include "gemini.h"
 #include "hubairequest.h"
+#include "hubchanges.h"
 #include "hubrequests.h"
 #include "hubsettings.h"
 #include "log.h"
@@ -65,37 +62,14 @@ HubAi::HubAi(Parts parts) : m_parts(std::move(parts)) {}
 
 HubAi::~HubAi() = default;
 
-QString HubAi::changesFile() const { return QDir(m_parts.state).filePath(u"ai-changes.json"_s); }
-
-QJsonArray HubAi::changes() const {
-    QFile file(changesFile());
-    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).array() : QJsonArray();
-}
+HubChanges HubAi::changes() const { return HubChanges(QDir(m_parts.state).filePath(u"ai-changes.json"_s)); }
 
 std::expected<void, Failure> HubAi::record(const HubAiChoice &choice, const QString &computer) const {
-    const Failure unrecorded(Code::HubAiUnrecorded, {changesFile()});
-    QJsonArray recorded;
-    // A record that is there and can't be read is not written over: what it held would be lost.
-    if (QFile file(changesFile()); file.exists()) {
-        const QJsonDocument held = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()) : QJsonDocument();
-        if (!held.isArray())
-            return std::unexpected(unrecorded);
-        recorded = held.array();
-    }
-    recorded.prepend(QJsonObject{{"at", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
-                                 {"computer", computer},
-                                 {"provider", choice.provider},
-                                 {"address", choice.address},
-                                 {"model", choice.model},
-                                 {"hosted", choice.hosted},
-                                 {"key", keyWord(choice)}});
-    while (recorded.size() > kept)
-        recorded.removeLast();
-    QSaveFile file(changesFile());
-    if (!QDir().mkpath(m_parts.state) || !file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(recorded).toJson()) < 0
-        || !file.commit())
-        return std::unexpected(unrecorded);
-    return {};
+    return changes().record(computer, {{"provider", choice.provider},
+                                       {"address", choice.address},
+                                       {"model", choice.model},
+                                       {"hosted", choice.hosted},
+                                       {"key", keyWord(choice)}});
 }
 
 QJsonObject HubAi::tested() const {
@@ -126,9 +100,7 @@ QJsonObject HubAi::tested() const {
 QJsonObject HubAi::status() const {
     HubSettings::startLocal(m_parts.settings);
     const Settings settings(m_parts.settings);
-    QJsonArray latest = changes();
-    while (latest.size() > told)
-        latest.removeLast();
+    const QJsonArray latest = changes().latest(told);
     const QString address = HubSettings::address(settings);
     return {{"provider", HubSettings::provider(settings)},
             {"address", address},

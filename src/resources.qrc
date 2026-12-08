@@ -196,8 +196,13 @@
         <file alias="HubRow.qml">HubRow.qml</file>
         <file alias="HubComputersPage.qml">HubComputersPage.qml</file>
         <file alias="HubAiPage.qml">HubAiPage.qml</file>
+        <file alias="HubLibrariesPage.qml">HubLibrariesPage.qml</file>
+        <file alias="HubWorkPage.qml">HubWorkPage.qml</file>
+        <file alias="HubBackupsPage.qml">HubBackupsPage.qml</file>
+        <file alias="HubRestorePart.qml">HubRestorePart.qml</file>
         <file alias="HubPhonesPage.qml">HubPhonesPage.qml</file>
         <file alias="HubTroubleNote.qml">HubTroubleNote.qml</file>
+        <file alias="NoteSlot.qml">NoteSlot.qml</file>
         <file alias="HubLinkPage.qml">HubLinkPage.qml</file>
         <file alias="HubsSummary.qml">HubsSummary.qml</file>
         <file alias="AskLibraryDialog.qml">AskLibraryDialog.qml</file>
