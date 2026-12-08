@@ -35,6 +35,7 @@
 #include "curation.h"
 #include "customization.h"
 #include "devicecommands.h"
+#include "devicetakecommands.h"
 #include "findcommands.h"
 #include "folio.h"
 #include "foliocommands.h"
@@ -1661,20 +1662,10 @@ int help(const QStringList &arguments) {
         return 0;
     }
     if (topic == "new") {
-        QJsonArray features;
-        QString text = "New in Omabook " + manual.version() + "\n";
-        for (const QVariant &value : manual.news(true)) {
-            const QVariantMap feature = value.toMap();
-            const QString words = feature.value("text").toString();
-            features << QJsonObject{{"id", feature.value("id").toString()}, {"title", feature.value("title").toString()},
-                                    {"text", words}, {"command", feature.value("command").toString()},
-                                    {"key", feature.value("key").toString()}};
-            text += "\n" + feature.value("title").toString() + "\n  " + words + "\n";
-        }
         if (command.json())
-            printJson(QJsonObject{{"version", manual.version()}, {"features", features}});
+            printJson(manual.newsJson());
         else
-            print(stdout, text.trimmed());
+            print(stdout, manual.newsText());
         return 0;
     }
     if (manual.topicText(topic).isEmpty())
@@ -1722,6 +1713,7 @@ constexpr std::array cliCommands{
     CliCommand{"scan"_L1, runScanCli},
     CliCommand{"convert"_L1, runConvertCli},
     CliCommand{"send"_L1, runSendCli},
+    CliCommand{"device"_L1, runDeviceCli},
     CliCommand{"export"_L1, runExportCli},
     CliCommand{"embed"_L1, runEmbedCli},
     CliCommand{"ask"_L1, ask},

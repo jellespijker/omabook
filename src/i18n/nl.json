@@ -24,6 +24,8 @@
   "%1 gave no details for this book.": "%1 gaf geen gegevens voor dit boek.",
   "%1 h %2 min": "%1 u %2 min",
   "%1 has no file to send.": "%1 heeft geen bestand om te versturen.",
+  "%1 is on the e-reader but not in the library, so nothing of it was taken.": "%1 staat op de e-reader maar niet in de bibliotheek, dus er is niets van overgenomen.",
+  "What KOReader keeps in %1 can't be read.": "Wat KOReader in %1 bewaart, kan niet worden gelezen.",
   "%1 is a %2, which the %3 plugin reads, and it isn't installed here. Install it: omabook plugin add %4": "%1 is een %2, die de plug-in %3 leest, en die is hier niet geïnstalleerd. Installeer hem: omabook plugin add %4",
   "%1 is a Calibre library, so its books are being imported into %2 rather than opened there.": "%1 is een Calibre-bibliotheek; de boeken worden daarom in %2 geïmporteerd in plaats van daar geopend.",
   "%1 is busy or starting (%2).": "%1 is bezig of start nog (%2).",

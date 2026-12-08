@@ -122,6 +122,9 @@ public:
     QJsonObject overviewJson() const;
     QString keysText() const;
     QJsonObject keysJson() const;
+    // What this version brought (news(true)).
+    QString newsText() const;
+    QJsonObject newsJson() const;
 
     // The commands a text names in braces, in the order it names them.
     static QStringList mentioned(const QString &text);

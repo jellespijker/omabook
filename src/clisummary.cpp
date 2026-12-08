@@ -34,6 +34,7 @@ QString cliSummary() {
            "  export <id> <folder>            Copy a book's file out of the library\n"
            "  embed <id>...|--all [--restore]  Write books' details into their EPUBs, or put the files back as they came\n"
            "  send <id> [--to folder|--kindle]  Send a book to the mounted e-reader, or mail it to a Kindle\n"
+           "  device take <folder> [--dry-run]  Take back the highlights, notes and places made on an e-reader\n"
            "  ask <book|all> <question>       Ask the AI about a book, or about the whole library\n"
            "  ai use|models|key               A server as the AI (Omarchy's local models, Ollama, OpenAI, ...)\n"
            "  graph show|find|node|build|...  The knowledge graph of what is read; see omabook graph --help\n"

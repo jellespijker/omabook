@@ -330,3 +330,25 @@ QJsonObject Manual::keysJson() const {
     }
     return {{"keys", keys}, {"panels", panels}};
 }
+
+QString Manual::newsText() const {
+    QString text = "New in Omabook " + version() + "\n";
+    for (const QVariant &value : news(true)) {
+        const QVariantMap feature = value.toMap();
+        text += "\n" + feature.value("title").toString() + "\n  " + feature.value("text").toString() + "\n";
+    }
+    return text.trimmed();
+}
+
+QJsonObject Manual::newsJson() const {
+    QJsonArray features;
+    for (const QVariant &value : news(true)) {
+        const QVariantMap feature = value.toMap();
+        features << QJsonObject{{"id", feature.value("id").toString()},
+                                {"title", feature.value("title").toString()},
+                                {"text", feature.value("text").toString()},
+                                {"command", feature.value("command").toString()},
+                                {"key", feature.value("key").toString()}};
+    }
+    return {{"version", version()}, {"features", features}};
+}

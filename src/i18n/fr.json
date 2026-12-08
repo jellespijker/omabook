@@ -25,6 +25,8 @@
   "%1 gave no details for this book.": "%1 n'a donné aucun détail sur ce livre.",
   "%1 h %2 min": "%1 h %2 min",
   "%1 has no file to send.": "%1 n'a pas de fichier à envoyer.",
+  "%1 is on the e-reader but not in the library, so nothing of it was taken.": "%1 est sur la liseuse mais pas dans la bibliothèque, donc rien n'en a été repris.",
+  "What KOReader keeps in %1 can't be read.": "Ce que KOReader garde dans %1 ne peut pas être lu.",
   "%1 is a %2, which the %3 plugin reads, and it isn't installed here. Install it: omabook plugin add %4": "%1 est un %2, que lit le plugin %3, qui n'est pas installé ici. Installez-le : omabook plugin add %4",
   "%1 is a Calibre library, so its books are being imported into %2 rather than opened there.": "%1 est une bibliothèque Calibre ; ses livres sont donc importés dans %2 plutôt qu'ouverts sur place.",
   "%1 is busy or starting (%2).": "%1 est occupé ou en train de démarrer (%2).",

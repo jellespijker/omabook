@@ -375,6 +375,8 @@ private slots:
                                    u"book_set_details.cover_path"_s, u"calibre_import.folder"_s, u"collection_import.file"_s,
                                    u"goodreads_import.file"_s, u"library_forget.folder"_s, u"plugin_install.source"_s,
                                    u"space_join.invite"_s,
+                                   // An e-reader read from; what is taken goes into the library alone.
+                                   u"device_take.folder"_s,
                                    // A book to read.
                                    u"ask_book.path"_s, u"book_contents.path"_s, u"book_find.path"_s, u"book_text.path"_s,
                                    // A thing of the graph, not a place.
