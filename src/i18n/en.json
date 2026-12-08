@@ -555,6 +555,10 @@
     "one": "%n book moved to where a device had read to.",
     "other": "%n books moved to where a device had read to."
   },
+  "%n books on it aren't in the library, or couldn't be read.": {
+    "one": "%n book on it isn't in the library, or couldn't be read.",
+    "other": "%n books on it aren't in the library, or couldn't be read."
+  },
   "%n books removed": {
     "one": "%n book removed",
     "other": "%n books removed"
@@ -954,11 +958,15 @@
   "Books that keep up with the AI": "Books that keep up with the AI",
   "Borrower": "Borrower",
   "Both libraries were already in step.": "Both libraries were already in step.",
+  "Bring Back from %1": "Bring Back from %1",
+  "Bring Back from E-reader": "Bring Back from E-reader",
   "Bring It In": "Bring It In",
+  "Bring back what you read on an e-reader": "Bring back what you read on an e-reader",
   "Bring books up to date": "Bring books up to date",
   "Bring books up to date with newer AI features": "Bring books up to date with newer AI features",
   "Bring in what you already have, and keep it in step.": "Bring in what you already have, and keep it in step.",
   "Bring in what you have read, are reading and want to read. Nothing is ever removed, here or there, and what you changed here since the last sync stays.": "Bring in what you have read, are reading and want to read. Nothing is ever removed, here or there, and what you changed here since the last sync stays.",
+  "Bringing back from an e-reader": "Bringing back from an e-reader",
   "Bringing books up to date…": "Bringing books up to date…",
   "Bringing in %Ln books from %1…": {
     "one": "Bringing in %Ln book from %1…",
@@ -966,8 +974,13 @@
   },
   "Bringing your library up to date…": "Bringing your library up to date…",
   "Brings": "Brings",
+  "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.": "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.",
   "Brings: %1": "Brings: %1",
   "Broken": "Broken",
+  "Brought back from the %1: %n books.": {
+    "one": "Brought back from the %1: %n book.",
+    "other": "Brought back from the %1: %n books."
+  },
   "Build": "Build",
   "Build the knowledge graph": "Build the knowledge graph",
   "Build the knowledge graph for books you have already read": "Build the knowledge graph for books you have already read",
@@ -1886,6 +1899,7 @@
   "Nothing known goes by that": "Nothing known goes by that",
   "Nothing matches": "Nothing matches",
   "Nothing matches the filters": "Nothing matches the filters",
+  "Nothing new on the %1.": "Nothing new on the %1.",
   "Nothing new there.": "Nothing new there.",
   "Nothing noted yet": "Nothing noted yet",
   "Nothing of this book is noted in the graph yet": "Nothing of this book is noted in the graph yet",
@@ -3196,9 +3210,11 @@
   "Wishlist": "Wishlist",
   "With Calibre installed, Omabook uses its converter for the formats it doesn't read itself, and its metadata plugins for look-ups. All of that is one plugin, which {library.plugins} can switch off.": "With Calibre installed, Omabook uses its converter for the formats it doesn't read itself, and its metadata plugins for look-ups. All of that is one plugin, which {library.plugins} can switch off.",
   "With a collection shown, {library.publish} publishes it for others to subscribe to. It says first what goes in and what you may switch on, then saves an .omabook-space file to give them, or sends it as a link: a gist, secret unless you say so. Publish it again after a change, and those who follow it get what changed. `omabook collections share <path>` does the same from a terminal.": "With a collection shown, {library.publish} publishes it for others to subscribe to. It says first what goes in and what you may switch on, then saves an .omabook-space file to give them, or sends it as a link: a gist, secret unless you say so. Publish it again after a change, and those who follow it get what changed. `omabook collections share <path>` does the same from a terminal.",
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.",
   "With fingers": "With fingers",
   "With no rule it holds only the books you put in it.": "With no rule it holds only the books you put in it.",
   "With the Storyteller plugin switched on, \"Write a new story\" is the first thing on the shelf. Open it like a book to say what it should be, how long, and whether it lives in the world of one of your stories.": "With the Storyteller plugin switched on, \"Write a new story\" is the first thing on the shelf. Open it like a book to say what it should be, how long, and whether it lives in the world of one of your stories.",
+  "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.",
   "With the map open ({reader.graph}), the people, places and things it knows are marked on the page in their colors; point at one for what is known of it. Select words, or press {reader.select}, to ask about them.": "With the map open ({reader.graph}), the people, places and things it knows are marked on the page in their colors; point at one for what is known of it. Select words, or press {reader.select}, to ask about them.",
   "With the two keys of your Internet Archive account, a private reading log can be read and changes made here can be sent. Without them a public log is read, and nothing is sent.": "With the two keys of your Internet Archive account, a private reading log can be read and changes made here can be sent. Without them a public log is read, and nothing is sent.",
   "Words": "Words",

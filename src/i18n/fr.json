@@ -3694,5 +3694,23 @@
   "The copy leaves your library; its library card stays with the book.": "L’exemplaire quitte votre bibliothèque ; sa fiche de prêt reste avec le livre.",
   "The copy was removed from your library before: only its loan ends.": "L’exemplaire a déjà été retiré de votre bibliothèque : seul son prêt prend fin.",
   "Written off on": "Passé en perte le",
-  "“%1” is not coming back": "« %1 » ne reviendra pas"
+  "“%1” is not coming back": "« %1 » ne reviendra pas",
+  "%n books on it aren't in the library, or couldn't be read.": {
+    "one": "%n livre qui s'y trouve n'est pas dans la bibliothèque, ou n'a pas pu être lu.",
+    "many": "%n de livres qui s'y trouvent ne sont pas dans la bibliothèque, ou n'ont pas pu être lus.",
+    "other": "%n livres qui s'y trouvent ne sont pas dans la bibliothèque, ou n'ont pas pu être lus."
+  },
+  "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.": "Rapporte dans la bibliothèque les surlignements, notes et signets qui y ont été faits, avec l'endroit où chaque livre a été lu.",
+  "Brought back from the %1: %n books.": {
+    "one": "Rapporté de la %1 : %n livre.",
+    "many": "Rapporté de la %1 : %n de livres.",
+    "other": "Rapporté de la %1 : %n livres."
+  },
+  "Nothing new on the %1.": "Rien de nouveau sur la %1.",
+  "Bring Back from %1": "Rapporter de %1",
+  "Bring Back from E-reader": "Rapporter de la liseuse",
+  "Bringing back from an e-reader": "Rapporter d'une liseuse",
+  "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Liseuse montée, Rapporter dans {library.devices} ramène dans la bibliothèque les surlignements, notes et signets qui y ont été faits, depuis KOReader, le lecteur d'une Kobo ou les coupures d'une Kindle, avec l'endroit où chaque livre a été lu. Chacun vient une fois, et un que vous avez retiré ici ne revient pas. `omabook device take <dossier>` fait de même depuis un terminal.",
+  "Bring back what you read on an e-reader": "Rapporter ce que vous avez lu sur une liseuse",
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Liseuse montée, Rapporter dans {library.devices} ramène ses surlignements, notes et signets dans la bibliothèque, depuis KOReader, une Kobo ou une Kindle, avec jusqu'où vous avez lu chaque livre."
 }

@@ -23,6 +23,8 @@
 #include "deviceserving.h"
 #include "fakedevice.h"
 #include "fixtures.h"
+#include "koreaderdocument.h"
+#include "library.h"
 #include "portholder.h"
 #include "secretstore.h"
 #include "settings.h"
@@ -343,6 +345,39 @@ private slots:
         desk.set("serve", "network");
         QTRY_COMPARE(desk.servedBy(), QString("window"));
         QTRY_COMPARE(desk.namedAddress(), u"http://reader-pc.example.ts.net:%1"_s.arg(port));
+    }
+
+    // Bring Back brings what was marked on the mounted e-reader into the library, and says so (#425).
+    void theWindowTakesBackFromTheEreader() {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath("config.json"));
+        settings.setLibraryPath(dir.filePath("Library"));
+        QString hash;
+        {
+            Library library(settings.libraryPath());
+            QVERIFY(library.open());
+            QVERIFY(Fixtures::epub(dir.filePath("alpha.epub"), "Alpha"));
+            hash = KoreaderDocument::hash(library.formatPath(library.add(dir.filePath("alpha.epub")).id, "epub"));
+        }
+        const QString device = dir.filePath("KOBOeReader");
+        QVERIFY(QDir().mkpath(device + "/.kobo") && QDir().mkpath(device + "/Alpha.sdr"));
+        QVERIFY(Fixtures::write(device + "/Alpha.sdr/metadata.epub.lua",
+                                "return { [\"partial_md5_checksum\"] = \"" + hash.toUtf8()
+                                    + "\", [\"annotations\"] = { [1] = { [\"datetime\"] = \"2026-11-02 21:14:05\", "
+                                      "[\"pos0\"] = \"/body/DocFragment[1]/body/p[1]/text().0\", [\"text\"] = \"The Test Book\" } } }"));
+        SessionSecrets secrets;
+        const DeviceDesk::Programs programs{
+            .service = {.folder = dir.filePath("systemd/user"), .systemctl = dir.filePath("none"), .omabook = "/usr/bin/omabook"},
+            .tailscale = dir.filePath("none")};
+        DeviceDesk desk(&settings, secrets, [&settings] { return settings.libraryPath(); }, programs);
+        desk.set("device_folder", device);
+        QVERIFY(desk.deviceThere());
+        desk.takeBack();
+        // No catalog is loaded here, so the count is shown in its untranslated plural.
+        QTRY_VERIFY(desk.status().startsWith(u"Brought back from the Kobo: 1 book"_s));
+        desk.takeBack();
+        QTRY_VERIFY(!desk.busy());
+        QTRY_COMPARE(desk.status(), u"Nothing new on the Kobo."_s);
     }
 };
 

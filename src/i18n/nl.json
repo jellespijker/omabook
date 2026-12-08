@@ -3561,5 +3561,21 @@
   "The copy leaves your library; its library card stays with the book.": "Het exemplaar verlaat je bibliotheek; de uitleenkaart blijft bij het boek.",
   "The copy was removed from your library before: only its loan ends.": "Het exemplaar was al eerder uit je bibliotheek verwijderd: alleen de uitlening eindigt.",
   "Written off on": "Afgeschreven op",
-  "“%1” is not coming back": "‘%1’ komt niet terug"
+  "“%1” is not coming back": "‘%1’ komt niet terug",
+  "%n books on it aren't in the library, or couldn't be read.": {
+    "one": "%n boek erop staat niet in de bibliotheek of kon niet worden gelezen.",
+    "other": "%n boeken erop staan niet in de bibliotheek of konden niet worden gelezen."
+  },
+  "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.": "Haalt de markeringen, notities en bladwijzers die erop zijn gemaakt naar de bibliotheek, met de plek tot waar elk boek is gelezen.",
+  "Brought back from the %1: %n books.": {
+    "one": "Teruggehaald van de %1: %n boek.",
+    "other": "Teruggehaald van de %1: %n boeken."
+  },
+  "Nothing new on the %1.": "Niets nieuws op de %1.",
+  "Bring Back from %1": "Terughalen van %1",
+  "Bring Back from E-reader": "Terughalen van e-reader",
+  "Bringing back from an e-reader": "Terughalen van een e-reader",
+  "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Met de e-reader gekoppeld haalt Terughalen in {library.devices} de markeringen, notities en bladwijzers die erop zijn gemaakt naar de bibliotheek, uit KOReader, de eigen lezer van een Kobo of de clippings van een Kindle, met de plek tot waar elk boek is gelezen. Elk komt één keer, en een die je hier hebt verwijderd komt niet terug. `omabook device take <map>` doet hetzelfde vanuit een terminal.",
+  "Bring back what you read on an e-reader": "Terughalen wat je op een e-reader las",
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Met een e-reader gekoppeld haalt Terughalen in {library.devices} zijn markeringen, notities en bladwijzers naar de bibliotheek, uit KOReader, een Kobo of een Kindle, met hoe ver je elk boek las."
 }

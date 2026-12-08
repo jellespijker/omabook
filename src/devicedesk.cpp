@@ -11,6 +11,7 @@
 
 #include "deviceserver.h"
 #include "deviceserving.h"
+#include "devicetake.h"
 #include "koreadersync.h"
 #include "kosyncclient.h"
 #include "library.h"
@@ -312,6 +313,35 @@ void DeviceDesk::syncNow() {
             return summary.error().text();
         return tr("%n books moved to where a device had read to.", "", summary->taken) + ' '
                + tr("%n places went to the sync server.", "", summary->sent);
+    });
+}
+
+namespace {
+
+// How a take went, in a line: the books something came back to, and those not in the library.
+[[nodiscard]] QString takenSaid(const DeviceTake::Summary &summary, const QString &device) {
+    if (summary.taken.isEmpty() && summary.left.isEmpty())
+        return DeviceDesk::tr("Nothing new on the %1.").arg(device);
+    QStringList said;
+    if (!summary.taken.isEmpty())
+        said << DeviceDesk::tr("Brought back from the %1: %n books.", nullptr, static_cast<int>(summary.taken.size())).arg(device);
+    if (!summary.left.isEmpty())
+        said << DeviceDesk::tr("%n books on it aren't in the library, or couldn't be read.", nullptr,
+                               static_cast<int>(summary.left.size()));
+    return said.join(u' ');
+}
+
+} // namespace
+
+void DeviceDesk::takeBack() {
+    const QString folder = current().deviceFolder;
+    const QString device = deviceKind().isEmpty() ? tr("e-reader") : deviceKind();
+    work([root = m_root(), folder, device] {
+        const auto library = opened(root);
+        if (!library)
+            return library.error().text();
+        const auto taken = DeviceTake::take(**library, folder);
+        return taken ? takenSaid(*taken, device) : taken.error().text();
     });
 }
 

@@ -3694,5 +3694,23 @@
   "The copy leaves your library; its library card stays with the book.": "El ejemplar sale de tu biblioteca; su tarjeta de préstamo se queda con el libro.",
   "The copy was removed from your library before: only its loan ends.": "El ejemplar ya se había quitado de tu biblioteca: solo termina su préstamo.",
   "Written off on": "Dado por perdido el",
-  "“%1” is not coming back": "«%1» no volverá"
+  "“%1” is not coming back": "«%1» no volverá",
+  "%n books on it aren't in the library, or couldn't be read.": {
+    "one": "%n libro que tiene no está en la biblioteca o no se pudo leer.",
+    "many": "%n de libros que tiene no están en la biblioteca o no se pudieron leer.",
+    "other": "%n libros que tiene no están en la biblioteca o no se pudieron leer."
+  },
+  "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.": "Trae a la biblioteca los subrayados, notas y marcadores hechos en él, con el punto hasta donde se leyó cada libro.",
+  "Brought back from the %1: %n books.": {
+    "one": "Traído del %1: %n libro.",
+    "many": "Traído del %1: %n de libros.",
+    "other": "Traído del %1: %n libros."
+  },
+  "Nothing new on the %1.": "Nada nuevo en el %1.",
+  "Bring Back from %1": "Traer del %1",
+  "Bring Back from E-reader": "Traer del lector electrónico",
+  "Bringing back from an e-reader": "Traer de un lector electrónico",
+  "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Con el lector electrónico montado, Traer en {library.devices} trae a la biblioteca los subrayados, notas y marcadores hechos en él, desde KOReader, el lector propio de un Kobo o los recortes de un Kindle, con el punto hasta donde se leyó cada libro. Cada uno llega una vez, y uno que quitaste aquí no vuelve. `omabook device take <carpeta>` hace lo mismo desde una terminal.",
+  "Bring back what you read on an e-reader": "Trae lo que leíste en un lector electrónico",
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Con un lector electrónico montado, Traer en {library.devices} trae sus subrayados, notas y marcadores a la biblioteca, desde KOReader, un Kobo o un Kindle, con hasta dónde leíste cada libro."
 }

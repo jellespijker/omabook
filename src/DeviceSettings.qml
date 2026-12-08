@@ -62,6 +62,17 @@ ColumnLayout {
             : devices.deviceKind !== "" ? qsTr("A %1 is there: books go to it in a format it reads, converted with Calibre when needed.").arg(devices.deviceKind)
             : qsTr("An e-reader is there: books go to it as EPUB where they can, converted with Calibre when needed.")
     }
+    AppButton {
+        objectName: "takeBack"
+        visible: devices.deviceThere
+        enabled: !devices.busy
+        text: devices.deviceKind !== "" ? qsTr("Bring Back from %1").arg(devices.deviceKind) : qsTr("Bring Back from E-reader")
+        onClicked: devices.takeBack()
+    }
+    Note {
+        visible: devices.deviceThere
+        text: qsTr("Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.")
+    }
     Field { objectName: "kindleAddress"; key: "kindle_address"; placeholderText: qsTr("A Kindle's Send-to-Kindle address, such as you@kindle.com") }
     RowLayout {
         Layout.fillWidth: true

@@ -55,6 +55,11 @@ Manual::Topic computersTopic() {
                             "copy the address, the user name and the password. Its switch serves on with the window closed, as "
                             "a service of your own that starts when you log in. A hub serves them too, with no computer awake: "
                             "Phones… in {library.hubs}.")},
+                {Manual::tr("Bringing back from an e-reader"),
+                 Manual::tr("With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks "
+                            "made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the "
+                            "place each book was read to. Each comes once, and one you removed here doesn't come back. "
+                            "`omabook device take <folder>` does the same from a terminal.")},
                 {Manual::tr("Why not a shared folder"),
                  Manual::tr("A library is a live database, and two computers writing it through a network folder can "
                             "corrupt it. So each computer keeps a whole library of its own, readable offline, and a sync "

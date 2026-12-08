@@ -95,6 +95,9 @@ public:
     Q_INVOKABLE void syncNow();
     // Sends a book to the mounted e-reader ("device") or by mail ("kindle").
     Q_INVOKABLE void sendBook(qint64 book, const QString &how);
+    // Takes back from the mounted e-reader the highlights, notes, bookmarks
+    // and places made on it (DeviceTake), and says how many books it took from.
+    Q_INVOKABLE void takeBack();
     // Starts, restarts or stops the server as the options and the library are now.
     Q_INVOKABLE void follow();
     // Asks again who serves, and how many devices asked lately.

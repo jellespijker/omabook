@@ -3561,5 +3561,21 @@
   "The copy leaves your library; its library card stays with the book.": "Das Exemplar verlässt deine Bibliothek; seine Leihkarte bleibt beim Buch.",
   "The copy was removed from your library before: only its loan ends.": "Das Exemplar wurde schon vorher aus deiner Bibliothek entfernt: Nur seine Ausleihe endet.",
   "Written off on": "Abgeschrieben am",
-  "“%1” is not coming back": "„%1“ kommt nicht zurück"
+  "“%1” is not coming back": "„%1“ kommt nicht zurück",
+  "%n books on it aren't in the library, or couldn't be read.": {
+    "one": "%n Buch darauf ist nicht in der Bibliothek oder konnte nicht gelesen werden.",
+    "other": "%n Bücher darauf sind nicht in der Bibliothek oder konnten nicht gelesen werden."
+  },
+  "Brings the highlights, notes and bookmarks made on it into the library, with the place each book was read to.": "Übernimmt die darauf gemachten Markierungen, Notizen und Lesezeichen in die Bibliothek, mit der Stelle, bis zu der jedes Buch gelesen wurde.",
+  "Brought back from the %1: %n books.": {
+    "one": "Vom %1 übernommen: %n Buch.",
+    "other": "Vom %1 übernommen: %n Bücher."
+  },
+  "Nothing new on the %1.": "Nichts Neues auf dem %1.",
+  "Bring Back from %1": "Vom %1 übernehmen",
+  "Bring Back from E-reader": "Vom E-Reader übernehmen",
+  "Bringing back from an e-reader": "Vom E-Reader übernehmen",
+  "With the e-reader mounted, Bring Back in {library.devices} brings the highlights, notes and bookmarks made on it into the library, from KOReader, a Kobo's own reader or a Kindle's clippings, with the place each book was read to. Each comes once, and one you removed here doesn't come back. `omabook device take <folder>` does the same from a terminal.": "Ist der E-Reader eingehängt, übernimmt „Übernehmen“ in {library.devices} die darauf gemachten Markierungen, Notizen und Lesezeichen in die Bibliothek, aus KOReader, dem eigenen Reader eines Kobo oder den Clippings eines Kindle, mit der Stelle, bis zu der jedes Buch gelesen wurde. Jede kommt einmal, und eine, die du hier entfernt hast, kommt nicht zurück. `omabook device take <Ordner>` macht dasselbe im Terminal.",
+  "Bring back what you read on an e-reader": "Zurückholen, was du auf einem E-Reader gelesen hast",
+  "With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks into the library, from KOReader, a Kobo or a Kindle, with how far you read each book.": "Ist ein E-Reader eingehängt, holt Zurückholen in {library.devices} seine Markierungen, Notizen und Lesezeichen in die Bibliothek, aus KOReader, einem Kobo oder einem Kindle, mit dem, wie weit du jedes Buch gelesen hast."
 }

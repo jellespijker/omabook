@@ -74,5 +74,9 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("A book's details list the paper copies you have of it, each with its edition, ISBN and a note of your "
                     "own. {library.copy_add} adds one, and the Paper mark on a cover says how many there are."),
          "detailsCopies", "library.copy_add", "library", ""},
+        {"bring-back", "0.12.1", Manual::tr("Bring back what you read on an e-reader"),
+         Manual::tr("With an e-reader mounted, Bring Back in {library.devices} brings its highlights, notes and bookmarks "
+                    "into the library, from KOReader, a Kobo or a Kindle, with how far you read each book."),
+         "", "library.devices", "library", ""},
     };
 }
