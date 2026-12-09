@@ -19,7 +19,7 @@
 class SnapshotForgetting {
 public:
     // The place that is this computer's own repository.
-    static inline const QString here = QStringLiteral("here");
+    static constexpr QLatin1StringView here{"here"};
 
     // What the person chose to forget: snapshots by their id (a short id will do).
     struct Chosen {
