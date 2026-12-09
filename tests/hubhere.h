@@ -35,6 +35,7 @@
 #include "hubrequests.h"
 #include "hubsession.h"
 #include "hubsnapshots.h"
+#include "hubstore.h"
 #include "hubsync.h"
 #include "library.h"
 #include "person.h"
@@ -133,9 +134,17 @@ public:
         if (!generated)
             return generated.error();
         person.emplace(std::move(*generated));
+        // The desktop's snapshots kept here: a store of 2 KiB.
+        if (!QDir().mkpath(store(u"desktop"_s, u"home"_s) + u"/keys"_s)
+            || !Fixtures::write(store(u"desktop"_s, u"home"_s) + u"/config"_s, QByteArray(2048, 'c')))
+            return u"no store made"_s;
         const auto desktop = allow(u"desktop"_s);
         return desktop ? QString() : whyNot(desktop);
     }
+
+    // The snapshots the hub keeps for its computers (HubStore, #439), and the store of `computer` called `name` there.
+    [[nodiscard]] QString stores() const { return HubStore::in(dir.filePath(u"state"_s)); }
+    [[nodiscard]] QString store(const QString &computer, const QString &name) const { return stores() + u'/' + computer + u'/' + name; }
 
     [[nodiscard]] QString laptopLibrary() const { return dir.filePath(u"laptop"_s); }
     // How many books the hub's library has, and this computer's.
@@ -203,8 +212,9 @@ public:
             if (!reachable)
                 return std::unexpected(Failure(Failure::Code::HubUnreachable, {host, u"Connection timed out"_s}));
             // The pipe the daemon's socket would be.
-            HubSession session(computers, hub->fingerprint,
-                               [this](const QByteArray &line) { return requests.answerLine(line, keeper).trimmed(); });
+            HubSession session(
+                computers, hub->fingerprint, [this](const QByteArray &line) { return requests.answerLine(line, keeper).trimmed(); },
+                stores());
             const QJsonObject greeting = QJsonDocument::fromJson(session.answer(compact(HubSession::hello()))).object();
             if (greeting.contains("linked"_L1) && !greeting.value("linked"_L1).toBool())
                 return std::unexpected(Failure(Failure::Code::HubNotLinked, {host}));
@@ -232,7 +242,8 @@ public:
             return summary;
         auto session = onHome<std::unique_ptr<HubSession>>([&] {
             auto opened = std::make_unique<HubSession>(
-                computers, hub->fingerprint, [this](const QByteArray &line) { return requests.answerLine(line, keeper).trimmed(); });
+                computers, hub->fingerprint, [this](const QByteArray &line) { return requests.answerLine(line, keeper).trimmed(); },
+                stores());
             std::ignore = opened->answer(compact(HubSession::hello())); // its greeting, read by ask()'s tests
             return opened;
         });

@@ -3560,5 +3560,15 @@
   "The copy leaves your library; its library card stays with the book.": "Das Exemplar verlässt deine Bibliothek; seine Leihkarte bleibt beim Buch.",
   "The copy was removed from your library before: only its loan ends.": "Das Exemplar wurde schon vorher aus deiner Bibliothek entfernt: Nur seine Ausleihe endet.",
   "Written off on": "Abgeschrieben am",
-  "“%1” is not coming back": "„%1“ kommt nicht zurück"
+  "“%1” is not coming back": "„%1“ kommt nicht zurück",
+  "%1 · last written %2": "%1 · zuletzt geschrieben %2",
+  "A hub that keeps the snapshots of your other computers or hubs holds one store for each, which it can't read and never removes by itself: taking a computer off the hub leaves its store. On a linked computer, `omabook hub stores` lists them with their size and last write; `--remove <computer>/<name>` says what removing one whole would take away, and `--yes` removes it. The hub's computers in {library.hubs} show them too.": "Ein Hub, der die Snapshots deiner anderen Computer oder Hubs aufbewahrt, hat für jeden einen Speicher, den er nicht lesen kann und nie von selbst entfernt: Ein Computer, der vom Hub genommen wird, lässt seinen Speicher dort. Auf einem verbundenen Computer listet `omabook hub stores` sie mit Größe und letztem Schreiben auf; `--remove <computer>/<name>` sagt, was das Entfernen eines ganzen Speichers wegnehmen würde, und `--yes` entfernt ihn. Die Computer des Hubs in {library.hubs} zeigen sie auch.",
+  "Omabook on the hub at %1 can't list the snapshots it keeps: update Omabook on the hub.": "Omabook auf dem Hub unter %1 kann die Snapshots, die es aufbewahrt, nicht auflisten: Aktualisiere Omabook auf dem Hub.",
+  "Remove the snapshots the hub keeps as %1? All of them go, and nothing brings them back: %2 can't be restored from this hub any more.": "Die Snapshots entfernen, die der Hub als %1 aufbewahrt? Alle gehen, und nichts bringt sie zurück: %2 lässt sich von diesem Hub nicht mehr wiederherstellen.",
+  "Snapshots kept for your other computers": "Snapshots für deine anderen Computer",
+  "Snapshots kept here": "Hier aufbewahrte Snapshots",
+  "The hub couldn't remove all of the snapshots it keeps as %1.": "Der Hub konnte nicht alle Snapshots entfernen, die er als %1 aufbewahrt.",
+  "The hub keeps no snapshots called %1.": "Der Hub bewahrt keine Snapshots namens %1 auf.",
+  "The hub keeps no snapshots for other computers or hubs.": "Der Hub bewahrt keine Snapshots für andere Computer oder Hubs auf.",
+  "The snapshots the hub at %1 kept as %2 are removed.": "Die Snapshots, die der Hub unter %1 als %2 aufbewahrte, sind entfernt."
 }

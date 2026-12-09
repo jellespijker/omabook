@@ -31,6 +31,7 @@
 #include "hubsession.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
+#include "hubstorecommands.h"
 #include "hubsync.h"
 #include "hubwork.h"
 #include "log.h"
@@ -341,11 +342,13 @@ int runHubCli(const QStringList &arguments) {
         "line in and one answer a line out, and allow "
         "is what add runs there. observer add <key>, observer list and observer remove <fingerprint> say who may read the hub's "
         "report and nothing else, such as a home automation system (docs/hub-report.md); on the hub itself, list and remove "
-        "take no host; observe is what such a key runs there."_s);
+        "take no host; observe is what such a key runs there. stores [<host>] lists the snapshots the hub keeps for the person's "
+        "other computers and hubs, with their size and last write; --remove <computer>/<name> says what removing one whole "
+        "would take away, and with --yes removes it."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(
         u"what"_s, u"run | status [<host>] | cancel [<host>] | add <host> | remove <host> | computers [<host>] | sync [<host>] | "
-                   "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+                   "forget [<host>] <computer> | observer add|list|remove [<host>] | stores [<host>] | session"_s);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
     parser.addOption({u"json"_s, u"With status, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});
@@ -355,6 +358,8 @@ int runHubCli(const QStringList &arguments) {
     parser.addOption({u"signature"_s, u"With allow: the person's signature of the link."_s, u"signature"_s});
     parser.addOption({u"former"_s, u"With allow: the word of who the person was before, when they paired since."_s, u"vouches"_s});
     parser.addOption({u"titles"_s, u"With observer add: titles and the current book's cover go to it too."_s});
+    parser.addOption({u"remove"_s, u"With stores: what removing this one, <computer>/<name>, would take away."_s, u"store"_s});
+    parser.addOption({u"yes"_s, u"With stores --remove: remove it."_s});
     parser.addOption({u"library"_s, u"With observer add: the hub's library whose reading it is told (its one otherwise)."_s, u"name"_s});
     QStringList rest = arguments;
     rest.removeAt(1);
@@ -366,6 +371,8 @@ int runHubCli(const QStringList &arguments) {
         return runHubLink(what, words, parser);
     if (isHubObserverCommand(what))
         return runHubObserverCommand(what, words, parser);
+    if (isHubStoreCommand(what))
+        return runHubStoreCommand(words, parser);
     if (what == u"status"_s && words.size() <= 1)
         return status(parser, words);
     if (what == u"cancel"_s && words.size() <= 1)

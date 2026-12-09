@@ -302,6 +302,9 @@ enum class Code : std::uint16_t {
     HubObserversUnread,  // {the file}: the list of observers is there and can't be read
     HubWorkNoCopy,       // {library, why}: the copy the hub works on couldn't be made or opened
     HubNoObservers,      // {host}: its Omabook is from before observers
+    HubNoSuchStore,      // {computer/name}: no store the hub keeps for one of the person's computers (#439)
+    HubStoreUnremoved,   // {computer/name}: a file of it couldn't be removed
+    HubNoStores,         // {host}: its Omabook is from before its stores could be listed
     // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
     DetailsUnreadable,  // {file}
     DetailsNotAnObject, // {file}

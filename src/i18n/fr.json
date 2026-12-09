@@ -3693,5 +3693,15 @@
   "The copy leaves your library; its library card stays with the book.": "L’exemplaire quitte votre bibliothèque ; sa fiche de prêt reste avec le livre.",
   "The copy was removed from your library before: only its loan ends.": "L’exemplaire a déjà été retiré de votre bibliothèque : seul son prêt prend fin.",
   "Written off on": "Passé en perte le",
-  "“%1” is not coming back": "« %1 » ne reviendra pas"
+  "“%1” is not coming back": "« %1 » ne reviendra pas",
+  "%1 · last written %2": "%1 · écrit pour la dernière fois %2",
+  "A hub that keeps the snapshots of your other computers or hubs holds one store for each, which it can't read and never removes by itself: taking a computer off the hub leaves its store. On a linked computer, `omabook hub stores` lists them with their size and last write; `--remove <computer>/<name>` says what removing one whole would take away, and `--yes` removes it. The hub's computers in {library.hubs} show them too.": "Un hub qui garde les instantanés de vos autres ordinateurs ou hubs tient un dépôt pour chacun, qu'il ne peut pas lire et ne supprime jamais de lui-même : retirer un ordinateur du hub laisse son dépôt. Sur un ordinateur relié, `omabook hub stores` les liste avec leur taille et leur dernière écriture ; `--remove <computer>/<name>` dit ce que supprimer un dépôt entier enlèverait, et `--yes` le supprime. Les ordinateurs du hub dans {library.hubs} les montrent aussi.",
+  "Omabook on the hub at %1 can't list the snapshots it keeps: update Omabook on the hub.": "Omabook sur le hub %1 ne sait pas lister les instantanés qu'il garde : mettez à jour Omabook sur le hub.",
+  "Remove the snapshots the hub keeps as %1? All of them go, and nothing brings them back: %2 can't be restored from this hub any more.": "Supprimer les instantanés que le hub garde sous %1 ? Tous partent, et rien ne les ramène : %2 ne pourra plus être restauré depuis ce hub.",
+  "Snapshots kept for your other computers": "Instantanés gardés pour vos autres ordinateurs",
+  "Snapshots kept here": "Instantanés gardés ici",
+  "The hub couldn't remove all of the snapshots it keeps as %1.": "Le hub n'a pas pu supprimer tous les instantanés qu'il garde sous %1.",
+  "The hub keeps no snapshots called %1.": "Le hub ne garde aucun instantané nommé %1.",
+  "The hub keeps no snapshots for other computers or hubs.": "Le hub ne garde aucun instantané pour d'autres ordinateurs ou hubs.",
+  "The snapshots the hub at %1 kept as %2 are removed.": "Les instantanés que le hub %1 gardait sous %2 sont supprimés."
 }

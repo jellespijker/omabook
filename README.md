@@ -857,6 +857,13 @@ omabook hub sync         # then as often as you like, or --auto on
 
 Its folders: `/libraries` (the libraries it keeps: at the first start it makes `Books` there, for your computers' `~/Books` to sync with; another is made with `docker compose exec hub omabook list --library /libraries/<name> --create` and kept from the next start), `/var/lib/omabook-hub` (its state: the linked computers, the snapshots and their password, its ssh host key; keep it) and `/destinations` (a second disk for the snapshots: `omabook snapshot destination add disk /destinations/omabook --hub`). Folders bound in from the host must belong to 1000:1000. `omabook hub status` is its healthcheck, and `docker compose logs hub` what it says. On a tailnet, reach it by the host's name; the hub opens no port but ssh. Port 2222 is the container's own sshd.
 
+A hub that keeps the snapshots of your other computers or hubs (a destination `hub:<host>`) holds one store for each, which it can't read and never removes by itself: taking a computer off the hub leaves its store, since a lost computer's store is what its restore needs. From a linked computer, `omabook hub stores nas` lists them with their size and last write, and one goes whole after a dry run:
+
+```bash
+omabook hub stores nas --remove laptop/home           # says what would go
+omabook hub stores nas --remove laptop/home --yes     # removes it
+```
+
 Something else may watch the hub, such as a home automation system: an **observer** reads one report over ssh, with a key of its own that runs nothing else. It says how the hub, its work and its backups stand, and your reading in one library: the current book's progress, time today and this year, your streak, the books finished and the year's goal. Private books are left out of all of it, and titles and the cover go only to an observer you add with `--titles`. Update Omabook on every computer that syncs with the hub first: an older one may not say what its plugins keep private. On a linked computer:
 
 ```

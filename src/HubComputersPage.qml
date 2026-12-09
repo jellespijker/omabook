@@ -5,7 +5,8 @@ import QtQuick.Layouts
 // The computers linked to a hub (#189), as it says them: each by its name,
 // its key and when it was linked; this computer marked, and each of the
 // others to take off the hub (its key there taken away), after asking. Up
-// and Down move through them; Delete asks to take the one there off.
+// and Down move through them; Delete asks to take the one there off. Below
+// them, the snapshots the hub keeps for them (HubStoresList, #439).
 ColumnLayout {
     id: page
     // The hub, as HubDesk::hubs has it; null when there is none.
@@ -133,5 +134,11 @@ ColumnLayout {
         color: theme.colors.muted
         font.pixelSize: 12
         text: qsTr("To take this computer off, unlink it in the list of hubs.")
+    }
+    // What the hub keeps of their snapshots (#439), which outlives a computer taken off.
+    HubStoresList {
+        Layout.fillWidth: true
+        hub: page.hub
+        busy: page.busy
     }
 }
