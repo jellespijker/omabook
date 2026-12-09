@@ -149,14 +149,11 @@ HubSchedule::Job HubSnapshots::nightly(const Snapshots &snapshots) {
             });
             !copied)
             return std::unexpected(copied.error());
-        const QDateTime now = QDateTime::currentDateTime();
-        for (const Snapshots::Staged &one : staged) {
+        for (const Snapshots::Staged &one : staged)
             if (const auto taken = snapshots.keep(one, SnapshotReason::Nightly); !taken)
                 return std::unexpected(taken.error());
-            if (const auto thinned = snapshots.thin(one.tag, now); !thinned)
-                return std::unexpected(thinned.error());
-        }
-        return {};
+        // Every library the repository holds, those no longer on the hub too (#430).
+        return snapshots.thinAll(QDateTime::currentDateTime()).transform([](qsizetype) {});
     };
 }
 

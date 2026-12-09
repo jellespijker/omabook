@@ -439,7 +439,7 @@ std::expected<std::optional<Snapshots::Taken>, Failure> Snapshots::nightly(const
     const auto taken = take(library, SnapshotReason::Nightly);
     if (!taken)
         return std::unexpected(taken.error());
-    if (const auto thinned = thin(library, now); !thinned)
+    if (const auto thinned = thinAll(now); !thinned)
         return std::unexpected(thinned.error());
     return *taken;
 }
@@ -456,16 +456,27 @@ std::expected<qsizetype, Failure> Snapshots::thin(const Library &library, const 
     return thin(libraryTag(library), now);
 }
 
-std::expected<qsizetype, Failure> Snapshots::thin(const QString &tag, const QDateTime &now) const {
-    const auto snapshots = listOf(tag);
-    if (!snapshots)
-        return std::unexpected(snapshots.error());
-    QList<SnapshotRetention::Dated> dated;
-    for (const Restic::Snapshot &snapshot : *snapshots)
+std::expected<qsizetype, Failure> Snapshots::thin(const QString &tag, const QDateTime &now) const { return thinOf(listOf(tag), now); }
+
+std::expected<qsizetype, Failure> Snapshots::thinAll(const QDateTime &now) const {
+    if (!ready())
+        return std::unexpected(unready());
+    return thinOf(Restic::snapshots(m_place.repository, {u"omabook"_s}), now);
+}
+
+std::expected<qsizetype, Failure> Snapshots::thinOf(const std::expected<QList<Restic::Snapshot>, Failure> &listed,
+                                                    const QDateTime &now) const {
+    if (!listed)
+        return std::unexpected(listed.error());
+    QMap<QString, QList<SnapshotRetention::Dated>> libraries;
+    for (const Restic::Snapshot &snapshot : *listed)
         // What was there when this computer opened these snapshots stays (#292).
         if (!m_place.adopted.isValid() || snapshot.time >= m_place.adopted)
-            dated << SnapshotRetention::Dated{.id = snapshot.id, .time = snapshot.time};
-    const QStringList forgotten = SnapshotRetention::toForget(dated, now);
+            libraries[snapshot.tagged(u"library:"_s)] << SnapshotRetention::Dated{.id = snapshot.id, .time = snapshot.time};
+    libraries.remove(QString()); // what is of no library is no library's to thin
+    QStringList forgotten;
+    for (const QList<SnapshotRetention::Dated> &dated : std::as_const(libraries))
+        forgotten << SnapshotRetention::toForget(dated, now);
     if (const auto done = Restic::forget(m_place.repository, forgotten); !done)
         return std::unexpected(done.error());
     return forgotten.size();
