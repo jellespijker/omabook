@@ -108,6 +108,7 @@ modules = [
   "syncwait",
   "barcodereader",
   "picturerequest", "seeing",
+  "spinetiles", "spinereader",
   "scriptchapters",
 ]
 
@@ -137,6 +138,7 @@ modules = [
   "synctakescans", "scanphotosync",
   "loanops",
   "asread", "scansettling", "scanstanding",
+  "spinebooks", "scanshelves",
   "copyops",
   "hubgraphjob", "hubstreak",
   "hubsecrets", "hubairequest", "hubsettings", "hubai", 

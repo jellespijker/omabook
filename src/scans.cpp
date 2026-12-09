@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <utility>
+#include <variant>
 
 #include "bookplace.h"
 #include "changelog.h"
@@ -36,9 +37,13 @@ struct WhyName {
     Finding::Why why;
     QLatin1StringView name;
 };
-constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Finding::Why::Unknown, "unknown"_L1},
-                              WhyName{Finding::Why::NotLookedUp, "not_looked_up"_L1}, WhyName{Finding::Why::Several, "several"_L1},
-                              WhyName{Finding::Why::Moved, "moved"_L1}};
+constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1},
+                              WhyName{Finding::Why::Unknown, "unknown"_L1},
+                              WhyName{Finding::Why::NotLookedUp, "not_looked_up"_L1},
+                              WhyName{Finding::Why::Several, "several"_L1},
+                              WhyName{Finding::Why::Moved, "moved"_L1},
+                              WhyName{Finding::Why::Unread, "unread"_L1},
+                              WhyName{Finding::Why::Partly, "partly_read"_L1}};
 
 [[nodiscard]] QString nameOf(Finding::State state) { return std::ranges::find(stateNames, state, &StateName::state)->name; }
 [[nodiscard]] QString nameOf(Finding::Why why) { return std::ranges::find(whyNames, why, &WhyName::why)->name; }
@@ -53,9 +58,15 @@ constexpr std::array whyNames{WhyName{Finding::Why::None, ""_L1}, WhyName{Findin
 }
 
 // What was read, back from how it is kept: its kind's name and readJson().
-[[nodiscard]] Scans::Read readOf(const QString & /*kind*/, const QString &kept) {
-    // One kind so far; a kind this Omabook does not know reads as a barcode without an ISBN.
-    return Scans::BarcodeRead{.isbn = QJsonDocument::fromJson(kept.toUtf8()).object().value("isbn"_L1).toString()};
+[[nodiscard]] Scans::Read readOf(const QString &kind, const QString &kept) {
+    const QJsonObject read = QJsonDocument::fromJson(kept.toUtf8()).object();
+    if (kind == "spine"_L1)
+        return Scans::SpineRead{.title = read.value("title"_L1).toString(),
+                                .author = read.value("author"_L1).toString(),
+                                .partly = read.value("partly"_L1).toBool(),
+                                .catalog = read.value("catalog"_L1).toBool()};
+    // A kind this Omabook does not know reads as a barcode without an ISBN.
+    return Scans::BarcodeRead{.isbn = read.value("isbn"_L1).toString()};
 }
 
 // Where a scan's photos are kept, under the library's folder: one folder for each scan.
@@ -149,12 +160,24 @@ constexpr QLatin1StringView findingColumns = "id, scan_id, photo_id, area, kind,
 
 } // namespace
 
-QString Scans::kindOf(const Read &read) {
-    return std::visit([](const BarcodeRead &) { return u"barcode"_s; }, read);
-}
+QString Scans::kindOf(const Read &read) { return std::holds_alternative<SpineRead>(read) ? u"spine"_s : u"barcode"_s; }
 
 QJsonObject Scans::readJson(const Read &read) {
-    return std::visit([](const BarcodeRead &barcode) { return QJsonObject{{"isbn", barcode.isbn}}; }, read);
+    if (const auto *const barcode = std::get_if<BarcodeRead>(&read))
+        return {{"isbn", barcode->isbn}};
+    const auto &spine = std::get<SpineRead>(read);
+    QJsonObject said{{"title", spine.title}, {"author", spine.author}};
+    // Said only when so, so a spine read whole and added as read is said as little as it is.
+    if (spine.partly)
+        said.insert("partly", true);
+    if (spine.catalog)
+        said.insert("catalog", true);
+    return said;
+}
+
+QString Scans::isbnOf(const Read &read) {
+    const auto *const barcode = std::get_if<BarcodeRead>(&read);
+    return barcode != nullptr ? barcode->isbn : QString();
 }
 
 QJsonObject Scans::Photo::toJson() const {
@@ -175,6 +198,8 @@ QJsonObject Scans::Finding::toJson() const {
         object.insert("why", nameOf(why));
     if (state == State::Same)
         object.insert("same", same);
+    if (const auto *const spine = std::get_if<SpineRead>(&read); spine != nullptr && state == State::Added)
+        object.insert("added_as", spine->catalog ? u"catalog"_s : u"read"_s);
     return object;
 }
 

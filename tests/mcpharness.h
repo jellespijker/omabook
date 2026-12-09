@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -24,6 +25,8 @@ inline const QString modern = "2026-07-28";
 struct Machine {
     QTemporaryDir dir;
     QString library;
+    // More of the environment the binary runs in, for a suite's own needs.
+    QHash<QString, QString> more;
 
     Machine() : library(dir.filePath("Library")) {
         QDir().mkpath(dir.filePath("home/.config/omabook"));
@@ -42,6 +45,8 @@ struct Machine {
         environment.insert("QT_QPA_PLATFORM", "offscreen");
         for (const char *unset : {"DISPLAY", "WAYLAND_DISPLAY", "ANTHROPIC_API_KEY"})
             environment.remove(unset);
+        for (auto it = more.cbegin(); it != more.cend(); ++it)
+            environment.insert(it.key(), it.value());
         return environment;
     }
 

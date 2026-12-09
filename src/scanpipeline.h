@@ -13,9 +13,12 @@ class Library;
 
 // A scan from its photos to the paper copies it makes (#382), the same
 // whatever the photos came from and whoever reads them: the reader is handed
-// in (BarcodeReader::read; a scripted one in the tests), and so are the
-// photos, each let in already (ScanPhoto). Every photo is read first; what
-// was read is looked up (IsbnLookup); the rules say what becomes of each
+// in (BarcodeReader::read, or SpineReader's, #385; a scripted one in the
+// tests), and so are the photos, each let in already (ScanPhoto). Every photo
+// is read first; what was read is found out about, a barcode's ISBN from the
+// catalogs (IsbnLookup) and a spine's title from the library alone
+// (SpineBooks, which asks a catalog only to add to the new book it makes);
+// the rules say what becomes of each
 // reading (ScanDecision), told the spot each photo shows and the copies the
 // library has (ScanStanding, #399); and only then is anything written: the
 // scan with its photos, a paper copy for each reading the rules add,

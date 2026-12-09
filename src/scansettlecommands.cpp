@@ -37,6 +37,15 @@ using Scans::Finding;
 
 // What a finding can have become, as --state names it.
 constexpr std::array states{"added"_L1, "waiting"_L1, "dismissed"_L1};
+// How a spine's finding was added, as --added-as names it (#385).
+constexpr std::array addedAs{"read"_L1, "catalog"_L1};
+
+// Whether a finding is one --state and --added-as ask for.
+[[nodiscard]] bool asked(const QCommandLineParser &parser, const QJsonObject &finding) {
+    if (parser.isSet("state") && finding.value("state").toString() != parser.value("state"))
+        return false;
+    return !parser.isSet("added-as") || finding.value("added_as").toString() == parser.value("added-as");
+}
 
 // omabook scan findings <scan> [--state <state>]: the scan's findings, of one state when it is named.
 int findings(const QCommandLineParser &parser, const QStringList &words) {
@@ -47,6 +56,8 @@ int findings(const QCommandLineParser &parser, const QStringList &words) {
     const QString state = parser.value("state");
     if (parser.isSet("state") && !std::ranges::contains(states, state))
         return fail(u"A finding is added, waiting or dismissed, not “%1”."_s.arg(state));
+    if (parser.isSet("added-as") && !std::ranges::contains(addedAs, parser.value("added-as")))
+        return fail(u"A spine is added as read or with a catalog's details (catalog), not “%1”."_s.arg(parser.value("added-as")));
     const auto library = openLibrary(parser);
     if (!library)
         return fail(library.error());
@@ -55,7 +66,7 @@ int findings(const QCommandLineParser &parser, const QStringList &words) {
         return fail(Failure(Failure::Code::NoSuchScan, {words.first()}).text());
     QJsonArray listed;
     for (const Finding &finding : scan->findings) {
-        if (parser.isSet("state") && finding.toJson().value("state").toString() != state)
+        if (!asked(parser, finding.toJson()))
             continue;
         listed << ScanPrint::findingJson(**library, finding);
         if (!parser.isSet("json"))
@@ -195,6 +206,10 @@ int close(const QCommandLineParser &parser, const QStringList &words) {
 
 void ScanSettleCommands::addOptions(QCommandLineParser &parser) {
     parser.addOption({"state", "findings: only those that are added, waiting or dismissed.", "state"});
+    parser.addOption({"added-as",
+                      "findings: only the spines added as read (read), or those whose new book was given a catalog's "
+                      "description, cover and language (catalog).",
+                      "how"});
     parser.addOption({"isbn", "correct: the finding's ISBN, as on the book; it is looked up as omabook isbn looks one up.", "isbn"});
     parser.addOption({"title",
                       "correct: the finding's title. It is the library's own book of that title when there is one; else the "

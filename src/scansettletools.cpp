@@ -15,19 +15,23 @@ using namespace Qt::StringLiterals;
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): the tool registry is filled at start-up (mcp.h), as mcpcommands.cpp fills it.
 const bool registered = [] {
     const QJsonObject scan = integer("The scan's number, as scans_list gives it.", 1);
-    registerTool(
-        {"scan_findings", "List a scan's findings",
-         "The findings of a scan, each as scan_show has it, and whether the scan is \"open\" (a finding still waits). "
-         "With \"state\", only those that are \"added\" (each made a paper copy), \"waiting\" (for someone to say what "
-         "they are: scan_finding_correct, scan_finding_dismiss) or \"dismissed\" (nothing to add).",
-         schema({{"scan", scan}, {"state", choice("Only the findings in this state.", {u"added"_s, u"waiting"_s, u"dismissed"_s})}},
-                {"scan"}),
-         ReadOnly, [](const QJsonObject &arguments) {
-             QStringList words{u"scan"_s, u"findings"_s, numbered(arguments, "scan"_L1)};
-             if (arguments.contains("state"_L1))
-                 words << u"--state"_s << arguments.value("state"_L1).toString();
-             return command(words);
-         }});
+    registerTool({"scan_findings", "List a scan's findings",
+                  "The findings of a scan, each as scan_show has it, and whether the scan is \"open\" (a finding still waits). "
+                  "With \"state\", only those that are \"added\" (each made a paper copy), \"waiting\" (for someone to say what "
+                  "they are: scan_finding_correct, scan_finding_dismiss) or \"dismissed\" (nothing to add). With \"added_as\", "
+                  "only the spines added \"read\" (as printed) or with a \"catalog\"'s details, for checking either kind.",
+                  schema({{"scan", scan},
+                          {"state", choice("Only the findings in this state.", {u"added"_s, u"waiting"_s, u"dismissed"_s})},
+                          {"added_as", choice("Only the spines added this way.", {u"read"_s, u"catalog"_s})}},
+                         {"scan"}),
+                  ReadOnly, [](const QJsonObject &arguments) {
+                      QStringList words{u"scan"_s, u"findings"_s, numbered(arguments, "scan"_L1)};
+                      if (arguments.contains("state"_L1))
+                          words << u"--state"_s << arguments.value("state"_L1).toString();
+                      if (arguments.contains("added_as"_L1))
+                          words << u"--added-as"_s << arguments.value("added_as"_L1).toString();
+                      return command(words);
+                  }});
     registerTool({"scan_finding_dismiss", "Dismiss findings of a scan",
                   "Says of findings that wait that they are nothing to add: each becomes \"dismissed\" and stays in its scan, and "
                   "nothing is added or removed. Only a finding that waits can be dismissed; when one of those named does not, "

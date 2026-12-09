@@ -39,13 +39,31 @@ struct BarcodeRead {
 
     bool operator==(const BarcodeRead &) const = default;
 };
-// What a reader read at one place: a closed set, one kind for each kind of
-// reader (a spine's title and author are the next, #385).
-using Read = std::variant<BarcodeRead>;
-// "barcode": the kind's name where a finding is kept and shown.
+// What was read off a spine (#385): the title and the author exactly as
+// printed, each empty where none could be read, and whether only part of the
+// title could be (hidden, worn, cut off at the photo's edge). The reading is
+// trusted, not a catalog (#369, #370): a title read whole is the book's.
+struct SpineRead {
+    QString title;
+    QString author;
+    bool partly = false;
+    // Whether the new book it made was given a catalog's description, cover
+    // and language too, the one work a catalog knows by both the title and the
+    // author read; else it was added as read.
+    bool catalog = false;
+
+    bool operator==(const SpineRead &) const = default;
+};
+// What a reader read at one place: a closed set, one kind for each kind of reader.
+using Read = std::variant<BarcodeRead, SpineRead>;
+// "barcode" or "spine": the kind's name where a finding is kept and shown.
 [[nodiscard]] QString kindOf(const Read &read);
-// {"isbn"}: what was read, as it is kept and shown.
+// What was read, as it is kept and shown: {"isbn"} of a barcode; {"title",
+// "author"} of a spine, with "partly" when only part of its title was read
+// and "catalog" when its book was given a catalog's details.
 [[nodiscard]] QJsonObject readJson(const Read &read);
+// The ISBN read, empty for a reading that carries none (a spine's).
+[[nodiscard]] QString isbnOf(const Read &read);
 
 // One thing a reader saw in a photo.
 struct Reading {
@@ -73,7 +91,7 @@ struct Photo {
     [[nodiscard]] QJsonObject toJson() const;
 };
 
-// One barcode a scan saw, and what became of it.
+// One barcode or spine a scan saw, and what became of it.
 struct Finding {
     // Added: it made a paper copy. Waiting: for the person to say what it is.
     // Dismissed: the person said it is nothing to add (#398). Seen: it is a
@@ -85,8 +103,9 @@ struct Finding {
     // of it since (Unknown); none could be asked (NotLookedUp); the catalogs
     // know several books by what was typed (Several, #398); or the book's
     // copies stand elsewhere, and it may be one of them that moved to the
-    // photo's spot (`copy`), or a second copy (Moved, #399).
-    enum class Why : std::uint8_t { None, Unknown, NotLookedUp, Several, Moved };
+    // photo's spot (`copy`), or a second copy (Moved, #399); no title could
+    // be read off the spine (Unread), or only part of it (Partly, #385).
+    enum class Why : std::uint8_t { None, Unknown, NotLookedUp, Several, Moved, Unread, Partly };
 
     qint64 id = 0; // its number in this library, which no other finding is ever given
     qint64 scan = 0;
@@ -101,7 +120,8 @@ struct Finding {
     qint64 same = 0; // the finding it is the same as, when it is
 
     // {"id", "scan", "photo", "region": {"x", "y", "width", "height"}, "kind", "read", "state"},
-    // with "copy" when it has one, "why" when waiting and "same" when the same as another.
+    // with "copy" when it has one, "why" when waiting and "same" when the same
+    // as another, and of a spine that was added "added_as": "read" or "catalog".
     [[nodiscard]] QJsonObject toJson() const;
 };
 

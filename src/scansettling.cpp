@@ -182,7 +182,7 @@ std::expected<ScanSettling::Settled, Failure> ScanSettling::answer(const Library
     if (!elsewhere)
         return std::unexpected(Failure(Failure::Code::NoSuchCopy, {QString::number(waiting->copy)}));
     const QString spot = ScanStanding::spotOf(library, *waiting);
-    const QString isbn = std::get<Scans::BarcodeRead>(waiting->read).isbn;
+    const QString isbn = Scans::isbnOf(waiting->read);
     Settled settled{.finding = *waiting, .book = elsewhere->book, .newBook = false, .problems = {}};
     std::expected<Finding, Failure> became = std::unexpected(Failure(Failure::Code::NoSuchCopy, {QString::number(waiting->copy)}));
     if (answer == Answer::Moved) {

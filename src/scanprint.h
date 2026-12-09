@@ -17,8 +17,10 @@ namespace ScanPrint {
 // is there: "book" and "title"; and of one that waits as moved, also
 // "spot_path", where that copy stands.
 [[nodiscard]] QJsonObject findingJson(const Library &library, const Scans::Finding &finding);
-// A scan as it is kept, each of its findings as findingJson() has it, and the
-// "books" that came from it: each a "book", its "title" and the "copies" the scan made of it that are still there.
+// A scan as it is kept, each of its findings as findingJson() has it, the
+// "books" that came from it: each a "book", its "title" and the "copies" the
+// scan made of it that are still there; and the "shelves" seen in its photos,
+// offered as spots (ScanShelves::Shelf::toJson).
 [[nodiscard]] QJsonObject scanJson(const Library &library, const Scans::Scan &scan);
 
 // How many of a scan's findings are in that state.

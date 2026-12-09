@@ -4,10 +4,12 @@
 #include <algorithm>
 #include <cstdio>
 #include <optional>
+#include <variant>
 
 #include "clioutput.h"
 #include "copyops.h"
 #include "library.h"
+#include "scanshelves.h"
 #include "spots.h"
 
 using namespace Qt::StringLiterals;
@@ -49,11 +51,36 @@ namespace {
                 .arg(whereIs(library, *copy), QString::number(finding.id), book ? book->meta.title : QString());
         }
         return u"moved, or a second copy? Its copy %1 was removed since: correct it, or dismiss it"_s.arg(finding.copy);
+    case Finding::Why::Unread:
+        return u"no title could be read: correct it by its title, or dismiss it"_s;
+    case Finding::Why::Partly:
+        return u"only part of the title could be read: correct it by its title, or dismiss it"_s;
     case Finding::Why::None:
     case Finding::Why::Unknown:
         break;
     }
     return u"no catalog that is on knows it"_s;
+}
+
+// How a spine's book was added, in a few words; nothing for a barcode's (#385).
+[[nodiscard]] QString addedAs(const Finding &finding) {
+    const auto *const spine = std::get_if<Scans::SpineRead>(&finding.read);
+    if (spine == nullptr)
+        return {};
+    return spine->catalog ? u", added with a catalog's details"_s : u", added as read"_s;
+}
+
+// What was read, in a few words: an ISBN, or a spine's title and author as printed.
+[[nodiscard]] QString readText(const Finding &finding) {
+    const auto *const spine = std::get_if<Scans::SpineRead>(&finding.read);
+    if (spine == nullptr)
+        return Scans::isbnOf(finding.read);
+    if (spine->title.isEmpty())
+        return u"(no title read)"_s;
+    QString said = u"“%1%2”"_s.arg(spine->title, spine->partly ? u"…"_s : QString());
+    if (!spine->author.isEmpty())
+        said += u" by "_s + spine->author;
+    return said;
 }
 
 // What became of a finding, in a few words.
@@ -62,7 +89,7 @@ namespace {
     switch (finding.state) {
     case Finding::State::Added:
         if (book)
-            return u"paper copy %1 of book %2\t%3"_s.arg(finding.copy).arg(book->id).arg(book->meta.title);
+            return u"paper copy %1 of book %2%3\t%4"_s.arg(finding.copy).arg(book->id).arg(addedAs(finding), book->meta.title);
         return u"paper copy %1, since removed"_s.arg(finding.copy);
     case Finding::State::Seen:
         if (book)
@@ -129,6 +156,10 @@ QJsonObject ScanPrint::scanJson(const Library &library, const Scans::Scan &scan)
         books << QJsonObject{{"book", came.book}, {"title", book ? book->meta.title : QString()}, {"copies", copies}};
     }
     object.insert("books", books);
+    QJsonArray shelves;
+    for (const ScanShelves::Shelf &shelf : ScanShelves::of(scan))
+        shelves << shelf.toJson();
+    object.insert("shelves", shelves);
     return object;
 }
 
@@ -146,8 +177,7 @@ QString ScanPrint::summary(const Scans::Scan &scan) {
 }
 
 QString ScanPrint::line(const Library &library, const Finding &finding) {
-    return u"%1\t%2\t%3\t%4"_s.arg(finding.id)
-        .arg(finding.toJson().value("state").toString(), Scans::readJson(finding.read).value("isbn").toString(), became(library, finding));
+    return u"%1\t%2\t%3\t%4"_s.arg(finding.id).arg(finding.toJson().value("state").toString(), readText(finding), became(library, finding));
 }
 
 void ScanPrint::say(const Library &library, const Scans::Scan &scan, bool json, const QList<PaperCopy> *notSeen) {
@@ -171,6 +201,12 @@ void ScanPrint::say(const Library &library, const Scans::Scan &scan, bool json, 
     print(stdout, summary(scan));
     for (const Finding &finding : scan.findings)
         print(stdout, line(library, finding));
+    // The shelves seen, offered as spots and not made (#385).
+    for (const ScanShelves::Shelf &shelf : ScanShelves::of(scan))
+        print(stdout, u"Shelf %1 of photo %2, %3 spines: make it a spot with omabook scan shelf %4 --name \"Shelf %1\""_s.arg(shelf.number)
+                          .arg(shelf.photo)
+                          .arg(shelf.findings.size())
+                          .arg(shelf.findings.first()));
     if (notSeen == nullptr)
         return;
     for (const PaperCopy &copy : *notSeen) {

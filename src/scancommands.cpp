@@ -10,6 +10,7 @@
 #include <memory>
 #include <vector>
 
+#include "airegistry.h"
 #include "barcodereader.h"
 #include "clioutput.h"
 #include "graph.h"
@@ -19,7 +20,9 @@
 #include "scanprint.h"
 #include "scans.h"
 #include "scansettlecommands.h"
+#include "scanshelves.h"
 #include "settings.h"
+#include "spinereader.h"
 #include "spots.h"
 
 using namespace Qt::StringLiterals;
@@ -65,10 +68,16 @@ using Scans::Finding;
     return spots;
 }
 
-// omabook scan start <photo>... [--spot <spot>]...: every photo is let in before the library is touched.
+// omabook scan start <photo>... [--spot <spot>]... [--spines]: every photo is
+// let in before the library is touched, and spines are read only where a
+// provider may see them, which is asked first.
 int start(const QCommandLineParser &parser, const QStringList &files) {
     if (files.isEmpty())
-        return fail(u"Say which photos: omabook scan start <photo>... [--spot <spot>]"_s);
+        return fail(u"Say which photos: omabook scan start <photo>... [--spot <spot>] [--spines]"_s);
+    const Settings settings;
+    if (parser.isSet("spines"))
+        if (const auto route = AiRegistry::seeing(settings); !route)
+            return fail(route.error().text());
     std::vector<ScanPhoto> photos;
     for (const QString &file : files) {
         auto photo = ScanPhoto::admit(file);
@@ -82,7 +91,8 @@ int start(const QCommandLineParser &parser, const QStringList &files) {
     const auto spots = spotsOf(**library, parser.values("spot"), std::ssize(photos));
     if (!spots)
         return fail(spots.error());
-    const auto ran = ScanPipeline::run(**library, photos, BarcodeReader::read, {}, *spots);
+    const Scans::Reader reader = parser.isSet("spines") ? SpineReader::with(settings) : Scans::Reader(BarcodeReader::read);
+    const auto ran = ScanPipeline::run(**library, photos, reader, {}, *spots);
     if (!ran)
         return fail(ran.error().text());
     for (const QString &problem : ran->problems)
@@ -137,12 +147,44 @@ int show(const QCommandLineParser &parser, const QStringList &words) {
     return 0;
 }
 
+// omabook scan shelf <finding> [--name <name>]: the shelf the finding was seen on becomes a spot (#385).
+int shelf(const QCommandLineParser &parser, const QStringList &words) {
+    if (words.size() != 1)
+        return fail(u"Say which shelf, by a finding on it: omabook scan shelf <finding> [--name <name>] (omabook scan show lists "
+                    "the shelves)."_s);
+    if (const auto why = Numbers::notNumbers({words.first()}))
+        return fail(*why);
+    const auto library = openLibrary(parser);
+    if (!library)
+        return fail(library.error());
+    const qint64 finding = words.first().toLongLong();
+    QString name = parser.value("name");
+    if (!parser.isSet("name")) {
+        // "Shelf 2", by its place from the top of the photo.
+        const auto seen = Scans::finding(**library, finding);
+        const auto scan = seen ? Scans::scan(**library, seen->scan) : std::nullopt;
+        for (const ScanShelves::Shelf &one : scan ? ScanShelves::of(*scan) : QList<ScanShelves::Shelf>())
+            if (one.findings.contains(finding))
+                name = u"Shelf %1"_s.arg(one.number);
+    }
+    const auto spot = ScanShelves::make(**library, finding, name);
+    if (!spot)
+        return fail(spot.error().text());
+    const SpotTree spots(**library);
+    if (parser.isSet("json"))
+        printJson(QJsonObject{{"spot", spot->toJson()}, {"path", spots.pathText(spot->id)}});
+    else
+        print(stdout, u"%1\t%2"_s.arg(spot->id, spots.pathText(spot->id)));
+    return 0;
+}
+
 } // namespace
 
 int runScanCli(const QStringList &arguments) {
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        "Read photos of books for their barcodes. start: each ISBN read off a back cover is looked up with the metadata plugins that "
+        "Read photos of books for their barcodes, or with --spines for the titles on their spines. start: each ISBN read off a back "
+        "cover is looked up with the metadata plugins that "
         "are on, and one a catalog knows becomes a paper copy, of the book when the library has it already, else of a new book in no "
         "collection; any other waits as a finding. Barcodes that are no book's are passed over. The photos are kept with the scan, "
         "made smaller and without what the camera wrote in them (where and when they were taken). With --spot, a photo shows that "
@@ -150,7 +192,13 @@ int runScanCli(const QStringList &arguments) {
         "already gains none (that copy gains the ISBN read when it had none, and a copy that stood in no spot stands there); the "
         "same book twice in one photo is two copies; photos of one spot may overlap, and each copy is counted once; a book whose "
         "copies stand elsewhere waits as moved, or a second copy; the copies there that were not seen are listed, and left where "
-        "they are. list: the scans there are. "
+        "they are. With --spines, a model that sees pictures reads the spines (the provider chosen for seeing pictures: your own "
+        "AI server unless you allowed a hosted one for it): a title read whole is the library's book of that title and author "
+        "when it has one, which gains a copy and keeps its details, else a new book with the title and author as printed, in no "
+        "collection; a catalog adds only a description, cover and language, and only when exactly one work it knows agrees with "
+        "both; a spine with no title read, or part of one, waits. The shelves seen are listed, and made a spot only when asked: "
+        "shelf: the shelf a finding was seen on becomes a spot (--name, else \"Shelf 2\" by its place from the top) inside the "
+        "photo's spot, and the copies seen on it stand there. list: the scans there are. "
         "show: a scan's photos, its findings and the books that came from it. A scan is open for as long as a finding waits, "
         "also on another day. findings: a scan's findings, all or those of one --state. correct: says what a waiting finding is, "
         "by its --isbn or its --title; a lookup that is sure adds the paper copy, and otherwise the finding waits on and says "
@@ -167,9 +215,12 @@ int runScanCli(const QStringList &arguments) {
                       "start: the spot the photos show, as omabook spots names it (its path, or the end of one): once for all the "
                       "photos, or once for each, in their order; an empty one for a photo of no spot.",
                       "spot"});
+    parser.addOption({"spines", "start: read the titles and authors on the books' spines with the model chosen for seeing pictures, in "
+                                "place of barcodes."});
+    parser.addOption({"name", "shelf: the spot's name; else \"Shelf\" and the shelf's place from the top of the photo.", "name"});
     ScanSettleCommands::addOptions(parser);
-    parser.addPositionalArgument("what", "start, list, show, findings, correct, moved, second, dismiss or close.",
-                                 "start <photo>... | list | show <scan> | findings <scan> | correct <finding> | "
+    parser.addPositionalArgument("what", "start, list, show, shelf, findings, correct, moved, second, dismiss or close.",
+                                 "start <photo>... | list | show <scan> | shelf <finding> | findings <scan> | correct <finding> | "
                                  "moved <finding>... | second <finding>... | dismiss <finding>... | close <scan>");
     QStringList rest = arguments;
     rest.removeAt(1);
@@ -183,6 +234,8 @@ int runScanCli(const QStringList &arguments) {
         return list(parser);
     if (what == "show"_L1)
         return show(parser, words.mid(1));
+    if (what == "shelf"_L1)
+        return shelf(parser, words.mid(1));
     if (const auto settled = ScanSettleCommands::run(parser, words))
         return *settled;
     print(stderr, parser.helpText().trimmed());

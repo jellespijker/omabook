@@ -17,11 +17,6 @@ namespace {
     return !found.isEmpty() && found.first().kind == "duplicate"_L1 && !found.first().unsure;
 }
 
-// The ISBN a reading carries, empty for none.
-[[nodiscard]] QString isbnOf(const Scans::Read &read) {
-    return std::visit([](const Scans::BarcodeRead &barcode) { return barcode.isbn; }, read);
-}
-
 // The rules at work on one scene: what they decided so far, and what that took.
 class Rules {
 public:
@@ -46,7 +41,7 @@ public:
         m_copies.insert(copy, place);
         if (seen.looked->book <= 0)
             return copyOf(place, *seen.looked);
-        return standing(*seen.looked, isbnOf(seen.reading.read), spot);
+        return standing(*seen.looked, Scans::isbnOf(seen.reading.read), spot);
     }
 
     // The copies in the photos' spots that no reading was.
