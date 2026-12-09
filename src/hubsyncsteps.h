@@ -22,6 +22,8 @@ class Library;
 //   sync --identity <file>              whether the two libraries may sync (SyncIdentity, #209)
 //   sync --plugin-files                 what the plugins' files it keeps hold (PluginFileSync, #212)
 //   sync --take-plugin-files <file>     the plugins' files the computer sent, taken in
+//   sync --scan-photos                  which photos of the scans it holds and lacks (ScanPhotoSync, #416)
+//   sync --take-scan-photos <file>      the scans' photos the computer sent, taken in
 //   add <file> --meta <file> [--cover <file>] --json
 //   add --paper|--wish --meta <file> [--cover <file>] --json
 //   add <file> --to <id>
@@ -37,6 +39,11 @@ class Library;
 // its snapshots hold them with the library, and they are written only here.
 // They go to, and come from, only a library paired with the hub's, one of
 // its own computers, as the plugins' records in the log do: the sync's device.
+//
+// The photos of the scans (#416) it keeps where any library keeps them, in
+// the library's folder beside its scans, which the log brought (Scans), so
+// its snapshots hold them too. They go to, and come from, only one's own
+// computers, as the scans do: a scan is in the personal space alone.
 namespace HubSyncSteps {
 
 using Resolve = std::function<std::expected<QString, Failure>(const QString &named)>;

@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QLockFile>
 #include <QSet>
 #include <QTemporaryDir>
@@ -21,6 +22,7 @@
 #include "library.h"
 #include "log.h"
 #include "pluginfiles.h"
+#include "scanphotosync.h"
 #include "scripttools.h"
 #include "spaces.h"
 
@@ -99,6 +101,19 @@ namespace {
     const QString under = file.mid(kept.size() + 1); // <plugin>/data/<path>
     return ScriptTools::validName(under.section(u'/', 0, 0)) && under.section(u'/', 1, 1) == u"data"_s
            && PluginFiles::travels(under.section(u'/', 2));
+}
+
+// Whether `file` (a canonical path) is a photo of a scan the hub holds for the library (#416), and the
+// library of `device` is one of its own computers, to which alone they go, as the scans do.
+[[nodiscard]] bool scanPhotoOf(const Library &library, const QString &device, const QString &file) {
+    const QString kept = canonical(library.root());
+    if (kept.isEmpty() || !file.startsWith(kept + u"/.scans/"_s) || !Spaces::isOwnComputer(library, device))
+        return false;
+    const QJsonObject held = ScanPhotoSync::survey(library).value("held"_L1).toObject();
+    for (auto photo = held.constBegin(); photo != held.constEnd(); ++photo)
+        if (canonical(photo->toString()) == file)
+            return true;
+    return false;
 }
 
 // Whether the library of `device` may sync with `library` (#214): one paired with it, as its own
@@ -278,7 +293,8 @@ std::expected<QString, Failure> HubSync::Visit::given(const QString &asking, Hub
     const auto known = keeper.write(library, HubKeeper::Moment::None, [&](Library &kept) -> std::expected<QJsonObject, Failure> {
         if (!books)
             books = filesOf(kept);
-        if (const QString found = canonical(asking); !found.isEmpty() && (books->contains(found) || pluginFileOf(kept, device, found)))
+        if (const QString found = canonical(asking);
+            !found.isEmpty() && (books->contains(found) || pluginFileOf(kept, device, found) || scanPhotoOf(kept, device, found)))
             file = found;
         return QJsonObject();
     });

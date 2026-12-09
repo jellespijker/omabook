@@ -423,7 +423,7 @@ void SyncLog::finish(Library &library, const Remote &remote, const QJsonObject &
     if (summary.received + summary.sent > 0 || carrying)
         std::ignore = replicate(library, remote, manifest, summary, options, carrying); // their books were taken in already
     summary.problems.removeDuplicates(); // what both takes met, as a removal refused (#285), is said once
-    ScanPhotoSync::exchange(library, remote); // the photos the log names and never carries (#401)
+    ScanPhotoSync::exchange(library, remote, summary); // the photos the log names and never carries (#401)
 }
 
 QJsonObject SyncLog::answer(Library &library, const QJsonObject &request) {

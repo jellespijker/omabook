@@ -14,6 +14,7 @@
 #include "library.h"
 #include "log.h"
 #include "pluginfilesync.h"
+#include "scanphotosync.h"
 #include "spaces.h"
 #include "sync.h"
 #include "syncidentity.h"
@@ -172,6 +173,20 @@ namespace {
     return SyncIdentity::answer(library, theirs->object());
 }
 
+// The files a request the computer sent names ({"files": [{..., "file"}]}), each where it is in the sync's folders.
+[[nodiscard]] std::expected<QJsonArray, Failure> sentFiles(const QJsonObject &request, const HubSyncSteps::Resolve &resolve) {
+    QJsonArray files;
+    for (const auto &value : request.value("files"_L1).toArray()) {
+        QJsonObject file = value.toObject();
+        const auto where = resolve(file.value("file"_L1).toString());
+        if (!where)
+            return std::unexpected(where.error());
+        file.insert("file"_L1, *where);
+        files << file;
+    }
+    return files;
+}
+
 // The plugins' files the computer sent (#212), from the sync's folders, taken in for every plugin;
 // refused unless the library is one of the hub library's own computers.
 [[nodiscard]] std::expected<QJsonValue, Failure> takePluginFiles(const Library &library, const QString &named,
@@ -179,26 +194,50 @@ namespace {
     const auto request = sent(named, visit.resolve);
     if (!request)
         return std::unexpected(request.error());
-    QJsonArray files;
-    for (const auto &value : request->object().value("files"_L1).toArray()) {
-        QJsonObject file = value.toObject();
-        const auto where = visit.resolve(file.value("file"_L1).toString());
-        if (!where)
-            return std::unexpected(where.error());
-        file.insert("file"_L1, *where);
-        files << file;
-    }
+    const auto files = sentFiles(request->object(), visit.resolve);
+    if (!files)
+        return std::unexpected(files.error());
     // The device is the sync's, whatever the request says; nothing is left elsewhere for a hub.
-    QJsonObject taken = PluginFileSync::take(library, {{"files", files}, {"device", visit.device}}, HubSyncSteps::pluginsOf(library.root()),
-                                             PluginFileSync::Keeping::Every);
+    QJsonObject taken = PluginFileSync::take(library, {{"files", *files}, {"device", visit.device}},
+                                             HubSyncSteps::pluginsOf(library.root()), PluginFileSync::Keeping::Every);
     if (taken.value("refused"_L1).toBool())
         return std::unexpected(Failure(Failure::Code::HubSyncNotYours));
     return taken;
 }
 
-// `sync --<what> [<file>]`: the log, the identity check, and the plugins' files.
+// `sync --scan-photos` and `sync --take-scan-photos <file>` (#416): which photos of the scans the
+// hub holds and lacks, or those the computer sent, taken in. A scan is in the personal space alone,
+// so both are refused unless the library is one of the hub library's own computers, and a dry run
+// takes none.
+[[nodiscard]] std::expected<QJsonValue, Failure> scanPhotos(const Library &library, const QStringList &arguments,
+                                                            const HubSyncSteps::Visit &visit) {
+    if (!Spaces::isOwnComputer(library, visit.device))
+        return std::unexpected(Failure(Failure::Code::HubSyncNotYours));
+    if (arguments.size() == 2)
+        return ScanPhotoSync::survey(library);
+    if (visit.dryRun)
+        return std::unexpected(Failure(Failure::Code::HubSyncDryRun));
+    const auto request = sent(arguments.at(2), visit.resolve);
+    if (!request)
+        return std::unexpected(request.error());
+    const auto files = sentFiles(request->object(), visit.resolve);
+    if (!files)
+        return std::unexpected(files.error());
+    return ScanPhotoSync::take(library, {{"files", *files}});
+}
+
+// Whether it is `sync --scan-photos` or `sync --take-scan-photos <file>`.
+[[nodiscard]] bool asksScanPhotos(const QStringList &arguments) {
+    return arguments.value(0) == u"sync"_s
+           && ((arguments.size() == 2 && arguments.at(1) == u"--scan-photos"_s)
+               || (arguments.size() == 3 && arguments.at(1) == u"--take-scan-photos"_s));
+}
+
+// `sync --<what> [<file>]`: the log, the identity check, the plugins' files and the scans' photos.
 [[nodiscard]] std::expected<QJsonValue, Failure> syncStep(Library &library, const QStringList &arguments,
                                                           const HubSyncSteps::Visit &visit) {
+    if (asksScanPhotos(arguments))
+        return scanPhotos(library, arguments, visit);
     const QString what = arguments.value(1);
     const bool files =
         (arguments.size() == 2 && what == u"--plugin-files"_s) || (arguments.size() == 3 && what == u"--take-plugin-files"_s);
@@ -238,6 +277,9 @@ bool HubSyncSteps::writes(const QStringList &arguments, const Resolve &resolve) 
     if (arguments.value(0) == u"sync"_s
         && ((arguments.size() == 2 && arguments.at(1) == u"--plugin-files"_s)
             || (arguments.size() == 3 && arguments.at(1) == u"--take-plugin-files"_s)))
+        return true;
+    // The scans' photos it takes are written in the library's folder (#416); its survey writes nothing.
+    if (asksScanPhotos(arguments) && arguments.size() == 3)
         return true;
     return takesIn(arguments) || arguments.value(0) == u"add"_s || arguments.value(0) == u"set"_s;
 }

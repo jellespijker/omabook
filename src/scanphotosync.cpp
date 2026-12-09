@@ -56,11 +56,11 @@ struct Kept {
 }
 
 // Sends there the photos it lacks that this side holds, and has it take them.
-void send(const Remote &remote, const QList<Kept> &sending) {
+[[nodiscard]] int send(const Remote &remote, const QList<Kept> &sending) {
     const auto folder = remote.makeFolder();
     if (!folder) {
         qCWarning(lcSync).noquote() << "the photos of scans could not be sent:" << folder.error();
-        return;
+        return 0;
     }
     const auto drop = qScopeGuard([&] { remote.dropFolder(*folder); });
     QJsonArray files;
@@ -69,9 +69,10 @@ void send(const Remote &remote, const QList<Kept> &sending) {
         if (remote.send(sending.at(one).file, target))
             files << QJsonObject{{"photo", sending.at(one).key()}, {"file", target}};
     }
-    if (const auto taken = remote.exchange(QJsonDocument(QJsonObject{{"files", files}}), {u"sync"_s, u"--take-scan-photos"_s});
-        !taken || taken->value("taken"_L1).toInt() < files.size())
+    const auto taken = remote.exchange(QJsonDocument(QJsonObject{{"files", files}}), {u"sync"_s, u"--take-scan-photos"_s});
+    if (!taken || taken->value("taken"_L1).toInt() < files.size())
         qCWarning(lcSync).noquote() << "not every photo of a scan was taken by" << remote.host();
+    return taken ? taken->value("taken"_L1).toInt() : 0;
 }
 
 } // namespace
@@ -100,10 +101,10 @@ QJsonObject ScanPhotoSync::take(const Library &library, const QJsonObject &reque
     return {{"taken", taken}};
 }
 
-void ScanPhotoSync::exchange(const Library &library, const Remote &remote) {
+void ScanPhotoSync::exchange(const Library &library, const Remote &remote, SyncSummary &summary) {
     const Remote::Result asked = remote.omabook({u"sync"_s, u"--scan-photos"_s});
     const QJsonObject there = QJsonDocument::fromJson(asked.output).object();
-    // An Omabook from before scans travelled, or a hub: nothing to carry.
+    // An Omabook from before scans travelled, or a hub from before it kept their photos (#416): nothing to carry.
     if (!asked.ok() || there.isEmpty())
         return;
     const QHash<QString, Kept> kept = keptPhotos(library);
@@ -113,7 +114,9 @@ void ScanPhotoSync::exchange(const Library &library, const Remote &remote) {
         if (photo.here() || !heldThere.contains(photo.key()))
             continue;
         const QString local = scratch.filePath(u"photo.jpg"_s);
-        if (!remote.fetch(heldThere.value(photo.key()).toString(), local) || !place(library, photo, local))
+        if (remote.fetch(heldThere.value(photo.key()).toString(), local) && place(library, photo, local))
+            ++summary.scanPhotosTaken;
+        else
             qCWarning(lcSync).noquote() << "a photo of a scan did not arrive whole from" << remote.host();
         QFile::remove(local);
     }
@@ -122,5 +125,5 @@ void ScanPhotoSync::exchange(const Library &library, const Remote &remote) {
         if (const auto photo = kept.constFind(key.toString()); photo != kept.cend() && photo->here())
             sending << *photo;
     if (!sending.isEmpty())
-        send(remote, sending);
+        summary.scanPhotosSent += send(remote, sending);
 }

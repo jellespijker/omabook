@@ -118,6 +118,8 @@ struct SyncSummary {
     int pluginFilesSent = 0;    // the same, that went there
     int pluginFilesHeld = 0;    // the same, kept where they are, over what a plugin may keep (PluginFiles)
     int pluginFilesOnDemand = 0; // the same, left where they are until a plugin opens them (#135)
+    int scanPhotosTaken = 0;    // photos of scans that came from there (ScanPhotoSync, #416)
+    int scanPhotosSent = 0;     // the same, that went there
     bool dryRun = false;        // nothing was changed; the counts are what would be
     // A sync with a hub refused for the hub's library not being paired with
     // this one (#214): the hub's library, and this one, to offer pairing (#217).
