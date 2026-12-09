@@ -3,6 +3,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
+#include <optional>
 #include <span>
 #include <tuple>
 
@@ -34,8 +35,8 @@ namespace {
         for (const Restic::Snapshot &snapshot : at.snapshots)
             snapshots << SnapshotRestore::toJson(snapshot);
         QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
-        if (at.unreached)
-            place.insert(u"error"_s, at.unreached->english());
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            place.insert(u"error"_s, why->english());
         places << place;
     }
     return places;
@@ -54,7 +55,7 @@ namespace {
 [[nodiscard]] HubRequests::Answer forgetting(const Snapshots &snapshots) {
     return [&snapshots](const QJsonObject &asked, HubKeeper &keeper) -> std::expected<QJsonObject, Failure> {
         QStringList ids;
-        for (const QJsonValue &id : asked.value("snapshots"_L1).toArray())
+        for (const auto &id : asked.value("snapshots"_L1).toArray())
             ids << id.toString();
         const SnapshotForgetting forgetting(snapshots.place(), inUse(keeper));
         const auto plan = forgetting.plan({.ids = ids});
