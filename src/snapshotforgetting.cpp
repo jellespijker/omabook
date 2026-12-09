@@ -374,8 +374,8 @@ QJsonArray SnapshotForgetting::toJson(const QList<AtPlace> &places, const Wordin
             {u"place"_s, at.place.name()}, {u"here"_s, at.place.isHere()}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
         if (const std::optional<Failure> &why = at.unreached; why.has_value())
             place.insert(u"error"_s, worded(*why));
-        if (at.freed)
-            place.insert(u"freed"_s, *at.freed);
+        if (const std::optional<qint64> freed = at.freed; freed.has_value())
+            place.insert(u"freed"_s, *freed);
         json << place;
     }
     return json;
