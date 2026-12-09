@@ -16,9 +16,8 @@
 #include "hubplace.h"
 #include "library.h"
 #include "settings.h"
-#include "snapshotforgetting.h"
+#include "snapshotforgetcommands.h"
 #include "snapshothealth.h"
-#include "snapshotrestore.h"
 
 namespace {
 
@@ -70,33 +69,9 @@ void tell(const SnapshotHealth &health, const QList<SnapshotWarnings::Warning> &
     return {};
 }
 
-// The unfinished forgets (#435), as `snapshot status --json` says them: each place, and what is still to go there.
-[[nodiscard]] QJsonArray jsonOf(const QList<SnapshotForgetting::AtPlace> &unfinished) {
-    QJsonArray places;
-    for (const SnapshotForgetting::AtPlace &at : unfinished) {
-        QJsonArray snapshots;
-        for (const Restic::Snapshot &snapshot : at.snapshots)
-            snapshots << SnapshotRestore::toJson(snapshot);
-        places << QJsonObject{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}};
-    }
-    return places;
-}
-
-// What is forgotten but still kept somewhere, so a forget never looks done when it isn't.
-void printUnfinished(const QList<SnapshotForgetting::AtPlace> &unfinished) {
-    if (unfinished.isEmpty())
-        return;
-    printLine(stdout, u"\nForgotten, but still kept where they weren't reached (forgotten there at night once they are):"_s);
-    for (const SnapshotForgetting::AtPlace &at : unfinished)
-        for (const Restic::Snapshot &snapshot : at.snapshots)
-            printLine(stdout, u"  %1: %2  %3"_s.arg(at.place, snapshot.time.toString(u"yyyy-MM-dd HH:mm"_s), snapshot.shortId()));
-}
-
-int print(const QCommandLineParser &parser, const SnapshotHealth &health, const QList<SnapshotWarnings::Warning> &warnings,
-          const QList<SnapshotForgetting::AtPlace> &unfinished) {
+int print(const QCommandLineParser &parser, const SnapshotHealth &health, const QList<SnapshotWarnings::Warning> &warnings) {
+    const QJsonObject json = health.json(warnings);
     if (parser.isSet(u"json"_s)) {
-        QJsonObject json = health.json(warnings);
-        json.insert(u"unfinished_forgets"_s, jsonOf(unfinished));
         printLine(stdout, QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Indented)).trimmed());
         return warnings.isEmpty() ? 0 : 1;
     }
@@ -109,7 +84,8 @@ int print(const QCommandLineParser &parser, const SnapshotHealth &health, const 
                               repository.shown(), mediumText(repository.medium), whenText(newest), whenText(repository.checked),
                               whenText(repository.dataChecked)));
     }
-    printUnfinished(unfinished);
+    // What is forgotten but still kept somewhere, so a forget never looks done when it isn't.
+    printUnfinishedForgets(json.value("unfinished_forgets"_L1).toArray());
     if (warnings.isEmpty()) {
         printLine(stdout, u"All is well with them."_s);
         return 0;
@@ -164,7 +140,7 @@ int runSnapshotHealthCli(const QStringList &arguments) {
         if (warnings.isEmpty() && !parser.isSet(u"json"_s))
             printLine(stdout, u"Checked: the snapshots are well."_s);
     }
-    return print(parser, health, warnings, SnapshotForgetting(snapshots.place(), {}).unfinished());
+    return print(parser, health, warnings);
 }
 
 void afterNightly(const Snapshots &snapshots, const Library &library, const std::expected<void, Failure> &outcome, const QDateTime &now) {

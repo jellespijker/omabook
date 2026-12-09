@@ -37,6 +37,7 @@
 #include "hubwork.h"
 #include "log.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetcommands.h"
 #include "snapshothealth.h"
 #include "snapshotretention.h"
 #include "stopsignals.h"
@@ -235,6 +236,8 @@ void printSnapshots(const QJsonObject &snapshots) {
     printLine(stdout, warnings.isEmpty() ? u"Snapshots: all is well."_s : u"Snapshots, to see to:"_s);
     for (const auto &warning : warnings)
         printLine(stdout, u"  - "_s + warning["text"_L1].toString());
+    // The hub's own forgets not done everywhere yet (#438), as `snapshot status` says this computer's.
+    printUnfinishedForgets(snapshots.value("unfinished_forgets"_L1).toArray());
 }
 
 // What the hub's background work is doing (#192): the job under way and how far it got, what waits, or why nothing can be done.

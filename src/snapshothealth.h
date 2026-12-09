@@ -83,7 +83,8 @@ public:
     [[nodiscard]] QList<SnapshotWarnings::Warning> toTell(const QList<SnapshotWarnings::Warning> &warnings, const QDateTime &now,
                                                           std::chrono::days remindAfter = SnapshotWarnings::Thresholds{}.remindAfter) const;
 
-    // The repositories and the warnings, for `snapshot status --json` and the hub's status.
+    // The repositories, the warnings and the unfinished forgets (SnapshotForgetting::toJson), for `snapshot status --json`
+    // and the hub's status.
     [[nodiscard]] QJsonObject json(const QList<SnapshotWarnings::Warning> &warnings) const;
 
     // What restic reads back of a repository in a data check at `now`: all of

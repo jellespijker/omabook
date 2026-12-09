@@ -218,10 +218,14 @@ int finishedForgets(const QCommandLineParser &parser, const SnapshotPlace &place
     const auto finished = SnapshotForgetting(place, {}).finish();
     if (!finished)
         return fail(finished.error());
-    for (const QString &name : parser.isSet(u"json"_s) ? QStringList() : finished->reached)
-        printLine(stdout, u"Forgotten at %1 too, as was asked."_s.arg(name));
-    for (const auto &[name, why] : finished->notReached)
-        printLine(stderr, u"Still not forgotten at %1: %2"_s.arg(name, why.text()));
+    for (const SnapshotForgetting::Place &at : parser.isSet(u"json"_s) ? QList<SnapshotForgetting::Place>() : finished->reached)
+        printLine(stdout, u"Forgotten at %1 too, as was asked."_s.arg(at.name()));
+    for (const auto &[at, why] : finished->notReached)
+        printLine(stderr, u"Still not forgotten at %1: %2"_s.arg(at.name(), why.text()));
+    // A destination forgotten since: nothing more is forgotten there, and that is said rather than dropped unseen.
+    for (const QString &name : finished->letGo)
+        printLine(stderr, u"Not forgotten at %1 after all: it is no destination any more, so what it keeps stays there, for its "
+                          "recovery key alone to open."_s.arg(name));
     return finished->notReached.isEmpty() ? 0 : 1;
 }
 
