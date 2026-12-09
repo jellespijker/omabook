@@ -1,7 +1,6 @@
 #include "snapshotforgetcommands.h"
 
 #include <QCommandLineParser>
-#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <algorithm>
@@ -29,28 +28,6 @@ void printLine(FILE *stream, const QString &text) {
 }
 
 [[nodiscard]] QString placeText(const QString &place) { return place == SnapshotForgetting::here ? u"here"_s : place; }
-
-[[nodiscard]] QJsonObject toJson(const SnapshotForgetting::Plan &plan, const SnapshotForgetting::Forgotten *forgotten) {
-    QJsonArray places;
-    for (const SnapshotForgetting::AtPlace &at : plan.places) {
-        QJsonArray snapshots;
-        for (const Restic::Snapshot &snapshot : at.snapshots)
-            snapshots << SnapshotRestore::toJson(snapshot);
-        QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
-        if (const std::optional<Failure> &why = at.unreached; why.has_value())
-            place.insert(u"error"_s, why->text());
-        places << place;
-    }
-    QJsonObject answer{{u"dry_run"_s, forgotten == nullptr}, {u"places"_s, places}};
-    if (forgotten != nullptr) {
-        QJsonArray notReached;
-        for (const SnapshotForgetting::NotReached &one : forgotten->notReached)
-            notReached << QJsonObject{{u"place"_s, one.place}, {u"error"_s, one.why.text()}};
-        answer.insert(u"forgotten"_s, QJsonArray::fromStringList(forgotten->reached));
-        answer.insert(u"not_reached"_s, notReached);
-    }
-    return answer;
-}
 
 void printPlan(const SnapshotForgetting::Plan &plan) {
     for (const SnapshotForgetting::AtPlace &at : plan.places) {
@@ -134,7 +111,8 @@ int runSnapshotForgetCli(const QStringList &arguments) {
     const bool json = parser.isSet(u"json"_s);
     if (!parser.isSet(u"yes"_s)) {
         if (json) {
-            printLine(stdout, QString::fromUtf8(QJsonDocument(toJson(*plan, nullptr)).toJson(QJsonDocument::Indented)).trimmed());
+            printLine(stdout,
+                      QString::fromUtf8(QJsonDocument(SnapshotForgetting::toJson(*plan)).toJson(QJsonDocument::Indented)).trimmed());
             return 0;
         }
         printLine(stdout, u"Would forget:"_s);
@@ -149,7 +127,9 @@ int runSnapshotForgetCli(const QStringList &arguments) {
         return 1;
     }
     if (json) {
-        printLine(stdout, QString::fromUtf8(QJsonDocument(toJson(*plan, &*forgotten)).toJson(QJsonDocument::Indented)).trimmed());
+        printLine(
+            stdout,
+            QString::fromUtf8(QJsonDocument(SnapshotForgetting::toJson(*plan, *forgotten)).toJson(QJsonDocument::Indented)).trimmed());
         return forgotten->notReached.isEmpty() ? 0 : 1;
     }
     return printForgotten(*forgotten);

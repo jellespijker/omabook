@@ -14,6 +14,7 @@
 
 #include "log.h"
 #include "snapshotdestinations.h"
+#include "snapshotrestore.h"
 #include "snapshotturn.h"
 
 using namespace Qt::StringLiterals;
@@ -316,4 +317,29 @@ std::expected<void, Failure> SnapshotForgetting::forgetAt(const AtPlace &at, con
     for (const Restic::Snapshot &snapshot : at.snapshots)
         ids << snapshot.id;
     return Restic::forget(*repository, ids);
+}
+
+QJsonObject SnapshotForgetting::toJson(const Plan &plan) {
+    QJsonArray places;
+    for (const AtPlace &at : plan.places) {
+        QJsonArray snapshots;
+        for (const Restic::Snapshot &snapshot : at.snapshots)
+            snapshots << SnapshotRestore::toJson(snapshot);
+        QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            place.insert(u"error"_s, why->english());
+        places << place;
+    }
+    return {{u"dry_run"_s, true}, {u"places"_s, places}};
+}
+
+QJsonObject SnapshotForgetting::toJson(const Plan &plan, const Forgotten &forgotten) {
+    QJsonArray notReached;
+    for (const NotReached &one : forgotten.notReached)
+        notReached << QJsonObject{{u"place"_s, one.place}, {u"error"_s, one.why.english()}};
+    QJsonObject answer = toJson(plan);
+    answer.insert(u"dry_run"_s, false);
+    answer.insert(u"forgotten"_s, QJsonArray::fromStringList(forgotten.reached));
+    answer.insert(u"not_reached"_s, notReached);
+    return answer;
 }

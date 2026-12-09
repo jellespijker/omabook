@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -87,6 +88,15 @@ public:
     [[nodiscard]] std::expected<AtPlace, Failure> keptAt(const QString &destination) const;
     // Forgets them there, in the turn forget() takes.
     [[nodiscard]] std::expected<void, Failure> forgetAt(const AtPlace &at, const std::function<void()> &waiting = {}) const;
+
+    // A plan as JSON, as `omabook snapshot forget --json` prints it and the
+    // hub's `snapshots-forget` answers it (#438): {"dry_run": true, "places":
+    // [{"place", "snapshots", "reached", "error"?}]}; with what forgetting it
+    // did, "dry_run": false, "forgotten" (the places) and "not_reached"
+    // ([{"place", "error"}]). Failures in English: it is read by programs and
+    // by another computer.
+    [[nodiscard]] static QJsonObject toJson(const Plan &plan);
+    [[nodiscard]] static QJsonObject toJson(const Plan &plan, const Forgotten &forgotten);
 
 private:
     SnapshotPlace m_place;
