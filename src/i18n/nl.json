@@ -2747,7 +2747,6 @@
   "The library on %1 has the device id of %2, another of your computers: one is a copy of the other, and the two would write as one computer. Nothing was synced. Give the copy a device id of its own, on it: omabook identity --new-device": "De bibliotheek op %1 heeft de apparaat-id van %2, een andere computer van je: de een is een kopie van de ander, en de twee zouden schrijven als één computer. Er is niets gesynchroniseerd. Geef de kopie een eigen apparaat-id, op de kopie zelf: omabook identity --new-device",
   "The library on %1 has this library's device id: one of the two is a copy of the other, and the two would write as one computer. Nothing was synced. Give the copy a device id of its own, there or here: omabook identity --new-device": "De bibliotheek op %1 heeft de apparaat-id van deze bibliotheek: de een is een kopie van de ander, en de twee zouden schrijven als één computer. Er is niets gesynchroniseerd. Geef de kopie een eigen apparaat-id, daar of hier: omabook identity --new-device",
   "The snapshot holds no %1.": "De snapshot bevat geen %1.",
-  "%1 is no destination any more. What is kept there stays.": "%1 is geen bestemming meer. Wat daar bewaard wordt, blijft staan.",
   "%1 is put back as snapshot %2 has it. A moment snapshot was taken first: %3, to undo it with.": "%1 is teruggezet zoals snapshot %2 het heeft. Eerst is een veiligheidssnapshot gemaakt: %3, om het mee ongedaan te maken.",
   "%1 that isn't there since %2: is it plugged in?": "%1: sinds %2 niet bereikbaar. Is het aangesloten?",
   "%1: %2 → %3": "%1: %2 → %3",
@@ -2866,7 +2865,6 @@
   "A place away from home may need credentials: each is handed to restic by its name, and kept as a secret on this computer, never in the settings.": "Een plek buitenshuis heeft misschien inloggegevens nodig: elk wordt onder zijn naam aan restic doorgegeven en als geheim op deze computer bewaard, nooit in de instellingen.",
   "A name: lower-case letters, digits and dashes": "Een naam: kleine letters, cijfers en streepjes",
   "A folder, or anything restic takes (sftp:host:/path, s3:…, rclone:…); the folder shown when left empty. A recovery key is made and shown once: without it nothing can be restored.": "Een map, of alles wat restic accepteert (sftp:host:/path, s3:…, rclone:…); de getoonde map als het veld leeg blijft. Er wordt een herstelsleutel gemaakt en één keer getoond: zonder die sleutel kan niets worden hersteld.",
-  "Stop copying the snapshots to %1? What is kept there stays, and its recovery key still opens it.": "Stoppen met het kopiëren van de snapshots naar %1? Wat daar bewaard wordt, blijft staan, en de herstelsleutel ervan opent het nog steeds.",
   "Listing the snapshots…": "Snapshots opsommen…",
   "(none)": "(geen)",
   "Moment snapshots": "Veiligheidssnapshots",
@@ -3593,6 +3591,25 @@
   "Not reached now (%1). Any of these it holds goes once it is reached, at night.": "Nu niet bereikt (%1). Wat het hiervan bewaart gaat weg zodra het bereikt wordt, 's nachts.",
   "Nothing brings a forgotten snapshot back. The room only they took is given back.": "Niets brengt een vergeten snapshot terug. De ruimte die alleen zij innamen komt vrij.",
   "Omabook on the hub %1 doesn't say whose libraries it keeps, so this library's snapshots stay: update Omabook there first.": "Omabook op de hub %1 zegt niet van wie de bibliotheken zijn die hij bewaart, dus de snapshots van deze bibliotheek blijven: werk Omabook daar eerst bij.",
-  "The hub %1 couldn't be asked whether your computers use this library (%2), so its snapshots stay: try again once it is reached.": "De hub %1 kon niet worden gevraagd of je computers deze bibliotheek gebruiken (%2), dus de snapshots ervan blijven: probeer het opnieuw zodra hij bereikt wordt.",
-  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "De hub %2 bewaart %1 voor je computers, dus de snapshots ervan blijven: ze kunnen allemaal worden vergeten zodra geen van je computers hem nog gebruikt."
+  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "De hub %2 bewaart %1 voor je computers, dus de snapshots ervan blijven: ze kunnen allemaal worden vergeten zodra geen van je computers hem nog gebruikt.",
+  "%1 is no destination any more, and what was kept there is forgotten.": "%1 is geen bestemming meer, en wat daar bewaard werd, is vergeten.",
+  "%1 is no destination any more. What is kept there stays: only its recovery key opens it.": "%1 is geen bestemming meer. Wat daar bewaard wordt, blijft: alleen de herstelsleutel ervan opent het.",
+  "About %1 given back there.": "Ongeveer %1 komt daar vrij.",
+  "Forgotten there too, nothing brings them back; this computer keeps its own.": "Ook daar vergeten, brengt niets ze terug; deze computer houdt zijn eigen.",
+  "Kept there: %n snapshots, about %1.": {
+    "one": "Daar bewaard: %n snapshot, ongeveer %1.",
+    "other": "Daar bewaard: %n snapshots, ongeveer %1."
+  },
+  "Kept there: %n snapshots.": {
+    "one": "Daar bewaard: %n snapshot.",
+    "other": "Daar bewaard: %n snapshots."
+  },
+  "Remove, Forget Them There": "Verwijderen, daar vergeten",
+  "Remove, Leave Them": "Verwijderen, laten staan",
+  "Stop copying the snapshots to %1? What is kept there stays unless you forget it there too; left there, only its recovery key opens it, so keep that.": "Stoppen met het kopiëren van de snapshots naar %1? Wat daar bewaard wordt, blijft, tenzij je het daar ook vergeet; blijft het staan, dan opent alleen de herstelsleutel ervan het, dus bewaar die.",
+  "The hub %1 couldn't be asked whether your computers use this library, so its snapshots stay: try again once it is reached.": "De hub %1 kon niet gevraagd worden of je computers deze bibliotheek gebruiken, dus blijven de snapshots ervan staan: probeer het opnieuw zodra hij bereikt wordt.",
+  "The snapshots of %1 are from before they said which library they are, so whether your other computers use it can't be told, and they stay. Forget them by their ids instead: omabook snapshot list --library lists them.": "De snapshots van %1 zijn van voordat ze zeiden welke bibliotheek ze zijn, dus valt niet te zeggen of je andere computers hem gebruiken, en ze blijven staan. Vergeet ze in plaats daarvan bij hun id: omabook snapshot list --library somt ze op.",
+  "This computer is linked to more than one hub: name one.": "Deze computer is aan meer dan één hub gekoppeld: noem er een.",
+  "This computer is linked to no hub. Link it: omabook hub add <host>": "Deze computer is aan geen hub gekoppeld. Koppel hem: omabook hub add <host>",
+  "What is kept there can't be seen now (%1), so it stays.": "Wat daar bewaard wordt, is nu niet te zien (%1), dus blijft het staan."
 }

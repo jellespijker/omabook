@@ -2852,7 +2852,6 @@
   "The library on %1 has the device id of %2, another of your computers: one is a copy of the other, and the two would write as one computer. Nothing was synced. Give the copy a device id of its own, on it: omabook identity --new-device": "La bibliothèque sur %1 a l’identifiant d’appareil de %2, un autre de tes ordinateurs : l’une est une copie de l’autre, et les deux écriraient comme un seul ordinateur. Rien n’a été synchronisé. Donne à la copie un identifiant d’appareil à elle, sur la copie : omabook identity --new-device",
   "The library on %1 has this library's device id: one of the two is a copy of the other, and the two would write as one computer. Nothing was synced. Give the copy a device id of its own, there or here: omabook identity --new-device": "La bibliothèque sur %1 a l’identifiant d’appareil de cette bibliothèque : l’une est une copie de l’autre, et les deux écriraient comme un seul ordinateur. Rien n’a été synchronisé. Donne à la copie un identifiant d’appareil à elle, là-bas ou ici : omabook identity --new-device",
   "The snapshot holds no %1.": "Le snapshot ne contient aucun %1.",
-  "%1 is no destination any more. What is kept there stays.": "%1 n'est plus une destination. Ce qui y est conservé reste en place.",
   "%1 is put back as snapshot %2 has it. A moment snapshot was taken first: %3, to undo it with.": "%1 est remis tel que l'instantané %2 le contient. Un instantané de précaution a d'abord été pris : %3, pour pouvoir annuler.",
   "%1 that isn't there since %2: is it plugged in?": "%1 : injoignable depuis %2. Est-il branché ?",
   "%1: %2 → %3": "%1 : %2 → %3",
@@ -2980,7 +2979,6 @@
   "A place away from home may need credentials: each is handed to restic by its name, and kept as a secret on this computer, never in the settings.": "Un lieu hors de chez vous peut demander des identifiants : chacun est transmis à restic par son nom et gardé comme un secret sur cet ordinateur, jamais dans les paramètres.",
   "A name: lower-case letters, digits and dashes": "Un nom : lettres minuscules, chiffres et tirets",
   "A folder, or anything restic takes (sftp:host:/path, s3:…, rclone:…); the folder shown when left empty. A recovery key is made and shown once: without it nothing can be restored.": "Un dossier, ou tout ce que restic accepte (sftp:host:/path, s3:…, rclone:…) ; le dossier affiché si le champ reste vide. Une clé de récupération est créée et affichée une seule fois : sans elle, rien ne peut être restauré.",
-  "Stop copying the snapshots to %1? What is kept there stays, and its recovery key still opens it.": "Arrêter de copier les instantanés vers %1 ? Ce qui y est conservé reste en place, et sa clé de récupération l'ouvre toujours.",
   "Listing the snapshots…": "Lecture des instantanés…",
   "(none)": "(aucun)",
   "Moment snapshots": "Instantanés de précaution",
@@ -3728,6 +3726,27 @@
   "Not reached now (%1). Any of these it holds goes once it is reached, at night.": "Pas atteint pour le moment (%1). Ceux-ci, s'il en conserve, partent une fois l'endroit atteint, la nuit.",
   "Nothing brings a forgotten snapshot back. The room only they took is given back.": "Rien ne ramène un snapshot oublié. La place qu'eux seuls occupaient est rendue.",
   "Omabook on the hub %1 doesn't say whose libraries it keeps, so this library's snapshots stay: update Omabook there first.": "Omabook sur le hub %1 ne dit pas à qui sont les bibliothèques qu'il conserve, les snapshots de cette bibliothèque restent donc : mettez d'abord Omabook à jour là-bas.",
-  "The hub %1 couldn't be asked whether your computers use this library (%2), so its snapshots stay: try again once it is reached.": "Le hub %1 n'a pas pu être interrogé pour savoir si vos ordinateurs utilisent cette bibliothèque (%2), ses snapshots restent donc : réessayez une fois qu'il est atteint.",
-  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "Le hub %2 conserve %1 pour vos ordinateurs, ses snapshots restent donc : tous peuvent être oubliés une fois qu'aucun de vos ordinateurs ne l'utilise."
+  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "Le hub %2 conserve %1 pour vos ordinateurs, ses snapshots restent donc : tous peuvent être oubliés une fois qu'aucun de vos ordinateurs ne l'utilise.",
+  "%1 is no destination any more, and what was kept there is forgotten.": "%1 n'est plus une destination, et ce qui y était conservé est oublié.",
+  "%1 is no destination any more. What is kept there stays: only its recovery key opens it.": "%1 n'est plus une destination. Ce qui y est conservé reste : seule sa clé de récupération l'ouvre.",
+  "About %1 given back there.": "Environ %1 libérés là-bas.",
+  "Forgotten there too, nothing brings them back; this computer keeps its own.": "Oubliés là aussi, rien ne les ramène ; cet ordinateur garde les siens.",
+  "Kept there: %n snapshots, about %1.": {
+    "one": "Conservés là-bas : %n instantané, environ %1.",
+    "many": "Conservés là-bas : %n instantanés, environ %1.",
+    "other": "Conservés là-bas : %n instantanés, environ %1."
+  },
+  "Kept there: %n snapshots.": {
+    "one": "Conservés là-bas : %n instantané.",
+    "many": "Conservés là-bas : %n instantanés.",
+    "other": "Conservés là-bas : %n instantanés."
+  },
+  "Remove, Forget Them There": "Retirer et les oublier là-bas",
+  "Remove, Leave Them": "Retirer et les laisser",
+  "Stop copying the snapshots to %1? What is kept there stays unless you forget it there too; left there, only its recovery key opens it, so keep that.": "Arrêter de copier les instantanés vers %1 ? Ce qui y est conservé reste, sauf si vous l'oubliez là aussi ; laissé là, seule sa clé de récupération l'ouvre, alors gardez-la.",
+  "The hub %1 couldn't be asked whether your computers use this library, so its snapshots stay: try again once it is reached.": "Le hub %1 n'a pas pu être interrogé pour savoir si vos ordinateurs utilisent cette bibliothèque, donc ses instantanés restent : réessayez une fois qu'il est joignable.",
+  "The snapshots of %1 are from before they said which library they are, so whether your other computers use it can't be told, and they stay. Forget them by their ids instead: omabook snapshot list --library lists them.": "Les instantanés de %1 datent d'avant qu'ils disent quelle bibliothèque ils sont, donc on ne peut pas savoir si vos autres ordinateurs l'utilisent, et ils restent. Oubliez-les plutôt par leurs identifiants : omabook snapshot list --library les liste.",
+  "This computer is linked to more than one hub: name one.": "Cet ordinateur est lié à plus d'un hub : nommez-en un.",
+  "This computer is linked to no hub. Link it: omabook hub add <host>": "Cet ordinateur n'est lié à aucun hub. Liez-le : omabook hub add <host>",
+  "What is kept there can't be seen now (%1), so it stays.": "Ce qui y est conservé ne peut pas être vu maintenant (%1), donc cela reste."
 }
