@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <chrono>
 #include <ranges>
-#include <set>
 #include <tuple>
 #include <utility>
 
@@ -326,20 +325,10 @@ std::expected<SnapshotDestinations::Tested, Failure> SnapshotDestinations::test(
     return Tested{.snapshots = held->size(), .latest = held->isEmpty() ? std::nullopt : std::optional(held->last())};
 }
 
-// Forgets there what the retention keeps no longer, library by library, as Snapshots::thin does here.
+// Forgets there what the retention keeps no longer, library by library, as Snapshots::thinAll does here.
 std::expected<void, Failure> SnapshotDestinations::thin(const ResticRepository &repository, const QDateTime &now) const {
-    const auto held = Restic::snapshots(repository, {u"omabook"_s});
-    if (!held)
-        return std::unexpected(held.error());
-    std::set<QString> libraries;
-    for (const Restic::Snapshot &snapshot : *held)
-        if (const QString library = snapshot.tagged(u"library:"_s); !library.isEmpty())
-            libraries.insert(u"library:"_s + library);
     const Snapshots there(SnapshotPlace{.state = m_place.state, .repository = repository, .hub = std::nullopt}, {});
-    for (const QString &library : libraries)
-        if (const auto thinned = there.thin(library, now); !thinned)
-            return std::unexpected(thinned.error());
-    return {};
+    return there.thinAll(now).transform([](qsizetype) {});
 }
 
 std::expected<DestinationState, Failure> SnapshotDestinations::copy(const QString &name, const QDateTime &now) const {
