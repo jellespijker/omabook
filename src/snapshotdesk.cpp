@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <tuple>
 #include <utility>
@@ -37,8 +38,8 @@ namespace {
         for (const Restic::Snapshot &snapshot : at.snapshots)
             snapshots << SnapshotRestore::toJson(snapshot).toVariantMap();
         QVariantMap place{{u"place"_s, at.place}, {u"reached"_s, !at.unreached}, {u"snapshots"_s, snapshots}};
-        if (at.unreached)
-            place.insert(u"error"_s, at.unreached->text());
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            place.insert(u"error"_s, why->text());
         json << place;
     }
     return json;
