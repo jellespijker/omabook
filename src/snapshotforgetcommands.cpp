@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <algorithm>
 #include <cstdio>
+#include <optional>
 #include <print>
 #include <ranges>
 #include <tuple>
@@ -33,8 +34,8 @@ void printLine(FILE *stream, const QString &text) {
         for (const Restic::Snapshot &snapshot : at.snapshots)
             snapshots << SnapshotRestore::toJson(snapshot);
         QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
-        if (at.unreached)
-            place.insert(u"error"_s, at.unreached->text());
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            place.insert(u"error"_s, why->text());
         places << place;
     }
     QJsonObject answer{{u"dry_run"_s, forgotten == nullptr}, {u"places"_s, places}};
@@ -50,8 +51,8 @@ void printLine(FILE *stream, const QString &text) {
 
 void printPlan(const SnapshotForgetting::Plan &plan) {
     for (const SnapshotForgetting::AtPlace &at : plan.places) {
-        if (at.unreached)
-            printLine(stdout, u"%1, not reached now (%2); there, any of these it holds:"_s.arg(at.place, at.unreached->text()));
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            printLine(stdout, u"%1, not reached now (%2); there, any of these it holds:"_s.arg(at.place, why->text()));
         else
             printLine(stdout, u"%1:"_s.arg(placeText(at.place)));
         for (const Restic::Snapshot &snapshot : at.snapshots) {

@@ -209,7 +209,7 @@ std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const 
     // Each destination that holds one of them, or might: one not reached now is asked again when they are forgotten.
     const SnapshotDestinations destinations(m_place);
     for (const SnapshotDestination &destination : destinations.list())
-        if (AtPlace at = planAt(destinations, destination.name, here.snapshots); at.unreached || !at.snapshots.isEmpty())
+        if (const AtPlace at = planAt(destinations, destination.name, here.snapshots); at.unreached || !at.snapshots.isEmpty())
             plan.places << at;
     return plan;
 }
