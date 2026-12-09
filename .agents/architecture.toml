@@ -104,7 +104,7 @@ modules = [
   "ollamaprovider",
   "aitopic", "hubtopic", "reporttopic",
   "restic", "snapshotretention", "snapshots", "snapshotrestore", "snapshotdestinations",
-  "snapshotwarnings", "snapshothealth", "desktopnotice", "momentsnapshot",
+  "snapshotwarnings", "snapshothealth", "desktopnotice", "momentsnapshot", "snapshotforgetting", "snapshotturn",
   "syncwait",
   "barcodereader",
   "picturerequest", "seeing",

@@ -129,6 +129,8 @@ public:
     // "moment", "reason:<why>" and "state:<what it held>".
     [[nodiscard]] static QString reasonName(SnapshotReason reason);
     [[nodiscard]] static QString libraryTag(const Library &library);
+    // The same of the library in the folder `root`, opened or not.
+    [[nodiscard]] static QString libraryTagOf(const QString &root);
     // A new password, as a recovery key: 160 random bits as 32 letters and digits in groups of four.
     [[nodiscard]] static QString newRecoveryKey();
 

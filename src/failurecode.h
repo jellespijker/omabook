@@ -398,6 +398,9 @@ enum class Code : std::uint16_t {
     RestoreBookGone,       // {title}
     RestoreFolderTaken,    // {folder}
     RestoreNothingAsked,   // {}
+    // Forgetting snapshots the person chooses (#434, ADR 0023).
+    SnapshotForgetUnknown,  // {id}: no snapshot kept here begins with it
+    SnapshotNewestInUse,    // {id}: the newest snapshot of a library in use
     // Where else the snapshots are kept (services, #182).
     DestinationAbsent,            // {name, folder}: a second disk not plugged in, or not mounted
     DestinationUnknown,           // {name}

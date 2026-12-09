@@ -27,6 +27,7 @@
 #include "secretfile.h"
 #include "settings.h"
 #include "snapshotretention.h"
+#include "snapshotturn.h"
 
 namespace {
 
@@ -393,6 +394,10 @@ std::expected<Snapshots::Staged, Failure> Snapshots::stage(const Library &librar
 
 std::expected<Snapshots::Taken, Failure> Snapshots::keep(const Staged &staged, SnapshotReason reason) const {
     const auto cleanUp = qScopeGuard([&staged] { QDir(staged.folder).removeRecursively(); });
+    // Never while snapshots are being forgotten (SnapshotForgetting).
+    const auto turn = SnapshotTurn::take(m_place.state);
+    if (!turn)
+        return std::unexpected(turn.error());
     const QString state = stateOf(staged);
     const bool moment = reason != SnapshotReason::Nightly;
     if (moment) {
@@ -478,4 +483,6 @@ QString Snapshots::reasonName(SnapshotReason reason) {
 
 QString Snapshots::newRecoveryKey() { return recoveryKey(); }
 
-QString Snapshots::libraryTag(const Library &library) { return u"library:"_s + hashOf(library.root().toUtf8()); }
+QString Snapshots::libraryTag(const Library &library) { return libraryTagOf(library.root()); }
+
+QString Snapshots::libraryTagOf(const QString &root) { return u"library:"_s + hashOf(QDir(root).absolutePath().toUtf8()); }

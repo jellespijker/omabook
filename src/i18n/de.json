@@ -2711,6 +2711,8 @@
   "%1 is no longer in this library, so nothing of it can be put back into it: restore the whole library into a new folder to have it back.": "%1 ist nicht mehr in dieser Bibliothek, also kann nichts davon zurückgelegt werden: stelle die ganze Bibliothek in einem neuen Ordner wieder her, um es zurückzubekommen.",
   "A library is restored only into a new or empty folder, never over the library or inside it: %1 isn't one.": "Eine Bibliothek wird nur in einen neuen oder leeren Ordner wiederhergestellt, nie über die Bibliothek oder in sie hinein: %1 ist keiner.",
   "Say what to put back of the book: its details, its annotations, or both.": "Sag, was vom Buch zurückgelegt werden soll: seine Angaben, seine Anmerkungen oder beides.",
+  "No snapshot kept here begins with %1 (omabook snapshot list lists a library's).": "Keiner der hier aufbewahrten Snapshots beginnt mit %1 (omabook snapshot list listet die einer Bibliothek auf).",
+  "%1 is the newest snapshot of a library in use, and it stays: there is always one to go back to.": "%1 ist der neueste Snapshot einer Bibliothek, die in Gebrauch ist, und er bleibt: Es gibt immer einen, zu dem man zurückkehren kann.",
   "The destination %1 isn't there: nothing is kept at %2. Is its disk plugged in and mounted?": "Das Ziel %1 ist nicht da: unter %2 liegt nichts. Ist sein Laufwerk angeschlossen und eingehängt?",
   "No destination is called %1 (omabook snapshot destination list lists them).": "Kein Ziel heißt %1 (omabook snapshot destination list listet sie auf).",
   "A destination is called %1 already.": "Ein Ziel heißt bereits %1.",
