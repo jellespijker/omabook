@@ -6,6 +6,7 @@
   [ADR 0021](0021-paper-copies-are-records-under-the-book.md) (paper copies),
   [ADR 0022](0022-loans-are-kept-in-the-change-log.md) (the log as the store)
 - Served by: #397 (renaming, moving and removing spots, and `spot:` in a search), #399 (the spot a scanned photo shows)
+- Amended: 2026-12-09 (#397: what a rename, a move and a removal write, and `spot:` in a search)
 
 ## Context
 
@@ -38,6 +39,20 @@ ADR 0022).
   same way, by writing where they now are.
 - **A tree two computers changed apart can loop** (each moved one spot under the other). Reading the tree
   passes each spot once, so a path is always finite; #397 refuses a move that would loop on one computer.
+- **Renaming, moving and removing a spot (#397)** each write the spot's own fields and nothing of a copy,
+  but for a removal. A rename writes `name`, a move `parent`; a copy names its spot by its id, so its path
+  follows. A move into the spot itself or into one under it is refused (`SpotUnderItself`), and so is a
+  rename or a move that would give two spots in one the same name (`SpotThere`). A removal writes the new
+  `parent` of each spot directly in it and the new `spot` of each copy standing in it (the spot above, or
+  none), and then the tombstone, so that the other computers read the same tree without working it out;
+  a copy or spot the other computer put in the removed spot meanwhile still stands in the spot above it,
+  found as it is read. Two spots in one may then have one name; they stay two, and are named by more
+  of their paths.
+- **`spot:` in a search** finds the books with a copy that stands in a spot its words name (its id, or a
+  path they are or end) or in any spot under it (`SpotSearch`). A book carries nothing of where its copies
+  stand, so whoever searches hands it in beside the books, as `is:lent` is (`Book::Lookups`). A
+  collection's rule refuses it (`SpotIsNoRule`): a rule holds the same books for whoever opens the
+  library, and spots are on one's own computers only.
 - **What names a spot** on the command line and for an agent: its id, its whole path (`Study > Left
   cabinet`, `›` or `>` between the names, compared without regard to case), the end of its path when that
   ends no other path, or the start of its id; more than one is refused with their paths (`WhichSpot`). Two

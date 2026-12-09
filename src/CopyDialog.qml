@@ -6,7 +6,8 @@ import QtQuick.Layouts
 // One paper copy of a book (#395): what sets it apart, typed when it is added
 // or changed, the spot it stands in, chosen or added here (#396), and the way
 // to remove it. All of it may be left empty; nothing of the copy is written
-// until Save. A spot added here is there at once, for every copy.
+// until Save. A spot added here is there at once, for every copy, and so is
+// one renamed, moved or removed in the spots it opens (SpotsDialog, #397).
 AppPopup {
     id: dialog
     objectName: "copyEditor"
@@ -69,8 +70,15 @@ AppPopup {
             close()
     }
 
-    Shortcut { sequence: "Ctrl+S"; enabled: dialog.opened; onActivated: dialog.save() }
-    Shortcut { sequence: "Ctrl+Return"; enabled: dialog.opened; onActivated: dialog.save() }
+    Shortcut { sequence: "Ctrl+S"; enabled: dialog.opened && !spots.opened; onActivated: dialog.save() }
+    Shortcut { sequence: "Ctrl+Return"; enabled: dialog.opened && !spots.opened; onActivated: dialog.save() }
+
+    // The spots put right, over this dialog; on its return the spots are
+    // offered again, with the one chosen, or where it stands now it was removed.
+    SpotsDialog {
+        id: spots
+        onAboutToHide: dialog.offerSpots(backend.copies.standing(spot.currentValue || ""))
+    }
 
     // A Material text field floats its placeholder as its label.
     component Field: TextField {
@@ -143,6 +151,14 @@ AppPopup {
                 enabled: newSpot.text.trim() !== ""
                 onClicked: dialog.addSpot()
             }
+        }
+        AppButton {
+            objectName: "copyChangeSpots"
+            text: qsTr("Rename, Move or Remove Spots…")
+            wraps: true
+            Layout.maximumWidth: parent.width
+            visible: dialog.spotChoices.length > 1
+            onClicked: spots.show(spot.currentValue || "")
         }
         noted: dialog.problem !== ""
         notes: [

@@ -87,6 +87,10 @@ enum class Code : std::uint16_t {
     WhichSpot,     // {what was given for it, the paths of the spots it names}
     SpotNeedsName, // {}
     SpotThere,     // {its path}: every spot a path names is there already
+    // Renaming, moving and removing spots, and spot: in a search (#397).
+    SpotNameIsPath,  // {the name given}: a name with › or > in it
+    SpotUnderItself, // {the spot's path, the path of the spot it was to go in}
+    SpotIsNoRule,    // {}: spot: in a collection's rule, which only the search takes
     // Lending paper copies (library, #374).
     NoSuchLoan,        // {what was given for it}: none is called so, or more than one starts so
     NoSuchBorrower,    // {name}

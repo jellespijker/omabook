@@ -101,7 +101,7 @@ One physical book one has, of a book in the library: a record of its own under t
 _Avoid_: Paper book (for one copy), physical book, hard copy, edition, the paper flag
 
 **Spot**:
-Where paper copies stand: one node of a tree the person builds, of any depth and with any names, such as Study › Left cabinet › Shelf 2, or a box in the attic. A spot has a name and the spot it is in, and no fixed level; it is shown by its path from the top. A paper copy stands in one spot or in none. Spots are one's own: on one's own computers and in no shared or published space (`SpotTree`, ADR 0024). Spots and collections are two trees: a spot carries no rule and no graph.
+Where paper copies stand: one node of a tree the person builds, of any depth and with any names, such as Study › Left cabinet › Shelf 2, or a box in the attic. A spot has a name and the spot it is in, and no fixed level; it is shown by its path from the top. A paper copy stands in one spot or in none. A spot can be renamed, or moved with every spot and copy in it; removing one moves what stood in it to the spot above, so no copy is lost with a spot, and `spot:` in a search finds what stands in a spot or in any spot inside it. Spots are one's own: on one's own computers and in no shared or published space (`SpotTree`, ADR 0024). Spots and collections are two trees: a spot carries no rule and no graph.
 _Avoid_: Location, place (a point in a book), shelf (a book's reading status, and how the library is shown), room, bookcase (for a spot in general)
 
 **Loan**:

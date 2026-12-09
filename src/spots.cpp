@@ -9,6 +9,7 @@
 #include "changelog.h"
 #include "changelogfields.h"
 #include "library.h"
+#include "papercopies.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -19,6 +20,7 @@ namespace {
 constexpr auto entity = "spot"_L1;
 constexpr auto nameField = "name"_L1;
 constexpr auto parentField = "parent"_L1;
+constexpr auto removedField = "removed"_L1;
 
 // A name as two are compared: without the blanks around it, and without regard to case.
 [[nodiscard]] QString keyOf(const QString &name) { return name.simplified().toCaseFolded(); }
@@ -41,6 +43,47 @@ constexpr auto parentField = "parent"_L1;
 
 void say(const Library &library, const QString &id, QLatin1StringView field, const QString &value) {
     ChangeLog::append(library, {Spaces::personalSpace(library), QString(entity), id, QString(field), value, std::nullopt});
+}
+
+// A change of the tree: the write begun at once and the tree read after, so
+// that what a change is checked against cannot change under it.
+struct Writing {
+    explicit Writing(const Library &library) : batch(library, Library::Batch::Lock::AtOnce), tree(library) {}
+    // Why not, when no write can be begun or there is no spot of that id.
+    [[nodiscard]] std::expected<Spot, Failure> spot(const QString &id) const {
+        if (!batch.begun())
+            return failed(Failure::Code::LibraryBusy);
+        // That spot itself, not the one above it where it was removed.
+        const auto found = id.isEmpty() || tree.standing(id) != id ? std::nullopt : tree.spot(id);
+        if (!found)
+            return failed(Failure::Code::NoSuchSpot, {id});
+        return *found;
+    }
+    // Refused when another spot in `parent` is called `name`.
+    [[nodiscard]] std::expected<void, Failure> unclaimed(const QString &parent, const QString &name, const QString &id) const {
+        for (const Spot &other : tree.in(parent))
+            if (other.id != id && keyOf(other.name) == keyOf(name))
+                return failed(Failure::Code::SpotThere, {tree.pathText(other.id)});
+        return {};
+    }
+
+    Library::Batch batch;
+    SpotTree tree;
+};
+
+// Each copy that stands in the spot `from` is put in `into` (empty: in no spot). How many were.
+[[nodiscard]] std::expected<qsizetype, Failure> moveCopies(const Library &library, const SpotTree &tree, const QString &from,
+                                                           const QString &into) {
+    qsizetype moved = 0;
+    for (PaperCopy copy : PaperCopies::all(library)) {
+        if (copy.details.spot.isEmpty() || tree.standing(copy.details.spot) != from)
+            continue;
+        copy.details.spot = into;
+        if (const auto changed = PaperCopies::change(library, copy.id, copy.details); !changed)
+            return std::unexpected(changed.error());
+        ++moved;
+    }
+    return moved;
 }
 
 } // namespace
@@ -139,6 +182,27 @@ std::expected<Spot, Failure> SpotTree::find(const QString &said) const {
     return failed(Failure::Code::NoSuchSpot, {word});
 }
 
+QList<Spot> SpotTree::named(const QString &said) const {
+    const QString word = said.trimmed();
+    const QStringList asked = keysOf(Spots::parts(word));
+    QList<Spot> found;
+    for (const Spot &spot : all())
+        if (spot.id == word || (!asked.isEmpty() && endsWith(keysOf(path(spot.id)), asked)))
+            found << spot;
+    return found;
+}
+
+bool SpotTree::within(const QString &id, const QString &above) const {
+    const QString top = standing(above);
+    QSet<QString> passed;
+    for (QString at = standing(id); !top.isEmpty() && !at.isEmpty() && !passed.contains(at); at = standing(m_spots.value(at).spot.parent)) {
+        if (at == top)
+            return true;
+        passed.insert(at);
+    }
+    return false;
+}
+
 QString Spots::separator() { return u" › "_s; }
 
 QStringList Spots::parts(const QString &path) {
@@ -178,4 +242,61 @@ std::expected<Spot, Failure> Spots::add(const Library &library, const QString &p
     if (!made)
         return failed(Failure::Code::SpotThere, {tree.pathText(parent)});
     return *made;
+}
+
+std::expected<Spot, Failure> Spots::rename(const Library &library, const QString &id, const QString &name) {
+    const QStringList names = parts(name);
+    if (names.isEmpty())
+        return failed(Failure::Code::SpotNeedsName);
+    if (names.size() > 1)
+        return failed(Failure::Code::SpotNameIsPath, {name.simplified()});
+    const Writing writing(library);
+    auto spot = writing.spot(id);
+    if (!spot || spot->name == names.first())
+        return spot;
+    if (const auto clear = writing.unclaimed(writing.tree.standing(spot->parent), names.first(), id); !clear)
+        return std::unexpected(clear.error());
+    spot->name = names.first();
+    say(library, id, nameField, spot->name);
+    return spot;
+}
+
+std::expected<Spot, Failure> Spots::move(const Library &library, const QString &id, const QString &into) {
+    const Writing writing(library);
+    auto spot = writing.spot(id);
+    if (!spot)
+        return spot;
+    const SpotTree &tree = writing.tree;
+    if (!into.isEmpty() && tree.standing(into) != into)
+        return failed(Failure::Code::NoSuchSpot, {into});
+    // A spot in itself, or in one under it, would be a loop: no path from the top would reach it.
+    if (!into.isEmpty() && tree.within(into, id))
+        return failed(Failure::Code::SpotUnderItself, {tree.pathText(id), tree.pathText(into)});
+    if (tree.standing(spot->parent) == into)
+        return spot;
+    if (const auto clear = writing.unclaimed(into, spot->name, id); !clear)
+        return std::unexpected(clear.error());
+    spot->parent = into;
+    say(library, id, parentField, into);
+    return spot;
+}
+
+std::expected<Spots::Removed, Failure> Spots::remove(const Library &library, const QString &id) {
+    const Writing writing(library);
+    const auto spot = writing.spot(id);
+    if (!spot)
+        return std::unexpected(spot.error());
+    const SpotTree &tree = writing.tree;
+    Removed removed{.spot = *spot, .path = tree.pathText(id), .into = tree.standing(spot->parent), .copies = 0, .spots = 0};
+    // Where each stands now is written before the spot goes, so that the removal is the last word of it.
+    for (const Spot &inside : tree.in(id)) {
+        say(library, inside.id, parentField, removed.into);
+        ++removed.spots;
+    }
+    const auto copies = moveCopies(library, tree, id, removed.into);
+    if (!copies)
+        return std::unexpected(copies.error());
+    removed.copies = *copies;
+    say(library, id, removedField, u"1"_s);
+    return removed;
 }

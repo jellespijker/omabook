@@ -59,6 +59,13 @@ public:
     // id that no other spot's has. Refused when none is called so (NoSuchSpot)
     // and when more than one is (WhichSpot).
     [[nodiscard]] std::expected<Spot, Failure> find(const QString &said) const;
+    // The spots words name for a search (`spot:`, #397): the one of that id,
+    // and every one whose path they are or end ("Study", "Left cabinet >
+    // Shelf 2"), compared without regard to case. More than one is no
+    // refusal here: each is asked for. None when they name none.
+    [[nodiscard]] QList<Spot> named(const QString &said) const;
+    // Whether what is said to be in the spot `id` stands in `above`, or in a spot under it.
+    [[nodiscard]] bool within(const QString &id, const QString &above) const;
 
 private:
     struct Known {
@@ -81,5 +88,35 @@ namespace Spots {
 // when all of it is there already (SpotThere). Two spots in one are never
 // called the same, compared without regard to case.
 [[nodiscard]] std::expected<Spot, Failure> add(const Library &library, const QString &path, const QString &in = {});
+
+// Renaming, moving and removing a spot (#397). Each names the spot by its id,
+// and is refused when there is no such spot (NoSuchSpot). Nothing of a copy is
+// written by a rename or a move: a copy names its spot by its id, so its path
+// follows.
+//
+// The spot is called `name` from now on; refused when that is nothing
+// (SpotNeedsName), holds › or > (SpotNameIsPath), or is the name of another
+// spot in the same one (SpotThere). Answers the spot as it is now.
+[[nodiscard]] std::expected<Spot, Failure> rename(const Library &library, const QString &id, const QString &name);
+// The spot is put in the spot `into` (an id; empty for the top), with every
+// spot and copy in it. Refused when `into` is no spot (NoSuchSpot), is the
+// spot itself or one under it (SpotUnderItself), or holds a spot of its name
+// (SpotThere). Answers the spot as it is now.
+[[nodiscard]] std::expected<Spot, Failure> move(const Library &library, const QString &id, const QString &into);
+// What removing a spot did: the spot as it was, its path then, where what
+// stood in it went (the spot above, by its id; empty for the top, the copies
+// then in no spot), and how many copies and spots went there.
+struct Removed {
+    Spot spot;
+    QString path;
+    QString into;
+    qsizetype copies = 0;
+    qsizetype spots = 0;
+};
+// Removes the spot. Its copies and the spots directly in it are moved to the
+// spot above it, or, from a spot at the top, its copies to no spot and its
+// spots to the top: no copy is ever removed with a spot. Where each stands now
+// is written, so that one's other computers read the same.
+[[nodiscard]] std::expected<Removed, Failure> remove(const Library &library, const QString &id);
 
 } // namespace Spots

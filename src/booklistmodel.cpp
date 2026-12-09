@@ -242,7 +242,7 @@ bool BookListModel::searching() const { return !m_query.trimmed().isEmpty() && !
 
 void BookListModel::setKnowledge(std::shared_ptr<const KnowledgeIndex> index) {
     m_index = std::move(index);
-    m_known = KnownWords(m_index, m_lentOut);
+    m_known = KnownWords(m_index, m_lentOut, m_spotsIn);
     m_known.setLooking(!m_lookSoon.isActive());
     if (searching())
         lookUpKnown();

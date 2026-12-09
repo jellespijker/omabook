@@ -18,7 +18,8 @@
 // collection's rule. What a search finds past a book's own details is asked
 // of the lookups it is given: what is known of the book (knows:, the
 // knowledge graph), what the reader wrote in it (notes:, #115), the words
-// of a plugin's own book (#136), and which are lent out (is:lent, #376).
+// of a plugin's own book (#136), which are lent out (is:lent, #376), and
+// where their paper copies stand (spot:, #397).
 
 using namespace Qt::StringLiterals;
 
@@ -126,6 +127,9 @@ constexpr std::array fields{
     // What the reader wrote in it (#115).
     Field{"notes"_L1,
           [](const Book &book, const QString &value, const Book::Lookups &lookups) { return lookups.noted && lookups.noted(book, value); }},
+    // Where its paper copies stand: in the spot named, or in one under it (#397).
+    Field{"spot"_L1,
+          [](const Book &book, const QString &value, const Book::Lookups &lookups) { return lookups.spots && lookups.spots(book, value); }},
 };
 
 [[nodiscard]] const Field *fieldNamed(QStringView key) {
@@ -137,8 +141,8 @@ constexpr std::array fields{
 // Why a field of the search is no collection's rule, or nothing when it can
 // be one. A rule holds the same books for everyone who opens the library,
 // while what is known of a book grows as it is read, what was written in it
-// is the reader's, and what is lent out is known only on your own computers
-// (#406).
+// is the reader's, and what is lent out and where a copy stands are known
+// only on your own computers (#406, #397).
 [[nodiscard]] QString notForARule(const QString &key, const QString &value) {
     if (key == "knows"_L1)
         return "A collection's rule goes by the books' own details; knows: is for the search, where what you have read counts.";
@@ -147,6 +151,8 @@ constexpr std::array fields{
     // A code, worded where the reason is shown, as the window shows it (#411).
     if (key == "is"_L1 && BookHeld::named(value.toLower()) == BookHeld::Way::Lent)
         return Failure(Failure::Code::LentIsNoRule).text();
+    if (key == "spot"_L1)
+        return Failure(Failure::Code::SpotIsNoRule).text();
     return {};
 }
 
@@ -155,7 +161,7 @@ constexpr std::array fields{
 bool Book::matches(const QString &query) const { return matches(query, Lookups{}); }
 
 bool Book::matches(const QString &query, const Knows &knows) const {
-    return matches(query, Lookups{.knows = knows, .noted = {}, .written = {}, .lent = {}});
+    return matches(query, Lookups{.knows = knows, .noted = {}, .written = {}, .lent = {}, .spots = {}});
 }
 
 bool Book::matches(const QString &query, const Lookups &lookups) const {
@@ -200,7 +206,7 @@ QString Book::searchProblem(const QString &query) {
         if (!fieldNamed(key)) {
             QStringList keys;
             for (const Field &field : fields)
-                if (field.key != "knows"_L1 && field.key != "notes"_L1)
+                if (field.key != "knows"_L1 && field.key != "notes"_L1 && field.key != "spot"_L1)
                     keys << field.key + ':';
             return QString("\"%1:\" isn't a field a search looks in; it can be %2.").arg(match.captured(1), keys.join(", "));
         }

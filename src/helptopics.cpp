@@ -378,8 +378,8 @@ QList<Manual::Topic> Manual::topicList() {
              {tr("Search"),
               tr("{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, "
                  "`format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` "
-                 "for the books that have no file, and `is:lent` for those lent out. \"Quotes\" keep words together, "
-                 "-word leaves out, and OR joins alternatives.")},
+                 "for the books that have no file, and `is:lent` for those lent out. `spot:Study` finds the books with a paper copy in "
+                 "that spot or in any spot inside it. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.")},
              {tr("Search by what you know"),
               tr("A word also finds a book by the characters, places, ideas, threads and topics you met in it, and the questions you "
                  "asked of it, as far as you have read: never a name from further on, and nothing of a book you haven't begun. `knows:` "

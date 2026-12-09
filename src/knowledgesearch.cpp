@@ -14,6 +14,7 @@
 #include "graphcontext.h"
 #include "graphindex.h"
 #include "searchfold.h"
+#include "spotsearch.h"
 #include "tenancy.h"
 
 using namespace Qt::StringLiterals;
@@ -330,7 +331,8 @@ Book::Lookups KnownWords::lookups(const QString &root) {
     return {.knows = hasIndex() ? asker() : Book::Knows(),
             .noted = AnnotationWords::noted(root),
             .written = BookWords::written(root),
-            .lent = m_lentNow};
+            .lent = m_lentNow,
+            .spots = m_spotsIn ? m_spotsIn() : SpotSearch::Within()};
 }
 
 QList<KnowledgeSearch::Found> KnowledgeSearch::search(const Library &library, const QList<Book> &books, const QString &query,
@@ -339,7 +341,8 @@ QList<KnowledgeSearch::Found> KnowledgeSearch::search(const Library &library, co
     const Book::Lookups lookups{.knows = words.asker(),
                                 .noted = AnnotationWords::noted(library),
                                 .written = BookWords::written(library),
-                                .lent = BookHeld::lent(library)};
+                                .lent = BookHeld::lent(library),
+                                .spots = SpotSearch::within(library)};
     QList<Found> found;
     for (const Book &book : books)
         if (book.matches(query, lookups))

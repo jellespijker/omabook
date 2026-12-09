@@ -210,7 +210,7 @@ public:
         QJsonArray books;
         if (const Library *library = this->library(false)) {
             // As the shelf's search finds them: a plugin's own book by its words too (#136).
-            const Book::Lookups lookups{{}, {}, BookWords::written(*library), BookHeld::lent(*library)};
+            const Book::Lookups lookups{{}, {}, BookWords::written(*library), BookHeld::lent(*library), SpotSearch::within(*library)};
             for (const Book &book : library->books())
                 if (book.matches(query, lookups))
                     books << ScriptBook::of(library, book, false);

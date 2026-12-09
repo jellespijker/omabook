@@ -70,6 +70,12 @@ public:
         m_lentOut = std::move(lentOut);
         m_known.setLentOut(m_lentOut);
     }
+    // Where each book's paper copies stand, for "spot:": what makes that
+    // answer anew for each look at the shelf (#397).
+    void setSpotsIn(std::function<SpotSearch::Within()> spotsIn) {
+        m_spotsIn = std::move(spotsIn);
+        m_known.setSpotsIn(m_spotsIn);
+    }
     // Whether the search narrows the shelf: it has words, and isn't a
     // question for the AI (one that starts with "?").
     [[nodiscard]] bool searching() const;
@@ -166,6 +172,7 @@ private:
     std::shared_ptr<const KnowledgeIndex> m_index;
     mutable KnownWords m_known;
     std::function<BookHeld::LentOut()> m_lentOut; // kept for the KnownWords made anew with new knowledge
+    std::function<SpotSearch::Within()> m_spotsIn; // and so this
     QTimer m_lookSoon;
     int m_knownRevision = 0;
 

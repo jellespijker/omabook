@@ -9,7 +9,7 @@
 // a hub (#335), and relation notes kept to the place they were said at (#347). And the 0.11.0 release's: less
 // memory and a quicker start (#353). And the 0.12.0 release's: lending paper copies (#376), and a book's paper
 // copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), a hub
-// set up from a linked computer (#329), and where each paper copy stands (#396).
+// set up from a linked computer (#329), and where each paper copy stands (#396), its spots put right and searched (#397).
 QList<Manual::Step> pluginWordsRelease() {
     return {
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
@@ -85,7 +85,8 @@ QList<Manual::Step> pluginWordsRelease() {
          "", "library.hubs", "library", ""},
         {"spots", "0.12.1", Manual::tr("Where each paper copy stands"),
          Manual::tr("Put a paper copy in a spot of your own, such as Study › Left cabinet: spots nest as deep as you like. "
-                    "Choose or add one when you change a copy in a book's details, which then say where each copy stands."),
+                    "Choose or add one when you change a copy in a book's details, which then say where each copy stands; "
+                    "rename, move or remove one there too. spot:Study in the search finds what is in Study and in every spot inside it."),
          "detailsCopies", "", "library", ""},
     };
 }

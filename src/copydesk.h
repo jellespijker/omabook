@@ -36,15 +36,26 @@ public:
     Q_INVOKABLE QString change(qint64 copyId, const QVariantMap &details);
     Q_INVOKABLE QString remove(qint64 copyId);
     // The spots a copy can be put in (#396), in the order of their paths: each
-    // its "id" and its "path", "Study › Left cabinet › Shelf 2".
-    Q_INVOKABLE QVariantList spots() const;
+    // its "id", its "path", "Study › Left cabinet › Shelf 2", its "name" and
+    // the id of the spot it is in ("parent", empty at the top). With `outside`
+    // (an id), not that spot nor any inside it: where it can be moved (#397).
+    Q_INVOKABLE QVariantList spots(const QString &outside = QString()) const;
+    // Where something said to be in the spot `id` stands: that spot, or the nearest above it still there.
+    Q_INVOKABLE QString standing(const QString &id) const;
     // Adds the spot `path` names inside the spot `in` (an id; empty for the
     // top), with each above it in the path that isn't there (Spots::add).
     // Answers its "id", or "problem": why not, in the window's words.
     Q_INVOKABLE QVariantMap addSpot(const QString &path, const QString &in);
+    // A spot renamed, moved into the spot `into` (empty: to the top) with all
+    // in it, or removed, what stood in it going to the spot above (#397).
+    // Each answers what was done ("said") or why not ("problem"), in the
+    // window's words.
+    Q_INVOKABLE QVariantMap renameSpot(const QString &id, const QString &name);
+    Q_INVOKABLE QVariantMap moveSpot(const QString &id, const QString &into);
+    Q_INVOKABLE QVariantMap removeSpot(const QString &id);
 
 signals:
-    // A copy was written: what shows books is to read them again.
+    // A copy or a spot was written: what shows books is to read them again.
     void wrote();
 
 private:

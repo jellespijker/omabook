@@ -81,6 +81,7 @@
         <file alias="CopiesSection.qml">CopiesSection.qml</file>
         <file alias="CopyRow.qml">CopyRow.qml</file>
         <file alias="CopyDialog.qml">CopyDialog.qml</file>
+        <file alias="SpotsDialog.qml">SpotsDialog.qml</file>
         <file alias="StyleDescribeKey.qml">StyleDescribeKey.qml</file>
         <file alias="Working.qml">Working.qml</file>
         <file alias="StyleWords.qml">StyleWords.qml</file>

@@ -15,6 +15,7 @@
 #include "graph.h"
 #include "graphcontext.h"
 #include "library.h"
+#include "spotsearch.h"
 
 // Finding books by what the knowledge graph knows of them: the people,
 // places, groups, ideas, items, events, plot threads, themes and topics met
@@ -134,8 +135,9 @@ private:
 // known. This is what Book::matches is given to look past a book's details.
 class KnownWords {
 public:
-    explicit KnownWords(std::shared_ptr<const KnowledgeIndex> index = {}, std::function<BookHeld::LentOut()> lentOut = {})
-        : m_index(std::move(index)), m_lentOut(std::move(lentOut)) {}
+    explicit KnownWords(std::shared_ptr<const KnowledgeIndex> index = {}, std::function<BookHeld::LentOut()> lentOut = {},
+                        std::function<SpotSearch::Within()> spotsIn = {})
+        : m_index(std::move(index)), m_lentOut(std::move(lentOut)), m_spotsIn(std::move(spotsIn)) {}
 
     [[nodiscard]] bool hasIndex() const noexcept { return m_index && !m_index->empty(); }
     // Whether the word finds the book through what is known; remembers why.
@@ -159,6 +161,9 @@ public:
     void setLentOut(std::function<BookHeld::LentOut()> lentOut) { m_lentOut = std::move(lentOut); }
     // What the last search was given for it.
     [[nodiscard]] const BookHeld::LentOut &lent() const noexcept { return m_lentNow; }
+    // Where "spot:" is answered from: what makes a fresh SpotSearch::Within
+    // for each search, none for no book to stand anywhere (#397).
+    void setSpotsIn(std::function<SpotSearch::Within()> spotsIn) { m_spotsIn = std::move(spotsIn); }
 
 private:
     std::shared_ptr<const KnowledgeIndex> m_index;
@@ -168,6 +173,7 @@ private:
     bool m_missed = false;
     std::function<BookHeld::LentOut()> m_lentOut;
     BookHeld::LentOut m_lentNow;
+    std::function<SpotSearch::Within()> m_spotsIn;
 };
 
 namespace KnowledgeSearch {
