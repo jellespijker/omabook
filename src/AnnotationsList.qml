@@ -162,16 +162,6 @@ Item {
             }
         }
 
-        Label {
-            objectName: "noHighlights"
-            visible: list.shown.length === 0 && list.inked.length === 0 && !list.naming
-            Layout.fillWidth: true
-            text: list.only === "" ? qsTr("No highlights yet. Select words and choose a colour, or draw a line under them with the pen.")
-                                   : qsTr("No highlights in %1.").arg(words.name(list.only))
-            color: theme.colors.muted
-            wrapMode: Text.Wrap
-        }
-
         ListView {
             id: rows
             objectName: "highlightsList"
@@ -181,6 +171,23 @@ Item {
             clip: true
             model: list.found.concat(list.lost).concat(list.inked)
             ScrollBar.vertical: ScrollBar {}
+            // Said in the list's own room, which scrolls: in a short pane a
+            // long translation is scrolled to, not cut off (#445).
+            header: Item {
+                readonly property bool empty: list.shown.length === 0 && list.inked.length === 0
+                width: ListView.view.width
+                height: empty ? none.implicitHeight : 0
+                Label {
+                    id: none
+                    objectName: "noHighlights"
+                    visible: parent.empty
+                    width: parent.width
+                    text: list.only === "" ? qsTr("No highlights yet. Select words and choose a colour, or draw a line under them with the pen.")
+                                           : qsTr("No highlights in %1.").arg(words.name(list.only))
+                    color: theme.colors.muted
+                    wrapMode: Text.Wrap
+                }
+            }
             readonly property var row: currentIndex >= 0 && currentIndex < model.length ? model[currentIndex] : null
             Keys.onReturnPressed: if (row) list.go(row)
             Keys.onEnterPressed: if (row) list.go(row)
