@@ -57,6 +57,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString aiModel READ aiModel WRITE setAiModel NOTIFY changed)
     Q_PROPERTY(QString graph READ graph WRITE setGraph NOTIFY changed)
     Q_PROPERTY(bool graphDescribes READ graphDescribes WRITE setGraphDescribes NOTIFY changed)
+    Q_PROPERTY(int graphJobs READ graphJobs WRITE setGraphJobs NOTIFY changed)
     Q_PROPERTY(bool recognitionHosted READ recognitionHosted WRITE setRecognitionHosted NOTIFY changed)
     Q_PROPERTY(bool meaningHosted READ meaningHosted WRITE setMeaningHosted NOTIFY changed)
     Q_PROPERTY(bool meaningAll READ meaningAll WRITE setMeaningAll NOTIFY changed)
@@ -150,6 +151,12 @@ public:
     // are written (#342, "graph_describe"): on unless turned off.
     bool graphDescribes() const { return m_values.value("graph_describe").toBool(true); }
     void setGraphDescribes(bool on) { set("graph_describe", on); }
+    // How many books a graph is built for at once, when several are asked
+    // for (#432, "graph_jobs"): 0 leaves it to Omabook (GraphBatch::jobs),
+    // else 1 to mostGraphJobs.
+    static constexpr int mostGraphJobs = 8;
+    int graphJobs() const { return std::clamp(m_values.value("graph_jobs").toInt(0), 0, mostGraphJobs); }
+    void setGraphJobs(int jobs) { set("graph_jobs", std::clamp(jobs, 0, mostGraphJobs)); }
     // Whether crash reports are sent (#13, "reports"): on unless turned off,
     // and read before anything is set up by reportconfig.h, which takes
     // anything but true for off. The run that first says what they hold sends

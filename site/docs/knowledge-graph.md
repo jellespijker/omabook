@@ -10,7 +10,7 @@ Press 6 for the library as a graph. (demo library of made-up books)
 
 ## It grows as you read
 
-When you finish a chapter, the model is sent the pages read since last time, with the names of what the graph already holds, and answers with things and relations. A marker with the book says how far that got, so no page is sent twice. It costs AI calls, so it is a setting: *grows as you read* (the default), *only when you ask for it* (`omabook graph build <book>`) or *off*.
+When you finish a chapter, the model is sent the pages read since last time, with the names of what the graph already holds, and answers with things and relations. A marker with the book says how far that got, so no page is sent twice. It costs AI calls, so it is a setting: *grows as you read* (the default), *only when you ask for it* (`omabook graph build <book>`) or *off*. Building the graph of several books at once, for a shelf read before (`omabook graph build --read`), takes a few books at a time when the AI is hosted and one at a time when it runs on your computer; change it in the settings or with `omabook graph jobs <n|auto>`.
 
 ## Never past your page
 

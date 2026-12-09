@@ -141,6 +141,7 @@ modules = [
   "hubgraphjob", "hubstreak",
   "hubsecrets", "hubairequest", "hubsettings", "hubai", 
   "hubclient", "hubchanges", "hublibraries", "hubworkchoice", "hubbackups", "hubsetup",
+  "graphbatchcommand",
 ]
 
 # The two front ends are peers: neither includes the other. What both need

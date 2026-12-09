@@ -3936,5 +3936,12 @@
   "It moved here: %1": "Se movió aquí: %1",
   "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?": "Su libro tiene un ejemplar que está en otro lugar. ¿Se movió aquí, o es un segundo ejemplar?",
   "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?": "Tu ejemplar de “%1” está en %2. ¿Se movió aquí, a %3, o es un segundo ejemplar?",
-  "“%1” stands in %2 from now on.": "“%1” está en %2 de ahora en adelante."
+  "“%1” stands in %2 from now on.": "“%1” está en %2 de ahora en adelante.",
+  "Knowledge graph of several books: automatic, a few at once for a hosted AI and one for a local one": "Grafo de conocimiento de varios libros: automático, unos cuantos a la vez con una IA alojada y uno con una local",
+  "Knowledge graph of several books: build 2 at once": "Grafo de conocimiento de varios libros: construir 2 a la vez",
+  "Knowledge graph of several books: build 3 at once": "Grafo de conocimiento de varios libros: construir 3 a la vez",
+  "Knowledge graph of several books: build 4 at once": "Grafo de conocimiento de varios libros: construir 4 a la vez",
+  "Knowledge graph of several books: build 6 at once": "Grafo de conocimiento de varios libros: construir 6 a la vez",
+  "Knowledge graph of several books: build 8 at once": "Grafo de conocimiento de varios libros: construir 8 a la vez",
+  "Knowledge graph of several books: build one at a time": "Grafo de conocimiento de varios libros: construir uno a la vez"
 }

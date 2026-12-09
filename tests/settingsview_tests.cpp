@@ -65,6 +65,23 @@ private slots:
         desk.shot(u"settings-%1-480"_s.arg(QString::fromLatin1(language)));
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
+
+    // How many books a graph is built for at once is a setting (#432): left
+    // to Omabook at first, it shows what is set, and what is picked is kept.
+    void graphJobsIsASetting() {
+        Desk desk("en", {}, false);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        desk.call("showSettings");
+        QVERIFY(desk.waitForPopup());
+        QQuickItem *jobs = desk.item(u"graphJobs"_s);
+        QVERIFY(jobs);
+        QCOMPARE(jobs->property("currentIndex").toInt(), 0);
+        desk.settings->setGraphJobs(4);
+        QTRY_COMPARE(jobs->property("currentIndex").toInt(), 4);
+        QMetaObject::invokeMethod(jobs, "activated", Q_ARG(int, 1));
+        QTRY_COMPARE(desk.settings->graphJobs(), 1);
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
 };
 
 QTEST_MAIN(SettingsViewTests)

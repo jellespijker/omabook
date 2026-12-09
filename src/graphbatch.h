@@ -9,6 +9,7 @@
 
 #include "graphbuilder.h"
 #include "library.h"
+#include "settings.h"
 
 // Building the knowledge graph after the fact: for books read before the
 // graph existed, or read elsewhere, one book or a shelf of them at a time.
@@ -22,7 +23,20 @@ struct Choice {
     bool again = false; // from the first page, also what was built before
     // Whether the chapters read are described too; the setting's word when empty.
     std::optional<bool> describes;
+    // How many books are built at once (#432), each on a library of its own;
+    // a book's own requests always go in order, each sending what the ones
+    // before it found.
+    int jobs = 1;
 };
+
+// How many books a hosted model is asked about at once when the person left
+// it to Omabook: a few, so a shelf of long books takes hours, not a day.
+inline constexpr int hostedJobs = 3;
+inline constexpr int mostJobs = Settings::mostGraphJobs;
+// How many at once: `asked` for one run, else the setting, else a few for a
+// hosted model and one for a model on this computer, which answers one
+// question at a time anyway. Always 1 to mostJobs.
+[[nodiscard]] int jobs(const Settings &settings, std::optional<int> asked = std::nullopt);
 
 // What a choice would cost before anything is sent.
 struct Plan {
@@ -55,8 +69,10 @@ struct Done {
     bool stopped = false; // it was asked to stop before the last book
     QJsonObject toJson() const;
 };
-// Works through the books in turn. `stop` is asked before every request, and
-// `said` hears of each one answered: which book of how many, and its totals.
+// Works through the books, `choice.jobs` at a time. `stop` is asked before
+// every request, and `said` hears of each one answered: which book of how
+// many, and the totals of the run so far. With several at once, `ask` and
+// `said` are called from the workers' threads, `said` one call at a time.
 Done run(Library &library, const Choice &choice, const GraphBuild::Asker &ask, const std::function<bool()> &stop = {},
          const std::function<void(int index, int total, const QString &title, const Done &soFar)> &said = {});
 

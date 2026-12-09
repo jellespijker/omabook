@@ -23,6 +23,8 @@ omabook graph node 31 --depth 2 --json       # one node, where it was met, and w
 omabook graph add --kind character --name "Mara Venn" --summary "Keeps the lighthouse." --alias Mara --book 12 --section 3
 omabook graph link 31 44 "mentor of" --note "since the first winter"   # unlink <edge>, merge <keep> <other>, remove <id>
 omabook graph build 12                       # have the configured AI grow it, as far as the book was read; costs AI calls
+omabook graph build --query author:herbert --all   # several books, a few at once; --jobs 4 for this run, --estimate sends nothing
+omabook graph jobs 4                         # how many books are built at once: 1 to 8, or auto (a few for a hosted AI, one for a local one)
 omabook graph export 12 --format graphml --output book.graphml   # json, graphml, dot, cypher
 omabook graph scopes --json                  # copy-scope <from> <to> forks a graph; remove-scope <scope> throws one away
 omabook graph connect 12 --json              # have the AI link the book's themes, ideas and threads to the other books read; --estimate sends nothing

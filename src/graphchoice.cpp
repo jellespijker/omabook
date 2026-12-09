@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "numberoptions.h"
+#include "settings.h"
 #include "tenancy.h"
 
 namespace {
@@ -83,5 +84,6 @@ std::optional<QString> GraphChoice::notNumbers(const QCommandLineParser &parser,
                                      Numbers::fraction(),
                                      {.name = "book", .least = 1},
                                      {.name = "depth"},
-                                     {.name = "limit", .least = 1}});
+                                     {.name = "limit", .least = 1},
+                                     {.name = "jobs", .least = 1, .most = Settings::mostGraphJobs}});
 }

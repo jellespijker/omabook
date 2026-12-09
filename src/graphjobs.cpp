@@ -106,7 +106,10 @@ void GraphJobs::start() {
     emit progressChanged();
 
     const QString root = library->root();
-    const GraphBatch::Choice choice = m_choice;
+    GraphBatch::Choice choice = m_choice;
+    // As many books at once as the settings say (#432); each asks the model
+    // through a provider of its own, made by the factory for each question.
+    choice.jobs = GraphBatch::jobs(*m_backend->settings());
     const std::shared_ptr<std::atomic_bool> stop = m_stop;
     const GraphBuild::Asker ask = askerFor(m_backend->aiFactory());
     const QPointer<GraphJobs> self(this);

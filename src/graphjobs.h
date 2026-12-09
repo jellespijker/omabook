@@ -12,7 +12,8 @@ class Backend;
 
 // Building the knowledge graph for books after the fact, from the window:
 // what it would cost is worked out first and shown, and the work itself runs
-// beside the window, a book at a time, until it is done or stopped.
+// beside the window, as many books at once as the settings say (#432), until
+// it is done or stopped.
 class GraphJobs : public QObject {
     Q_OBJECT
     // What the choice made would send: {books, requests, tokens, skipped: [{title, why}]}.

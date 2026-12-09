@@ -1,8 +1,13 @@
 #include "graphbatch.h"
 
 #include <QJsonArray>
+#include <QThreadPool>
+#include <algorithm>
+#include <mutex>
 #include <ranges>
+#include <vector>
 
+#include "airegistry.h"
 #include "bookops.h"
 #include "formats.h"
 #include "graphdescribe.h"
@@ -100,62 +105,184 @@ GraphBatch::Plan GraphBatch::plan(Library &library, const Choice &choice) {
     return plan;
 }
 
+int GraphBatch::jobs(const Settings &settings, std::optional<int> asked) {
+    if (asked)
+        return std::clamp(*asked, 1, mostJobs);
+    if (const int set = settings.graphJobs(); set > 0)
+        return set;
+    // The graph is read with the quick model: whether it answers on this
+    // computer or elsewhere decides how many it is asked at once.
+    return AiRegistry::status(settings, Capability::Quick).hosted ? hostedJobs : 1;
+}
+
+namespace {
+
+using Said = std::function<void(int, int, const QString &, const GraphBatch::Done &)>;
+
+void add(GraphBatch::Done &into, const GraphBatch::Done &more) {
+    into.books += more.books;
+    into.requests += more.requests;
+    into.nodes += more.nodes;
+    into.edges += more.edges;
+    into.connections += more.connections;
+    into.problems << more.problems;
+}
+
+// What the workers of a run share: which book is next, whether it was
+// stopped, and the totals, those of the books finished and of the ones under
+// way. Everything is under one lock, and `said` is called holding it, so it
+// hears one thing at a time and its totals only grow.
+class Tally {
+public:
+    Tally(qsizetype books, int workers, std::function<bool()> stop, Said said)
+        : m_books(books), m_live(workers), m_stop(std::move(stop)), m_said(std::move(said)) {}
+
+    // The next book to begin, by its place in the run; none once every book
+    // is begun, or the run was stopped.
+    std::optional<qsizetype> next() {
+        const std::scoped_lock held(m_lock);
+        if (haltedHeld() || m_next >= m_books)
+            return std::nullopt;
+        return m_next++;
+    }
+    // Whether the run was asked to stop: then no request is sent any more.
+    bool halted() {
+        const std::scoped_lock held(m_lock);
+        return haltedHeld();
+    }
+    bool stopped() const {
+        const std::scoped_lock held(m_lock);
+        return m_finished.stopped;
+    }
+    // The book under way in `slot` has got this far.
+    void moved(int slot, qsizetype index, const QString &title, const GraphBatch::Done &book) {
+        const std::scoped_lock held(m_lock);
+        m_live[slot] = book;
+        tell(index, title);
+    }
+    void finished(int slot, qsizetype index, const QString &title, const GraphBatch::Done &book) {
+        const std::scoped_lock held(m_lock);
+        m_live[slot] = {};
+        add(m_finished, book);
+        tell(index, title);
+    }
+    void problem(const QString &said) {
+        const std::scoped_lock held(m_lock);
+        m_finished.problems << said;
+    }
+    GraphBatch::Done result() const {
+        const std::scoped_lock held(m_lock);
+        return m_finished;
+    }
+
+private:
+    bool haltedHeld() {
+        if (!m_finished.stopped && m_stop && m_stop())
+            m_finished.stopped = true;
+        return m_finished.stopped;
+    }
+    void tell(qsizetype index, const QString &title) const {
+        if (!m_said)
+            return;
+        GraphBatch::Done soFar = m_finished;
+        for (const GraphBatch::Done &book : m_live)
+            add(soFar, book);
+        m_said(static_cast<int>(index), static_cast<int>(m_books), title, soFar);
+    }
+
+    mutable std::mutex m_lock;
+    qsizetype m_books = 0, m_next = 0;
+    std::vector<GraphBatch::Done> m_live; // of the book under way in each slot
+    GraphBatch::Done m_finished;
+    std::function<bool()> m_stop;
+    Said m_said;
+};
+
+// What every worker of a run builds from: the books, as chosen, and the model.
+struct Run {
+    QList<GraphBatch::Plan::Item> work;
+    GraphBatch::Choice choice;
+    GraphBuild::Asker ask;
+};
+
+// Builds one book's graph, then what it connects to in the others read:
+// what that added, by itself.
+GraphBatch::Done buildBook(Library &library, const Run &run, Tally &tally, int slot, qsizetype index) {
+    const GraphBatch::Plan::Item &item = run.work.at(index);
+    GraphBatch::Done mine;
+    const auto book = library.book(item.id);
+    if (!book)
+        return mine;
+    // Stopping is saying no to the next request: the build ends there,
+    // with what was answered so far in the graph and marked as built.
+    // It has GraphBuild::Asker's shape, which every model of the graph takes.
+    // ast-grep-ignore: prefer-expected-over-error-out-param
+    const GraphBuild::Asker asker = [&run, &tally](const AiRequest &request, QString *answer, QString *error) {
+        if (tally.halted()) {
+            *error = "Stopped.";
+            return false;
+        }
+        return run.ask(request, answer, error);
+    };
+    const GraphOps::Goal goal{.whole = toTheEnd(*book, run.choice), .again = run.choice.again, .describes = run.choice.describes};
+    const QJsonObject built = GraphOps::build(library, item.id, goal, asker, [&](const GraphBuild::Built &now) {
+        tally.moved(slot, index, item.title, {.requests = now.requests, .nodes = now.nodes, .edges = now.edges});
+    });
+    mine = {.books = 1,
+            .requests = built.value("requests").toInt(),
+            .nodes = built.value("nodes").toInt(),
+            .edges = built.value("edges").toInt()};
+    if (!tally.stopped() && !built.contains("error")) {
+        const GraphLinks::Connected connected = GraphLinks::connect(library, item.id, asker, run.choice.again);
+        mine.requests += connected.asked ? 1 : 0;
+        mine.nodes += connected.topics;
+        mine.edges += connected.links + 2 * connected.topics;
+        mine.connections += connected.links + connected.topics;
+        if (!connected.problem.isEmpty() && !tally.stopped())
+            mine.problems << item.title + ": " + connected.problem;
+    }
+    for (const auto &problem : built.value("problems").toArray())
+        if (!tally.stopped() || !problem.toString().endsWith("Stopped."))
+            mine.problems << item.title + ": " + problem.toString();
+    if (built.contains("error"))
+        mine.problems << item.title + ": " + built.value("error").toString();
+    return mine;
+}
+
+// One worker: takes the next book not yet begun, until none is left.
+void buildBooks(Library &library, const Run &run, Tally &tally, int slot) {
+    while (const std::optional<qsizetype> index = tally.next())
+        tally.finished(slot, *index, run.work.at(*index).title, buildBook(library, run, tally, slot, *index));
+}
+
+} // namespace
+
 GraphBatch::Done GraphBatch::run(Library &library, const Choice &choice, const GraphBuild::Asker &ask, const std::function<bool()> &stop,
                                  const std::function<void(int, int, const QString &, const Done &)> &said) {
-    Done done;
     const Plan planned = plan(library, choice);
     const auto work = planned.items | std::views::filter([](const Plan::Item &item) { return item.skipped.isEmpty(); })
                       | std::ranges::to<QList<Plan::Item>>();
-    for (const auto &[index, item] : std::views::enumerate(work)) {
-        if (stop && stop()) {
-            done.stopped = true;
-            break;
-        }
-        const auto book = library.book(item.id);
-        if (!book)
-            continue;
-        const Done before = done;
-        // Stopping is saying no to the next request: the build ends there,
-        // with what was answered so far in the graph and marked as built.
-        const GraphBuild::Asker asker = [&](const AiRequest &request, QString *answer, QString *error) {
-            if (stop && stop()) {
-                done.stopped = true;
-                *error = "Stopped.";
-                return false;
-            }
-            return ask(request, answer, error);
-        };
-        const GraphOps::Goal goal{.whole = toTheEnd(*book, choice), .again = choice.again, .describes = choice.describes};
-        const QJsonObject built = GraphOps::build(library, item.id, goal, asker, [&](const GraphBuild::Built &now) {
-            done.requests = before.requests + now.requests;
-            done.nodes = before.nodes + now.nodes;
-            done.edges = before.edges + now.edges;
-            if (said)
-                said(static_cast<int>(index), static_cast<int>(work.size()), item.title, done);
-        });
-        done.requests = before.requests + built.value("requests").toInt();
-        done.nodes = before.nodes + built.value("nodes").toInt();
-        done.edges = before.edges + built.value("edges").toInt();
-        // Then, once for the book, what it connects to in the others read.
-        if (!done.stopped && !built.contains("error")) {
-            const GraphLinks::Connected connected = GraphLinks::connect(library, item.id, asker, choice.again);
-            done.requests += connected.asked ? 1 : 0;
-            done.nodes += connected.topics;
-            done.edges += connected.links + 2 * connected.topics;
-            done.connections += connected.links + connected.topics;
-            if (!connected.problem.isEmpty() && !done.stopped)
-                done.problems << item.title + ": " + connected.problem;
-        }
-        ++done.books;
-        for (const QJsonValue &problem : built.value("problems").toArray())
-            if (!done.stopped || !problem.toString().endsWith("Stopped."))
-                done.problems << item.title + ": " + problem.toString();
-        if (built.contains("error"))
-            done.problems << item.title + ": " + built.value("error").toString();
-        if (said)
-            said(int(index), int(work.size()), item.title, done);
-        if (done.stopped)
-            break;
+    const int workers = static_cast<int>(std::clamp<qsizetype>(work.size(), 1, std::clamp(choice.jobs, 1, mostJobs)));
+    Tally tally(work.size(), workers, stop, said);
+    const Run run{.work = work, .choice = choice, .ask = ask};
+    if (workers == 1) {
+        buildBooks(library, run, tally, 0);
+        return tally.result();
     }
-    return done;
+    // Each worker on a library of its own (SQLite connections are per
+    // thread); the library's write turns keep their writes apart.
+    QThreadPool pool;
+    pool.setMaxThreadCount(workers);
+    const QString root = library.root();
+    for (int slot = 0; slot < workers; ++slot)
+        pool.start([&, slot] {
+            Library own(root);
+            QString error;
+            if (own.open(&error))
+                buildBooks(own, run, tally, slot);
+            else
+                tally.problem(error);
+        });
+    pool.waitForDone();
+    return tally.result();
 }

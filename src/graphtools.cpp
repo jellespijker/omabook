@@ -14,6 +14,7 @@
 #include <functional>
 
 #include "bookops.h"
+#include "graphbatchcommand.h"
 #include "graphbyhand.h"
 #include "graphchoice.h"
 #include "graphcommands.h"
@@ -246,6 +247,7 @@ int runGraphCli(const QStringList &arguments) {
     parser.addOption({"read", "build: every book that was read or is being read, instead of naming them."});
     parser.addOption({"query", "build: the books a search finds, as omabook list takes it.", "search"});
     parser.addOption({"estimate", "build: only say what it would send, without sending anything."});
+    parser.addOption({"jobs", "build: of several books, how many to build at once this run (omabook graph jobs).", "number"});
     parser.addOption({{"h", "help"}, "Show this help."});
     QStringList rest = arguments;
     rest.removeAt(1);
@@ -348,50 +350,15 @@ int runGraphCli(const QStringList &arguments) {
         plain = [&] { print(stdout, "Removed " + answer.value("removed").toObject().value("name").toString() + "."); };
     } else if (sub == "build" && (words.size() > 2 || parser.isSet("read") || parser.isSet("query") || parser.isSet("estimate"))) {
         // Several books at once, after the fact: named, found, or all that were read.
-        GraphBatch::Choice choice;
-        for (const QString &word : words.mid(1))
-            choice.books << word.toLongLong();
-        if (parser.isSet("read"))
-            choice.books += GraphBatch::readBooks(library);
-        if (parser.isSet("query"))
-            for (const Book &book : library.books(parser.value("query")))
-                choice.books << book.id;
-        choice.whole = parser.isSet("all");
-        choice.again = parser.isSet("again");
-        if (parser.isSet("estimate")) {
-            const GraphBatch::Plan planned = GraphBatch::plan(library, choice);
-            answer = planned.toJson();
-            plain = [&, planned] {
-                for (const GraphBatch::Plan::Item &item : planned.items)
-                    print(stdout, QString("%1\t%2\t%3")
-                                      .arg(item.id)
-                                      .arg(item.title, item.skipped.isEmpty() ? QString("%1 requests").arg(item.requests) : item.skipped));
-                print(stdout,
-                      QString("%1 books, %2 requests, about %3 tokens.").arg(planned.books).arg(planned.requests).arg(planned.tokens()));
-            };
-        } else {
-            const auto ask = [](const AiRequest &request, QString *reply, QString *why) { return BookOps::ask(request, reply, why); };
-            const GraphBatch::Done done =
-                GraphBatch::run(library, choice, ask, {}, [&](int index, int total, const QString &title, const GraphBatch::Done &soFar) {
-                    if (!json)
-                        print(stderr, QString("%1 of %2, %3: %4 things and %5 relations so far")
-                                          .arg(index + 1)
-                                          .arg(total)
-                                          .arg(title)
-                                          .arg(soFar.nodes)
-                                          .arg(soFar.edges));
-                });
-            answer = done.toJson();
-            plain = [&, done] {
-                for (const QString &said : done.problems)
-                    print(stderr, said);
-                print(stdout, QString("%1 books: %2 things and %3 relations, in %4 requests.")
-                                  .arg(done.books)
-                                  .arg(done.nodes)
-                                  .arg(done.edges)
-                                  .arg(done.requests));
-            };
-        }
+        const GraphCommands::Kept built = GraphCommands::buildBooks(library, parser, words, json);
+        answer = built.answer;
+        plain = [&answer, show = built.show] { show(answer); };
+    } else if (sub == "jobs" && words.size() <= 2) {
+        const auto jobs = GraphCommands::jobs(words);
+        if (!jobs)
+            return wrong();
+        answer = jobs->answer;
+        plain = [&answer, show = jobs->show] { show(answer); };
     } else if (sub == "build" && words.size() == 2) {
         const auto ask = [](const AiRequest &request, QString *reply, QString *why) { return BookOps::ask(request, reply, why); };
         const GraphOps::Goal goal{.upTo = upTo(first), .whole = parser.isSet("all"), .again = parser.isSet("again")};

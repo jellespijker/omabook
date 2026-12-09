@@ -138,6 +138,28 @@ AppPopup {
             checked: settings.graphDescribes
             onToggled: settings.graphDescribes = checked
         }
+        // How many books a shelf's graph is built for at once (#432): left to
+        // Omabook, a few for a hosted AI and one for a model on this computer.
+        ComboBox {
+            id: graphJobs
+            objectName: "graphJobs"
+            Layout.fillWidth: true
+            visible: settings.graph !== "off"
+            readonly property var modes: [
+                { key: 0, name: qsTr("Knowledge graph of several books: automatic, a few at once for a hosted AI and one for a local one") },
+                { key: 1, name: qsTr("Knowledge graph of several books: build one at a time") },
+                { key: 2, name: qsTr("Knowledge graph of several books: build 2 at once") },
+                { key: 3, name: qsTr("Knowledge graph of several books: build 3 at once") },
+                { key: 4, name: qsTr("Knowledge graph of several books: build 4 at once") },
+                { key: 6, name: qsTr("Knowledge graph of several books: build 6 at once") },
+                { key: 8, name: qsTr("Knowledge graph of several books: build 8 at once") }
+            ]
+            model: modes
+            textRole: "name"
+            currentIndex: Math.max(0, modes.findIndex(entry => entry.key === settings.graphJobs))
+            Material.roundedScale: theme.radius
+            onActivated: (index) => settings.graphJobs = modes[index].key
+        }
         // Off, each collection at the top of the library is a tenant of the
         // graph, its books' knowledge apart from the others' (ADR 0003).
         WrapCheckBox {

@@ -3795,5 +3795,12 @@
   "It moved here: %1": "Hierheen verhuisd: %1",
   "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?": "Het boek heeft een exemplaar dat ergens anders staat. Is dat hierheen verhuisd, of is dit een tweede exemplaar?",
   "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?": "Je exemplaar van ‘%1’ staat in %2. Is het hierheen verhuisd, naar %3, of is dit een tweede exemplaar?",
-  "“%1” stands in %2 from now on.": "‘%1’ staat vanaf nu in %2."
+  "“%1” stands in %2 from now on.": "‘%1’ staat vanaf nu in %2.",
+  "Knowledge graph of several books: automatic, a few at once for a hosted AI and one for a local one": "Kennisgraaf van meerdere boeken: automatisch, een paar tegelijk bij een gehoste AI en één bij een lokale",
+  "Knowledge graph of several books: build 2 at once": "Kennisgraaf van meerdere boeken: 2 tegelijk opbouwen",
+  "Knowledge graph of several books: build 3 at once": "Kennisgraaf van meerdere boeken: 3 tegelijk opbouwen",
+  "Knowledge graph of several books: build 4 at once": "Kennisgraaf van meerdere boeken: 4 tegelijk opbouwen",
+  "Knowledge graph of several books: build 6 at once": "Kennisgraaf van meerdere boeken: 6 tegelijk opbouwen",
+  "Knowledge graph of several books: build 8 at once": "Kennisgraaf van meerdere boeken: 8 tegelijk opbouwen",
+  "Knowledge graph of several books: build one at a time": "Kennisgraaf van meerdere boeken: één tegelijk opbouwen"
 }
