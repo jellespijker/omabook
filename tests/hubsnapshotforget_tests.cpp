@@ -16,7 +16,9 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QUuid>
 #include <QtTest>
+#include <span>
 
 #include "bookmeta.h"
 #include "crypto.h"
@@ -30,11 +32,13 @@
 #include "hubsnapshotforget.h"
 #include "hubsnapshots.h"
 #include "library.h"
+#include "oldsnapshots.h"
 #include "person.h"
 #include "restic.h"
 #include "snapshotdestinations.h"
 #include "snapshothealth.h"
 #include "snapshots.h"
+#include "spaces.h"
 #include "sshkey.h"
 
 using Fixtures::whyNot;
@@ -214,6 +218,32 @@ private slots:
         QCOMPARE(hub.kept(), QStringList{only});
     }
 
+    // A library of one of the person's computers that the hub's library is
+    // paired with is in use too, known by the device its snapshots carry (#436):
+    // its newest stays, here as on the computer.
+    void theNewestOfALibraryOfAComputerPairedWithTheHubStays() {
+        Hub hub;
+        const QString started = hub.start();
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        const QString device = QUuid::createUuid().toString(QUuid::Id128);
+        QVERIFY(OldSnapshots::take(hub.snapshots.place().repository, hub.dir.filePath(u"laptop library"_s),
+                                   u"library:0000aaaa0000aaaa,device:"_s + device, 2, 1));
+        QCOMPARE(hub.kept().size(), 2);
+        const QString newest = hub.kept().last();
+        const QJsonObject unpaired = hub.ask(forgetting({newest.left(8)}, true));
+        QVERIFY2(unpaired.value("ok").toBool(), compact(unpaired).constData());
+
+        const QString space = u"personal:"_s + QUuid::createUuid().toString(QUuid::Id128);
+        QVERIFY(hub.keeper.whole([&](std::span<Library *const> libraries) -> std::expected<void, Failure> {
+            Spaces::pair(*libraries.front(), space, device, u"laptop"_s);
+            return {};
+        }));
+        const QJsonObject paired = hub.ask(forgetting({newest.left(8)}, true));
+        QVERIFY2(!paired.value("ok").toBool(), compact(paired).constData());
+        QCOMPARE(paired.value("error").toString(), Failure(Failure::Code::SnapshotNewestInUse, {newest.left(8)}).english());
+        QCOMPARE(hub.kept().size(), 2);
+    }
+
     // A key not linked, and an observer's: no session, so nothing reaches the daemon.
     void onlyTheOwnersLinkedComputersMayAsk() {
         Hub hub;
@@ -268,6 +298,11 @@ private slots:
         };
         QCOMPARE(backups().value("unfinished_forgets").toArray(), (QJsonArray{QJsonObject{{"medium", "disk"}, {"snapshots", 1}}}));
         QVERIFY(!compact(backups()).contains("usb"));
+        // The owner's computers see them by place, as `hub status` says them (#438): the hub's `snapshots` answer.
+        const QJsonArray unfinished = health.json({}).value("unfinished_forgets").toArray();
+        QCOMPARE(unfinished.size(), 1);
+        QCOMPARE(unfinished.first().toObject().value("place").toString(), u"usb"_s);
+        QCOMPARE(unfinished.first().toObject().value("snapshots").toArray().size(), 1);
 
         QVERIFY(QDir().rename(usb + u"-away"_s, usb)); // back
         const auto night = HubSnapshots::nightly(hub.snapshots)(hub.keeper);

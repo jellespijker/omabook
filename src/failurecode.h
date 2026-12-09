@@ -305,6 +305,8 @@ enum class Code : std::uint16_t {
     HubNoSuchStore,      // {computer/name}: no store the hub keeps for one of the person's computers (#439)
     HubStoreUnremoved,   // {computer/name}: a file of it couldn't be removed
     HubNoStores,         // {host}: its Omabook is from before its stores could be listed
+    HubNoneLinked,       // {}: no hub was named, and this computer is linked to none
+    HubWhichOne,         // {}: no hub was named, and this computer is linked to more than one
     // What `omabook set` was given, for a computer or a hub (BookSetting, #188).
     DetailsUnreadable,  // {file}
     DetailsNotAnObject, // {file}
@@ -408,8 +410,9 @@ enum class Code : std::uint16_t {
     SnapshotLibraryInUse,      // {folder}: one of this computer's libraries
     SnapshotLibraryNone,       // {folder}: no snapshot of it is kept here
     SnapshotLibraryOnHub,      // {folder, hub}: a hub keeps it, paired with it, for the person's computers
-    SnapshotLibraryHubUnasked, // {hub, why}: whether it keeps it couldn't be asked
+    SnapshotLibraryHubUnasked, // {hub}: whether it keeps it couldn't be asked (why is said beside it)
     SnapshotLibraryHubOlder,   // {hub}: its Omabook doesn't say whose its libraries are
+    SnapshotLibraryUnknown,    // {folder}: its snapshots don't say which library it is to the hubs
     // Where else the snapshots are kept (services, #182).
     DestinationAbsent,            // {name, folder}: a second disk not plugged in, or not mounted
     DestinationUnknown,           // {name}

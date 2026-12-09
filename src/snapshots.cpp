@@ -28,15 +28,14 @@
 #include "settings.h"
 #include "snapshotretention.h"
 #include "snapshotturn.h"
+#include "spaces.h"
 
 namespace {
 
 using namespace Qt::StringLiterals;
 
-// systemd's credential with the password, on a hub (LoadCredentialEncrypted=).
-constexpr auto credential = "omabook-snapshots"_L1;
-// The hub's secret with it (HubPlace::secret).
-constexpr auto secretName = "snapshots"_L1;
+constexpr auto credential = "omabook-snapshots"_L1; // systemd's, with the password, on a hub (LoadCredentialEncrypted=)
+constexpr auto secretName = "snapshots"_L1;         // the hub's secret with it (HubPlace::secret)
 
 [[nodiscard]] QString configOf(const QString &state) { return state + u"/snapshots.json"_s; }
 
@@ -155,6 +154,7 @@ using Plan = Snapshots::Staged;
     Plan plan{.root = root,
               .tag = Snapshots::libraryTag(library),
               .folder = staging,
+              .device = Spaces::deviceId(library),
               .paths = {root, staging},
               .leftOut = {},
               .leftOutNames = {u".details.lock"_s, QString::fromLatin1(LibraryHold::fileName)}};
@@ -407,8 +407,9 @@ std::expected<Snapshots::Taken, Failure> Snapshots::keep(const Staged &staged, S
         if (!earlier->isEmpty() && earlier->last().tagged(u"state:"_s) == state)
             return Taken{.id = earlier->last().id, .unchanged = true};
     }
-    const QStringList tags{u"omabook"_s, staged.tag, moment ? u"moment"_s : u"nightly"_s, u"reason:"_s + reasonName(reason),
-                           u"state:"_s + state};
+    const QString kind = moment ? u"moment"_s : u"nightly"_s;
+    const QStringList tags{
+        u"omabook"_s, staged.tag, kind, u"reason:"_s + reasonName(reason), u"state:"_s + state, u"device:"_s + staged.device};
     const auto made = Restic::backup(m_place.repository, backupOf(staged, tags));
     if (!made)
         return std::unexpected(made.error());

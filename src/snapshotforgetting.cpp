@@ -21,6 +21,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+using AtPlace = SnapshotForgetting::AtPlace;
+using Place = SnapshotForgetting::Place;
+
 // The one snapshot of `kept` whose id begins with `id`: refused when none
 // does, or more than one, so a typo never forgets another than was meant.
 [[nodiscard]] std::expected<Restic::Snapshot, Failure> only(const QList<Restic::Snapshot> &kept, const QString &id) {
@@ -33,16 +36,41 @@ namespace {
     return *found;
 }
 
-// The id of a snapshot of `going` that is the newest of `kept` (oldest
-// first) of one of the libraries `inUse`; empty when none is.
-[[nodiscard]] QString newestInUse(const QList<Restic::Snapshot> &kept, const QList<Restic::Snapshot> &going, const QStringList &inUse) {
-    for (const QString &library : inUse) {
-        const auto newest = std::ranges::find_if(std::views::reverse(kept),
-                                                 [&library](const Restic::Snapshot &snapshot) { return snapshot.tags.contains(library); });
-        if (newest != std::views::reverse(kept).end() && std::ranges::contains(going, newest->id, &Restic::Snapshot::id))
-            return newest->id;
-    }
-    return {};
+[[nodiscard]] QStringList idsOf(const QList<Restic::Snapshot> &snapshots) {
+    return snapshots | std::views::transform(&Restic::Snapshot::id) | std::ranges::to<QStringList>();
+}
+
+[[nodiscard]] QString libraryOf(const Restic::Snapshot &snapshot) { return u"library:"_s + snapshot.tagged(u"library:"_s); }
+
+// Who uses a library, as SnapshotForgetting::InUse says.
+enum class User {
+    Here,    // this computer, or the hub itself
+    Hub,     // the person's other computers, through the hub named
+    Unasked, // maybe the person's other computers, through a hub that couldn't be asked
+    Unknown, // its snapshots don't say which library it is to the hubs asked
+};
+struct Use {
+    User user;
+    QString hub;
+};
+
+// Who uses the library of `tag`, whose snapshots are `ofIt`; none when nobody does.
+[[nodiscard]] std::optional<Use> useOf(const SnapshotForgetting::InUse &inUse, const QString &tag, const QList<Restic::Snapshot> &ofIt) {
+    if (inUse.tags.contains(tag))
+        return Use{.user = User::Here, .hub = {}};
+    // What the hubs know it by: the device its snapshots carry (Snapshots::keep, #436), never its folder.
+    QStringList devices;
+    for (const Restic::Snapshot &snapshot : ofIt)
+        if (const QString device = snapshot.tagged(u"device:"_s); !device.isEmpty())
+            devices << device;
+    for (const QString &device : std::as_const(devices))
+        if (const auto kept = inUse.devices.find(device); kept != inUse.devices.end())
+            return Use{.user = User::Hub, .hub = kept.value()};
+    if (!inUse.unasked.isEmpty())
+        return Use{.user = User::Unasked, .hub = inUse.unasked.first().hub};
+    if (devices.isEmpty() && !inUse.hubs.isEmpty())
+        return Use{.user = User::Unknown, .hub = {}};
+    return std::nullopt;
 }
 
 // The same snapshot in another repository: a copy keeps its tags (its library's among them) and its time.
@@ -63,73 +91,67 @@ namespace {
     return found;
 }
 
-// Forgets those of `chosen` the destination `name` holds, matched there; why not when it isn't reached.
-[[nodiscard]] std::expected<void, Failure> forgetMatchedAt(const SnapshotDestinations &destinations, const QString &name,
-                                                           const QList<Restic::Snapshot> &chosen) {
+// The destination `name` reached, and the snapshots it holds of `chosen`, matched there.
+struct Held {
+    ResticRepository repository;
+    QList<Restic::Snapshot> chosen;
+};
+[[nodiscard]] std::expected<Held, Failure> heldAt(const SnapshotDestinations &destinations, const QString &name,
+                                                  const QList<Restic::Snapshot> &chosen) {
     const auto repository = destinations.reach(name);
     if (!repository)
         return std::unexpected(repository.error());
     const auto held = Restic::snapshots(*repository, {u"omabook"_s});
     if (!held)
         return std::unexpected(held.error());
-    const QList<Restic::Snapshot> going = matching(*held, chosen);
-    if (going.isEmpty())
-        return {};
-    QStringList ids;
-    for (const Restic::Snapshot &snapshot : going)
-        ids << snapshot.id;
-    return Restic::forget(*repository, ids);
+    return Held{.repository = *repository, .chosen = matching(*held, chosen)};
 }
 
 // What `chosen` takes at the destination `name`, as the dry run shows it.
-[[nodiscard]] SnapshotForgetting::AtPlace planAt(const SnapshotDestinations &destinations, const QString &name,
-                                                 const QList<Restic::Snapshot> &chosen) {
-    const auto unreached = [&](const Failure &why) {
-        return SnapshotForgetting::AtPlace{.place = name, .snapshots = chosen, .unreached = why};
-    };
-    const auto repository = destinations.reach(name);
-    if (!repository)
-        return unreached(repository.error());
-    const auto held = Restic::snapshots(*repository, {u"omabook"_s});
+[[nodiscard]] AtPlace planAt(const SnapshotDestinations &destinations, const QString &name, const QList<Restic::Snapshot> &chosen) {
+    const auto held = heldAt(destinations, name, chosen);
     if (!held)
-        return unreached(held.error());
-    return {.place = name, .snapshots = matching(*held, chosen), .unreached = std::nullopt};
+        return {.place = Place::at(name), .snapshots = chosen, .unreached = held.error(), .freed = std::nullopt};
+    return {.place = Place::at(name),
+            .snapshots = held->chosen,
+            .unreached = std::nullopt,
+            .freed = Restic::freedByForgetting(held->repository, idsOf(held->chosen))};
 }
 
 // Forgets at one place what `at` says: here by their ids, at a destination as they are matched there.
 [[nodiscard]] std::expected<void, Failure> forgetThere(const SnapshotPlace &place, const SnapshotDestinations &destinations,
-                                                       const SnapshotForgetting::AtPlace &at) {
-    if (at.place != SnapshotForgetting::here)
-        return forgetMatchedAt(destinations, at.place, at.snapshots);
-    QStringList ids;
-    for (const Restic::Snapshot &snapshot : at.snapshots)
-        ids << snapshot.id;
-    return Restic::forget(place.repository, ids);
+                                                       const AtPlace &at) {
+    if (at.place.isHere())
+        return Restic::forget(place.repository, idsOf(at.snapshots));
+    const auto held = heldAt(destinations, at.place.destination, at.snapshots);
+    if (!held)
+        return std::unexpected(held.error());
+    return Restic::forget(held->repository, idsOf(held->chosen));
 }
 
-// The unfinished forgets, kept beside the destinations' state: for each place, the snapshots still to go there.
+// The unfinished forgets, kept beside the destinations' state: for each destination, the snapshots still to go there.
 class Unfinished {
 public:
     explicit Unfinished(const QString &state) : m_file(state + u"/unfinished-forgets.json"_s) {}
 
-    [[nodiscard]] QList<SnapshotForgetting::AtPlace> read() const {
+    [[nodiscard]] QList<AtPlace> read() const {
         QFile in(m_file);
         const QJsonObject places = in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.readAll()).object() : QJsonObject();
-        QList<SnapshotForgetting::AtPlace> unfinished;
+        QList<AtPlace> unfinished;
         for (auto place = places.begin(); place != places.end(); ++place) {
-            SnapshotForgetting::AtPlace at{.place = place.key(), .snapshots = {}, .unreached = std::nullopt};
+            AtPlace at{.place = Place::at(place.key()), .snapshots = {}, .unreached = std::nullopt, .freed = std::nullopt};
             for (const QJsonValue snapshot : place.value().toArray())
                 at.snapshots << snapshotFrom(snapshot.toObject());
             unfinished << at;
         }
         return unfinished;
     }
-    // Adds `snapshots` to what is still to go at `place`.
-    void keep(const QString &place, const QList<Restic::Snapshot> &snapshots) const {
-        QList<SnapshotForgetting::AtPlace> unfinished = read();
-        auto at = std::ranges::find(unfinished, place, &SnapshotForgetting::AtPlace::place);
+    // Adds `snapshots` to what is still to go at the destination `place`.
+    void keep(const Place &place, const QList<Restic::Snapshot> &snapshots) const {
+        QList<AtPlace> unfinished = read();
+        auto at = std::ranges::find(unfinished, place, &AtPlace::place);
         if (at == unfinished.end()) {
-            unfinished.append({.place = place, .snapshots = {}, .unreached = std::nullopt});
+            unfinished.append({.place = place, .snapshots = {}, .unreached = std::nullopt, .freed = std::nullopt});
             at = std::prev(unfinished.end());
         }
         for (const Restic::Snapshot &snapshot : snapshots)
@@ -138,23 +160,17 @@ public:
         write(unfinished);
     }
     // Takes `snapshots` off what is still to go at `place`; all of it when none are given.
-    void done(const QString &place, const QList<Restic::Snapshot> &snapshots = {}) const {
-        QList<SnapshotForgetting::AtPlace> unfinished = read();
-        for (SnapshotForgetting::AtPlace &at : unfinished)
+    void done(const Place &place, const QList<Restic::Snapshot> &snapshots = {}) const {
+        QList<AtPlace> unfinished = read();
+        for (AtPlace &at : unfinished)
             if (at.place == place)
                 at.snapshots.removeIf(
                     [&snapshots](const Restic::Snapshot &one) { return snapshots.isEmpty() || !matching(snapshots, {one}).isEmpty(); });
-        unfinished.removeIf([](const SnapshotForgetting::AtPlace &at) { return at.snapshots.isEmpty(); });
+        unfinished.removeIf([](const AtPlace &at) { return at.snapshots.isEmpty(); });
         write(unfinished);
     }
 
 private:
-    [[nodiscard]] static QJsonObject jsonOf(const Restic::Snapshot &snapshot) {
-        return {{u"id"_s, snapshot.id},
-                {u"time"_s, snapshot.time.toString(Qt::ISODateWithMs)},
-                {u"tags"_s, QJsonArray::fromStringList(snapshot.tags)},
-                {u"paths"_s, QJsonArray::fromStringList(snapshot.paths)}};
-    }
     [[nodiscard]] static Restic::Snapshot snapshotFrom(const QJsonObject &json) {
         const auto strings = [](const QJsonValue &array) {
             QStringList list;
@@ -167,13 +183,16 @@ private:
                 .tags = strings(json.value("tags"_L1)),
                 .paths = strings(json.value("paths"_L1))};
     }
-    void write(const QList<SnapshotForgetting::AtPlace> &unfinished) const {
+    void write(const QList<AtPlace> &unfinished) const {
         QJsonObject places;
-        for (const SnapshotForgetting::AtPlace &at : unfinished) {
+        for (const AtPlace &at : unfinished) {
             QJsonArray snapshots;
             for (const Restic::Snapshot &snapshot : at.snapshots)
-                snapshots << jsonOf(snapshot);
-            places.insert(at.place, snapshots);
+                snapshots << QJsonObject{{u"id"_s, snapshot.id},
+                                         {u"time"_s, snapshot.time.toString(Qt::ISODateWithMs)},
+                                         {u"tags"_s, QJsonArray::fromStringList(snapshot.tags)},
+                                         {u"paths"_s, QJsonArray::fromStringList(snapshot.paths)}};
+            places.insert(at.place.destination, snapshots);
         }
         QSaveFile out(m_file);
         if (!QDir().mkpath(QFileInfo(m_file).absolutePath()) || !out.open(QIODevice::WriteOnly)
@@ -186,7 +205,29 @@ private:
 
 } // namespace
 
-SnapshotForgetting::SnapshotForgetting(SnapshotPlace place, QStringList inUse) : m_place(std::move(place)), m_inUse(std::move(inUse)) {}
+QString SnapshotForgetting::Place::name() const { return isHere() ? u"here"_s : destination; }
+
+SnapshotForgetting::SnapshotForgetting(SnapshotPlace place, InUse inUse) : m_place(std::move(place)), m_inUse(std::move(inUse)) {}
+
+std::optional<Failure> SnapshotForgetting::newestInUse(const QList<Restic::Snapshot> &kept, const QList<Restic::Snapshot> &going) const {
+    for (const Restic::Snapshot &snapshot : going) {
+        const QString tag = libraryOf(snapshot);
+        const QList<Restic::Snapshot> ofIt =
+            kept | std::views::filter([&tag](const Restic::Snapshot &one) { return one.tags.contains(tag); }) | std::ranges::to<QList>();
+        // `kept` is oldest first: is this the library's newest?
+        if (ofIt.isEmpty() || ofIt.last().id != snapshot.id)
+            continue;
+        const auto use = useOf(m_inUse, tag, ofIt);
+        // A library whose snapshots say nothing to the hubs is the person's to choose by id.
+        if (!use || use->user == User::Unknown)
+            continue;
+        if (use->user == User::Unasked)
+            return Failure(Failure::Code::SnapshotLibraryHubUnasked, {use->hub});
+        // A library in use always has one to go back to.
+        return Failure(Failure::Code::SnapshotNewestInUse, {snapshot.shortId()});
+    }
+    return std::nullopt;
+}
 
 std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const Chosen &chosen) const {
     const Snapshots snapshots(m_place, {});
@@ -195,7 +236,7 @@ std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const 
     const auto kept = Restic::snapshots(m_place.repository, {u"omabook"_s});
     if (!kept)
         return std::unexpected(kept.error());
-    AtPlace here{.place = SnapshotForgetting::here, .snapshots = {}, .unreached = std::nullopt};
+    AtPlace here{.place = Place::here(), .snapshots = {}, .unreached = std::nullopt, .freed = std::nullopt};
     for (const QString &id : chosen.ids) {
         const auto one = only(*kept, id);
         if (!one)
@@ -203,9 +244,9 @@ std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const 
         if (!std::ranges::contains(here.snapshots, one->id, &Restic::Snapshot::id))
             here.snapshots << *one;
     }
-    // A library in use always has one to go back to.
-    if (const QString newest = newestInUse(*kept, here.snapshots, m_inUse); !newest.isEmpty())
-        return std::unexpected(Failure(Failure::Code::SnapshotNewestInUse, {newest.left(8)}));
+    if (const auto refused = newestInUse(*kept, here.snapshots))
+        return std::unexpected(*refused);
+    here.freed = Restic::freedByForgetting(m_place.repository, idsOf(here.snapshots));
     Plan plan{.places = {here}};
     // Each destination that holds one of them, or might: one not reached now is asked again when they are forgotten.
     const SnapshotDestinations destinations(m_place);
@@ -217,22 +258,25 @@ std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const 
 
 std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const OfLibrary &library) const {
     const QString tag = Snapshots::libraryTagOf(library.folder);
-    if (m_inUse.contains(tag))
+    if (m_inUse.tags.contains(tag))
         return std::unexpected(Failure(Failure::Code::SnapshotLibraryInUse, {library.folder}));
     const Snapshots snapshots(m_place, {});
     if (!snapshots.ready())
         return std::unexpected(snapshots.unready());
-    const auto kept = Restic::snapshots(m_place.repository, {u"omabook"_s});
+    const auto kept = Restic::snapshots(m_place.repository, {u"omabook"_s, tag});
     if (!kept)
         return std::unexpected(kept.error());
-    // Each by its whole id, as the person would choose them one by one.
-    Chosen all;
-    for (const Restic::Snapshot &snapshot : *kept)
-        if (snapshot.tags.contains(tag))
-            all.ids << snapshot.id;
-    if (all.ids.isEmpty())
+    if (kept->isEmpty())
         return std::unexpected(Failure(Failure::Code::SnapshotLibraryNone, {library.folder}));
-    return plan(all);
+    if (const auto use = useOf(m_inUse, tag, *kept)) {
+        if (use->user == User::Unasked)
+            return std::unexpected(Failure(Failure::Code::SnapshotLibraryHubUnasked, {use->hub}));
+        if (use->user == User::Unknown)
+            return std::unexpected(Failure(Failure::Code::SnapshotLibraryUnknown, {library.folder}));
+        return std::unexpected(Failure(Failure::Code::SnapshotLibraryOnHub, {library.folder, use->hub}));
+    }
+    // Each by its whole id, as the person would choose them one by one.
+    return plan(Chosen{.ids = idsOf(*kept)});
 }
 
 std::expected<SnapshotForgetting::Forgotten, Failure> SnapshotForgetting::forget(const Plan &plan,
@@ -247,7 +291,7 @@ std::expected<SnapshotForgetting::Forgotten, Failure> SnapshotForgetting::forget
     for (const AtPlace &at : plan.places) {
         if (const auto done = forgetThere(m_place, destinations, at); !done) {
             forgotten.notReached << NotReached{.place = at.place, .why = done.error()};
-            if (at.place != SnapshotForgetting::here)
+            if (!at.place.isHere())
                 toDo.keep(at.place, at.snapshots);
         } else {
             forgotten.reached << at.place;
@@ -267,8 +311,9 @@ std::expected<SnapshotForgetting::Forgotten, Failure> SnapshotForgetting::finish
     const Unfinished toDo(m_place.state);
     Forgotten forgotten;
     for (const AtPlace &at : toDo.read()) {
-        // A destination forgotten since: what it keeps stays there (ADR 0023).
-        if (!destinations.find(at.place)) {
+        // A destination forgotten since: what it keeps stays there (ADR 0023), and that is said.
+        if (!destinations.find(at.place.destination)) {
+            forgotten.letGo << at.place.destination;
             toDo.done(at.place);
             continue;
         }
@@ -302,44 +347,50 @@ std::expected<SnapshotForgetting::AtPlace, Failure> SnapshotForgetting::keptAt(c
     const auto kept = Restic::snapshots(*repository, {u"omabook"_s});
     if (!kept)
         return std::unexpected(kept.error());
-    return AtPlace{.place = destination, .snapshots = *kept, .unreached = std::nullopt};
+    return AtPlace{.place = Place::at(destination),
+                   .snapshots = *kept,
+                   .unreached = std::nullopt,
+                   .freed = Restic::freedByForgetting(*repository, idsOf(*kept))};
 }
 
 std::expected<void, Failure> SnapshotForgetting::forgetAt(const AtPlace &at, const std::function<void()> &waiting) const {
-    const auto repository = destinationRepository(m_place, at.place);
+    const auto repository = destinationRepository(m_place, at.place.destination);
     if (!repository)
         return std::unexpected(repository.error());
     // After a snapshot being taken, as here.
     const auto turn = SnapshotTurn::take(m_place.state, waiting);
     if (!turn)
         return std::unexpected(turn.error());
-    QStringList ids;
-    for (const Restic::Snapshot &snapshot : at.snapshots)
-        ids << snapshot.id;
-    return Restic::forget(*repository, ids);
+    return Restic::forget(*repository, idsOf(at.snapshots));
 }
 
-QJsonObject SnapshotForgetting::toJson(const Plan &plan) {
-    QJsonArray places;
-    for (const AtPlace &at : plan.places) {
+QJsonArray SnapshotForgetting::toJson(const QList<AtPlace> &places, const Wording &worded) {
+    QJsonArray json;
+    for (const AtPlace &at : places) {
         QJsonArray snapshots;
         for (const Restic::Snapshot &snapshot : at.snapshots)
             snapshots << SnapshotRestore::toJson(snapshot);
-        QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
+        QJsonObject place{
+            {u"place"_s, at.place.name()}, {u"here"_s, at.place.isHere()}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
         if (const std::optional<Failure> &why = at.unreached; why.has_value())
-            place.insert(u"error"_s, why->english());
-        places << place;
+            place.insert(u"error"_s, worded(*why));
+        if (at.freed)
+            place.insert(u"freed"_s, *at.freed);
+        json << place;
     }
-    return {{u"dry_run"_s, true}, {u"places"_s, places}};
+    return json;
 }
+
+QJsonObject SnapshotForgetting::toJson(const Plan &plan) { return {{u"dry_run"_s, true}, {u"places"_s, toJson(plan.places)}}; }
 
 QJsonObject SnapshotForgetting::toJson(const Plan &plan, const Forgotten &forgotten) {
     QJsonArray notReached;
     for (const NotReached &one : forgotten.notReached)
-        notReached << QJsonObject{{u"place"_s, one.place}, {u"error"_s, one.why.english()}};
+        notReached << QJsonObject{{u"place"_s, one.place.name()}, {u"here"_s, one.place.isHere()}, {u"error"_s, one.why.english()}};
     QJsonObject answer = toJson(plan);
     answer.insert(u"dry_run"_s, false);
-    answer.insert(u"forgotten"_s, QJsonArray::fromStringList(forgotten.reached));
+    answer.insert(u"forgotten"_s,
+                  QJsonArray::fromStringList(forgotten.reached | std::views::transform(&Place::name) | std::ranges::to<QStringList>()));
     answer.insert(u"not_reached"_s, notReached);
     return answer;
 }

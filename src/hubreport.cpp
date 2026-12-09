@@ -102,7 +102,7 @@ using Shelves = std::map<QString, Shelf>; // by the library's name
     if (!health.chosen())
         return unfinished;
     for (const SnapshotForgetting::AtPlace &at : SnapshotForgetting(health.place(), {}).unfinished()) {
-        const auto medium = media.find(at.place == SnapshotForgetting::here ? QString() : at.place);
+        const auto medium = media.find(at.place.destination);
         unfinished.append(QJsonObject{{"medium", medium == media.end() ? QJsonValue() : QJsonValue(medium->second)},
                                       {"snapshots", static_cast<qint64>(at.snapshots.size())}});
     }

@@ -6,6 +6,7 @@
 // as chosen snapshots go. `omabook snapshot forget --library`, run as the
 // built omabook, does the same.
 
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -24,6 +25,7 @@
 #include "hubrequests.h"
 #include "library.h"
 #include "libraryuse.h"
+#include "oldsnapshots.h"
 #include "restic.h"
 #include "snapshotdestinations.h"
 #include "snapshotforgetting.h"
@@ -68,7 +70,8 @@ struct Computer {
     }
     // The forgetting of this computer's snapshots, with `library` the one in use.
     [[nodiscard]] SnapshotForgetting forgetting() const {
-        return SnapshotForgetting(SnapshotPlace::in(state), {Snapshots::libraryTagOf(library)});
+        return SnapshotForgetting(SnapshotPlace::in(state),
+                                  {.tags = {Snapshots::libraryTagOf(library)}, .devices = {}, .hubs = {}, .unasked = {}});
     }
 };
 
@@ -161,17 +164,17 @@ private slots:
         const auto plan = computer.forgetting().plan(SnapshotForgetting::OfLibrary{.folder = computer.old});
         QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
         QCOMPARE(plan->places.size(), 2);
-        QCOMPARE(plan->places.at(0).place, SnapshotForgetting::here);
+        QVERIFY(plan->places.at(0).place.isHere());
         QCOMPARE(plan->places.at(0).snapshots.size(), 2);
         QCOMPARE(plan->places.at(0).snapshots.at(0).id, oldFirst);
         QCOMPARE(plan->places.at(0).snapshots.at(1).id, oldNewest);
-        QCOMPARE(plan->places.at(1).place, u"usb"_s);
+        QCOMPARE(plan->places.at(1).place, SnapshotForgetting::Place::at(u"usb"_s));
         QCOMPARE(plan->places.at(1).snapshots.size(), 2);
         QCOMPARE(computer.kept(), (QStringList{oldFirst, oldNewest, inUse}));
 
         const auto done = computer.forgetting().forget(*plan);
         QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
-        QCOMPARE(done->reached, (QStringList{SnapshotForgetting::here, u"usb"_s}));
+        QCOMPARE(done->reached, (QList{SnapshotForgetting::Place::here(), SnapshotForgetting::Place::at(u"usb"_s)}));
         QCOMPARE(computer.kept(), QStringList{inUse});
         QCOMPARE(atUsb().size(), 1);
 
@@ -181,15 +184,21 @@ private slots:
         QCOMPARE(again.error().code(), Failure::Code::SnapshotLibraryNone);
     }
 
+    // Known by the device its snapshots carry, its folder gone or not (#436):
+    // refused while a hub keeps it for the person's computers, or one that
+    // can't be asked might, which is said with the hub's own reason (ADR 0005).
     void aLibraryAHubKeepsForThePersonsComputersIsRefusedSayingWhich() {
-        const QTemporaryDir dir;
-        const QString old = dir.filePath(u"Old library"_s);
+        const Computer computer;
+        QVERIFY(computer.setUp());
         QString device;
         {
-            Library made(old);
+            Library made(computer.old);
             QVERIFY(made.open());
             device = Spaces::deviceId(made);
         }
+        QVERIFY(!computer.snapshotWith(u"First"_s, computer.old).isEmpty());
+        QVERIFY(QDir(computer.old).removeRecursively()); // its folder gone: only its snapshots say which it is
+        const QTemporaryDir dir;
         {
             Library kept(dir.filePath(u"hub/home"_s));
             QVERIFY(kept.open());
@@ -202,9 +211,12 @@ private slots:
             asked << host;
             return requests.answer(QJsonObject{{u"request"_s, u"status"_s}}, keeper);
         };
+        const auto planned = [&computer](const SnapshotForgetting::InUse &inUse) {
+            return SnapshotForgetting(SnapshotPlace::in(computer.state), inUse).plan(SnapshotForgetting::OfLibrary{.folder = computer.old});
+        };
 
         // The hub keeps a library, but not this one: no computer uses it there.
-        QVERIFY(!LibraryUse::whyKept(old, {u"hub"_s}, status));
+        QVERIFY2(planned(LibraryUse::of({computer.library}, {u"hub"_s}, status)), "kept by none");
         QCOMPARE(asked, QStringList{u"hub"_s});
 
         // Once the hub's library is paired with it, the person's computers sync it there.
@@ -213,28 +225,55 @@ private slots:
             Spaces::pair(*libraries.front(), space, device, u"laptop"_s);
             return {};
         }));
-        const auto kept = LibraryUse::whyKept(old, {u"hub"_s}, status);
-        QVERIFY(kept);
-        QCOMPARE(kept->code(), Failure::Code::SnapshotLibraryOnHub);
-        QCOMPARE(kept->arguments(), (QStringList{old, u"hub"_s}));
+        const auto kept = planned(LibraryUse::of({computer.library}, {u"hub"_s}, status));
+        QVERIFY(!kept);
+        QCOMPARE(kept.error().code(), Failure::Code::SnapshotLibraryOnHub);
+        QCOMPARE(kept.error().arguments(), (QStringList{computer.old, u"hub"_s}));
 
-        // A hub that can't be asked might keep it: refused too, saying which.
-        const auto unasked = LibraryUse::whyKept(old, {u"hub"_s}, [](const QString &host) -> std::expected<QJsonObject, Failure> {
-            return std::unexpected(Failure(Failure::Code::HubUnreachable, {host, u"no route"_s}));
-        });
-        QVERIFY(unasked);
-        QCOMPARE(unasked->code(), Failure::Code::SnapshotLibraryHubUnasked);
-        QCOMPARE(unasked->arguments().value(0), u"hub"_s);
+        // A hub that can't be asked might keep it: refused too, saying which, and why as the hub's reason.
+        const auto unreached =
+            LibraryUse::of({computer.library}, {u"hub"_s}, [](const QString &host) -> std::expected<QJsonObject, Failure> {
+                return std::unexpected(Failure(Failure::Code::HubUnreachable, {host, u"no route"_s}));
+            });
+        QCOMPARE(unreached.unasked.size(), 1);
+        QCOMPARE(unreached.unasked.first().why, Failure(Failure::Code::HubUnreachable, {u"hub"_s, u"no route"_s}));
+        const auto unasked = planned(unreached);
+        QVERIFY(!unasked);
+        QCOMPARE(unasked.error().code(), Failure::Code::SnapshotLibraryHubUnasked);
+        QCOMPARE(unasked.error().arguments(), QStringList{u"hub"_s});
         // One older, which doesn't say whose its libraries are, the same.
-        const auto older = LibraryUse::whyKept(old, {u"hub"_s}, [](const QString &) -> std::expected<QJsonObject, Failure> {
+        const auto older = LibraryUse::of({computer.library}, {u"hub"_s}, [](const QString &) -> std::expected<QJsonObject, Failure> {
             return QJsonObject{{u"libraries"_s, QJsonArray{QJsonObject{{u"name"_s, u"home"_s}}}}};
         });
-        QVERIFY(older);
-        QCOMPARE(older->code(), Failure::Code::SnapshotLibraryHubOlder);
-        QCOMPARE(older->arguments(), QStringList{u"hub"_s});
+        QCOMPARE(older.unasked.size(), 1);
+        QCOMPARE(older.unasked.first().why, Failure(Failure::Code::SnapshotLibraryHubOlder, {u"hub"_s}));
+        QCOMPARE(planned(older).error().code(), Failure::Code::SnapshotLibraryHubUnasked);
 
         // With no hub linked, nobody else is asked.
-        QVERIFY(!LibraryUse::whyKept(old, {}, status));
+        asked.clear();
+        QVERIFY(planned(LibraryUse::of({computer.library}, {}, status)));
+        QVERIFY(asked.isEmpty());
+    }
+
+    // Snapshots from before they said which library they are, of a folder gone:
+    // whether the person's other computers use it can't be told while a hub is linked.
+    void aLibraryWhoseSnapshotsDontSayWhichItIsStaysWhileAHubIsLinked() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        const QString gone = computer.dir.filePath(u"Gone"_s);
+        QVERIFY(OldSnapshots::take(computer.snapshots().place().repository, gone, Snapshots::libraryTagOf(gone), 2, 30));
+        const auto planned = [&](const QStringList &hubs) {
+            return SnapshotForgetting(SnapshotPlace::in(computer.state), {.tags = {}, .devices = {}, .hubs = hubs, .unasked = {}})
+                .plan(SnapshotForgetting::OfLibrary{.folder = gone});
+        };
+        const auto unknown = planned({u"hub"_s});
+        QVERIFY(!unknown);
+        QCOMPARE(unknown.error().code(), Failure::Code::SnapshotLibraryUnknown);
+        QCOMPARE(unknown.error().arguments(), QStringList{gone});
+        // Linked to no hub, no other computer of the person's could use it.
+        const auto plan = planned({});
+        QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
+        QCOMPARE(plan->places.first().snapshots.size(), 2);
     }
 
     void theCommandForgetsALibraryNoLongerInUseOnlyWhenToldYes() {

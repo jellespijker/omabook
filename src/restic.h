@@ -8,6 +8,7 @@
 #include <chrono>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "failure.h"
@@ -69,6 +70,9 @@ struct Backup {
 
 // Forgets the snapshots of these ids and gives back the room only they took.
 [[nodiscard]] std::expected<void, Failure> forget(const ResticRepository &repository, const QStringList &ids);
+// Roughly the bytes forget() of these ids would give back, as restic's dry
+// run of it says, forgetting nothing; none when it couldn't tell.
+[[nodiscard]] std::optional<qint64> freedByForgetting(const ResticRepository &repository, const QStringList &ids);
 
 // Restores the snapshot `id` into `target`, each path as it was under it
 // (target + the path), only what `including` names (whole folders) when given.

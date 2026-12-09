@@ -33,6 +33,7 @@
 #include "snapshotforgetting.h"
 #include "snapshots.h"
 #include "snapshotturn.h"
+#include "spaces.h"
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
@@ -93,14 +94,22 @@ struct Computer {
     }
     // The forgetting of this computer's snapshots, with the library in use.
     [[nodiscard]] SnapshotForgetting forgetting() const {
-        return SnapshotForgetting(SnapshotPlace::in(state), {Snapshots::libraryTagOf(library)});
+        return SnapshotForgetting(SnapshotPlace::in(state),
+                                  {.tags = {Snapshots::libraryTagOf(library)}, .devices = {}, .hubs = {}, .unasked = {}});
     }
 };
 
 [[nodiscard]] QStringList placesOf(const QList<SnapshotForgetting::AtPlace> &places) {
     QStringList names;
     for (const SnapshotForgetting::AtPlace &at : places)
-        names << at.place;
+        names << at.place.name();
+    return names;
+}
+
+[[nodiscard]] QStringList namesOf(const QList<SnapshotForgetting::Place> &places) {
+    QStringList names;
+    for (const SnapshotForgetting::Place &place : places)
+        names << place.name();
     return names;
 }
 
@@ -187,13 +196,16 @@ private slots:
         const auto plan = computer.forgetting().plan({.ids = {second.left(8)}});
         QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
         QCOMPARE(plan->places.size(), 1);
-        QCOMPARE(plan->places.first().place, SnapshotForgetting::here);
+        QVERIFY(plan->places.first().place.isHere());
         QCOMPARE(idsOf(plan->places.first().snapshots), QStringList{second});
+        // Roughly the room it gives back, as restic's own dry run says.
+        QVERIFY(plan->places.first().freed.has_value());
+        QVERIFY2(*plan->places.first().freed > 0, qPrintable(QString::number(*plan->places.first().freed)));
         QCOMPARE(computer.kept(), (QStringList{first, second, third}));
 
         const auto done = computer.forgetting().forget(*plan);
         QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
-        QCOMPARE(done->reached, QStringList{SnapshotForgetting::here});
+        QCOMPARE(namesOf(done->reached), QStringList{u"here"_s});
         QVERIFY(done->notReached.isEmpty());
         QCOMPARE(computer.kept(), (QStringList{first, third}));
         // The room only it took is given back.
@@ -218,9 +230,10 @@ private slots:
         // The dry run names each place and what goes there, its own snapshot there, and changes nothing.
         const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
         QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
-        QCOMPARE(placesOf(plan->places), (QStringList{SnapshotForgetting::here, u"usb"_s, u"away"_s}));
+        QCOMPARE(placesOf(plan->places), (QStringList{u"here"_s, u"usb"_s, u"away"_s}));
         for (const SnapshotForgetting::AtPlace &at : plan->places) {
-            QVERIFY2(!at.unreached, qPrintable(at.place));
+            QVERIFY2(!at.unreached, qPrintable(at.place.name()));
+            QVERIFY2(at.freed.has_value(), qPrintable(at.place.name())); // each place says its own
             QCOMPARE(at.snapshots.size(), 1);
             QCOMPARE(at.snapshots.first().time, both.first());
         }
@@ -230,7 +243,7 @@ private slots:
 
         const auto done = computer.forgetting().forget(*plan);
         QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
-        QCOMPARE(done->reached, (QStringList{SnapshotForgetting::here, u"usb"_s, u"away"_s}));
+        QCOMPARE(namesOf(done->reached), (QStringList{u"here"_s, u"usb"_s, u"away"_s}));
         QVERIFY(done->notReached.isEmpty());
         QCOMPARE(computer.kept(), QStringList{second});
         QCOMPARE(computer.keptAt(u"usb"_s), QList<QDateTime>{both.last()});
@@ -253,14 +266,15 @@ private slots:
 
         const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
         QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
-        QCOMPARE(placesOf(plan->places), (QStringList{SnapshotForgetting::here, u"away"_s}));
+        QCOMPARE(placesOf(plan->places), (QStringList{u"here"_s, u"away"_s}));
         QVERIFY(plan->places.at(1).unreached);
+        QVERIFY(!plan->places.at(1).freed);                                // unknown where it isn't reached
         QCOMPARE(idsOf(plan->places.at(1).snapshots), QStringList{first}); // as it is here, matched there once reached
         const auto done = computer.forgetting().forget(*plan);
         QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
-        QCOMPARE(done->reached, QStringList{SnapshotForgetting::here});
+        QCOMPARE(namesOf(done->reached), QStringList{u"here"_s});
         QCOMPARE(done->notReached.size(), 1);
-        QCOMPARE(done->notReached.first().place, u"away"_s);
+        QCOMPARE(done->notReached.first().place, SnapshotForgetting::Place::at(u"away"_s));
         QCOMPARE(computer.kept(), QStringList{second});
 
         // Kept over a restart: a forgetting made afresh reads it again.
@@ -276,7 +290,7 @@ private slots:
         server = std::make_unique<FakeResticServer>(away, QByteArray(), QByteArray(), port);
         const auto finished = computer.forgetting().finish();
         QVERIFY2(finished, qPrintable(Fixtures::whyNot(finished)));
-        QCOMPARE(finished->reached, QStringList{u"away"_s});
+        QCOMPARE(namesOf(finished->reached), QStringList{u"away"_s});
         QVERIFY(finished->notReached.isEmpty());
         QVERIFY(computer.forgetting().unfinished().isEmpty());
         QCOMPARE(computer.keptAt(u"away"_s), QList<QDateTime>{both.last()});
@@ -394,6 +408,7 @@ private slots:
         const auto [looked, lookSaid] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8)});
         QVERIFY2(looked == 0, qPrintable(lookSaid));
         QVERIFY2(lookSaid.contains(first.left(8)) && lookSaid.contains(u"--yes"_s), qPrintable(lookSaid));
+        QVERIFY2(lookSaid.contains(u"here, giving back about "_s), qPrintable(lookSaid));
         QCOMPARE(cli.kept(), both);
         const auto [asked, json] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8), u"--json"_s});
         QCOMPARE(asked, 0);
@@ -401,6 +416,7 @@ private slots:
         QVERIFY2(plan["dry_run"_L1].toBool(), qPrintable(json));
         QCOMPARE(plan["places"_L1][0]["place"_L1].toString(), u"here"_s);
         QCOMPARE(plan["places"_L1][0]["snapshots"_L1][0]["id"_L1].toString(), first);
+        QVERIFY2(plan["places"_L1][0]["freed"_L1].toInteger(-1) >= 0, qPrintable(json));
 
         // The newest of the library in use stays.
         const auto [refused, refusal] = cli.run({u"snapshot"_s, u"forget"_s, newest.left(8), u"--yes"_s});
@@ -446,6 +462,115 @@ private slots:
         QVERIFY2(nightSaid.contains(u"Forgotten at usb"_s), qPrintable(nightSaid));
         QVERIFY(cli.json({u"snapshot"_s, u"status"_s})["unfinished_forgets"_L1].toArray().isEmpty());
         QCOMPARE(copies(), static_cast<int>(cli.kept().size())); // what is kept here, and no more
+    }
+
+    // A destination may be called "here": it is a destination still, never taken for this computer (#435).
+    void aDestinationCalledHereIsADestinationLikeAnyOther() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        QVERIFY(computer.destinations().add({.name = u"here"_s, .location = computer.dir.filePath(u"disk"_s), .credentials = {}}, {}));
+        const QString first = computer.snapshotWith(u"First"_s);
+        const QString second = computer.snapshotWith(u"Second"_s);
+        QVERIFY(computer.destinations().copyAll(QDateTime::currentDateTime()).failed.isEmpty());
+        QCOMPARE(computer.keptAt(u"here"_s), (QList<QDateTime>{computer.timeOf(first), computer.timeOf(second)}));
+
+        const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
+        QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
+        QCOMPARE(plan->places.size(), 2);
+        QVERIFY(plan->places.at(0).place.isHere());
+        QCOMPARE(plan->places.at(1).place, SnapshotForgetting::Place::at(u"here"_s));
+        QVERIFY(!plan->places.at(1).place.isHere());
+        const auto done = computer.forgetting().forget(*plan);
+        QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
+        QVERIFY(done->notReached.isEmpty());
+        QCOMPARE(computer.kept(), QStringList{second});
+        QCOMPARE(computer.keptAt(u"here"_s), QList<QDateTime>{computer.timeOf(second)});
+        QVERIFY(computer.forgetting().unfinished().isEmpty());
+    }
+
+    // A destination forgotten while a forget there was still to do: at night
+    // nothing more is forgotten there, and that is said, not dropped unseen.
+    void anUnfinishedForgetAtADestinationForgottenSinceIsLetGoAndSaidSo() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        auto server = std::make_unique<FakeResticServer>(computer.dir.filePath(u"away"_s), QByteArray(), QByteArray());
+        QVERIFY(computer.destinations().add({.name = u"away"_s, .location = server->location(), .credentials = {}}, {}));
+        const QString first = computer.snapshotWith(u"First"_s);
+        QVERIFY(!computer.snapshotWith(u"Second"_s).isEmpty());
+        QVERIFY(computer.destinations().copyAll(QDateTime::currentDateTime()).failed.isEmpty());
+        server.reset(); // and now it can't be reached
+        const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
+        QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
+        QVERIFY(computer.forgetting().forget(*plan));
+        QCOMPARE(placesOf(computer.forgetting().unfinished()), QStringList{u"away"_s});
+
+        SnapshotDestinations destinations = computer.destinations();
+        QVERIFY(destinations.remove(u"away"_s));
+        const auto finished = computer.forgetting().finish();
+        QVERIFY2(finished, qPrintable(Fixtures::whyNot(finished)));
+        QCOMPARE(finished->letGo, QStringList{u"away"_s});
+        QVERIFY(finished->reached.isEmpty() && finished->notReached.isEmpty());
+        QVERIFY(computer.forgetting().unfinished().isEmpty());
+    }
+
+    // The newest of a library a hub keeps for the person's other computers
+    // stays, known by the device its snapshots carry, its folder gone or not
+    // (#436); a hub that couldn't be asked might keep it.
+    void theNewestOfALibraryTheHubsKeepForThePersonsComputersStays() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        const QString old = computer.dir.filePath(u"Old library"_s);
+        const QString first = computer.snapshotWith(u"First"_s, old);
+        const QString newest = computer.snapshotWith(u"Second"_s, old);
+        QVERIFY(!first.isEmpty() && !newest.isEmpty());
+        QString device;
+        {
+            Library opened(old);
+            QVERIFY(opened.open());
+            device = Spaces::deviceId(opened);
+        }
+        const auto planned = [&computer, &newest](SnapshotForgetting::InUse inUse) {
+            return SnapshotForgetting(SnapshotPlace::in(computer.state), std::move(inUse)).plan({.ids = {newest.left(8)}});
+        };
+
+        const auto onHub = planned({.tags = {}, .devices = {{device, u"hub"_s}}, .hubs = {u"hub"_s}, .unasked = {}});
+        QVERIFY(!onHub);
+        QCOMPARE(onHub.error().code(), Failure::Code::SnapshotNewestInUse);
+        QCOMPARE(onHub.error().arguments().value(0), newest.left(8));
+        const auto unasked =
+            planned({.tags = {},
+                     .devices = {},
+                     .hubs = {u"hub"_s},
+                     .unasked = {{.hub = u"hub"_s, .why = Failure(Failure::Code::HubUnreachable, {u"hub"_s, u"no route"_s})}}});
+        QVERIFY(!unasked);
+        QCOMPARE(unasked.error().code(), Failure::Code::SnapshotLibraryHubUnasked);
+        QCOMPARE(unasked.error().arguments(), QStringList{u"hub"_s});
+        // Kept by none of them: it may go, its newest too; and so may an older one of a library in use.
+        QVERIFY(planned({.tags = {}, .devices = {{u"another"_s, u"hub"_s}}, .hubs = {u"hub"_s}, .unasked = {}}));
+        QVERIFY(
+            SnapshotForgetting(SnapshotPlace::in(computer.state), {.tags = {}, .devices = {{device, u"hub"_s}}, .hubs = {}, .unasked = {}})
+                .plan({.ids = {first.left(8)}}));
+        QCOMPARE(computer.kept().size(), 2);
+    }
+
+    // The nightly run says a destination forgotten since a forget there was left to do.
+    void theNightlyRunSaysWhatIsLetGo() {
+        const Cli cli;
+        QVERIFY(cli.configured());
+        const QString usb = cli.dir.filePath(u"usb"_s);
+        QCOMPARE(cli.run({u"snapshot"_s, u"setup"_s, u"--repository"_s, cli.dir.filePath(u"repository"_s)}).first, 0);
+        QCOMPARE(cli.run({u"snapshot"_s, u"destination"_s, u"add"_s, u"usb"_s, usb}).first, 0);
+        QVERIFY(cli.snapshotWith(u"First"_s));
+        QVERIFY(cli.snapshotWith(u"Second"_s));
+        QCOMPARE(cli.run({u"snapshot"_s, u"destination"_s, u"copy"_s}).first, 0);
+        QVERIFY(QDir().rename(usb, usb + u"-unplugged"_s));
+        QCOMPARE(cli.run({u"snapshot"_s, u"forget"_s, cli.kept().first().left(8), u"--yes"_s}).first, 1);
+        const auto [left, leftSaid] = cli.run({u"snapshot"_s, u"destination"_s, u"forget"_s, u"usb"_s, u"--leave-snapshots"_s});
+        QVERIFY2(left == 0, qPrintable(leftSaid));
+
+        const QString nightSaid = cli.run({u"snapshot"_s, u"nightly"_s}).second;
+        QVERIFY2(nightSaid.contains(u"Not forgotten at usb after all"_s), qPrintable(nightSaid));
+        QVERIFY(cli.json({u"snapshot"_s, u"status"_s})["unfinished_forgets"_L1].toArray().isEmpty());
     }
 };
 

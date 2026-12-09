@@ -97,6 +97,7 @@ public:
     // or a hub keeper's lock (HubSnapshots). Its folder goes with keep().
     struct Staged {
         QString root, tag, folder;
+        QString device;           // the library's device id, its identity on the person's hubs (Spaces)
         QStringList paths;        // what restic keeps
         QStringList leftOut;      // whole paths left out of those
         QStringList leftOutNames; // files left out wherever they are
@@ -130,7 +131,9 @@ public:
     [[nodiscard]] const SnapshotPlace &place() const noexcept { return m_place; }
 
     // The tags of a snapshot: "omabook", "library:<key>", "nightly" or
-    // "moment", "reason:<why>" and "state:<what it held>".
+    // "moment", "reason:<why>", "state:<what it held>" and, since #436,
+    // "device:<the library's device id>", which the person's hubs know it by
+    // (LibraryUse) after its folder is gone.
     [[nodiscard]] static QString reasonName(SnapshotReason reason);
     [[nodiscard]] static QString libraryTag(const Library &library);
     // The same of the library in the folder `root`, opened or not.

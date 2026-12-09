@@ -8,6 +8,7 @@
 
 #include "hubkeeper.h"
 #include "library.h"
+#include "libraryuse.h"
 #include "log.h"
 #include "snapshotforgetting.h"
 
@@ -15,15 +16,14 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// The tags of the libraries the hub keeps: each in use, so its newest snapshot stays.
-[[nodiscard]] QStringList inUse(HubKeeper &keeper) {
-    QStringList tags;
-    std::ignore = keeper.whole([&tags](std::span<Library *const> libraries) -> std::expected<void, Failure> {
-        for (const Library *library : libraries)
-            tags << Snapshots::libraryTag(*library);
+// The libraries in use: the hub's, and those of the computers each is paired with (LibraryUse), so the newest of each stays.
+[[nodiscard]] SnapshotForgetting::InUse inUse(HubKeeper &keeper) {
+    SnapshotForgetting::InUse used;
+    std::ignore = keeper.whole([&used](std::span<Library *const> libraries) -> std::expected<void, Failure> {
+        used = LibraryUse::ofHub(libraries);
         return {};
     });
-    return tags;
+    return used;
 }
 
 [[nodiscard]] HubRequests::Answer forgetting(const Snapshots &snapshots) {
@@ -44,7 +44,7 @@ namespace {
             return std::unexpected(forgotten.error());
         qCInfo(lcHub).noquote() << asked.value("computer"_L1).toString() << "had" << ids.size() << "of the hub's snapshots forgotten.";
         for (const SnapshotForgetting::NotReached &one : forgotten->notReached)
-            qCWarning(lcHub).noquote() << "Not forgotten at" << one.place << u"yet, until it is reached: "_s + one.why.english();
+            qCWarning(lcHub).noquote() << "Not forgotten at" << one.place.name() << u"yet, until it is reached: "_s + one.why.english();
         return SnapshotForgetting::toJson(*plan, *forgotten);
     };
 }
@@ -61,8 +61,11 @@ void HubSnapshotForget::finish(const SnapshotPlace &place) {
         qCWarning(lcHub).noquote() << "The unfinished forgets of snapshots weren't tried:" << finished.error().english();
         return;
     }
-    for (const QString &name : finished->reached)
-        qCInfo(lcHub).noquote() << "Forgotten at" << name << "too, as was asked.";
+    for (const SnapshotForgetting::Place &at : finished->reached)
+        qCInfo(lcHub).noquote() << "Forgotten at" << at.name() << "too, as was asked.";
     for (const SnapshotForgetting::NotReached &one : finished->notReached)
-        qCWarning(lcHub).noquote() << "Still not forgotten at" << one.place << u": "_s + one.why.english();
+        qCWarning(lcHub).noquote() << "Still not forgotten at" << one.place.name() << u": "_s + one.why.english();
+    for (const QString &name : finished->letGo)
+        qCWarning(lcHub).noquote() << "Not forgotten at" << name
+                                   << "after all: it is no destination any more, and what it keeps stays there.";
 }
