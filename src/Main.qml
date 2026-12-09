@@ -80,7 +80,7 @@ ApplicationWindow {
                                        || collectionEditor.opened || commandMenu.opened || publishing.opened || subscribing.opened
                                        || (!!readerLoader.item && readerLoader.item.popupOpen) || tour.running
                                        || (!!graphLoader.item && graphLoader.item.popupOpen)
-                                       || aiSearch.opened || chronologyLayer.popupOpen || loanActions.opened
+                                       || aiSearch.opened || chronologyLayer.popupOpen || loanActions.opened || copyActions.opened
     readonly property bool keys: !typing && !dialogOpen
     // Escape closes a message that waits for it, before it does anything else (Toast.qml).
     readonly property bool messageTakesEscape: toast.stays && keys
@@ -91,7 +91,7 @@ ApplicationWindow {
     Working { id: work; reading: readerLoader.item; shelf: library }
     function editBook(id) { if (id > 0) edit.need().show(id) }
     // A paper copy of a book changed, or with no copy named one added (#395).
-    function editCopy(book, copy) { if (book > 0) copyEditor.need().show(book, copy) }
+    function editCopy(book, copy) { copyActions.edit(book, copy) }
     function newBook() { edit.need().showNew() }
     function lookUpBook(id) { if (id > 0) lookup.need().show(id) }
     function removeBook(id) { if (id !== 0) removal.show(id) }
@@ -257,11 +257,6 @@ ApplicationWindow {
     Key { command: "global.quit"; onActivated: Qt.quit() }
     Key { command: "global.settings"; onActivated: prefs.open() }
     StyleDescribeKey { reading: readerLoader.item }
-    Key {
-        command: "library.copy_add"
-        when: !win.inReader && !win.graphShown && !win.chronologyShown
-        onActivated: win.editCopy(win.selectedBookId(), null)
-    }
     Key { command: "global.change"; onActivated: changeIt.open() }
     // The pane that is open beside the shelf or the page, wider or narrower.
     Key { command: "global.pane_wider"; onActivated: win.resizePane(1) }
@@ -373,8 +368,8 @@ ApplicationWindow {
         DropArea {
             anchors.fill: parent
             enabled: !win.inReader
-            // A shared collection's file is offered for subscribing to; books are added.
-            onDropped: (drop) => { if (drop.hasUrls) backend.addUrls(backend.spaces.takeSpaces(drop.urls)) }
+            // A shared collection's file is offered for subscribing to; photos are scanned for books (#400); books are added.
+            onDropped: (drop) => { if (drop.hasUrls) backend.addUrls(backend.scans.takePhotos(backend.spaces.takeSpaces(drop.urls))) }
         }
 
         // config.json that can't be read, said at the top (SettingsProblem.qml).
@@ -460,7 +455,7 @@ ApplicationWindow {
     LazyDialog { id: help; HelpOverlay {} }
     CommandMenu { id: commandMenu }
     LazyDialog { id: edit; EditDialog {} }
-    LazyDialog { id: copyEditor; CopyDialog {} }
+    CopyActions { id: copyActions }
     LazyDialog { id: lookup; LookupDialog {} }
     LazyDialog { id: prefs; SettingsDialog {} }
     LazyDialog { id: libraries; LibrariesPopup {} }

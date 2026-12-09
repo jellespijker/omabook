@@ -77,7 +77,8 @@ void Backend::picked(FilePicker::Purpose purpose, const QList<QUrl> &urls) {
     case FilePicker::OpenSpace:
     case FilePicker::PluginFiles:
     case FilePicker::PluginSave:
-        // The plugin manager's, the space desk's and the plugins' desk's, which listen to the picker themselves.
+    case FilePicker::ScanPhotos:
+        // The plugin manager's, the space desk's, the plugins' and the scans' desks, which listen to the picker themselves.
         break;
     }
 }

@@ -285,6 +285,24 @@ std::optional<Scans::Finding> Scans::finding(const Library &library, qint64 id) 
     return found.isEmpty() ? std::nullopt : std::optional(found.first());
 }
 
+std::optional<Scans::Finding> Scans::findingOf(const Library &library, qint64 copy) {
+    // The first: a copy is made by one finding, and a number is never given twice.
+    const QList<Finding> found = findingsOf(
+        ChangeLog::query(library, u"SELECT %1 FROM scan_findings WHERE copy_id = ? AND state = ? ORDER BY id LIMIT 1"_s.arg(findingColumns),
+                         {copy, nameOf(Finding::State::Added)}));
+    return copy > 0 && !found.isEmpty() ? std::optional(found.first()) : std::nullopt;
+}
+
+std::optional<Scans::Photo> Scans::photo(const Library &library, qint64 id) {
+    QSqlQuery row = ChangeLog::query(library, u"SELECT scan_id, file, width, height FROM scan_photos WHERE id = ?"_s, {id});
+    if (!row.next())
+        return std::nullopt;
+    return Photo{.id = id,
+                 .scan = row.value(0).toLongLong(),
+                 .file = library.root() + '/' + row.value(1).toString(),
+                 .size = QSize(row.value(2).toInt(), row.value(3).toInt())};
+}
+
 qint64 Scans::bookOf(const Library &library, const Finding &finding) {
     const bool hasCopy = finding.state == Finding::State::Added || finding.state == Finding::State::Seen;
     const auto copy = hasCopy ? PaperCopies::copy(library, finding.copy) : std::nullopt;

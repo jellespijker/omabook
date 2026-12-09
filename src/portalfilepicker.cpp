@@ -214,7 +214,19 @@ void PortalFilePicker::pick(Purpose purpose, const QString &suggested) {
     case PluginSave:
         saveForPlugin(suggested, {});
         break;
+    case ScanPhotos:
+        pickPhotos(options);
+        break;
     }
+}
+
+void PortalFilePicker::pickPhotos(QVariantMap options) {
+    options.insert(QStringLiteral("accept_label"), tr("Scan"));
+    options.insert(QStringLiteral("multiple"), true);
+    options.insert(QStringLiteral("current_folder"), portalPathBytes(startFolder(QStandardPaths::PicturesLocation)));
+    options.insert(QStringLiteral("filters"), QVariant::fromValue(PortalFileFilters{pictureFilter(), allFilter()}));
+    options.insert(QStringLiteral("current_filter"), QVariant::fromValue(pictureFilter()));
+    requestFile(QStringLiteral("OpenFile"), tr("Scan Photos of Books"), options, ScanPhotos);
 }
 
 void PortalFilePicker::pickForPlugin(const QStringList &kinds, bool multiple) {

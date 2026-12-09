@@ -12,7 +12,7 @@ QtObject {
     readonly property bool busy: backend.busy || backend.searching || librarian.busy || librarian.answering
                                  || librarian.changing || assistant.busy || assistant.graphBusy
                                  || backend.graphJobs.busy || backend.graphJobs.planning || backend.aiUpdates.busy
-                                 || backend.styles.describing !== 0 || librarian.sites.working
+                                 || backend.styles.describing !== 0 || librarian.sites.working || backend.scans.busy
     // A book's description is in view in the details of that book.
     readonly property bool describingInView: !!shelf && shelf.visible && (shelf.detailsFit ? shelf.showDetails : shelf.detailsOver)
                                              && shelf.selectedId === backend.styles.describing
@@ -28,6 +28,7 @@ QtObject {
         if (backend.styles.describing !== 0 && !describingInView)
             return qsTr("The AI is describing how “%1” is written…").arg(backend.styles.describingTitle)
         if (assistant.graphBusy) return qsTr("Noting what you have read…")
+        if (backend.scans.busy && !copyActions.reviewing) return qsTr("Reading the photos for books…")
         return ""
     }
 }

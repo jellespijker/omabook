@@ -19,7 +19,9 @@ public:
                    // Files a plugin asked the person for (omabook.ui.pickFile, #131).
                    PluginFiles,
                    // Where to save what a plugin made (omabook.ui.saveFile, #138).
-                   PluginSave };
+                   PluginSave,
+                   // Photos of books to scan (#400).
+                   ScanPhotos };
     Q_ENUM(Purpose)
 
     explicit FilePicker(QObject *parent = nullptr) : QObject(parent) {}

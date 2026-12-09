@@ -166,6 +166,7 @@ modules = [
   "aiupdatedesk",
   "chronologyhistorydesk",
   "copydesk",
+  "scandesk",
   "hubstanding",
   "hubdeskai",
   "hubdesksetup",

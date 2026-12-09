@@ -25,6 +25,7 @@
 #include "plugindesk.h"
 #include "pluginmanager.h"
 #include "plugins.h"
+#include "scandesk.h"
 #include "scriptplugins.h"
 #include "settings.h"
 #include "spacedesk.h"
@@ -83,6 +84,7 @@ class Backend : public QObject {
     // The loans of one's paper copies, and lending and taking them back (#376).
     Q_PROPERTY(LendingDesk *lending READ lending CONSTANT)
     Q_PROPERTY(CopyDesk *copies READ copies CONSTANT)
+    Q_PROPERTY(ScanDesk *scans READ scans CONSTANT)
     // What is said while reading, understood as a command (#150).
     Q_PROPERTY(VoiceCommands *voiceCommands READ voiceCommands CONSTANT)
     // The plugin manager: every plugin sorted by what it does, what needs
@@ -206,6 +208,7 @@ public:
     StyleDesk *styles() noexcept { return &m_styles; }
     LendingDesk *lending() noexcept { return &m_lending; }
     CopyDesk *copies() noexcept { return &m_copies; }
+    ScanDesk *scans() noexcept { return &m_scans; }
     VoiceCommands *voiceCommands() noexcept { return &m_voiceCommands; }
     PluginManager *pluginManager() noexcept { return m_pluginManager.get(); }
     GraphJobs *graphJobs() noexcept { return m_graphJobs; }
@@ -420,6 +423,8 @@ private:
     LendingDesk m_lending{[this] { return m_library.get(); }};
     // A book's paper copies, in its details and on its cover (#395).
     CopyDesk m_copies{[this] { return m_library.get(); }};
+    // Scans of photos of books, their review list and where a copy was seen (#400).
+    ScanDesk m_scans{[this] { return m_library.get(); }, m_picker};
     // Files the person picks for a plugin, and the clipboard (#131).
     PluginDesk m_pluginDesk{m_picker};
     std::unique_ptr<ScriptPlugins> m_scripts;

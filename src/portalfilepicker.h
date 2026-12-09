@@ -21,6 +21,8 @@ private slots:
     void handleResponse(uint response, const QVariantMap &results);
 
 private:
+    // Photos of books to scan, several at once (ScanPhotos).
+    void pickPhotos(QVariantMap options);
     void requestFile(const QString &method, const QString &title, QVariantMap options, Purpose purpose);
     bool connectToRequestPath(const QString &path);
     void clearPending();

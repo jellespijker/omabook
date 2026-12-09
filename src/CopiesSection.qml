@@ -38,7 +38,10 @@ ColumnLayout {
             objectName: "copyRow-" + index
             Layout.fillWidth: true
             sourceComponent: section.row
-            onLoaded: item.changeAsked.connect(() => win.editCopy(section.bookId, slot.modelData))
+            onLoaded: {
+                item.changeAsked.connect(() => win.editCopy(section.bookId, slot.modelData))
+                item.whereAsked.connect(() => copyActions.showWhere(slot.modelData))
+            }
             Binding { target: slot.item; property: "copy"; value: slot.modelData }
         }
     }

@@ -3747,5 +3747,42 @@
   "Spots": "Standplaatsen",
   "There are no spots yet. Add one where a copy is changed.": "Er zijn nog geen standplaatsen. Voeg er een toe waar je een exemplaar wijzigt.",
   "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file, and `is:lent` for those lent out. `spot:Study` finds the books with a paper copy in that spot or in any spot inside it. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} zoekt overal. Begin een woord met `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` of `about:` om in één veld te zoeken, en typ `is:paper` of `is:wishlist` voor de boeken zonder bestand, en `is:lent` voor de uitgeleende. `spot:Study` vindt de boeken met een papieren exemplaar op die standplaats of in een standplaats daarin. \"Aanhalingstekens\" houden woorden bij elkaar, -woord laat weg en OR verbindt alternatieven.",
-  "“%1” is a path: a spot's name has no › or > in it.": "“%1” is een pad: de naam van een standplaats bevat geen › of >."
+  "“%1” is a path: a spot's name has no › or > in it.": "“%1” is een pad: de naam van een standplaats bevat geen › of >.",
+  "%n findings wait for you to say what they are.": {
+    "one": "%n vondst wacht tot je zegt wat het is.",
+    "other": "%n vondsten wachten tot je zegt wat ze zijn."
+  },
+  "%n paper copies added.": {
+    "one": "%n papieren exemplaar toegevoegd.",
+    "other": "%n papieren exemplaren toegevoegd."
+  },
+  "Add the Title as Typed": "De titel toevoegen zoals getypt",
+  "Add what you typed for %1": "Toevoegen wat je typte voor %1",
+  "Added a paper copy of “%1”.": "Een papieren exemplaar van ‘%1’ toegevoegd.",
+  "Added “%1” as a new book, with a paper copy.": "‘%1’ toegevoegd als nieuw boek, met een papieren exemplaar.",
+  "Barcode: ISBN %1": "Streepjescode: ISBN %1",
+  "Dismiss %1": "%1 negeren",
+  "Dismissed.": "Genegeerd.",
+  "Findings to review": "Vondsten om na te lopen",
+  "It waits for you to say what it is.": "Hij wacht tot je zegt wat het is.",
+  "Its ISBN or its title": "Het ISBN of de titel",
+  "No book's barcode was seen in the photos.": "Op de foto's is geen streepjescode van een boek gezien.",
+  "No catalog could be asked. Are the metadata plugins on, and is there a network?": "Geen catalogus kon gevraagd worden. Staan de metadataplugins aan, en is er een netwerk?",
+  "No catalog knows it. Type its ISBN or its title, or add the title as you typed it.": "Geen catalogus kent het. Typ het ISBN of de titel, of voeg de titel toe zoals je hem typte.",
+  "Nothing waits for review. Scan photos of books, and what can't be added by itself waits here.": "Er wacht niets om na te lopen. Scan foto's van boeken, en wat niet vanzelf kan worden toegevoegd, wacht hier.",
+  "Reading the photos for books…": "De foto's worden gelezen op boeken…",
+  "Review what scans of photos could not add by themselves": "Nalopen wat scans van foto's niet vanzelf konden toevoegen",
+  "Say what each of these is, by its ISBN or its title, or dismiss it. What you leave waits for another day.": "Zeg van elk wat het is, met het ISBN of de titel, of negeer het. Wat je laat liggen, wacht op een andere dag.",
+  "Scan": "Scannen",
+  "Scan Photos of Books": "Foto's van boeken scannen",
+  "Scan Photos…": "Foto's scannen…",
+  "Scan photos of books: each book whose barcode is read gets a paper copy": "Foto's van boeken scannen: elk boek waarvan de streepjescode gelezen wordt, krijgt een papieren exemplaar",
+  "Show Me Where": "Laat zien waar",
+  "Show where the paper copy %1 was seen": "Laten zien waar het papieren exemplaar %1 gezien is",
+  "The catalogs know several books by that title. Type its ISBN.": "De catalogi kennen meerdere boeken met die titel. Typ het ISBN.",
+  "The photo is still to come from your other computer.": "De foto moet nog van je andere computer komen.",
+  "The photo is still to come from your other computer. Once a sync brings it, it is shown here.": "De foto moet nog van je andere computer komen. Zodra een synchronisatie hem brengt, staat hij hier.",
+  "The photo it was seen in, with %1 lit": "De foto waarop het gezien is, met %1 uitgelicht",
+  "Where %1 was seen": "Waar %1 gezien is",
+  "Where it was seen in the photo": "Waar het op de foto gezien is"
 }

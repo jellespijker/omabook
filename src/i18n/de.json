@@ -3747,5 +3747,42 @@
   "Spots": "Standorte",
   "There are no spots yet. Add one where a copy is changed.": "Es gibt noch keine Standorte. Füge einen hinzu, wo ein Exemplar geändert wird.",
   "{library.search} looks everywhere. Start a word with `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` or `about:` to look in one field, and type `is:paper` or `is:wishlist` for the books that have no file, and `is:lent` for those lent out. `spot:Study` finds the books with a paper copy in that spot or in any spot inside it. \"Quotes\" keep words together, -word leaves out, and OR joins alternatives.": "{library.search} sucht überall. Beginne ein Wort mit `author:`, `title:`, `series:`, `tag:`, `genre:`, `format:`, `lang:`, `publisher:` oder `about:`, um in einem Feld zu suchen, und tipp `is:paper` oder `is:wishlist` für die Bücher ohne Datei und `is:lent` für die verliehenen. `spot:Study` findet die Bücher mit einem Papierexemplar an diesem Standort oder in einem Standort darin. \"Anführungszeichen\" halten Wörter zusammen, -Wort schließt aus, und OR verbindet Alternativen.",
-  "“%1” is a path: a spot's name has no › or > in it.": "„%1“ ist ein Pfad: Der Name eines Standorts enthält kein › oder >."
+  "“%1” is a path: a spot's name has no › or > in it.": "„%1“ ist ein Pfad: Der Name eines Standorts enthält kein › oder >.",
+  "%n findings wait for you to say what they are.": {
+    "one": "%n Fund wartet darauf, dass du sagst, was er ist.",
+    "other": "%n Funde warten darauf, dass du sagst, was sie sind."
+  },
+  "%n paper copies added.": {
+    "one": "%n Papierexemplar hinzugefügt.",
+    "other": "%n Papierexemplare hinzugefügt."
+  },
+  "Add the Title as Typed": "Titel wie eingegeben hinzufügen",
+  "Add what you typed for %1": "Hinzufügen, was du für %1 eingegeben hast",
+  "Added a paper copy of “%1”.": "Ein Papierexemplar von „%1“ hinzugefügt.",
+  "Added “%1” as a new book, with a paper copy.": "„%1“ als neues Buch hinzugefügt, mit einem Papierexemplar.",
+  "Barcode: ISBN %1": "Strichcode: ISBN %1",
+  "Dismiss %1": "%1 verwerfen",
+  "Dismissed.": "Verworfen.",
+  "Findings to review": "Funde zum Durchsehen",
+  "It waits for you to say what it is.": "Er wartet darauf, dass du sagst, was er ist.",
+  "Its ISBN or its title": "Seine ISBN oder sein Titel",
+  "No book's barcode was seen in the photos.": "Auf den Fotos wurde kein Strichcode eines Buchs gesehen.",
+  "No catalog could be asked. Are the metadata plugins on, and is there a network?": "Kein Katalog konnte gefragt werden. Sind die Metadaten-Plugins an, und gibt es ein Netzwerk?",
+  "No catalog knows it. Type its ISBN or its title, or add the title as you typed it.": "Kein Katalog kennt ihn. Gib seine ISBN oder seinen Titel ein, oder füge den Titel so hinzu, wie du ihn eingegeben hast.",
+  "Nothing waits for review. Scan photos of books, and what can't be added by itself waits here.": "Nichts wartet auf Durchsicht. Scanne Fotos von Büchern, und was sich nicht von selbst hinzufügen lässt, wartet hier.",
+  "Reading the photos for books…": "Die Fotos werden nach Büchern gelesen…",
+  "Review what scans of photos could not add by themselves": "Durchsehen, was Scans von Fotos nicht von selbst hinzufügen konnten",
+  "Say what each of these is, by its ISBN or its title, or dismiss it. What you leave waits for another day.": "Sag bei jedem, was es ist, mit seiner ISBN oder seinem Titel, oder verwirf es. Was du liegen lässt, wartet auf einen anderen Tag.",
+  "Scan": "Scannen",
+  "Scan Photos of Books": "Fotos von Büchern scannen",
+  "Scan Photos…": "Fotos scannen…",
+  "Scan photos of books: each book whose barcode is read gets a paper copy": "Fotos von Büchern scannen: Jedes Buch, dessen Strichcode gelesen wird, bekommt ein Papierexemplar",
+  "Show Me Where": "Zeig mir, wo",
+  "Show where the paper copy %1 was seen": "Zeigen, wo das Papierexemplar %1 gesehen wurde",
+  "The catalogs know several books by that title. Type its ISBN.": "Die Kataloge kennen mehrere Bücher mit diesem Titel. Gib seine ISBN ein.",
+  "The photo is still to come from your other computer.": "Das Foto muss erst noch von deinem anderen Computer kommen.",
+  "The photo is still to come from your other computer. Once a sync brings it, it is shown here.": "Das Foto muss erst noch von deinem anderen Computer kommen. Sobald ein Abgleich es bringt, wird es hier gezeigt.",
+  "The photo it was seen in, with %1 lit": "Das Foto, auf dem es gesehen wurde, mit %1 hervorgehoben",
+  "Where %1 was seen": "Wo %1 gesehen wurde",
+  "Where it was seen in the photo": "Wo es auf dem Foto gesehen wurde"
 }

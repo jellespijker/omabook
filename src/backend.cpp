@@ -35,6 +35,7 @@ Backend::Backend(Settings *settings, FilePicker *picker, QObject *parent, AiFact
     m_model.setLentOut([this] { return m_library ? BookHeld::lent(*m_library) : BookHeld::LentOut(); });
     m_model.setSpotsIn([this] { return m_library ? SpotSearch::within(*m_library) : SpotSearch::Within(); });
     connect(&m_copies, &CopyDesk::wrote, this, &Backend::reload);
+    connect(&m_scans, &ScanDesk::wrote, this, &Backend::reload);
     // The graph views are QML types of the app's own, known before any window loads.
     registerGraphTypes();
     if (!m_catalogs)
