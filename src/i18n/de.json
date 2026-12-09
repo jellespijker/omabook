@@ -3727,6 +3727,8 @@
   "There is no spot “%1”.": "Es gibt keinen Standort „%1“.",
   "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.": "Was dieses Exemplar von einem anderen desselben Buchs unterscheidet, und wo es steht. Lass leer, was du nicht weißt: Das Exemplar wird nach seiner Ausgabe benannt, sonst nach seiner Notiz, sonst nach seinem Standort.",
   "Where each paper copy stands": "Wo jedes Papierexemplar steht",
+  "Scan a shelf into your paper books": "Ein Regal in deine Papierbücher scannen",
+  "Drop photos of books on the window: {library.scan} reads their barcodes, {library.scan_spines} the titles on a shelf's spines. Each book found gets a paper copy where the photo was taken, and what a scan could not settle waits in {library.scan_review}, beside its piece of the photo.": "Zieh Fotos von Büchern auf das Fenster: {library.scan} liest ihre Strichcodes, {library.scan_spines} die Titel auf den Buchrücken eines Regals. Jedes gefundene Buch bekommt ein Papierexemplar dort, wo das Foto aufgenommen wurde, und was ein Scan nicht selbst klären konnte, wartet in {library.scan_review} neben seinem Ausschnitt des Fotos.",
   "Where it stands": "Wo es steht",
   "%1 can't go in %2, which is inside it.": "%1 kann nicht in %2, das darin liegt.",
   "A collection's rule goes by the books' own details; spot: is for the search, where your spots count.": "Die Regel einer Sammlung richtet sich nach den eigenen Angaben der Bücher; spot: ist für die Suche, in der deine Standorte zählen.",

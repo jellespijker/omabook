@@ -3727,6 +3727,8 @@
   "There is no spot “%1”.": "Er is geen standplaats “%1”.",
   "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.": "Wat dit exemplaar onderscheidt van een ander van hetzelfde boek, en waar het staat. Laat leeg wat je niet weet: het exemplaar wordt genoemd naar zijn editie, of anders zijn notitie, of anders zijn standplaats.",
   "Where each paper copy stands": "Waar elk papieren exemplaar staat",
+  "Scan a shelf into your paper books": "Een boekenplank in je papieren boeken scannen",
+  "Drop photos of books on the window: {library.scan} reads their barcodes, {library.scan_spines} the titles on a shelf's spines. Each book found gets a paper copy where the photo was taken, and what a scan could not settle waits in {library.scan_review}, beside its piece of the photo.": "Sleep foto's van boeken op het venster: {library.scan} leest hun streepjescodes, {library.scan_spines} de titels op de ruggen van een plank. Elk gevonden boek krijgt een papieren exemplaar op de plek waar de foto is gemaakt, en wat een scan niet zelf kon regelen wacht in {library.scan_review}, naast zijn stukje van de foto.",
   "Where it stands": "Waar het staat",
   "%1 can't go in %2, which is inside it.": "%1 kan niet in %2, dat erin ligt.",
   "A collection's rule goes by the books' own details; spot: is for the search, where your spots count.": "De regel van een collectie gaat uit van de eigen gegevens van de boeken; spot: is voor de zoekopdracht, waar je standplaatsen tellen.",

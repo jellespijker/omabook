@@ -10,8 +10,13 @@
 // memory and a quicker start (#353). And the 0.12.0 release's: lending paper copies (#376), and a book's paper
 // copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), a hub
 // set up from a linked computer (#329), and where each paper copy stands (#396), its spots put right and searched (#397).
+// And the 0.13.0 release's: scans of shelves, by barcode and by spine, in the window (#400, #385).
+namespace {
+QList<Manual::Step> paperBooksRelease();
+} // namespace
+
 QList<Manual::Step> pluginWordsRelease() {
-    return {
+    QList<Manual::Step> steps{
         {"plugin-words", "0.8.0", Manual::tr("Plugins can mark words"),
          Manual::tr("A plugin can mark words in the book you are reading and say something on them: point at a dotted line, or "
                     "tap it. {reader.plugin_marks} hides the marks or shows them; the book is not changed."),
@@ -67,6 +72,15 @@ QList<Manual::Step> pluginWordsRelease() {
          Manual::tr("The window holds less memory and opens with less work, and a sync starts sooner. There is "
                     "nothing to set up."),
          "", "", "", ""},
+    };
+    steps += paperBooksRelease();
+    return steps;
+}
+
+namespace {
+// The paper books' entries, from lending in 0.12.0 to scanning a shelf in 0.13.0.
+QList<Manual::Step> paperBooksRelease() {
+    return {
         {"lending", "0.12.0", Manual::tr("Lend a paper book"),
          Manual::tr("{library.lend} notes who has a paper copy, since when and when it is due back, and {library.take_back} "
                     "that it came back. The shelf says what is out or overdue, and never who has it; is:lent finds it."),
@@ -88,5 +102,11 @@ QList<Manual::Step> pluginWordsRelease() {
                     "Choose or add one when you change a copy in a book's details, which then say where each copy stands; "
                     "rename, move or remove one there too. spot:Study in the search finds what is in Study and in every spot inside it."),
          "detailsCopies", "", "library", ""},
+        {"shelf-scans", "0.13.0", Manual::tr("Scan a shelf into your paper books"),
+         Manual::tr("Drop photos of books on the window: {library.scan} reads their barcodes, {library.scan_spines} the "
+                    "titles on a shelf's spines. Each book found gets a paper copy where the photo was taken, and what a "
+                    "scan could not settle waits in {library.scan_review}, beside its piece of the photo."),
+         "", "library.scan", "library", ""},
     };
 }
+} // namespace
