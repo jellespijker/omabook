@@ -275,6 +275,14 @@ _Avoid_: Backup (for a single copy), sync, mirror, replica
 A snapshot taken just before something that changes much at once (a sync, an import, a tidy, a restore, an upgrade, a bulk change by an agent) or when the person asks, kept a short while and then thinned like the others.
 _Avoid_: Checkpoint, restore point, undo
 
+**Thinning**:
+Letting older snapshots go by the one fixed rule of what is kept, the same on every computer, hub and destination: every one of 14 days, then one a day, a week, a month, and one of every year for good. Nobody chooses which.
+_Avoid_: Prune (restic's word for giving the room back), cleanup, rotation, expiry
+
+**Forgetting a snapshot**:
+Letting snapshots go that the person chose, one by one or all those of a library or a computer, after being shown what would go and saying so. Nothing brings a forgotten snapshot back.
+_Avoid_: Prune, delete a backup, thinning (for this)
+
 **Library diff**:
 What changed in a library between two snapshots, or a snapshot and now, told as the person sees the library: books added or removed, details before and after, notes, highlights and ink, graph facts, notebook pages. Not a list of changed files.
 _Avoid_: Changelog, file diff, delta
