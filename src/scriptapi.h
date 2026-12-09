@@ -81,10 +81,6 @@ QString besideGuide();
 QString readerEventsGuide();
 // On marking words in a book (#313; scriptapireading.cpp).
 QString marksGuide();
-// On being a reference work (#442; referencework.h).
-QString referenceGuide();
-// The sections above, in the order the guide has them (scriptapiguide.cpp).
-QString sectionsGuide();
 
 // The version of this Omabook, which a plugin's plugin.json may ask for at
 // least: {"omabook": "0.1.0"}. A plugin that asks for a newer one is not

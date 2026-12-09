@@ -33,10 +33,8 @@ struct Due {
     int connectionsFrom = 0;
     std::optional<GraphPlace> reader; // where the reader is, nothing when the book isn't begun
     bool ahead = false;               // more is behind, past the reader's place
-    // How far the things met wait to be looked up in a plugin's reference work (#442).
-    std::optional<GraphPlace> lookUp;
 
-    [[nodiscard]] bool any() const { return graph || chronology || connections || style || lookUp; }
+    [[nodiscard]] bool any() const { return graph || chronology || connections || style; }
     [[nodiscard]] QList<AiVersions::Feature> features() const;
     [[nodiscard]] QStringList gains() const;
     // Only what is of these features: what the plan named.

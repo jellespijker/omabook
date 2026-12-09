@@ -15,6 +15,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -311,6 +312,71 @@ private slots:
         QCOMPARE(desk.hubsDesk->status(),
                  u"The computer desktop is no longer linked to the hub at hub: its key is gone. 1 observer it added still "
                  "reads the hub's report: omabook hub observer list shows it."_s);
+    }
+
+    // The snapshots the hub keeps for the person's computers (#439), with the computers: each removed whole, after asking.
+    void aStoreTheHubKeepsIsRemovedAfterAsking() {
+        Desk desk("en", {}, false);
+        HubHere *hub = served(desk);
+        QVERIFY(hub);
+        QVERIFY(desk.show());
+        QVERIFY(linked(desk));
+        QVERIFY(open(desk));
+        QTRY_VERIFY(shown(desk, "hubsList"));
+        click(desk, "hubShowComputers");
+        QTRY_VERIFY(shown(desk, "hubStore"));
+        QCOMPARE(text(desk, "hubStore"), QString("desktop/home"));
+        QVERIFY2(text(desk, "hubStoreSize").startsWith("2.0 KiB"), qPrintable(text(desk, "hubStoreSize")));
+        // Asked first; Keep leaves it.
+        click(desk, "hubStoreRemove");
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        QVERIFY2(text(desk, "hubStoreQuestion").startsWith("Remove the snapshots the hub keeps as desktop/home?"),
+                 qPrintable(text(desk, "hubStoreQuestion")));
+        click(desk, "hubStoreRemoveNo");
+        QTRY_VERIFY(!shown(desk, "hubStoreQuestion"));
+        QVERIFY(QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        click(desk, "hubStoreRemove");
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        click(desk, "hubStoreRemoveYes");
+        QVERIFY(idle(desk));
+        QVERIFY2(!desk.hubsDesk->failed(), qPrintable(desk.hubsDesk->status()));
+        QVERIFY(!QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        QCOMPARE(desk.hubsDesk->status(), QString("The snapshots the hub at hub kept as desktop/home are removed."));
+        QTRY_VERIFY(shown(desk, "hubStoresNone"));
+        // The computer is still linked: only its snapshots there went.
+        QCOMPARE(hub->names(), (QStringList{"desktop", "laptop"}));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The keys reach the stores too: past the computers, Delete asks, Escape leaves it, Enter removes it.
+    void aStoreTheHubKeepsIsRemovedByTheKeys() {
+        Desk desk("en", {}, false);
+        HubHere *hub = served(desk);
+        QVERIFY(hub);
+        QVERIFY(desk.show());
+        QVERIFY(linked(desk));
+        QVERIFY(open(desk));
+        QTRY_VERIFY(shown(desk, "hubsList"));
+        key(desk, Qt::Key_Return);
+        QTRY_VERIFY(shown(desk, "hubStore"));
+        key(desk, Qt::Key_Down); // laptop
+        key(desk, Qt::Key_Down); // desktop/home, the one store
+        key(desk, Qt::Key_Delete);
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        QVERIFY(!shown(desk, "hubForgetQuestion"));
+        key(desk, Qt::Key_Escape);
+        QTRY_VERIFY(!shown(desk, "hubStoreQuestion"));
+        QVERIFY(shown(desk, "hubStore")); // still on the hub's computers
+        QVERIFY(QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        key(desk, Qt::Key_Delete);
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        key(desk, Qt::Key_Return);
+        QVERIFY(idle(desk));
+        QVERIFY2(!desk.hubsDesk->failed(), qPrintable(desk.hubsDesk->status()));
+        QVERIFY(!QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        QTRY_VERIFY(shown(desk, "hubStoresNone"));
+        QCOMPARE(hub->names(), (QStringList{"desktop", "laptop"}));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
     // Unlinking asks first: D and Escape leave it, the mouse says yes.

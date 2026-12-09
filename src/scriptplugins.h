@@ -262,7 +262,6 @@ private:
     QHash<QString, QString> m_problems;
     bool m_providesFormats = false;
     QStringList m_formatIds; // the providers this set has in Formats
-    QStringList m_workIds;   // and the reference works it has in ReferenceWorks (#442)
     QJsonObject m_reading;
     QJsonObject m_selection;
     qint64 m_selectedBook = 0;

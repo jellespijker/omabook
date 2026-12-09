@@ -314,6 +314,11 @@ enum class Code : std::uint16_t {
     HubObserversUnread,  // {the file}: the list of observers is there and can't be read
     HubWorkNoCopy,       // {library, why}: the copy the hub works on couldn't be made or opened
     HubNoObservers,      // {host}: its Omabook is from before observers
+    HubNoSuchStore,      // {computer/name}: no store the hub keeps for one of the person's computers (#439)
+    HubStoreUnremoved,   // {computer/name}: a file of it couldn't be removed
+    HubNoStores,         // {host}: its Omabook is from before its stores could be listed
+    HubNoneLinked,       // {}: no hub was named, and this computer is linked to none
+    HubWhichOne,         // {}: no hub was named, and this computer is linked to more than one
     // What to do when the hub's background work stopped (#329).
     HubFixReach, // {}: its AI server doesn't answer
     HubFixKey,   // {}: no key, or one refused
@@ -322,8 +327,8 @@ enum class Code : std::uint16_t {
     HubFixAi,    // {}: anything else of the AI
     HubFixDisk,  // {}: the hub can't write where it works
     // A hub's AI set from a linked computer (#329).
-    HubAiField,      // {the field}: not taken as it was given
-    HubAiAddress,    // {}: no address the hub takes for an AI server
+    HubAiField,          // {the field}: not taken as it was given
+    HubAiAddress,        // {}: no address the hub takes for an AI server
     HubChangeUnrecorded, // {the file}: the change can't be recorded, so it isn't made
     HubTooOld,           // {host}: its Omabook is from before the request
     // A hub's libraries, background work and backups set from a linked computer (#329).
@@ -406,52 +411,7 @@ enum class Code : std::uint16_t {
     BranchWordNotKept,     // {branch}
     BranchMadeByBranching, // {}: a branch is not added as a kind of timeline
     AiAnsweredInstead,     // {who answered, the first, away}: the fallback answered (#174)
-    // Snapshots of a library, made with restic (services, #181).
-    SnapshotsNotSetUp,      // {}
-    SnapshotsSetUpAlready,  // {repository}
-    SnapshotPasswordUnkept, // {the system's reason}
-    SnapshotNotCopied,      // {the database's reason}
-    ResticMissing,          // {program}
-    ResticFailed,           // {what restic said}
-    ResticNoAnswer,         // {repository, seconds}
-    ResticNoRepository,     // {repository}
-    ResticWrongPassword,    // {repository}
-    // Opening snapshots already kept (#292).
-    SnapshotRepositoryExists, // {repository}
-    SnapshotKeyRefused,       // {repository, why}
-    SnapshotPasswordOther,    // {where the password is kept}
-    // Going back to a snapshot (#183).
-    SnapshotNotFound,      // {id}
-    SnapshotIdAmbiguous,   // {id}
-    SnapshotNotRestored,   // {why}
-    SnapshotBookNotFound,  // {book}
-    SnapshotBookAmbiguous, // {book}
-    RestoreBookGone,       // {title}
-    RestoreFolderTaken,    // {folder}
-    RestoreNothingAsked,   // {}
-    // Where else the snapshots are kept (services, #182).
-    DestinationAbsent,            // {name, folder}: a second disk not plugged in, or not mounted
-    DestinationUnknown,           // {name}
-    DestinationNameTaken,         // {name}
-    DestinationNameInvalid,       // {name}
-    DestinationPasswordInPlace,   // {location}: a password in it, which the choices would hold in the clear
-    DestinationIsTheRepository,   // {location}
-    DestinationCredentialMissing, // {the credential's name}
-    DestinationsNotCopied,        // {the destinations' names}
-    // Warnings of the snapshots, each saying what to do (services, #184).
-    SnapshotPasswordMissing,  // {repository, where its password goes}
-    SnapshotDiskAbsent,       // {destination, its folder}
-    SnapshotsUnreadable,      // {repository, what restic said}
-    SnapshotFailed,           // {repository, what restic said}
-    NoSnapshotYet,            // {library, repository}
-    SnapshotTooOld,           // {library, repository}, counted: hours
-    SnapshotCheckFailed,      // {repository, what restic said}
-    SnapshotCheckOverdue,     // {repository}, counted: days
-    SnapshotDataCheckFailed,  // {repository, what restic said}
-    SnapshotDataCheckOverdue, // {repository}, counted: days
-    SnapshotDiskNearlyFull,   // {repository, room left}
-    NoSecondDiskCopy,         // {}
-    NoCopyAway,               // {}
+#include "failurecodesnapshots.h"
     // What of a Calibre library didn't come across, and why (#224); {book} is its title and author.
     CalibreBookEmpty,       // {book}
     CalibreBookUnusable,    // {book}: none of its files can be taken

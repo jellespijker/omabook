@@ -36,14 +36,17 @@
 #include "hubsession.h"
 #include "hubsetup.h"
 #include "hubsetupcommands.h"
+#include "hubsnapshotforget.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
+#include "hubstorecommands.h"
 #include "hubstreak.h"
 #include "hubsync.h"
 #include "hubwork.h"
 #include "log.h"
 #include "secretstore.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetcommands.h"
 #include "snapshothealth.h"
 #include "snapshotretention.h"
 #include "stopsignals.h"
@@ -116,7 +119,8 @@ int run(const QCommandLineParser &parser) {
     // What comes later hooks in here, before the libraries open (requests.add, #182 on).
     // The moment snapshots before each write that changes much, and the nightly one (#181).
     keeper.before(HubSnapshots::before(snapshots));
-    HubSnapshots::answer(requests, snapshots); // their diff and restore (#183)
+    HubSnapshots::answer(requests, snapshots);     // their diff and restore (#183)
+    HubSnapshotForget::addTo(requests, snapshots); // forgotten as the owner's computers ask (#438)
     schedule.daily(u"snapshot"_s, QTime(SnapshotRetention::nightHour, 0), HubSnapshots::noted(health, HubSnapshots::nightly(snapshots)));
     // Then copied to the second disk and away from home, an hour on (#182), then looked at (#184).
     schedule.daily(u"destinations"_s, QTime(SnapshotRetention::nightHour + 1, 0),
@@ -256,6 +260,8 @@ void printSnapshots(const QJsonObject &snapshots) {
     printLine(stdout, warnings.isEmpty() ? u"Snapshots: all is well."_s : u"Snapshots, to see to:"_s);
     for (const auto &warning : warnings)
         printLine(stdout, u"  - "_s + warning["text"_L1].toString());
+    // The hub's own forgets not done everywhere yet (#438), as `snapshot status` says this computer's.
+    printUnfinishedForgets(snapshots.value("unfinished_forgets"_L1).toArray());
 }
 
 // What the hub's background work is doing (#192): the job under way and how far it got, what waits, or why nothing can be done.
@@ -384,6 +390,8 @@ std::optional<int> askingAHub(const QString &what, const QStringList &words, con
         return runHubAiCommand(words, parser, askerOf);
     if (isHubSetupCommand(what))
         return runHubSetupCommand(what, words, parser, askerOf);
+    if (isHubStoreCommand(what))
+        return runHubStoreCommand(words, parser);
     if (words.size() > 1)
         return std::nullopt;
     if (what == u"status"_s)
@@ -425,13 +433,15 @@ int runHubCli(const QStringList &arguments) {
         "line in and one answer a line out, and allow "
         "is what add runs there. observer add <key>, observer list and observer remove <fingerprint> say who may read the hub's "
         "report and nothing else, such as a home automation system (docs/hub-report.md); on the hub itself, list and remove "
-        "take no host; observe is what such a key runs there."_s);
+        "take no host; observe is what such a key runs there. stores [<host>] lists the snapshots the hub keeps for the person's "
+        "other computers and hubs, with their size and last write; --remove <computer>/<name> says what removing one whole "
+        "would take away, and with --yes removes it."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(
         u"what"_s, u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | libraries|work|backups ... "
                    u"[<host>] | add "
                    u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
-                   "forget [<host>] <computer> | observer add|list|remove [<host>] | session"_s);
+                   "forget [<host>] <computer> | observer add|list|remove [<host>] | stores [<host>] | session"_s);
     addHubAiOptions(parser);
     addHubSetupOptions(parser);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
@@ -443,6 +453,8 @@ int runHubCli(const QStringList &arguments) {
     parser.addOption({u"signature"_s, u"With allow: the person's signature of the link."_s, u"signature"_s});
     parser.addOption({u"former"_s, u"With allow: the word of who the person was before, when they paired since."_s, u"vouches"_s});
     parser.addOption({u"titles"_s, u"With observer add: titles and the current book's cover go to it too."_s});
+    parser.addOption({u"remove"_s, u"With stores: what removing this one, <computer>/<name>, would take away."_s, u"store"_s});
+    parser.addOption({u"yes"_s, u"With stores --remove: remove it."_s});
     parser.addOption({u"library"_s, u"With observer add: the hub's library whose reading it is told (its one otherwise)."_s, u"name"_s});
     QStringList rest = arguments;
     rest.removeAt(1);

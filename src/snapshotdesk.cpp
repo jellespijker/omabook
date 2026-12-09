@@ -8,12 +8,15 @@
 #include <algorithm>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <tuple>
 #include <utility>
 
+#include "destinationforget.h"
 #include "library.h"
 #include "librarydiff.h"
+#include "libraryuse.h"
 #include "snapshotdestinations.h"
 #include "snapshothealth.h"
 #include "snapshotrestore.h"
@@ -29,17 +32,33 @@ namespace {
     return library;
 }
 
+// Each place and its snapshots as the window reads them (SnapshotForgetting::toJson), worded in its language.
+[[nodiscard]] QVariantList placesJson(const QList<SnapshotForgetting::AtPlace> &places) {
+    return SnapshotForgetting::toJson(places, &Failure::text).toVariantList();
+}
+
+// A place as a person reads it: this computer, or the destination by its name.
+[[nodiscard]] QString placeName(const SnapshotForgetting::Place &place) {
+    return place.isHere() ? SnapshotDesk::tr("this computer") : place.destination;
+}
+
 } // namespace
 
 struct SnapshotDesk::Listing {
-    QVariantList snapshots, destinations;
+    QVariantList snapshots, destinations, unfinished;
     bool backedUp = false;
     QStringList warnings, otherLibraries;
     QString failure; // why the snapshots couldn't be listed
 };
 
-SnapshotDesk::SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings, QObject *parent)
-    : QObject(parent), m_place(std::move(place)), m_contents(std::move(contents)), m_root(std::move(root)), m_warn(std::move(warnings)) {}
+SnapshotDesk::SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings, InUse inUse, QObject *parent)
+    : QObject(parent), m_place(std::move(place)), m_contents(std::move(contents)), m_root(std::move(root)), m_warn(std::move(warnings)),
+      m_inUse(std::move(inUse)) {}
+
+SnapshotDesk SnapshotDesk::here(Root root, std::function<QStringList()> libraries) {
+    return {SnapshotPlace::here(), SnapshotContents::here(), std::move(root), health(),
+            InUse{.libraries = std::move(libraries), .of = &LibraryUse::here}};
+}
 
 SnapshotDesk::Warnings SnapshotDesk::health() {
     return [](const Snapshots &snapshots, const Library &library) {
@@ -87,6 +106,7 @@ SnapshotDesk::Listing SnapshotDesk::listing(const Snapshots &snapshots, const Li
     for (const SnapshotDestination &destination : destinations.list())
         found.destinations << destinations.json(destination).toVariantMap();
     found.backedUp = destinations.backedUp();
+    found.unfinished = placesJson(SnapshotForgetting(snapshots.place(), {}).unfinished());
     if (!library || !snapshots.ready())
         return found;
     if (m_warn)
@@ -110,6 +130,7 @@ void SnapshotDesk::keep(const Listing &listing) {
     m_destinations = listing.destinations;
     m_otherLibraries = listing.otherLibraries;
     m_backedUp = listing.backedUp;
+    m_unfinished = listing.unfinished;
     m_warnings = listing.warnings;
     m_listed = listing.failure.isEmpty();
 }
@@ -303,19 +324,111 @@ void SnapshotDesk::testDestination(const QString &name) {
     });
 }
 
-void SnapshotDesk::removeDestination(const QString &name) {
-    work(u"remove"_s, [this, root = m_root(), snapshots = made(), name] {
-        if (const auto removed = SnapshotDestinations(snapshots.place()).remove(name); !removed)
-            return Outcome{.said = removed.error().text(), .failed = true, .keep = {}};
+void SnapshotDesk::showKeptAt(const QString &name) {
+    work(u"kept"_s, [snapshots = made(), name] {
+        const auto kept = DestinationForget::kept(snapshots.place(), name);
+        // What can't be seen is shown as such: it stays, as it would by default.
+        SnapshotForgetting::AtPlace shown{
+            .place = SnapshotForgetting::Place::at(name), .snapshots = {}, .unreached = std::nullopt, .freed = std::nullopt};
+        if (kept)
+            shown = *kept;
+        else
+            shown.unreached = kept.error();
+        const std::optional<SnapshotForgetting::AtPlace> toForget = kept ? std::optional(*kept) : std::nullopt;
+        return Outcome{.said = {}, .failed = false, .keep = [json = placesJson({shown}).value(0).toMap(), toForget](SnapshotDesk &desk) {
+                           desk.m_keptAt = json;
+                           desk.m_kept = toForget;
+                       }};
+    });
+}
+
+void SnapshotDesk::removeDestination(const QString &name, bool forgetKept) {
+    // What goes there is what was shown, never more.
+    const auto kept = forgetKept && m_kept && m_kept->place.destination == name ? m_kept : std::nullopt;
+    if (forgetKept && !kept)
+        return;
+    work(u"remove"_s, [this, root = m_root(), snapshots = made(), name, kept] {
+        const auto forgotten = DestinationForget::forget(snapshots.place(), name, kept);
+        const auto clear = [](SnapshotDesk &desk) {
+            desk.m_keptAt.clear();
+            desk.m_kept.reset();
+        };
+        if (!forgotten)
+            return Outcome{.said = forgotten.error().text(), .failed = true, .keep = clear};
         const auto library = opened(root);
         const Listing found = listing(snapshots, library ? library->get() : nullptr);
-        return Outcome{.said = tr("%1 is no destination any more. What is kept there stays.").arg(name),
+        return Outcome{.said =
+                           kept ? tr("%1 is no destination any more, and what was kept there is forgotten.").arg(name)
+                                : tr("%1 is no destination any more. What is kept there stays: only its recovery key opens it.").arg(name),
                        .failed = false,
-                       .keep = [found](SnapshotDesk &desk) { desk.keep(found); }};
+                       .keep = [found, clear](SnapshotDesk &desk) {
+                           desk.keep(found);
+                           clear(desk);
+                       }};
+    });
+}
+
+QStringList SnapshotDesk::inUse() const {
+    QStringList folders{m_root()};
+    if (m_inUse.libraries)
+        folders << m_inUse.libraries();
+    return folders;
+}
+
+void SnapshotDesk::planForget(const QStringList &ids) {
+    work(u"plan"_s, [snapshots = made(), folders = inUse(), of = m_inUse.of, ids] {
+        const SnapshotForgetting::InUse inUse = of ? of(folders) : LibraryUse::of(folders, {}, {});
+        const auto plan = SnapshotForgetting(snapshots.place(), inUse).plan({.ids = ids});
+        if (!plan) {
+            QStringList said{plan.error().text()};
+            if (plan.error().code() == Failure::Code::SnapshotLibraryHubUnasked)
+                for (const SnapshotForgetting::InUse::Unasked &one : inUse.unasked)
+                    said << tr("%1: %2").arg(one.hub, one.why.text());
+            return Outcome{.said = said.join(u' '), .failed = true, .keep = [](SnapshotDesk &desk) {
+                               desk.m_forgetPlan.clear();
+                               desk.m_planned.reset();
+                           }};
+        }
+        return Outcome{.said = {}, .failed = false, .keep = [json = placesJson(plan->places), planned = *plan](SnapshotDesk &desk) {
+                           desk.m_forgetPlan = json;
+                           desk.m_planned = planned;
+                       }};
+    });
+}
+
+void SnapshotDesk::forgetPlanned() {
+    if (!m_planned)
+        return;
+    // What was shown is what goes, as the dry run found it; no newest of a library in use is in it.
+    work(u"forgetting"_s, [this, root = m_root(), snapshots = made(), plan = *m_planned] {
+        const auto forgotten = SnapshotForgetting(snapshots.place(), {}).forget(plan);
+        const auto library = opened(root);
+        const Listing found = listing(snapshots, library ? library->get() : nullptr);
+        const auto keep = [found](SnapshotDesk &desk) {
+            desk.keep(found);
+            desk.m_forgetPlan.clear();
+            desk.m_planned.reset();
+        };
+        if (!forgotten)
+            return Outcome{.said = forgotten.error().text(), .failed = true, .keep = keep};
+        QStringList said;
+        if (!forgotten->reached.isEmpty())
+            said << tr("Forgotten: %1. The room only they took is given back.")
+                        .arg((forgotten->reached | std::views::transform(placeName) | std::ranges::to<QStringList>()).join(u", "_s));
+        for (const SnapshotForgetting::NotReached &one : forgotten->notReached)
+            said << (one.place.isHere() ? tr("Not forgotten on this computer: %1").arg(one.why.text())
+                                        : tr("Not forgotten at %1 yet: %2 They are forgotten there at night once it is reached.")
+                                              .arg(one.place.destination, one.why.text()));
+        const bool failed = std::ranges::any_of(forgotten->notReached, [](const auto &one) { return one.place.isHere(); });
+        return Outcome{.said = said.join(u' '), .failed = failed, .keep = keep};
     });
 }
 
 void SnapshotDesk::forget() {
+    m_forgetPlan.clear();
+    m_planned.reset();
+    m_keptAt.clear();
+    m_kept.reset();
     m_recoveryKey.clear();
     m_putBack.clear();
     m_tested.clear();

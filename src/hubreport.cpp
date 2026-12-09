@@ -15,6 +15,7 @@
 #include "hubrequests.h"
 #include "library.h"
 #include "privatebooks.h"
+#include "snapshotforgetting.h"
 #include "snapshothealth.h"
 #include "snapshots.h"
 #include "spaces.h"
@@ -94,6 +95,20 @@ using Shelves = std::map<QString, Shelf>; // by the library's name
     return json;
 }
 
+// The forgets of snapshots not done everywhere yet (#438): at each place, how
+// many are still to go there, and its kind of place, never its name.
+[[nodiscard]] QJsonArray unfinishedJson(const SnapshotHealth &health, const std::map<QString, QString> &media) {
+    QJsonArray unfinished;
+    if (!health.chosen())
+        return unfinished;
+    for (const SnapshotForgetting::AtPlace &at : SnapshotForgetting(health.place(), {}).unfinished()) {
+        const auto medium = media.find(at.place.destination);
+        unfinished.append(QJsonObject{{"medium", medium == media.end() ? QJsonValue() : QJsonValue(medium->second)},
+                                      {"snapshots", static_cast<qint64>(at.snapshots.size())}});
+    }
+    return unfinished;
+}
+
 // The snapshots over all libraries: when the newest was taken, and each kind of
 // warning standing, with what kind of place it is of.
 [[nodiscard]] QJsonObject backupsJson(const SnapshotHealth &health, const Shelves &shelves, const QDateTime &now) {
@@ -119,7 +134,8 @@ using Shelves = std::map<QString, Shelf>; // by the library's name
     }
     return {{"set_up", health.chosen()},
             {"last_snapshot", last.isValid() ? QJsonValue(last.toUTC().toString(Qt::ISODate)) : QJsonValue()},
-            {"warnings", warnings}};
+            {"warnings", warnings},
+            {"unfinished_forgets", unfinishedJson(health, media)}};
 }
 
 } // namespace

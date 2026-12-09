@@ -3,6 +3,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include "hubplace.h"
 #include "library.h"
 #include "settings.h"
+#include "snapshotforgetcommands.h"
 #include "snapshothealth.h"
 
 namespace {
@@ -68,8 +70,9 @@ void tell(const SnapshotHealth &health, const QList<SnapshotWarnings::Warning> &
 }
 
 int print(const QCommandLineParser &parser, const SnapshotHealth &health, const QList<SnapshotWarnings::Warning> &warnings) {
+    const QJsonObject json = health.json(warnings);
     if (parser.isSet(u"json"_s)) {
-        printLine(stdout, QString::fromUtf8(QJsonDocument(health.json(warnings)).toJson(QJsonDocument::Indented)).trimmed());
+        printLine(stdout, QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Indented)).trimmed());
         return warnings.isEmpty() ? 0 : 1;
     }
     printLine(stdout, u"The snapshots are kept in:"_s);
@@ -81,6 +84,8 @@ int print(const QCommandLineParser &parser, const SnapshotHealth &health, const 
                               repository.shown(), mediumText(repository.medium), whenText(newest), whenText(repository.checked),
                               whenText(repository.dataChecked)));
     }
+    // What is forgotten but still kept somewhere, so a forget never looks done when it isn't.
+    printUnfinishedForgets(json.value("unfinished_forgets"_L1).toArray());
     if (warnings.isEmpty()) {
         printLine(stdout, u"All is well with them."_s);
         return 0;
@@ -98,7 +103,8 @@ int runSnapshotHealthCli(const QStringList &arguments) {
     parser.setApplicationDescription(
         u"How the snapshots stand. status says, for each place they are kept, when the newest was taken and when they were "
         "last checked, and what to see to: a snapshot two days old, a nightly one or a check that failed, a password missing, "
-        "a second disk not there or nearly full. check has restic check them now (with --read-data, reading them back too); "
+        "a second disk not there or nearly full; and the snapshots forgotten but still kept at a destination that wasn't reached, "
+        "forgotten there at night once it is. check has restic check them now (with --read-data, reading them back too); "
         "the hub checks its own every week, and reads them back every month."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(u"what"_s, u"status or check."_s, u"<status|check>"_s);

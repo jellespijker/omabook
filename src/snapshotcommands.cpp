@@ -19,6 +19,8 @@
 #include "momentsnapshot.h"
 #include "settings.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetcommands.h"
+#include "snapshotforgetting.h"
 #include "snapshothealthcommands.h"
 #include "snapshotrestore.h"
 #include "snapshotrestorecommands.h"
@@ -211,7 +213,24 @@ int copiedToDestinations(const SnapshotPlace &place) {
     return round.failed.isEmpty() ? 0 : 1;
 }
 
-// The nightly one when it is due, then the copies to the destinations; one
+// The forgets not done everywhere yet (#435), done where they are reached now.
+int finishedForgets(const QCommandLineParser &parser, const SnapshotPlace &place) {
+    const auto finished = SnapshotForgetting(place, {}).finish();
+    if (!finished)
+        return fail(finished.error());
+    for (const SnapshotForgetting::Place &at : parser.isSet(u"json"_s) ? QList<SnapshotForgetting::Place>() : finished->reached)
+        printLine(stdout, u"Forgotten at %1 too, as was asked."_s.arg(at.name()));
+    for (const auto &[at, why] : finished->notReached)
+        printLine(stderr, u"Still not forgotten at %1: %2"_s.arg(at.name(), why.text()));
+    // A destination forgotten since: nothing more is forgotten there, and that is said rather than dropped unseen.
+    for (const QString &name : finished->letGo)
+        printLine(stderr, u"Not forgotten at %1 after all: it is no destination any more, so what it keeps stays there, for its "
+                          "recovery key alone to open."_s.arg(name));
+    return finished->notReached.isEmpty() ? 0 : 1;
+}
+
+// The nightly one when it is due, then the copies to the destinations and the
+// forgets not finished there; one
 // that ran, whether it went through, is kept for the warnings after the
 // copies, so what they hold is seen too, and a new warning told (#184).
 int nightly(const QCommandLineParser &parser, const Snapshots &snapshots, const Library &library) {
@@ -220,6 +239,7 @@ int nightly(const QCommandLineParser &parser, const Snapshots &snapshots, const 
     int code = taken ? said(parser, *taken) : fail(taken.error());
     if (code == 0)
         code = copiedToDestinations(snapshots.place());
+    code = std::max(code, finishedForgets(parser, snapshots.place()));
     if (!taken || *taken)
         afterNightly(snapshots, library, taken.transform([](const auto &) {}), now);
     return code;
@@ -233,12 +253,14 @@ int takeOrList(const QStringList &arguments) {
         "setup makes the place for them and the recovery key, shown once; now takes one (when something changed); "
         "list lists them; nightly takes the night's, when it is due, thins the older ones (every one of 14 days, "
         "then one a day for 7 days, a week for 4 weeks, a month for 12 months, and one of every year) and copies them "
-        "to each destination (omabook snapshot destination --help). A sync, an import or a tidy that changes something "
+        "to each destination (omabook snapshot destination --help), and forgets there what was forgotten but not reached. A sync, an "
+        "import or a tidy that changes something "
         "takes a moment snapshot first, once snapshots are set up. diff and restore go back to one: omabook snapshot diff --help; "
-        "status and check say how they stand: omabook snapshot status --help."_s);
+        "status and check say how they stand: omabook snapshot status --help; forget forgets the ones you choose: "
+        "omabook snapshot forget --help."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(u"what"_s, u"setup, now, list or nightly; or diff, restore, destination, status or check."_s,
-                                 u"<setup|now|list|nightly|diff|restore|destination|status|check>"_s);
+    parser.addPositionalArgument(u"what"_s, u"setup, now, list or nightly; or diff, restore, destination, status, check or forget."_s,
+                                 u"<setup|now|list|nightly|diff|restore|destination|status|check|forget>"_s);
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     parser.addOption({u"library"_s,
                       u"Use the library in this folder instead of the current one, for this run only "
@@ -296,6 +318,9 @@ int runSnapshotCli(const QStringList &arguments) {
     // And where else they are kept (#182).
     if (arguments.value(2) == "destination"_L1)
         return runSnapshotDestinationCli(arguments);
+    // And forgetting the ones chosen (#434).
+    if (firstWord(arguments) == "forget"_L1)
+        return runSnapshotForgetCli(arguments);
     // And how they stand (#184).
     if (const QString word = firstWord(arguments); word == "status"_L1 || word == "check"_L1)
         return runSnapshotHealthCli(arguments);

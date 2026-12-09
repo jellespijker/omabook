@@ -41,6 +41,25 @@ constexpr auto wordings = std::to_array<FailureWords::Wording>({
     {Failure::Code::RestoreFolderTaken,
      tr("A library is restored only into a new or empty folder, never over the library or inside it: %1 isn't one.")},
     {Failure::Code::RestoreNothingAsked, tr("Say what to put back of the book: its details, its annotations, or both.")},
+    {Failure::Code::SnapshotForgetUnknown, tr("No snapshot kept here begins with %1 (omabook snapshot list lists a library's).")},
+    {Failure::Code::SnapshotNewestInUse,
+     tr("%1 is the newest snapshot of a library in use, and it stays: there is always one to go back to.")},
+    {Failure::Code::SnapshotLibraryInUse,
+     tr("%1 is one of this computer's libraries, so its snapshots stay: all of them can be forgotten once no computer of yours "
+        "uses it.")},
+    {Failure::Code::SnapshotLibraryOnHub,
+     tr("The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours "
+        "uses it.")},
+    {Failure::Code::SnapshotLibraryHubUnasked,
+     tr("The hub %1 couldn't be asked whether your computers use this library, so its snapshots stay: try again once it is "
+        "reached.")},
+    {Failure::Code::SnapshotLibraryHubOlder,
+     tr("Omabook on the hub %1 doesn't say whose libraries it keeps, so this library's snapshots stay: update Omabook there "
+        "first.")},
+    {Failure::Code::SnapshotLibraryUnknown,
+     tr("The snapshots of %1 are from before they said which library they are, so whether your other computers use it can't be "
+        "told, and they stay. Forget them by their ids instead: omabook snapshot list --library lists them.")},
+    {Failure::Code::SnapshotLibraryNone, tr("No snapshot of %1 is kept here (omabook snapshot list --library lists a library's).")},
     {Failure::Code::DestinationAbsent, tr("The destination %1 isn't there: nothing is kept at %2. Is its disk plugged in and mounted?")},
     {Failure::Code::DestinationUnknown, tr("No destination is called %1 (omabook snapshot destination list lists them).")},
     {Failure::Code::DestinationNameTaken, tr("A destination is called %1 already.")},

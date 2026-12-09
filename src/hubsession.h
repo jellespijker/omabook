@@ -21,8 +21,8 @@
 //              "requests": ["ai", "ai-set", "ai-test", "backup-diff", "backup-hour", "backup-restore", "backup-setup",
 //                           "backup-snapshots", "backups", "computers", "destination-add", "destination-remove",
 //                           "devices", "devices-set", "forget", "hello", "libraries", "library-keep", "library-make",
-//                           "observer-add", "observer-remove", "observers", "snapshots", "status", "sync", "unlink",
-//                           "work", "work-cancel", "work-retry", "work-set"]}
+//                           "observer-add", "observer-remove", "observers", "snapshots", "snapshots-forget", "status", "sync",
+//                           "unlink", "work", "work-cancel", "work-retry", "work-set"]}
 //
 // The first line must be that hello, in the protocol the hub speaks; anything
 // else ends the session with {"ok": false, "error": ..., "protocol": 1}. The
@@ -34,7 +34,8 @@
 // key) and `forget` ({"name": another of the owner's computers}, its key taken
 // away, as `omabook hub forget` does on the hub, #189, answered with the observers it had added, which stay) are
 // answered here; the hub's own requests the session hands on
-// (relayed(): `status`, `snapshots` and its warnings (#184), `sync` (HubSync, #188), and the hub's
+// (relayed(): `status`, `snapshots` and its warnings (#184), `snapshots-forget`, the hub's own
+// snapshots forgotten by the daemon (HubSnapshotForget, #438), `sync` (HubSync, #188), and the hub's
 // background work, `work`, `work-retry` (#329) and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
 // `devices-set` (HubDevices, #193), and what its owner sets of it (HubSetup, #329: its AI, its
 // libraries, what its work covers and its backups; those and `work-retry` for the owner's computers alone,
@@ -42,7 +43,8 @@
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is
 // answered here too, beside the daemon, where the session was given a place
-// for them. So are the observers (#335, HubObserverRequests), added, listed and
+// for them, and so are `stores` and `store-remove`, the owner's computers
+// seeing and removing what is kept there (#439). So are the observers (#335, HubObserverRequests), added, listed and
 // removed by the owner's computers alone. Any other request is refused. Answers are HubRequests' ({"ok": true, ...} or
 // {"ok": false, "error": ...}). Every refusal, a computer that claims another's
 // name, and each session's start leave a line in the hub's log.

@@ -15,7 +15,6 @@
 #include "graphrows.h"
 #include "library.h"
 #include "librarybatch.h"
-#include "lookedup.h"
 #include "spaces.h"
 
 using namespace Qt::StringLiterals;
@@ -82,20 +81,6 @@ void Graph::keepOnNode(const GraphNode &known, const QString &kind, const QStrin
         m_library->exec("UPDATE graph_nodes SET data = ?, updated = ? WHERE id = ?",
                         {QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)), Spaces::wallSeconds(*m_library), known.id});
     }
-}
-
-bool GraphFact::tells(QStringView kind) {
-    return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || LookedUp::isKind(kind);
-}
-
-QString GraphFact::kept(const QString &kind, const QString &value) {
-    if (kind == "alias" || kind == "name")
-        return value.simplified();
-    if (kind == "when")
-        return EventTime::kept(value);
-    if (const auto looked = LookedUp::kept(kind, value))
-        return *looked;
-    return value.trimmed();
 }
 
 qint64 Graph::learn(qint64 id, const QString &kind, const QString &value, const std::optional<GraphMoment> &revealed) {

@@ -42,9 +42,6 @@ struct Item {
     QString label, description;
     bool julian = false; // the date is as the Julian calendar writes it
     EventTime time;      // on the real calendar
-    // Its page when it is no Wikidata item: what a reference work's date was
-    // looked up as (lookedup.h), for the chronology to rank and link alike.
-    QString link;
 
     [[nodiscard]] static bool isId(const QString &id);
     // Its page at the source, for the reader to open.

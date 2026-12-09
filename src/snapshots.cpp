@@ -27,15 +27,15 @@
 #include "secretfile.h"
 #include "settings.h"
 #include "snapshotretention.h"
+#include "snapshotturn.h"
+#include "spaces.h"
 
 namespace {
 
 using namespace Qt::StringLiterals;
 
-// systemd's credential with the password, on a hub (LoadCredentialEncrypted=).
-constexpr auto credential = "omabook-snapshots"_L1;
-// The hub's secret with it (HubPlace::secret).
-constexpr auto secretName = "snapshots"_L1;
+constexpr auto credential = "omabook-snapshots"_L1; // systemd's, with the password, on a hub (LoadCredentialEncrypted=)
+constexpr auto secretName = "snapshots"_L1;         // the hub's secret with it (HubPlace::secret)
 
 [[nodiscard]] QString configOf(const QString &state) { return state + u"/snapshots.json"_s; }
 
@@ -154,6 +154,7 @@ using Plan = Snapshots::Staged;
     Plan plan{.root = root,
               .tag = Snapshots::libraryTag(library),
               .folder = staging,
+              .device = Spaces::deviceId(library),
               .paths = {root, staging},
               .leftOut = {},
               .leftOutNames = {u".details.lock"_s, QString::fromLatin1(LibraryHold::fileName)}};
@@ -393,6 +394,10 @@ std::expected<Snapshots::Staged, Failure> Snapshots::stage(const Library &librar
 
 std::expected<Snapshots::Taken, Failure> Snapshots::keep(const Staged &staged, SnapshotReason reason) const {
     const auto cleanUp = qScopeGuard([&staged] { QDir(staged.folder).removeRecursively(); });
+    // Never while snapshots are being forgotten (SnapshotForgetting).
+    const auto turn = SnapshotTurn::take(m_place.state);
+    if (!turn)
+        return std::unexpected(turn.error());
     const QString state = stateOf(staged);
     const bool moment = reason != SnapshotReason::Nightly;
     if (moment) {
@@ -402,8 +407,9 @@ std::expected<Snapshots::Taken, Failure> Snapshots::keep(const Staged &staged, S
         if (!earlier->isEmpty() && earlier->last().tagged(u"state:"_s) == state)
             return Taken{.id = earlier->last().id, .unchanged = true};
     }
-    const QStringList tags{u"omabook"_s, staged.tag, moment ? u"moment"_s : u"nightly"_s, u"reason:"_s + reasonName(reason),
-                           u"state:"_s + state};
+    const QString kind = moment ? u"moment"_s : u"nightly"_s;
+    const QStringList tags{
+        u"omabook"_s, staged.tag, kind, u"reason:"_s + reasonName(reason), u"state:"_s + state, u"device:"_s + staged.device};
     const auto made = Restic::backup(m_place.repository, backupOf(staged, tags));
     if (!made)
         return std::unexpected(made.error());
@@ -439,7 +445,7 @@ std::expected<std::optional<Snapshots::Taken>, Failure> Snapshots::nightly(const
     const auto taken = take(library, SnapshotReason::Nightly);
     if (!taken)
         return std::unexpected(taken.error());
-    if (const auto thinned = thin(library, now); !thinned)
+    if (const auto thinned = thinAll(now); !thinned)
         return std::unexpected(thinned.error());
     return *taken;
 }
@@ -456,16 +462,27 @@ std::expected<qsizetype, Failure> Snapshots::thin(const Library &library, const 
     return thin(libraryTag(library), now);
 }
 
-std::expected<qsizetype, Failure> Snapshots::thin(const QString &tag, const QDateTime &now) const {
-    const auto snapshots = listOf(tag);
-    if (!snapshots)
-        return std::unexpected(snapshots.error());
-    QList<SnapshotRetention::Dated> dated;
-    for (const Restic::Snapshot &snapshot : *snapshots)
+std::expected<qsizetype, Failure> Snapshots::thin(const QString &tag, const QDateTime &now) const { return thinOf(listOf(tag), now); }
+
+std::expected<qsizetype, Failure> Snapshots::thinAll(const QDateTime &now) const {
+    if (!ready())
+        return std::unexpected(unready());
+    return thinOf(Restic::snapshots(m_place.repository, {u"omabook"_s}), now);
+}
+
+std::expected<qsizetype, Failure> Snapshots::thinOf(const std::expected<QList<Restic::Snapshot>, Failure> &listed,
+                                                    const QDateTime &now) const {
+    if (!listed)
+        return std::unexpected(listed.error());
+    QMap<QString, QList<SnapshotRetention::Dated>> libraries;
+    for (const Restic::Snapshot &snapshot : *listed)
         // What was there when this computer opened these snapshots stays (#292).
         if (!m_place.adopted.isValid() || snapshot.time >= m_place.adopted)
-            dated << SnapshotRetention::Dated{.id = snapshot.id, .time = snapshot.time};
-    const QStringList forgotten = SnapshotRetention::toForget(dated, now);
+            libraries[snapshot.tagged(u"library:"_s)] << SnapshotRetention::Dated{.id = snapshot.id, .time = snapshot.time};
+    libraries.remove(QString()); // what is of no library is no library's to thin
+    QStringList forgotten;
+    for (const QList<SnapshotRetention::Dated> &dated : std::as_const(libraries))
+        forgotten << SnapshotRetention::toForget(dated, now);
     if (const auto done = Restic::forget(m_place.repository, forgotten); !done)
         return std::unexpected(done.error());
     return forgotten.size();
@@ -478,4 +495,6 @@ QString Snapshots::reasonName(SnapshotReason reason) {
 
 QString Snapshots::newRecoveryKey() { return recoveryKey(); }
 
-QString Snapshots::libraryTag(const Library &library) { return u"library:"_s + hashOf(library.root().toUtf8()); }
+QString Snapshots::libraryTag(const Library &library) { return libraryTagOf(library.root()); }
+
+QString Snapshots::libraryTagOf(const QString &root) { return u"library:"_s + hashOf(QDir(root).absolutePath().toUtf8()); }

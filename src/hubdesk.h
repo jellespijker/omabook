@@ -42,6 +42,8 @@ class HubDesk : public QObject {
     // "fingerprint", "linked", "state" ("" before it was asked, "reachable", "unreachable",
     // "unlinked": the hub took the key away), "why" (when it isn't reachable), "version",
     // "libraries": [{"name", "books", "format"}], "computers": [{"name", "fingerprint", "linked", "this"}],
+    // "stores": the snapshots it keeps for the person's computers and hubs, [{"store" ("<computer>/<name>"), "computer", "name",
+    // "size", "written"}] (#439),
     // "snapshots" (whether they are set up there), "warnings": [the snapshots', each saying what to do],
     // "work": its background work, as the request "work" answers (HubWork::status, #192),
     // "devices": its phones and e-readers, as the request "devices" answers (HubDevices::status, #193),
@@ -60,7 +62,7 @@ class HubDesk : public QObject {
     Q_PROPERTY(bool automatic READ automatic CONSTANT)
     // Whether the background service syncs with the window closed.
     Q_PROPERTY(bool background READ background NOTIFY changed)
-    // What is being done ("status", "link", "unlink", "forget", "sync", "preview", "cancel", "auto": an
+    // What is being done ("status", "link", "unlink", "forget", "store", "sync", "preview", "cancel", "auto": an
     // automatic sync, "background", "devices"), and with which hub; empty when nothing is.
     Q_PROPERTY(QString doing READ doing NOTIFY changed)
     Q_PROPERTY(QString doingHost READ doingHost NOTIFY changed)
@@ -156,6 +158,8 @@ public:
     // Phones and e-readers on the hub at `host` (#193): the choices in `options` (as the request
     // devices-set takes them), KOReader's password when one is given, and a new token for the catalog.
     Q_INVOKABLE void setDevices(const QString &host, const QVariantMap &options, const QString &password, bool newToken);
+    // Removes the snapshots the hub at `host` keeps as `store` ("<computer>/<name>"), whole (#439).
+    Q_INVOKABLE void removeStore(const QString &host, const QString &store);
     // Stops the background work under way on the hub at `host` (#192), keeping nothing of it.
     Q_INVOKABLE void cancelWork(const QString &host);
     // The hub's AI (#329) changed as `choice` says (HubAiRequest's fields); where the hub asks for a yes to hosted
@@ -220,8 +224,8 @@ private:
         QString said;
         bool failed = false;
         QMap<QString, QVariantMap> states;
-        QVariantMap synced;   // a sync's, when it was one
-        QVariantMap unpaired; // a sync's, refused for the libraries not being paired
+        QVariantMap synced;                   // a sync's, when it was one
+        QVariantMap unpaired;                 // a sync's, refused for the libraries not being paired
         std::optional<SyncSummary> automatic; // an automatic sync's
         std::optional<QDateTime> byHand;      // when a sync by hand that went through began
     };

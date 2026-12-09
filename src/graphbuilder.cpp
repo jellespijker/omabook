@@ -11,9 +11,8 @@
 #include "aiversions.h"
 #include "chronology.h"
 #include "graphlinks.h"
+#include "historylookup.h"
 #include "prompts.h"
-#include "referencelookup.h"
-#include "referenceworks.h"
 
 namespace {
 
@@ -316,18 +315,18 @@ GraphBuild::Applied GraphBuild::apply(const Library &library, qint64 bookId, con
 
 namespace {
 
-// The things a build met, looked up in the reference works no further than it
-// went (#442): the events it named as real history dated from Wikidata, and
-// the things of a covered book in a plugin's work.
-void lookUpMet(const Library &library, const Document &document, const GraphPlace &upTo, const GraphBuild::Asker &ask,
-               GraphBuild::Built &built) {
-    const auto done = ReferenceLookup::lookUpMet(library, document, upTo, ask, {}, ReferenceWorks::all());
-    if (!done)
+// The events a build named as real history, dated from Wikidata, no further than it went.
+void dateReal(const Library &library, const Document &document, const GraphPlace &upTo, const GraphBuild::Asker &ask,
+              GraphBuild::Built &built) {
+    if (!HistoryLookup::due(library, upTo.bookId, upTo))
         return;
-    built.requests += done->requests;
-    built.times.dated += done->dated;
-    built.times.asked += done->asked;
-    built.problems << done->problems;
+    const auto done = HistoryLookup::run(
+        library, upTo.bookId, upTo,
+        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, upTo)), .model = ask, .stop = {}});
+    built.requests += done.requests;
+    built.times.dated += done.dated;
+    built.times.asked += done.asked;
+    built.problems << done.problems;
 }
 
 } // namespace
@@ -343,7 +342,7 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
     if (after && goal.notAfter(*after)) {
         // What a lookup could not do before is tried again.
         if (hooks.lookUp)
-            lookUpMet(library, document, goal, ask, built);
+            dateReal(library, document, goal, ask, built);
         built.complete = true;
         return built;
     }
@@ -377,7 +376,7 @@ GraphBuild::Built GraphBuild::build(Library &library, const Document &document, 
     setBuiltTo(library, bookId, goal);
     AiVersions::reached(library, bookId, goal.inBook());
     if (hooks.lookUp)
-        lookUpMet(library, document, goal, ask, built);
+        dateReal(library, document, goal, ask, built);
     built.complete = true;
     return built;
 }

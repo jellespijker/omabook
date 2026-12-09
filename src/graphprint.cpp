@@ -102,7 +102,6 @@ const char *const GraphPrint::usage =
     "  copy-scope <from> <to>, remove-scope <s>   Fork a graph under a new name; throw one away\n"
     "  log [book]                                 The reading log: what was read on which day\n"
     "  style <book>|author <name>|measure|describe  How a book is written (omabook graph style --help)\n"
-    "  lookup [thing] [--pick id|--refuse]        What a reference work found several pages of, waiting for your word\n"
     "  sync                                       Bring the books' own nodes in step with the library\n"
     "  take <file>                                Merge in another computer's graph (what omabook sync sends)\n\n"
     "Kinds: character, place, group, concept, item, event, thread, theme, topic, question, book, author, series, tag.\n"

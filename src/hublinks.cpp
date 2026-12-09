@@ -207,11 +207,24 @@ std::expected<QJsonObject, Failure> HubLinks::observers(const QString &host, con
         return std::unexpected(Failure(Failure::Code::HubNotLinked, {host}));
     if (name == u"observer-add"_s && letsInWithoutKey(host, m_ssh))
         return std::unexpected(Failure(Failure::Code::HubKeyNotHeld, {host}));
+    return ask(host, request, Failure(Failure::Code::HubNoObservers, {host}));
+}
+
+std::expected<QString, Failure> HubLinks::meant(const QString &named) const {
+    if (!named.isEmpty())
+        return named;
+    const QList<Hub> linked = hubs();
+    if (linked.size() == 1)
+        return linked.first().host;
+    return std::unexpected(Failure(linked.isEmpty() ? Failure::Code::HubNoneLinked : Failure::Code::HubWhichOne));
+}
+
+std::expected<QJsonObject, Failure> HubLinks::ask(const QString &host, const QJsonObject &request, const Failure &older) const {
     const auto session = open(host);
     if (!session)
         return std::unexpected(session.error());
-    if (!(*session)->takes(name))
-        return std::unexpected(Failure(Failure::Code::HubNoObservers, {host}));
+    if (!(*session)->takes(request.value("request"_L1).toString()))
+        return std::unexpected(older);
     QJsonObject answer = QJsonDocument::fromJson((*session)->ask(compact(request))).object();
     if (!answer.value("ok"_L1).toBool())
         return std::unexpected(answer.isEmpty() ? Failure(Failure::Code::HubSessionEnded, {host})

@@ -116,7 +116,9 @@ AppPopup {
             const asking = dialog.unlinking !== "" || dialog.forgetting !== "" || (dialog.pairing && dialog.unpaired !== null)
             const entered = event.key === Qt.Key_Return || event.key === Qt.Key_Enter
             let taken = true
-            if (event.key === Qt.Key_Escape) dialog.back()
+            if (event.key === Qt.Key_Escape) {
+                if (dialog.page !== "computers" || !computers.leave()) dialog.back()
+            }
             else if (["link", "phones", "ai", "libraries", "work", "backups"].indexOf(dialog.page) >= 0) taken = false
             else if (asking && entered) dialog.sure()
             else if (dialog.page === "computers") taken = computers.key(event)

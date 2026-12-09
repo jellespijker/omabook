@@ -96,6 +96,9 @@ public:
         qsizetype snapshots = 0;
         std::optional<Restic::Snapshot> latest;
     };
+    // The destination's repository, reached: a second disk that is there
+    // (DestinationAbsent when not), a place away that answers.
+    [[nodiscard]] std::expected<ResticRepository, Failure> reach(const QString &name) const;
     // Opens the destination with its password: reached, and what it holds.
     [[nodiscard]] std::expected<Tested, Failure> test(const QString &name) const;
 

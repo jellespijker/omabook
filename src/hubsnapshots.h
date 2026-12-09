@@ -20,7 +20,9 @@ namespace HubSnapshots {
 // The nightly job (HubSchedule::daily): every library's database copied at
 // one moment, in the keeper's lock, then restic over each copy and its files
 // once the lock is given back, so requests wait only for the copies; then
-// the thinning.
+// the thinning of every library the repository holds, those no longer on
+// the hub too; then the unfinished forgets of snapshots, finished where
+// they are reached now (#438).
 [[nodiscard]] HubSchedule::Job nightly(const Snapshots &snapshots);
 
 // The requests of going back to a snapshot (#183), added to the hub's:

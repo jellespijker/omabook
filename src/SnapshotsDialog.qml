@@ -7,15 +7,16 @@ import QtQuick.Layouts
 // where they are kept and the newest in each place; Snapshot Now; the list,
 // filtered, each to compare with now or another, or to restore as a whole
 // into a new folder; the diff, and a book put back from it after asking; and
-// the destinations. Snapshots not set up yet are set up here, the recovery
-// key shown once.
+// the destinations; and the snapshots chosen in the list forgotten after
+// their dry run (#440). Snapshots not set up yet are set up here, the
+// recovery key shown once.
 AppPopup {
     id: dialog
     objectName: "snapshots"
     widest: 720
 
     // What is shown: "list", "diff" (of `chosen`), "whole" (`chosen` restored
-    // into a new folder) or "destinations".
+    // into a new folder), "destinations" or "forget" (the dry run of forgetting those chosen).
     property string page: "list"
     property var chosen: ({})
 
@@ -27,6 +28,12 @@ AppPopup {
     function restoreWhole(snapshot) {
         chosen = snapshot
         page = "whole"
+    }
+    // The dry run of forgetting the snapshots of `ids`, to confirm.
+    function forgetChosen(ids) {
+        snapshotDesk.forget()
+        page = "forget"
+        snapshotDesk.planForget(ids)
     }
     function back() {
         snapshotDesk.forget()
@@ -57,6 +64,7 @@ AppPopup {
                 text: dialog.page === "diff" ? qsTr("What changed")
                     : dialog.page === "whole" ? qsTr("Restore the whole library")
                     : dialog.page === "destinations" ? qsTr("Where else they are kept")
+                    : dialog.page === "forget" ? qsTr("Forget snapshots")
                     : qsTr("Snapshots")
                 font.pixelSize: 16
                 font.bold: true
@@ -88,6 +96,8 @@ AppPopup {
                 : snapshotDesk.doing === "whole" ? qsTr("Restoring the library…")
                 : snapshotDesk.doing === "add" ? qsTr("Making the destination's repository…")
                 : snapshotDesk.doing === "test" ? qsTr("Reaching the destination…")
+                : snapshotDesk.doing === "plan" ? qsTr("Looking for them at each place…")
+                : snapshotDesk.doing === "forgetting" ? qsTr("Forgetting them at each place…")
                 : qsTr("Listing the snapshots…")
         }
         Label {
@@ -124,6 +134,7 @@ AppPopup {
             words: snapshotWords
             onCompared: (snapshot) => dialog.compare(snapshot, "")
             onWhole: (snapshot) => dialog.restoreWhole(snapshot)
+            onForgetAsked: (ids) => dialog.forgetChosen(ids)
         }
         SnapshotDiff {
             Layout.fillWidth: true
@@ -142,6 +153,16 @@ AppPopup {
             Layout.fillWidth: true
             visible: dialog.page === "destinations"
             words: snapshotWords
+        }
+        SnapshotForgetPage {
+            Layout.fillWidth: true
+            visible: dialog.page === "forget"
+            words: snapshotWords
+            onCancelled: dialog.back()
+            onConfirmed: {
+                snapshotDesk.forgetPlanned()
+                dialog.page = "list"
+            }
         }
 
         actions: [

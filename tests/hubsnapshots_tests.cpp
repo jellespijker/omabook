@@ -21,6 +21,8 @@
 #include "hubsnapshots.h"
 #include "library.h"
 #include "libraryhold.h"
+#include "oldsnapshots.h"
+#include "restic.h"
 #include "snapshothealth.h"
 #include "snapshots.h"
 
@@ -155,6 +157,26 @@ private slots:
                     return QJsonObject{};
                 }));
         }
+    }
+
+    void theNightlyJobThinsTheLibrariesNoLongerOnTheHubToo() {
+        const Hub hub;
+        QVERIFY(hub.library(u"home"_s));
+        Snapshots made = hub.snapshots();
+        QVERIFY(made.setUp(hub.dir.filePath(u"repository"_s)));
+        const Snapshots snapshots = hub.snapshots();
+        // A library removed from the hub long ago: three snapshots of one day.
+        const QString goneTag = u"library:gone"_s;
+        QVERIFY(OldSnapshots::take(snapshots.place().repository, hub.dir.filePath(u"gone"_s), goneTag, 3, 100));
+        HubKeeper keeper(hub.libraries);
+        QVERIFY(keeper.open());
+        const auto ran = HubSnapshots::nightly(snapshots)(keeper);
+        QVERIFY2(ran, qPrintable(Fixtures::whyNot(ran)));
+        // Thinned as any other: the newest of that day stays, never all forgotten (ADR 0025).
+        const auto gone = Restic::snapshots(snapshots.place().repository, {u"omabook"_s, goneTag});
+        QVERIFY2(gone, qPrintable(Fixtures::whyNot(gone)));
+        QCOMPARE(gone->size(), 1);
+        QCOMPARE(gone->first().time.time(), QTime(12, 0));
     }
 
     void theHubsWarningsAreKeptAndAsked() {

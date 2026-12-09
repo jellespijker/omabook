@@ -12,6 +12,7 @@
 
 #include "log.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetting.h"
 
 using namespace Qt::StringLiterals;
 using SnapshotWarnings::Medium;
@@ -285,7 +286,14 @@ QJsonObject SnapshotHealth::json(const QList<SnapshotWarnings::Warning> &warning
     QJsonArray said;
     for (const auto &warning : warnings)
         said << SnapshotWarnings::json(warning);
-    return {{u"set_up"_s, chosen()}, {u"fine"_s, warnings.isEmpty()}, {u"repositories"_s, repositories}, {u"warnings"_s, said}};
+    // And what is forgotten but still kept at a place not reached yet (#435), so a forget never looks done when it isn't.
+    const QJsonArray unfinished =
+        chosen() ? SnapshotForgetting::toJson(SnapshotForgetting(m_snapshots.place(), {}).unfinished()) : QJsonArray();
+    return {{u"set_up"_s, chosen()},
+            {u"fine"_s, warnings.isEmpty()},
+            {u"repositories"_s, repositories},
+            {u"warnings"_s, said},
+            {u"unfinished_forgets"_s, unfinished}};
 }
 
 QString SnapshotHealth::readDataOf(Medium medium, const QDateTime &now) {

@@ -209,6 +209,21 @@ std::expected<void, Failure> Restic::forget(const ResticRepository &repository, 
     return run(repository, QStringList{u"forget"_s, u"--prune"_s} + ids).transform([](const Ran &) {});
 }
 
+std::optional<qint64> Restic::freedByForgetting(const ResticRepository &repository, const QStringList &ids) {
+    if (ids.isEmpty())
+        return 0;
+    const auto ran = run(repository, QStringList{u"forget"_s, u"--dry-run"_s, u"--prune"_s, u"--json"_s} + ids);
+    if (!ran)
+        return std::nullopt;
+    // A line of JSON per message; the prune's summary says what it would remove.
+    for (const QByteArray &line : ran->output.split('\n')) {
+        const QJsonObject message = QJsonDocument::fromJson(line).object();
+        if (message.value("message_type"_L1).toString() == "summary"_L1 && message.contains("bytes"_L1))
+            return message.value("bytes"_L1).toObject().value("remove_total"_L1).toInteger();
+    }
+    return std::nullopt;
+}
+
 std::expected<void, Failure> Restic::restore(const ResticRepository &repository, const QString &id, const QString &target,
                                              const QStringList &including) {
     QStringList arguments{u"restore"_s, id, u"--target"_s, target};

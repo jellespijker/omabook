@@ -100,6 +100,11 @@ inline constexpr auto hub = std::to_array<Wording>({
         "lines in authorized_keys that run hub observe, and add them again.")},
     {Failure::Code::HubWorkNoCopy, tr("The hub couldn't make or open its copy of the library %1 to work on: %2")},
     {Failure::Code::HubNoObservers, tr("Omabook on the hub at %1 has no observers: update Omabook on the hub.")},
+    {Failure::Code::HubNoSuchStore, tr("The hub keeps no snapshots called %1.")},
+    {Failure::Code::HubStoreUnremoved, tr("The hub couldn't remove all of the snapshots it keeps as %1.")},
+    {Failure::Code::HubNoStores, tr("Omabook on the hub at %1 can't list the snapshots it keeps: update Omabook on the hub.")},
+    {Failure::Code::HubNoneLinked, tr("This computer is linked to no hub. Link it: omabook hub add <host>")},
+    {Failure::Code::HubWhichOne, tr("This computer is linked to more than one hub: name one.")},
     {Failure::Code::HubAiField, tr("The hub doesn't take %1 as it was given in a change to its AI, so nothing was changed.")},
     {Failure::Code::HubAiAddress,
      tr("The hub takes an AI server's address only as an http or https address with a host, with no user name, password or query, "

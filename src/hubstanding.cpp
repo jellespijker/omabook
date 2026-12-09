@@ -53,6 +53,9 @@ QVariantMap HubStanding::of(const HubDesk::Hubs &hubs, const QString &host) {
                       {u"libraries"_s, status->value("libraries"_L1).toArray().toVariantList()}};
     if (const auto computers = hubs.ask(host, {{"request", "computers"}}); computers)
         shown.insert(u"computers"_s, computers->value("computers"_L1).toArray().toVariantList());
+    // The snapshots it keeps for the person's computers (#439), which a hub of before it doesn't list.
+    if (const auto stores = hubs.ask(host, {{"request", "stores"}}); stores)
+        shown.insert(u"stores"_s, stores->value("stores"_L1).toArray().toVariantList());
     // Its background work (#192), which a hub of before it doesn't do.
     if (const auto asked = hubs.ask(host, {{"request", "work"}}); asked)
         shown.insert(u"work"_s, work(*asked));

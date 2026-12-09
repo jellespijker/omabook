@@ -14,11 +14,9 @@
 #include "formatprovider.h"
 #include "formats.h"
 #include "pluginclaims.h"
-#include "referenceworks.h"
 #include "scriptplugin.h"
 #include "scriptplugins.h"
 #include "scriptreading.h"
-#include "scriptreferencework.h"
 #include "spaces.h"
 
 QJsonObject ScriptPlugins::told(const Book &book) const { return ScriptBook::of(m_services.library ? m_services.library() : nullptr, book); }
@@ -123,28 +121,18 @@ void ScriptPlugins::setSelection(const QJsonObject &selection) {
 // Formats holds what the running plugins register, no more and no less: a
 // plugin loaded again brings its formats anew, one that is gone takes them.
 // What one installed here that isn't running says it reads is known as
-// that, so a book in it says to switch it on. The same goes for the
-// reference works the plugins are (#442): one switched off is asked nothing.
+// that, so a book in it says to switch it on.
 void ScriptPlugins::syncFormats() {
     if (!m_providesFormats)
         return;
     QStringList wanted;
-    QStringList works;
     for (const auto &entry : m_plugins) {
         for (const ScriptPlugin::Format &format : entry.second->formats()) {
             const FormatProvider provider = entry.second->provider(format);
             Formats::addProvider(provider);
             wanted << provider.id;
         }
-        if (const auto work = ScriptReferenceWork::of(*entry.second)) {
-            ReferenceWorks::add(work);
-            works << work->declaration().id;
-        }
     }
-    for (const QString &id : std::as_const(m_workIds))
-        if (!works.contains(id))
-            ReferenceWorks::remove(id);
-    m_workIds = works;
     for (const QString &id : std::as_const(m_formatIds))
         if (!wanted.contains(id))
             Formats::removeProvider(id);

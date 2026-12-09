@@ -26,6 +26,8 @@
 #include "bookmeta.h"
 #include "fixtures.h"
 #include "library.h"
+#include "oldsnapshots.h"
+#include "restic.h"
 #include "snapshotcommands.h"
 #include "snapshots.h"
 
@@ -270,6 +272,25 @@ private slots:
         const auto after = snapshots.list(library);
         QVERIFY(after && after->size() == 1);
         QCOMPARE(after->first().id, before->last().id);
+    }
+
+    void theNightlyThinsTheLibrariesNoLongerHereToo() {
+        const Computer computer;
+        QVERIFY(!computer.setUp().isEmpty());
+        // A library removed from this computer long ago: three snapshots of one day.
+        const QString goneTag = "library:gone";
+        QVERIFY(OldSnapshots::take(computer.snapshots().place().repository, computer.dir.filePath("gone"), goneTag, 3, 100));
+        Library library(computer.library);
+        QVERIFY(library.open());
+        QVERIFY(entry(library, "Here") > 0);
+        const Snapshots snapshots = computer.snapshots();
+        const auto nightly = snapshots.nightly(library, QDateTime::currentDateTime());
+        QVERIFY2(nightly && *nightly, qPrintable(Fixtures::whyNot(nightly)));
+        // Thinned as any other: the newest of that day stays, never all forgotten (ADR 0025).
+        const auto gone = Restic::snapshots(snapshots.place().repository, {"omabook", goneTag});
+        QVERIFY2(gone, qPrintable(Fixtures::whyNot(gone)));
+        QCOMPARE(gone->size(), 1);
+        QCOMPARE(gone->first().time.time(), QTime(12, 0));
     }
 
     void theRiskyCommandsAreKnown() {

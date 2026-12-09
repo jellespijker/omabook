@@ -46,13 +46,11 @@ struct Plan {
         std::optional<GraphPlace> upTo; // where the reader is: nothing past it is sent
         qsizetype characters = 0;       // of the book's text that would be sent
         int requests = 0;
-        int lookups = 0; // requests to the reference works of plugins (#442), not to the model
         QString skipped; // why this book is left out, when it is
     };
     QList<Item> items;
     int books = 0; // the ones that would be worked on
     int requests = 0;
-    int lookups = 0;
     qsizetype characters = 0;
 
     // Tokens, roughly, as GraphBatch::Plan counts them.

@@ -27,7 +27,7 @@ bool History::Item::isId(const QString &id) {
     return form.match(id).hasMatch();
 }
 
-QString History::Item::url() const { return link.isEmpty() ? u"https://www.wikidata.org/wiki/"_s + id : link; }
+QString History::Item::url() const { return u"https://www.wikidata.org/wiki/"_s + id; }
 
 QJsonObject History::Item::toJson() const {
     return {{"id", id},
@@ -43,8 +43,7 @@ std::optional<History::Item> History::Item::parse(const QJsonObject &object) {
               .label = words(object.value("label"_L1), mostName),
               .description = words(object.value("description"_L1), mostDescription),
               .julian = object.value("calendar"_L1).toString() == "julian"_L1,
-              .time = {},
-              .link = {}};
+              .time = {}};
     if (!isId(item.id) || !time || !time->on.any() || !time->on.gregorian() || !time->also.isEmpty())
         return std::nullopt;
     item.time = *time;

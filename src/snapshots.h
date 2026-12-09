@@ -97,6 +97,7 @@ public:
     // or a hub keeper's lock (HubSnapshots). Its folder goes with keep().
     struct Staged {
         QString root, tag, folder;
+        QString device;           // the library's device id, its identity on the person's hubs (Spaces)
         QStringList paths;        // what restic keeps
         QStringList leftOut;      // whole paths left out of those
         QStringList leftOutNames; // files left out wherever they are
@@ -123,17 +124,28 @@ public:
     [[nodiscard]] std::expected<qsizetype, Failure> thin(const Library &library, const QDateTime &now) const;
     // The same of the library of that tag (libraryTag).
     [[nodiscard]] std::expected<qsizetype, Failure> thin(const QString &tag, const QDateTime &now) const;
+    // The same of every library the repository holds snapshots of, those no
+    // longer here too, so theirs don't grow without end (#430): never all of
+    // a library's, as removing one forgets none of them (ADR 0025).
+    [[nodiscard]] std::expected<qsizetype, Failure> thinAll(const QDateTime &now) const;
     [[nodiscard]] const SnapshotPlace &place() const noexcept { return m_place; }
 
     // The tags of a snapshot: "omabook", "library:<key>", "nightly" or
-    // "moment", "reason:<why>" and "state:<what it held>".
+    // "moment", "reason:<why>", "state:<what it held>" and, since #436,
+    // "device:<the library's device id>", which the person's hubs know it by
+    // (LibraryUse) after its folder is gone.
     [[nodiscard]] static QString reasonName(SnapshotReason reason);
     [[nodiscard]] static QString libraryTag(const Library &library);
+    // The same of the library in the folder `root`, opened or not.
+    [[nodiscard]] static QString libraryTagOf(const QString &root);
     // A new password, as a recovery key: 160 random bits as 32 letters and digits in groups of four.
     [[nodiscard]] static QString newRecoveryKey();
 
 private:
     [[nodiscard]] std::expected<QList<Restic::Snapshot>, Failure> listOf(const QString &tag) const;
+    // Forgets of what is `listed` what is kept no longer at `now`, library by library.
+    [[nodiscard]] std::expected<qsizetype, Failure> thinOf(const std::expected<QList<Restic::Snapshot>, Failure> &listed,
+                                                           const QDateTime &now) const;
     // Makes a new repository at `made`, or opens the one there with the password kept here.
     [[nodiscard]] std::expected<QString, Failure> makeThere(ResticRepository made);
     // Opens what is kept at `made` with `key`, and keeps both as this place's.

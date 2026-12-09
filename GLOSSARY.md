@@ -194,14 +194,6 @@ _Avoid_: Divergence point, fork point, branch point
 A branch the AI recognised while building a book's graph, waiting for the reader to take it or not; until taken it is no timeline, and its events stay in their book's own order (`Chronology::Standing`).
 _Avoid_: Suggestion, guess, pending timeline
 
-**Reference work**:
-A work about books rather than a book, which Omabook looks the graph's things up in: Wikidata for real history, a fan wiki such as Coppermind for the books it covers. It is asked only about things met in those books, and it ranks below what a book says and what the person put in by hand.
-_Avoid_: Source, provider, wiki (alone), external data
-
-**Looked-up fact**:
-What a **reference work** says of a thing the books already named, such as another name it goes by, its sameness with another thing, or when or in what order an event happened. It is kept with the place in a book its citation points to, and told only to a reader who has got there; no copied text, only the claim and a link to the page.
-_Avoid_: Wiki fact, enrichment, external fact
-
 **Style profile**:
 How a book is written, and an author over their books: what is measured from its words here (*the measured layer*) and what a model says of each chapter in set words (*the described layer*), kept as facts of the book's node in the graph, each revealed where its stretch ends, so it is never told past the reader's place (`StyleProfile`, ADR 0016).
 _Avoid_: Style skill (a plugin's, made from a profile), analysis, fingerprint, summary
@@ -299,6 +291,18 @@ _Avoid_: Backup (for a single copy), sync, mirror, replica
 A snapshot taken just before something that changes much at once (a sync, an import, a tidy, a restore, an upgrade, a bulk change by an agent) or when the person asks, kept a short while and then thinned like the others.
 _Avoid_: Checkpoint, restore point, undo
 
+**Thinning**:
+Letting older snapshots go by the one fixed rule of what is kept, the same on every computer, hub and destination: every one of 14 days, then one a day, a week, a month, and one of every year for good. Nobody chooses which.
+_Avoid_: Prune (restic's word for giving the room back), cleanup, rotation, expiry
+
+**Forgetting a snapshot**:
+Letting snapshots go that the person chose, one by one or all those of a library or a computer, after being shown what would go and saying so. Nothing brings a forgotten snapshot back.
+_Avoid_: Prune, delete a backup, thinning (for this)
+
+**Unfinished forget**:
+A forgotten snapshot still kept at a destination that couldn't be reached when it was forgotten. Kept over a restart, said in the snapshots' status, and forgotten there by the nightly run once it is reached.
+_Avoid_: Pending deletion, retry queue
+
 **Library diff**:
 What changed in a library between two snapshots, or a snapshot and now, told as the person sees the library: books added or removed, details before and after, notes, highlights and ink, graph facts, notebook pages. Not a list of changed files.
 _Avoid_: Changelog, file diff, delta
@@ -306,3 +310,7 @@ _Avoid_: Changelog, file diff, delta
 **Destination**:
 Where a hub keeps its snapshots: a second disk of the hub, another computer over SFTP, a storage service, or another of the person's hubs. Three copies on two kinds of medium with one away from home count as backed up.
 _Avoid_: Target, remote, repository (restic's word for what is kept there)
+
+**Store**:
+What a hub keeps for another of the person's computers or hubs that has it as a destination: that one's snapshots, which this hub keeps and can't read, named by whose they are and their name there. Only the owner removes one, whole; unlinking or forgetting its computer leaves it, as a lost computer's store is what its restore needs.
+_Avoid_: Backup (for this), bucket, share, repository (restic's word)
