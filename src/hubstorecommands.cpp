@@ -36,7 +36,7 @@ namespace {
         return std::unexpected(session.error().text());
     if (!(*session)->takes(request.value("request"_L1).toString()))
         return std::unexpected(Failure(Failure::Code::HubNoStores, {host}).text());
-    const QJsonObject answer = QJsonDocument::fromJson((*session)->ask(QJsonDocument(request).toJson(QJsonDocument::Compact))).object();
+    QJsonObject answer = QJsonDocument::fromJson((*session)->ask(QJsonDocument(request).toJson(QJsonDocument::Compact))).object();
     if (!answer.value("ok"_L1).toBool())
         return std::unexpected(answer.isEmpty() ? Failure(Failure::Code::HubSessionEnded, {host}).text()
                                                 : Failure::said(answer.value("error"_L1).toString()).text());

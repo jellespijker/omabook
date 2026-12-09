@@ -132,7 +132,7 @@ std::expected<HubStore::Kept, Failure> HubStore::remove(const QString &computer,
     // Named as the stores are listed, never a path.
     if (!HubComputers::isName(computer) || !isRepository(name) || !QFileInfo(root).isDir() || QFileInfo(root).isSymLink())
         return std::unexpected(Failure(Failure::Code::HubNoSuchStore, {named}));
-    const Kept gone = measured(root, computer, name);
+    Kept gone = measured(root, computer, name);
     if (!QDir(root).removeRecursively())
         return std::unexpected(Failure(Failure::Code::HubStoreUnremoved, {named}));
     std::ignore = QDir(m_folder).rmdir(computer); // its last store gone; another stays
