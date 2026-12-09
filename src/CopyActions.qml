@@ -14,6 +14,8 @@ Item {
     // A paper copy of a book changed, or with no copy named one added.
     function edit(book, copy) { if (book > 0) editor.need().show(book, copy) }
     function scan() { backend.scans.pickPhotos() }
+    // Photos of shelves, read for the titles on the spines (#385).
+    function scanSpines() { backend.scans.pickPhotos(true) }
     function showReview() { review.need().show() }
     // The copy, as CopyDesk.of lists it, in the photo it was seen in.
     function showWhere(copy) { if (copy) where.need().show(copy) }
@@ -24,6 +26,7 @@ Item {
         onActivated: actions.edit(win.selectedBookId(), null)
     }
     Key { command: "library.scan"; when: library.visible; onActivated: actions.scan() }
+    Key { command: "library.scan_spines"; when: library.visible; onActivated: actions.scanSpines() }
     Key { command: "library.scan_review"; when: library.visible; onActivated: actions.showReview() }
     LazyDialog { id: editor; CopyDialog {} }
     LazyDialog { id: review; ScanReviewDialog {} }

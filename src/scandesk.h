@@ -12,6 +12,7 @@
 #include "filepicker.h"
 
 class Library;
+class Settings;
 
 // Scans in the window (#400): photos dropped on it, or picked in a file
 // dialog, start one; its findings that wait are listed beside their piece of
@@ -31,19 +32,24 @@ class ScanDesk : public QObject {
 
 public:
     using LibraryOf = std::function<Library *()>;
-    ScanDesk(LibraryOf library, FilePicker *picker, QObject *parent = nullptr);
+    // `settings` say which model may read spines (#385): only their file is read, beside the window.
+    ScanDesk(LibraryOf library, FilePicker *picker, const Settings *settings, QObject *parent = nullptr);
     ~ScanDesk() override;
 
     [[nodiscard]] bool busy() const noexcept { return m_working > 0; }
     [[nodiscard]] int revision() const noexcept { return m_revision; }
 
-    // Asks for photos in a file dialog; those picked are scanned.
-    Q_INVOKABLE void pickPhotos();
+    // Asks for photos in a file dialog; those picked are scanned, for their
+    // barcodes, or with `spines` for the titles on their spines (#385).
+    Q_INVOKABLE void pickPhotos(bool spines = false);
     // Of what was dropped on the window, the pictures are scanned, as one
     // scan; the rest is answered, for what else takes what is dropped.
     Q_INVOKABLE QList<QUrl> takePhotos(const QList<QUrl> &urls);
-    // Scans these pictures: every one is let in (ScanPhoto) before the library is touched.
-    Q_INVOKABLE void scan(const QList<QUrl> &urls);
+    // Scans these pictures: every one is let in (ScanPhoto) before the
+    // library is touched. With `spines`, a model that sees pictures reads
+    // their spines (SpineReader), the one chosen for seeing pictures, which
+    // refuses with why where none may.
+    Q_INVOKABLE void scan(const QList<QUrl> &urls, bool spines = false);
 
     // Every finding that waits, of every scan, the first seen first: its
     // "id", its "scan", what was "read" and "why" it waits, in the window's
@@ -88,7 +94,10 @@ private:
 
     LibraryOf m_library;
     FilePicker *m_picker;
+    const Settings *m_settings;
     QList<QFuture<void>> m_work;
     int m_working = 0;
+    // Whether the photos being picked are to be read for their spines.
+    bool m_spines = false;
     int m_revision = 0;
 };

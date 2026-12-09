@@ -81,6 +81,12 @@ AppPopup {
                 text: qsTr("Scan Photos…")
                 onClicked: backend.scans.pickPhotos()
             },
+            AppButton {
+                objectName: "scanReviewSpines"
+                runs: "library.scan_spines"
+                text: qsTr("Scan Spines…")
+                onClicked: backend.scans.pickPhotos(true)
+            },
             AppButton { objectName: "scanReviewClose"; text: qsTr("Close"); primary: true; onClicked: dialog.close() }
         ]
     }

@@ -3802,5 +3802,14 @@
   "Knowledge graph of several books: build 4 at once": "Kennisgraaf van meerdere boeken: 4 tegelijk opbouwen",
   "Knowledge graph of several books: build 6 at once": "Kennisgraaf van meerdere boeken: 6 tegelijk opbouwen",
   "Knowledge graph of several books: build 8 at once": "Kennisgraaf van meerdere boeken: 8 tegelijk opbouwen",
-  "Knowledge graph of several books: build one at a time": "Kennisgraaf van meerdere boeken: één tegelijk opbouwen"
+  "Knowledge graph of several books: build one at a time": "Kennisgraaf van meerdere boeken: één tegelijk opbouwen",
+  "No title could be read on this spine. Type its title, or dismiss it.": "Op deze rug was geen titel te lezen. Typ de titel, of wijs hem af.",
+  "Only part of the title could be read. Type the whole title, or dismiss it.": "Maar een deel van de titel was te lezen. Typ de hele titel, of wijs hem af.",
+  "“%1…”": "“%1…”",
+  "Spine: %1": "Rug: %1",
+  "Spine: %1 by %2": "Rug: %1 van %2",
+  "Spine: nothing could be read": "Rug: niets was te lezen",
+  "No spine was seen in the photos.": "Op de foto's was geen boekrug te zien.",
+  "Scan Spines…": "Ruggen scannen…",
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Foto's van een plank scannen: elk boek waarvan de titel op de rug wordt gelezen krijgt een papieren exemplaar"
 }

@@ -58,6 +58,7 @@ inline constexpr auto builtIns = std::to_array<BuiltIn>({
     {"library.lookup", {"M"}, tr("Look the selected book's details up")},
     {"library.copy_add", {"Shift+K"}, tr("Add a paper copy of the selected book")},
     {"library.scan", {"Shift+V"}, tr("Scan photos of books: each book whose barcode is read gets a paper copy")},
+    {"library.scan_spines", {"Shift+J"}, tr("Scan photos of a shelf: each book whose title is read on its spine gets a paper copy")},
     {"library.scan_review", {"Z"}, tr("Review what scans of photos could not add by themselves")},
     {"library.transcribe", {"Shift+E"}, tr("Write out the selected recording through speech to text, or stop writing it out")},
     {"library.style_describe",

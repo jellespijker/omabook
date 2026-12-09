@@ -1,4 +1,4 @@
-// Scans in the window (#400): photos dropped on it, or picked in a file
+// Scans in the window (#400, and of spines #385): photos dropped on it, or picked in a file
 // dialog, start a scan; the review list shows each finding that waits beside
 // its piece of the photo, where it is corrected or dismissed, by the pointer
 // and by the keyboard, and named for a screen reader; and "show me where" on
@@ -71,6 +71,35 @@ const QRect blueAt(500, 100, 120, 160);
         findings << (finding ? finding->id : 0);
     }
     return findings;
+}
+
+// A scan of the photo with two spines that wait (#385): one of which nothing
+// could be read, over the red block, and one read only in part, over the blue.
+[[nodiscard]] bool spinesScanned(Desk &desk) {
+    const Library &library = *desk.backend->library();
+    auto photo = ScanPhoto::admit(photoFile(desk));
+    if (!photo)
+        return false;
+    const std::array photos{std::move(*photo)};
+    const auto scan = Scans::start(library, photos);
+    if (!scan)
+        return false;
+    for (const auto &[area, read, why] :
+         {std::tuple{redAt, Scans::SpineRead{.title = {}, .author = {}, .partly = false, .catalog = false}, Finding::Why::Unread},
+          std::tuple{blueAt,
+                     Scans::SpineRead{.title = u"The Left Hand of"_s, .author = u"Ursula K. Le Guin"_s, .partly = true, .catalog = false},
+                     Finding::Why::Partly}})
+        if (!Scans::record(library, {.id = 0,
+                                     .scan = scan->id,
+                                     .photo = scan->photos.first().id,
+                                     .area = areaOf(area),
+                                     .read = read,
+                                     .state = Finding::State::Waiting,
+                                     .copy = 0,
+                                     .why = why,
+                                     .same = 0}))
+            return false;
+    return true;
 }
 
 [[nodiscard]] qint64 entry(Desk &desk, const QString &title) {
@@ -323,6 +352,34 @@ private slots:
     // The review list with long words, and the photo with a copy lit, and the
     // details with "Show Me Where", at every size, in German and right to
     // left: nothing cut off, nothing over anything else.
+    // A spine that waits is listed with what was read off it and why it
+    // waits, in the window's words (#385). Photos picked to be read for their
+    // spines go to a model only where one may see them: with the AI off here,
+    // the scan is refused with why, and nothing is written.
+    void aSpineWaitsInItsOwnWordsAndIsReadOnlyWhereAModelMay() {
+        Desk desk("en", QByteArray(), false);
+        QVERIFY(spinesScanned(desk));
+        desk.backend->reload();
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        desk.quicken();
+        QVERIFY(reviewByKey(desk));
+        QCOMPARE(textIn(desk, u"scanFinding-0"_s, u"findingRead"_s), u"Spine: nothing could be read"_s);
+        QCOMPARE(textIn(desk, u"scanFinding-0"_s, u"findingWhy"_s),
+                 u"No title could be read on this spine. Type its title, or dismiss it."_s);
+        QCOMPARE(textIn(desk, u"scanFinding-1"_s, u"findingRead"_s), u"Spine: “The Left Hand of…” by Ursula K. Le Guin"_s);
+        QCOMPARE(textIn(desk, u"scanFinding-1"_s, u"findingWhy"_s),
+                 u"Only part of the title could be read. Type the whole title, or dismiss it."_s);
+        QVERIFY(reddish(shownAt(desk, inside(desk, u"scanFinding-0"_s, u"findingPiece"_s))));
+
+        desk.settings->setAiProvider(u"off"_s);
+        const qsizetype before = Scans::all(*desk.backend->library()).size();
+        desk.backend->scans()->scan({QUrl::fromLocalFile(photoFile(desk))}, true);
+        QTRY_VERIFY(!desk.backend->scans()->busy());
+        QTRY_COMPARE(desk.backend->message(), u"AI is turned off in the settings."_s);
+        QCOMPARE(Scans::all(*desk.backend->library()).size(), before);
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     void atEverySizeInGermanAndRightToLeft() {
         QStringList found;
         for (const QByteArray &language : {QByteArray("de"), QByteArray("ar")}) {

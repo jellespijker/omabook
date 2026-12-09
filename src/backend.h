@@ -424,7 +424,7 @@ private:
     // A book's paper copies, in its details and on its cover (#395).
     CopyDesk m_copies{[this] { return m_library.get(); }};
     // Scans of photos of books, their review list and where a copy was seen (#400).
-    ScanDesk m_scans{[this] { return m_library.get(); }, m_picker};
+    ScanDesk m_scans{[this] { return m_library.get(); }, m_picker, m_settings};
     // Files the person picks for a plugin, and the clipboard (#131).
     PluginDesk m_pluginDesk{m_picker};
     std::unique_ptr<ScriptPlugins> m_scripts;

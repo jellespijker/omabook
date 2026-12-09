@@ -3943,5 +3943,14 @@
   "Knowledge graph of several books: build 4 at once": "Graphe de connaissances de plusieurs livres : en construire 4 à la fois",
   "Knowledge graph of several books: build 6 at once": "Graphe de connaissances de plusieurs livres : en construire 6 à la fois",
   "Knowledge graph of several books: build 8 at once": "Graphe de connaissances de plusieurs livres : en construire 8 à la fois",
-  "Knowledge graph of several books: build one at a time": "Graphe de connaissances de plusieurs livres : construire un livre à la fois"
+  "Knowledge graph of several books: build one at a time": "Graphe de connaissances de plusieurs livres : construire un livre à la fois",
+  "No title could be read on this spine. Type its title, or dismiss it.": "Aucun titre n'a pu être lu sur ce dos. Saisissez son titre, ou écartez-le.",
+  "Only part of the title could be read. Type the whole title, or dismiss it.": "Seule une partie du titre a pu être lue. Saisissez le titre entier, ou écartez-le.",
+  "“%1…”": "« %1… »",
+  "Spine: %1": "Dos : %1",
+  "Spine: %1 by %2": "Dos : %1 de %2",
+  "Spine: nothing could be read": "Dos : rien n'a pu être lu",
+  "No spine was seen in the photos.": "Aucun dos de livre n'a été vu sur les photos.",
+  "Scan Spines…": "Scanner des dos…",
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Scanner des photos d'une étagère : chaque livre dont le titre est lu sur le dos reçoit un exemplaire papier"
 }

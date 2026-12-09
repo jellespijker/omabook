@@ -13,6 +13,7 @@
 #include <variant>
 #include <vector>
 
+#include "airegistry.h"
 #include "barcodereader.h"
 #include "graph.h"
 #include "isbnlookup.h"
@@ -21,6 +22,8 @@
 #include "scanpipeline.h"
 #include "scans.h"
 #include "scansettling.h"
+#include "settings.h"
+#include "spinereader.h"
 #include "spots.h"
 
 using namespace Qt::StringLiterals;
@@ -29,10 +32,22 @@ namespace {
 
 using Scans::Finding;
 
+// What was read off a spine, in the window's words (#385).
+[[nodiscard]] QString spineText(const Scans::SpineRead &spine) {
+    if (spine.title.isEmpty())
+        return ScanDesk::tr("Spine: nothing could be read");
+    // "Spine: “The Left Hand of…”", read only in part.
+    const QString title = spine.partly ? ScanDesk::tr("“%1…”").arg(spine.title) : ScanDesk::tr("“%1”").arg(spine.title);
+    // "Spine: “Dune” by Frank Herbert"
+    return spine.author.isEmpty() ? ScanDesk::tr("Spine: %1").arg(title) : ScanDesk::tr("Spine: %1 by %2").arg(title, spine.author);
+}
+
 // What was read at a place, in the window's words: a closed set, one kind for each kind of reader.
 [[nodiscard]] QString readText(const Scans::Read &read) {
+    if (const auto *const spine = std::get_if<Scans::SpineRead>(&read))
+        return spineText(*spine);
     // "Barcode: ISBN 9780306406157"
-    return std::visit([](const Scans::BarcodeRead &barcode) { return ScanDesk::tr("Barcode: ISBN %1").arg(barcode.isbn); }, read);
+    return ScanDesk::tr("Barcode: ISBN %1").arg(Scans::isbnOf(read));
 }
 
 // Why a finding waits, in the window's words.
@@ -46,6 +61,10 @@ using Scans::Finding;
         return ScanDesk::tr("The catalogs know several books by that title. Type its ISBN.");
     case Finding::Why::Moved:
         return ScanDesk::tr("Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?");
+    case Finding::Why::Unread:
+        return ScanDesk::tr("No title could be read on this spine. Type its title, or dismiss it.");
+    case Finding::Why::Partly:
+        return ScanDesk::tr("Only part of the title could be read. Type the whole title, or dismiss it.");
     case Finding::Why::None:
         break;
     }
@@ -95,13 +114,13 @@ struct Ran {
 };
 
 // "3 paper copies added. 1 finding waits for you to say what it is."
-[[nodiscard]] QString summaryOf(const Scans::Scan &scan, const QStringList &problems) {
+[[nodiscard]] QString summaryOf(const Scans::Scan &scan, const QStringList &problems, bool spines) {
     const auto count = [&scan](Finding::State state) {
         return static_cast<int>(std::ranges::count(scan.findings, state, &Finding::state));
     };
     const int waiting = count(Finding::State::Waiting);
     if (scan.findings.isEmpty())
-        return ScanDesk::tr("No book's barcode was seen in the photos.");
+        return spines ? ScanDesk::tr("No spine was seen in the photos.") : ScanDesk::tr("No book's barcode was seen in the photos.");
     QStringList said{ScanDesk::tr("%n paper copies added.", "", count(Finding::State::Added))};
     // Copies a scan of their spot saw where they stand (#399).
     if (const int seen = count(Finding::State::Seen); seen > 0)
@@ -113,8 +132,15 @@ struct Ran {
     return said.join(u' ');
 }
 
-// Reads the photos in `files` into a scan of the library in `root`; on the thread that does the work.
-[[nodiscard]] Ran scannedIn(const QString &root, const QStringList &files) {
+// Reads the photos in `files` into a scan of the library in `root`, for their
+// spines, with the settings in `settingsFile`, or their barcodes; on the
+// thread that does the work.
+[[nodiscard]] Ran scannedIn(const QString &root, const QStringList &files, const QString &settingsFile, bool spines) {
+    // Where no model may see the photos, nothing is let in or written.
+    const Settings settings(settingsFile);
+    if (spines)
+        if (const auto route = AiRegistry::seeing(settings); !route)
+            return {.said = route.error().text()};
     std::vector<ScanPhoto> photos;
     for (const QString &file : files) {
         auto photo = ScanPhoto::admit(file);
@@ -126,13 +152,13 @@ struct Ran {
     QString error;
     if (!own.open(&error))
         return {.said = error};
-    const auto ran = ScanPipeline::run(own, photos, BarcodeReader::read);
+    const auto ran = ScanPipeline::run(own, photos, spines ? SpineReader::with(settings) : Scans::Reader(BarcodeReader::read));
     if (!ran)
         return {.said = ran.error().text()};
     // How each book that gained a copy is held, as the graph says it, as the command does.
     for (const Scans::Came &came : Scans::books(own, ran->scan))
         Graph(own).bookNode(came.book);
-    return {.scan = ran->scan.id, .said = summaryOf(ran->scan, ran->problems), .waits = ran->scan.open(), .wrote = true};
+    return {.scan = ran->scan.id, .said = summaryOf(ran->scan, ran->problems, spines), .waits = ran->scan.open(), .wrote = true};
 }
 
 // What was typed of a finding: an ISBN when it is one, else a title.
@@ -166,11 +192,11 @@ struct Ran {
 
 } // namespace
 
-ScanDesk::ScanDesk(LibraryOf library, FilePicker *picker, QObject *parent)
-    : QObject(parent), m_library(std::move(library)), m_picker(picker) {
+ScanDesk::ScanDesk(LibraryOf library, FilePicker *picker, const Settings *settings, QObject *parent)
+    : QObject(parent), m_library(std::move(library)), m_picker(picker), m_settings(settings) {
     connect(m_picker, &FilePicker::picked, this, [this](FilePicker::Purpose purpose, const QList<QUrl> &urls) {
         if (purpose == FilePicker::ScanPhotos)
-            scan(urls);
+            scan(urls, m_spines);
     });
 }
 
@@ -180,7 +206,10 @@ ScanDesk::~ScanDesk() {
         work.waitForFinished();
 }
 
-void ScanDesk::pickPhotos() { m_picker->pick(FilePicker::ScanPhotos); }
+void ScanDesk::pickPhotos(bool spines) {
+    m_spines = spines;
+    m_picker->pick(FilePicker::ScanPhotos);
+}
 
 QList<QUrl> ScanDesk::takePhotos(const QList<QUrl> &urls) {
     const QMimeDatabase types;
@@ -209,7 +238,7 @@ void ScanDesk::worked(bool written) {
     emit wrote();
 }
 
-void ScanDesk::scan(const QList<QUrl> &urls) {
+void ScanDesk::scan(const QList<QUrl> &urls, bool spines) {
     const Library *const library = m_library();
     if (library == nullptr || urls.isEmpty())
         return;
@@ -218,10 +247,11 @@ void ScanDesk::scan(const QList<QUrl> &urls) {
         files << url.toLocalFile();
     working();
     const QPointer<ScanDesk> self(this);
-    m_work << QtConcurrent::run([self, root = library->root(), files] {
+    const QString settingsFile = m_settings != nullptr ? m_settings->file() : QString();
+    m_work << QtConcurrent::run([self, root = library->root(), files, settingsFile, spines] {
         // Closing the window meanwhile leaves the app running until the scan is written.
         const QEventLoopLocker locker;
-        const Ran ran = scannedIn(root, files);
+        const Ran ran = scannedIn(root, files, settingsFile, spines);
         QMetaObject::invokeMethod(qApp, [self, ran] {
             if (!self)
                 return;
