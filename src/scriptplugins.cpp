@@ -20,6 +20,7 @@
 
 #include "airegistry.h"
 #include "formatprovider.h"
+#include "importeranswer.h"
 #include "pluginapproval.h"
 #include "scriptmetadatasource.h"
 #include "settings.h"
@@ -444,22 +445,21 @@ void ScriptPlugins::libraryChanged(const QList<Book> &books, const QString &libr
         // Importers first, so a hook on book.added sees what they made of it.
         for (const auto &entry : m_plugins) {
             for (const ScriptPlugin::Importer &importer : entry.second->importers()) {
-                entry.second->imported(importer.name, book, [this, id, plugin = entry.first](const QJsonValue &details, const QString &problem) {
+                entry.second->imported(importer.name, book, [this, id, plugin = entry.first](const QJsonValue &answer, const QString &problem) {
                     Library *library = m_services.library ? m_services.library() : nullptr;
-                    const auto book = library ? library->book(id) : std::nullopt;
-                    if (!problem.isEmpty()) {
-                        report(plugin, problem, false);
+                    const ScriptPlugin *running = this->plugin(plugin);
+                    ImporterAnswer::Outcome outcome;
+                    if (library && running)
+                        outcome = ImporterAnswer::apply(*library, id, *running, answer);
+                    if (!problem.isEmpty() || !outcome.problem.isEmpty()) {
+                        report(plugin, problem.isEmpty() ? outcome.problem : problem, false);
                         emit changed();
                     }
-                    if (!book || !details.isObject() || details.toObject().isEmpty())
-                        return;
-                    QJsonObject merged = book->meta.toJson();
-                    const QJsonObject given = details.toObject();
-                    for (auto it = given.begin(); it != given.end(); ++it)
-                        merged.insert(it.key(), it.value());
-                    const BookMeta meta = BookMeta::fromJson(merged);
-                    if (!meta.title.isEmpty() && library->setMeta(id, meta))
+                    if (outcome.details || outcome.file)
                         emit touchedLibrary();
+                    // The reader follows a book whose file changed under it.
+                    if (outcome.file)
+                        emit reloadBookRequested(id);
                 });
             }
         }

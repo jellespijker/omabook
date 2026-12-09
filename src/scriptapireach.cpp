@@ -7,6 +7,45 @@
 
 namespace ScriptApi {
 
+// What a plugin adds to what Omabook does: sources of book details, catalog
+// formats, importers (with what an importer may change, #429) and book formats.
+QList<Entry> registerEntries() {
+    return {
+        {"metadata.register", "metadata.register({name, fields, search(book)})", "",
+         "Adds a source of book details to every look-up. `fields` lists what it can bring (title, authors, series, "
+         "publisher, published, language, isbn, description, tags, cover). `search` answers a list of candidates, or a "
+         "promise of one: `{title, authors, series, series_index, publisher, published, language, isbn, description, "
+         "tags, cover_url}`, every field optional but the title."},
+        {"catalog.register", "catalog.register({format, description, make(books)})", "",
+         "Adds a format to `omabook catalog --format <format>`. `make` answers the file's text, or a promise of it."},
+        {"importer.register", "importer.register({name, added(book)})", "",
+         "Has a say in every book that comes in. `added` answers nothing, or the details to change "
+         "(`{tags: [...], series: \"...\"}`), or a promise of them; they are laid over the book's own. With the `books` "
+         "permission the answer may also give `file`, one under the plugin's `data/` folder of a format the book came with "
+         "(`{file: \"data/unlocked.epub\"}`): it is put in place of the book's file as any file coming in is, the one it had "
+         "goes to the trash, and the reader, if it has the book open, reads it anew. Only the book that came in, and only so."},
+        {"format.register", "format.register({name, extensions, claims(source), open(source), view})", "",
+         "Adds a book format, read everywhere a book is: the reader, search, the command line, the AI. `extensions` are "
+         "its files' (the first is what a folder or zip of it is packed as in a library). `open` answers the book: "
+         "`{title, authors, series, language, description, tags, ..., cover, chapters: [{title, html, file, level}]}`, "
+         "itself and not a promise; a chapter may give `markdown` or `text` in place of `html`; `cover` and `file` are names of files in "
+         "the book. `claims`, which "
+         "may be left out, says whether a folder or a plain archive is a book of this format. `source` is that one "
+         "book's files and nothing else, good only while the call runs: `source.name`, `source.isFolder`, "
+         "`source.entries()`, `source.contains(file)`, `source.text(file)`, `source.bytes(file)` (base64, or `null`), "
+         "`source.resolve(fromFile, relativePath)`. A book whose every file is in this format, and in no other plugin's, is this plugin's "
+         "own (`generated`), one synced from another computer included; a format Omabook reads itself (EPUB, PDF, ...) stays Omabook's. "
+         "With `view`, the id of one of the plugin's views (`ui.view`), a book in it is the plugin's own kind: opening it, by key, click "
+         "or touch, from search or the command line, shows that view with `args` `{book}` (as `library.list` lists it) in place of the "
+         "reader, and `open` may be left out, when the book is not read anywhere as text. plugin.json's `\"formats\": [{extension, name, "
+         "view}]` registers formats so before the script runs, known while the plugin is off too: a book in one then stays, and says which "
+         "plugin opens it. The words `open` gives a book (a notebook's recognised ink and transcripts) are what the shelf's search, "
+         "`library.search` and `omabook list` find it by too, read again whenever its file changes. plugin.json's `\"private\": "
+         "[extension, ...]` keeps a format's books out of every published or shared collection; only the person lets one go, in the "
+         "publish dialog or with `omabook spaces private`, and no plugin can ask to."},
+    };
+}
+
 QList<Entry> laterEntries() {
     return {
         {"reader.current", "reader.current()", "",
@@ -99,6 +138,8 @@ const QList<Permission> &permissions() {
         {"run", "Start programs on this computer: `omabook.run`."},
         {"microphone", "Record from the microphone, once the person said yes in the window: `omabook.audio.record`."},
         {"clipboard", "Read and write the clipboard, right after the person did something of the plugin's: `omabook.ui.clipboard`."},
+        {"books", "Put a new version of a book's file in place of the one that came in, from its importer's answer (`file`); the one it "
+                  "had goes to the trash."},
     };
     return permissions;
 }

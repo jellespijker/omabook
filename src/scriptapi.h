@@ -44,6 +44,8 @@ QList<Entry> deskEntries();
 QList<Entry> graphEntries();
 QList<Entry> spaceEntries();
 QList<Entry> laterEntries();
+// The registering calls, between the first few and the library's (scriptapireach.cpp).
+QList<Entry> registerEntries();
 // Asking the model and recognising ink and speech (scriptapiassist.cpp).
 QList<Entry> assistEntries();
 // What a plugin writes beside a book being read: the reader's selection,

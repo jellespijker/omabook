@@ -9,7 +9,7 @@
 namespace ScriptApi {
 
 const QList<Entry> &entries() {
-    static const QList<Entry> library{
+    static const QList<Entry> basics{
         {"plugin", "plugin", "", "This plugin: `{id, name, version, folder, dataFolder, permissions}`. `id` is the plugin's folder name: what "
                                 "`omabook plugin` commands call it, what `generated` holds on a book it made, and the key "
                                 "of its data in `backend.scripts.data`. `name` is what plugin.json calls it, for people.", true},
@@ -24,26 +24,8 @@ const QList<Entry> &entries() {
          "Has `omabook plugin run` (and `plugin check`) wait for this promise before it ends, and answers the promise. A "
          "command is done when what it ran has answered; work merely started (a timer, a request nobody returned) is "
          "not waited for unless it is handed to this. In the window it changes nothing."},
-
-        {"metadata.register", "metadata.register({name, fields, search(book)})", "",
-         "Adds a source of book details to every look-up. `fields` lists what it can bring (title, authors, series, "
-         "publisher, published, language, isbn, description, tags, cover). `search` answers a list of candidates, or a "
-         "promise of one: `{title, authors, series, series_index, publisher, published, language, isbn, description, "
-         "tags, cover_url}`, every field optional but the title."},
-        {"catalog.register", "catalog.register({format, description, make(books)})", "",
-         "Adds a format to `omabook catalog --format <format>`. `make` answers the file's text, or a promise of it."},
-        {"importer.register", "importer.register({name, added(book)})", "",
-         "Has a say in every book that comes in. `added` answers nothing, or the details to change "
-         "(`{tags: [...], series: \"...\"}`), or a promise of them; they are laid over the book's own."},
-        {"format.register", "format.register({name, extensions, claims(source), open(source), view})", "",
-         "Adds a book format, read everywhere a book is: the reader, search, the command line, the AI. `extensions` are "
-         "its files' (the first is what a folder or zip of it is packed as in a library). `open` answers the book: "
-         "`{title, authors, series, language, description, tags, ..., cover, chapters: [{title, html, file, level}]}`, "
-         "itself and not a promise; a chapter may give `markdown` or `text` in place of `html`; `cover` and `file` are names of files in the book. `claims`, which "
-         "may be left out, says whether a folder or a plain archive is a book of this format. `source` is that one "
-         "book's files and nothing else, good only while the call runs: `source.name`, `source.isFolder`, "
-         "`source.entries()`, `source.contains(file)`, `source.text(file)`, `source.bytes(file)` (base64, or `null`), "
-         "`source.resolve(fromFile, relativePath)`. A book whose every file is in this format, and in no other plugin's, is this plugin's own (`generated`), one synced from another computer included; a format Omabook reads itself (EPUB, PDF, ...) stays Omabook's. With `view`, the id of one of the plugin's views (`ui.view`), a book in it is the plugin's own kind: opening it, by key, click or touch, from search or the command line, shows that view with `args` `{book}` (as `library.list` lists it) in place of the reader, and `open` may be left out, when the book is not read anywhere as text. plugin.json's `\"formats\": [{extension, name, view}]` registers formats so before the script runs, known while the plugin is off too: a book in one then stays, and says which plugin opens it. The words `open` gives a book (a notebook's recognised ink and transcripts) are what the shelf's search, `library.search` and `omabook list` find it by too, read again whenever its file changes. plugin.json's `\"private\": [extension, ...]` keeps a format's books out of every published or shared collection; only the person lets one go, in the publish dialog or with `omabook spaces private`, and no plugin can ask to."},
+    };
+    static const QList<Entry> library{
         {"markdown.toHtml", "markdown.toHtml(text)", "", "Markdown as HTML, for a format whose chapters are partly Markdown."},
         {"commands.register", "commands.register({id, title, place, key, when, run(context)})", "",
          "Adds a command. `place` is `library`, `reader`, `global` or `view` (while the plugin's own view has the keyboard: `ui.view`); `key` is its default key, written like `Ctrl+R` "
@@ -99,7 +81,7 @@ const QList<Entry> &entries() {
          "Trashes a book this plugin made; any other throws, as does one with a paper copy lent out unless `lent` is true."},
     };
     // After the library's, what a plugin puts in the window, the graph's and what goes into spaces, then the rest.
-    static const QList<Entry> entries = library + uiEntries() + deskEntries() + graphEntries() + spaceEntries() + laterEntries() + assistEntries() + readingEntries();
+    static const QList<Entry> entries = basics + registerEntries() + library + uiEntries() + deskEntries() + graphEntries() + spaceEntries() + laterEntries() + assistEntries() + readingEntries();
     return entries;
 }
 

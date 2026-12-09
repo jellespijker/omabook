@@ -89,7 +89,7 @@ modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
   "graphbeside", "graphbuilder", "graphdescribe", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
-  "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins", "scriptseen",
+  "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins", "scriptseen", "importeranswer",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk", "scriptlaunchers",
   "spacetransport", "thinkingfilter", "tour", "whatsnew", "whatsnewfixes", "whatsnewplugins", "scriptpluginbooks", "scriptmanifest",
   "recognition", "recognizers", "whisperlocal", "voxtypelocal", "localspeech", "recognitionroute", "recognitionstore", "recognitionqueue",

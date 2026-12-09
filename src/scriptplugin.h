@@ -188,6 +188,9 @@ public:
     // Runs the script's top level. False, with `problem`, when it throws.
     bool load(QString *problem);
     const ScriptManifest &manifest() const noexcept { return m_manifest; }
+    // A path of the script's as a real one under its data/ folder, or empty
+    // when it leads anywhere else.
+    QString dataFile(const QString &path) const { return inside(path, true); }
     // How long a call may run before it is stopped; five seconds unless said.
     void setTimeLimit(std::chrono::milliseconds limit) { m_limit = limit; }
 

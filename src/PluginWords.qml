@@ -15,6 +15,7 @@ QtObject {
     readonly property var permissionNames: ({
         http: qsTr("the network"), files: qsTr("files in its own folder"), run: qsTr("programs on this computer"),
         microphone: qsTr("the microphone"), clipboard: qsTr("the clipboard, right after you use it"),
+        books: qsTr("the files of the books you add: it may put its own version in place of one as it comes in, the one you added going to the trash"),
         "interface": qsTr("its own interface, which can do all the window can, such as using the network and approving plugins"),
         program: qsTr("everything you can: it is a program of its own, not held to permissions")
     })
