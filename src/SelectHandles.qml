@@ -186,6 +186,8 @@ Item {
         property string which
         readonly property bool held: handles.moving === which
         readonly property bool pressed: tap.pressed
+        // The pen takes it by, not writes over it (PenGestures).
+        readonly property bool takesPen: true
         // The line at its end; while it is moved, where the finger takes it.
         readonly property var caret: handles.ends ? (which === "start" ? handles.ends.start : handles.ends.end) : null
         readonly property var line: held ? Qt.rect(handles.last.x + handles.offset.x, handles.last.y + handles.offset.y - handles.aimHeight / 2, 0, handles.aimHeight)

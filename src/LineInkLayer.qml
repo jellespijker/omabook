@@ -56,17 +56,13 @@ Item {
         color: reader.lineInk.penColor
         tool: reader.ink.surfaceTool
         selection.color: theme.accent
-        containmentMask: QtObject {
-            function contains(point: point): bool {
-                if (!layer.view) return true
-                const at = ink.mapToItem(layer.view, point.x, point.y)
-                if (at.x < 0 || at.y < 0 || at.x > layer.view.width || at.y > layer.view.height) return false
-                const shown = layer.within ? ink.mapToItem(layer.within, point.x, point.y) : null
-                if (shown && (shown.x < 0 || shown.y < 0 || shown.x > layer.within.width || shown.y > layer.within.height)) return false
-                if (!layer.covering || !layer.covering.visible) return true
-                const over = ink.mapToItem(layer.covering, point.x, point.y)
-                return !(over.x >= 0 && over.y >= 0 && over.x <= layer.covering.width && over.y <= layer.covering.height)
-            }
+        // Beside the column too, as far as the view goes (#360: asked in C++).
+        containmentMask: InkReach {
+            surface: ink
+            bounded: false
+            shownIn: layer.view
+            within: layer.within
+            covering: layer.covering
         }
         Component.onCompleted: if (layer.text) reader.lineInk.show(ink, layer.text)
         Component.onDestruction: reader.lineInk.forget(ink)

@@ -45,16 +45,6 @@ ListView {
     property Item covering: null
     // The margin notes (ReadingNotes), marked on the pages (#115).
     property Item notes: null
-    // Whether a point of a page's ink surface is one the pen writes on: on
-    // its page, in sight, and not under what lies over the pages.
-    function inkReaches(surface, point) {
-        if (point.x < 0 || point.y < 0 || point.x > surface.width || point.y > surface.height) return false
-        const at = surface.mapToItem(view, point.x, point.y)
-        if (at.x < 0 || at.y < 0 || at.x > width || at.y > height) return false
-        if (!covering || !covering.visible) return true
-        const over = surface.mapToItem(covering, point.x, point.y)
-        return !(over.x >= 0 && over.y >= 0 && over.x <= covering.width && over.y <= covering.height)
-    }
     // Between pages, across and down.
     readonly property real gap: 12
 
@@ -412,9 +402,9 @@ ListView {
                         color: reader.ink.penColor
                         tool: reader.ink.surfaceTool
                         selection.color: theme.accent
-                        containmentMask: QtObject {
-                            function contains(point: point): bool { return view.inkReaches(ink, point) }
-                        }
+                        // The pen writes on its page in sight, not under what
+                        // lies over the pages (#360: asked in C++).
+                        containmentMask: InkReach { surface: ink; shownIn: view; covering: view.covering }
                         Component.onCompleted: reader.ink.show(ink, sheet.page)
                         Component.onDestruction: reader.ink.forget(ink)
                         onInked: (batch) => reader.ink.take(ink, batch)

@@ -169,6 +169,7 @@ modules = [
   "hubstanding",
   "hubdeskai",
   "hubdesksetup",
+  "inkreach",
 ]
 
 [layers.app]

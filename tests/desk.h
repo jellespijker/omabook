@@ -197,7 +197,29 @@ struct Desk {
                             .arg(item->isEnabled())
                             .arg(item->parentItem() ? item->parentItem()->metaObject()->className() : "nothing");
         }
+        said << qmlMasks();
         return said.join('\n');
+    }
+    // Nothing warned of, and no mask Qt could fail to ask (#360).
+    [[nodiscard]] bool quiet() const { return warnings.isEmpty() && qmlMasks().isEmpty(); }
+    // The items whose containment mask is a QML function (#360): those are
+    // what Qt could not ask, and the surfaces' masks are InkReach now.
+    [[nodiscard]] QStringList qmlMasks() const {
+        QStringList found;
+        QList<QQuickItem *> items{window->contentItem()};
+        for (qsizetype at = 0; at < items.size(); ++at) {
+            QQuickItem *item = items.at(at);
+            items << item->childItems();
+            const QObject *mask = item->property("containmentMask").value<QObject *>();
+            if (mask == nullptr)
+                continue;
+            const QMetaObject *meta = mask->metaObject();
+            const int contains = meta->indexOfMethod("contains(QPointF)");
+            const QMetaObject *owner = contains < 0 ? nullptr : meta->method(contains).enclosingMetaObject();
+            if (owner != nullptr && QByteArray(owner->className()).contains("_QML"))
+                found << QString("a QML function masks %1 %2").arg(item->metaObject()->className(), item->objectName());
+        }
+        return found;
     }
 
     bool show() {

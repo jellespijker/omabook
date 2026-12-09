@@ -15,6 +15,7 @@
 
 #include "inkcodec.h"
 #include "inknodes.h"
+#include "inkreach.h"
 #include "shelfkit/core/threadclock.h"
 
 using Ink::can;
@@ -480,6 +481,7 @@ void registerInkTypes() {
     // Once, however many times it is asked.
     [[maybe_unused]] static const bool registered = [] {
         qmlRegisterType<InkSurface>("Omabook", 1, 0, "InkSurface");
+        qmlRegisterType<InkReach>("Omabook", 1, 0, "InkReach");
         qmlRegisterUncreatableType<InkSelection>("Omabook", 1, 0, "InkSelection", QString::fromLatin1("an ink surface's own"));
         return true;
     }();
