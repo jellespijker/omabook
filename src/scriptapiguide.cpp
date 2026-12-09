@@ -6,6 +6,54 @@
 
 namespace ScriptApi {
 
+QString referenceGuide() {
+    return QStringLiteral(R"guide(
+### A reference work
+
+A plugin can be a **reference work** (#442): a wiki about the books it
+covers, which Omabook looks the graph's things up in. It says so in
+plugin.json, and asks for no `http`: Omabook makes every request itself,
+to the host named, with only a thing's name in it, or an id the wiki's own
+answer held. The plugin only reads what came back.
+
+```json
+"reference": {"title": "Coppermind", "host": "coppermind.net",
+              "search": "/w/api.php?action=query&list=search&format=json&srsearch={name}",
+              "page": "/w/api.php?action=parse&format=json&prop=wikitext&page={id}",
+              "link": "/wiki/{id}",
+              "covers": {"authors": ["Brandon Sanderson"], "series": [], "worlds": ["Cosmere"]}}
+```
+
+```js
+// The ids of the pages that may go by the name, out of the search's answer.
+function searched(name, answer) { return JSON.parse(answer).query.search.map(function (hit) { return hit.title; }); }
+// A page: its title, the other names it goes by, and what it says, each
+// claim with its citation as the wiki writes it.
+function read(id, answer) {
+    return {title: id, aliases: ["Wit"], claims: [
+        {kind: "same", name: "Hoid", cite: {work: "The Way of Kings", chapter: "Chapter 3"}},
+        {kind: "name", name: "Cephandrius", cite: {work: "Words of Radiance", chapter: "Interlude I-3"}},
+        {kind: "date", when: {calendar: "gregorian", at: "1173"}, cite: {work: "Oathbringer", chapter: "Prologue"}},
+        {kind: "order", order: "before", name: "The Everstorm", cite: {work: "Oathbringer", chapter: "Chapter 12"}}]};
+}
+```
+
+Omabook keeps a claim at the end of the chapter it cites, in a book of the
+library, and tells it only to a reader who got there; one without a
+citation, citing a book the library lacks, or a chapter it can't surely
+find, is left out. Two things a page says are the same are joined by
+"same as", never merged. Only a page that goes by the thing's name exactly
+(its title or another name) counts; among several, the person is asked.
+What is answered out of bounds (more than 10 ids, 40 names or 100 claims)
+is refused.
+)guide");
+}
+
+QString sectionsGuide() {
+    return booksGuide() + filesGuide() + pdfGuide() + exportsGuide() + readerEventsGuide() + besideGuide() + marksGuide()
+           + referenceGuide();
+}
+
 QString booksGuide() {
     return QStringLiteral(R"guide(
 ### A plugin that makes books

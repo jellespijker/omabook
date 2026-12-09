@@ -205,8 +205,8 @@ QList<GraphReveal> Graph::timeline(qint64 id, qint64 bookId) const {
                           .outgoing = true});
     }
     for (const GraphFact &fact : facts(id))
-        // What was looked up of a real event is told by the chronology (#321), not as it is kept.
-        if (ofThis(fact.revealed.place.bookId) && !GraphFact::isStyle(fact.kind) && fact.kind != "history")
+        // What was looked up is told by the chronology and the relations it placed (#321, #442), not as it is kept.
+        if (ofThis(fact.revealed.place.bookId) && !GraphFact::isStyle(fact.kind) && !LookedUp::isKind(fact.kind))
             steps.append({.what = fact.kind,
                           .text = fact.value,
                           .revealed = fact.revealed,

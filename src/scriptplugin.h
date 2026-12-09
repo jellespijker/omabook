@@ -22,6 +22,7 @@
 
 #include "formatprovider.h"
 #include "formats.h"
+#include "referencework.h"
 #include "scriptwatchdog.h"
 
 class AiProvider;
@@ -81,6 +82,9 @@ struct ScriptManifest {
     // The formats it says it reads, known while it isn't running too (#125):
     // a book in one says which plugin opens it; with a view, it opens there.
     QList<PluginFormat> formats;
+    // The reference work it is, if it is one (#442, referencework.h): it then
+    // asks for no `http`, since every request it needs is core's.
+    std::optional<Reference::Declaration> reference;
 
     static ScriptManifest read(const QString &folder);
     // Why this script plugin can't load, as far as that is said without
@@ -116,6 +120,11 @@ public:
 
     // The plugin is going away, or the app is: whoever waits is let go.
     void close();
+    // Whether it still leads to the plugin.
+    [[nodiscard]] bool isOpen() {
+        const std::scoped_lock locker(m_mutex);
+        return m_plugin != nullptr;
+    }
     // Runs `work` on the plugin's thread and waits for it, `patience` at
     // most. False, with why, when it was never run or didn't finish in
     // time; `work` may then still be running, so everything it touches
@@ -217,6 +226,9 @@ public:
     static std::optional<BookDescription> described(const QJsonObject &book, QString *problem);
     // Stops answering for the script's formats from other threads.
     void closeGate() { m_gate->close(); }
+    // The way in from other threads, for what holds on to it (a reference work, scriptreferencework.h).
+    [[nodiscard]] std::shared_ptr<ScriptGate> gate() const { return m_gate; }
+    [[nodiscard]] std::chrono::milliseconds timeLimit() const noexcept { return m_limit; }
     // Reads the words of the books in the script's formats it reads (with
     // `open`) whose file changed since, or were never read, for the search
     // (BookWords, #136). What can't be read is said in its log.

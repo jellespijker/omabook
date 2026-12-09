@@ -1,34 +1,27 @@
 #include "wikidata.h"
 
-#include <QEventLoop>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QRegularExpression>
 #include <algorithm>
 #include <array>
-#include <memory>
 #include <optional>
 #include <ranges>
 
+#include "referencerequest.h"
 #include "searchfold.h"
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-// The most read of one answer, and waited for it.
-constexpr qint64 mostBytes = qint64{8} * 1024 * 1024;
-constexpr int patience = 15000;
 // The most asked for by name, and read of those.
 constexpr int mostSearched = 20;
 constexpr qsizetype mostRead = 10;
 // Wikidata's precisions: 9 a year, 10 a month, 11 a day.
 constexpr int yearPrecision = 9, monthPrecision = 10, dayPrecision = 11;
 
-[[nodiscard]] Failure unreachable(const QString &why) { return {Failure::Code::CatalogUnreachable, {u"Wikidata"_s, why}}; }
 // An answer that isn't what was asked for, or too long to be.
 [[nodiscard]] Failure strange() { return {Failure::Code::CatalogAnswerStrange, {u"Wikidata"_s}}; }
 
@@ -194,34 +187,7 @@ std::expected<QByteArray, Failure> Wikidata::Source::get(const QList<std::pair<Q
         parts << key + u'=' + QString::fromLatin1(QUrl::toPercentEncoding(value));
     QUrl url = m_api;
     url.setQuery(parts.join(u'&'), QUrl::StrictMode);
-    QNetworkRequest request(url);
-    // Wikimedia asks clients to say who they are and where to read about them:
-    // the app, its version and the project's page, and nothing of the person.
-    request.setHeader(QNetworkRequest::UserAgentHeader, "Omabook/" OMABOOK_VERSION " (https://github.com/jellespijker/omabook)");
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
-    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
-    request.setTransferTimeout(patience);
-    const std::unique_ptr<QNetworkReply> reply(m_network.get(request));
-    bool tooLong = false;
-    QEventLoop loop;
-    QObject::connect(reply.get(), &QNetworkReply::downloadProgress, &loop, [&](qint64 received) {
-        if (received > mostBytes) {
-            tooLong = true;
-            reply->abort();
-        }
-    });
-    QObject::connect(reply.get(), &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    if (!reply->isFinished())
-        loop.exec(QEventLoop::ExcludeUserInputEvents);
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status == 429)
-        return std::unexpected(Failure(Failure::Code::CatalogTurnsAway, {u"Wikidata"_s}));
-    if (tooLong)
-        return std::unexpected(strange());
-    if (reply->error() != QNetworkReply::NoError || status != 200)
-        return std::unexpected(unreachable(reply->error() != QNetworkReply::NoError ? reply->errorString() : QString::number(status)));
-    return reply->read(mostBytes);
+    return ReferenceRequest::get(m_network, url, u"Wikidata"_s);
 }
 
 std::expected<Wikidata::Found, Failure> Wikidata::Source::find(const QString &name, const QStringList &languages) {

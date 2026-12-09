@@ -1,6 +1,6 @@
 # 25. Reference works are plugins; core keeps the reveal and what leaves the computer
 
-- Status: proposed
+- Status: accepted (#442; specified in #441)
 - Date: 2026-12-09
 - Builds on: ADR 0003 (tenants), ADR 0020 (real events dated from Wikidata)
 
@@ -55,3 +55,7 @@ it is about; a request can carry anything anywhere. ADR 0020 keeps those promise
 - The plugin API gains a kind of plugin, its declaration (host, what it covers) and the narrow request call; these
   become part of what a plugin may rely on across releases.
 - Identity and order across a series can come only where a wiki cites a chapter; what it says without one stays out.
+- As built (#442): the narrow call is two paths the plugin declares, a search with `{name}` and a page with `{id}`,
+  which core fills and fetches; the plugin's script only reads what came back (`searched`, `read`), so it never makes
+  a request, and an id is sent only when the work's own answer held it. A claim is revealed at the end of the section
+  it cites.

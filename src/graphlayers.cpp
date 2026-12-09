@@ -123,9 +123,9 @@ private:
     void take(Layer &layer, const ReducedFact &fact) {
         const qint64 node = thing(fact.nodeGid);
         // What is said of a thing, its names, when an event happens (chronology.h), the word on a branch
-        // and what was looked up of a real event.
+        // and what was looked up of a real event or in a reference work.
         const bool told = fact.kind == "summary"_L1 || fact.kind == "alias"_L1 || fact.kind == "when"_L1 || fact.kind == "branch"_L1
-                          || fact.kind == "history"_L1;
+                          || LookedUp::isKind(fact.kind);
         if (!alive(fact) || node == 0 || !told || fact.value.isEmpty())
             return;
         if (const auto at = here(fact.bookGid, fact.moment))

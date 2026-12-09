@@ -13,8 +13,8 @@
 
 #include "bookplace.h"
 #include "eventtime.h"
-#include "historynote.h"
 #include "library.h"
+#include "lookedup.h"
 #include "tenancy.h"
 
 // What is known, as a graph kept in the library's own database: the people,
@@ -65,14 +65,15 @@ struct GraphMoment {
 // calls it, renamed there by hand ("name", of no book, #110), or for an
 // event when it happens in its world ("when", chronology.h), or the
 // reader's word on a timeline that branches ("branch", chronologybranch.h), or
-// what is said of an event being real history ("history", historynote.h). A node's
+// what is said of an event being real history ("history", historynote.h) or what a reference
+// work says of it at the place it cites ("lookedup", lookedup.h). A node's
 // summary changes as its book goes on, and each version is kept here, so
 // what was known at any place is known later too. A fact of no book (put
 // in by hand, or from another source) has a place whose bookId is 0.
 struct GraphFact {
     qint64 id = 0;
     qint64 node = 0;
-    QString kind;  // "summary", "alias", "name", "when", "branch", "history", or one of a style profile's
+    QString kind;  // "summary", "alias", "name", "when", "branch", "history", "lookedup", or a style profile's
     QString value; // for "when", an EventTime as it is kept (EventTime::written)
     GraphMoment revealed;
 
@@ -82,7 +83,7 @@ struct GraphFact {
     [[nodiscard]] static bool isStyle(QStringView kind) { return kind == u"style" || kind == u"style.chapter"; }
     // Whether learn() keeps a fact of this kind; a name is given by edit().
     [[nodiscard]] static bool learnable(QStringView kind) {
-        return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || kind == u"history" || isStyle(kind);
+        return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || LookedUp::isKind(kind) || isStyle(kind);
     }
     // What a fact of `kind` keeps of `value`: a name on one line, a time as
     // EventTime writes it (nothing when it is no time), the rest trimmed.
@@ -91,8 +92,8 @@ struct GraphFact {
             return value.simplified();
         if (kind == "when")
             return EventTime::kept(value);
-        if (kind == "history")
-            return History::Note::kept(value);
+        if (const auto looked = LookedUp::kept(kind, value))
+            return *looked;
         return value.trimmed();
     }
     // The time a "when" fact says; nothing for another fact.

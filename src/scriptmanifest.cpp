@@ -51,6 +51,38 @@ QList<PluginFormat> formatsOf(const QJsonValue &value, const ScriptManifest &man
     return formats;
 }
 
+// The reference work plugin.json declares (#442, referencework.h), if it
+// does; what is wrong with it said in `wrong`.
+std::optional<Reference::Declaration> referenceOf(const QJsonObject &object, const ScriptManifest &manifest, QString *wrong) {
+    using Wrong = Reference::Declaration::Wrong;
+    if (!object.contains("reference"))
+        return std::nullopt;
+    const auto reference = Reference::Declaration::parse(manifest.id, object.value("reference"));
+    if (!reference) {
+        switch (reference.error()) {
+        case Wrong::Shape:
+            *wrong = "plugin.json's \"reference\" is an object with the work's \"title\", \"host\", \"search\", \"page\", \"link\" "
+                     "and \"covers\".";
+            break;
+        case Wrong::Host:
+            *wrong = "plugin.json's reference work names its \"host\" alone, as wiki.example.org.";
+            break;
+        case Wrong::Paths:
+            *wrong = "plugin.json's reference work gives \"search\" a path with {name}, and \"page\" and \"link\" a path with {id}, "
+                     "each starting with /.";
+            break;
+        case Wrong::Covers:
+            *wrong = "plugin.json's reference work says which books it \"covers\": their authors, series or worlds.";
+            break;
+        }
+        return std::nullopt;
+    }
+    // A reference work's requests are core's, so that only names leave (ADR 0025).
+    if (manifest.permissions.contains("http"))
+        *wrong = "A reference work asks for no \"http\" in plugin.json: Omabook makes its requests, to the host it names.";
+    return *reference;
+}
+
 // Where `script` doesn't parse; none when it does, or can't be read. The
 // engine reads it whole before its first statement, which throws, so nothing
 // of it is run; the bare engine gives it nothing to reach either.
@@ -99,8 +131,9 @@ ScriptManifest ScriptManifest::read(const QString &folder) {
     manifest.description = object.value("description").toString();
     manifest.script = object.value("script").toString();
     manifest.permissions = stringList(object.value("permissions"));
-    QString wrongFormat;
-    manifest.formats = formatsOf(object.value("formats"), manifest, &wrongFormat);
+    QString wrongDeclared;
+    manifest.formats = formatsOf(object.value("formats"), manifest, &wrongDeclared);
+    manifest.reference = referenceOf(object, manifest, &wrongDeclared);
     if (error.error != QJsonParseError::NoError) {
         manifest.problem = QString("plugin.json isn't valid JSON: %1 (at character %2).").arg(error.errorString()).arg(error.offset);
         return manifest;
@@ -119,8 +152,8 @@ ScriptManifest ScriptManifest::read(const QString &folder) {
     }
     if (!manifest.isScript())
         return manifest;
-    if (!wrongFormat.isEmpty())
-        manifest.problem = wrongFormat;
+    if (!wrongDeclared.isEmpty())
+        manifest.problem = wrongDeclared;
     for (const QString &permission : std::as_const(manifest.permissions))
         if (!ScriptApi::permissionNames().contains(permission))
             manifest.problem = "plugin.json asks for the permission \"" + permission
