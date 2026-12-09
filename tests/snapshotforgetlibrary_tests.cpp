@@ -141,7 +141,7 @@ private slots:
     void aLibraryNoLongerInUseGoesEverywhereAfterTheDryRun() {
         const Computer computer;
         QVERIFY(computer.setUp());
-        const SnapshotDestinations destinations(SnapshotPlace::in(computer.state));
+        SnapshotDestinations destinations(SnapshotPlace::in(computer.state));
         QVERIFY(destinations.add({.name = u"usb"_s, .location = computer.dir.filePath(u"usb"_s), .credentials = {}}, {}));
         const QString oldFirst = computer.snapshotWith(u"First"_s, computer.old);
         const QString oldNewest = computer.snapshotWith(u"Second"_s, computer.old);
