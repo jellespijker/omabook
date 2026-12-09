@@ -10,11 +10,12 @@ QString referenceGuide() {
     return QStringLiteral(R"guide(
 ### A reference work
 
-A plugin can be a **reference work** (#442): a wiki about the books it
-covers, which Omabook looks the graph's things up in. It says so in
-plugin.json, and asks for no `http`: Omabook makes every request itself,
-to the host named, with only a thing's name in it, or an id the wiki's own
-answer held. The plugin only reads what came back.
+A plugin can be a **reference work** (#442): a work about the books it
+covers, such as a fan wiki, which Omabook looks the graph's things up in.
+It says so in plugin.json, and asks for no `http`: Omabook makes every
+request itself, to the host named, with only a thing's name in it, or an
+id the reference work's own answer held. The plugin only reads what came
+back.
 
 ```json
 "reference": {"title": "Coppermind", "host": "coppermind.net",
@@ -28,7 +29,7 @@ answer held. The plugin only reads what came back.
 // The ids of the pages that may go by the name, out of the search's answer.
 function searched(name, answer) { return JSON.parse(answer).query.search.map(function (hit) { return hit.title; }); }
 // A page: its title, the other names it goes by, and what it says, each
-// claim with its citation as the wiki writes it.
+// claim with its citation as the reference work writes it.
 function read(id, answer) {
     return {title: id, aliases: ["Wit"], claims: [
         {kind: "same", name: "Hoid", cite: {work: "The Way of Kings", chapter: "Chapter 3"}},
@@ -44,6 +45,10 @@ citation, citing a book the library lacks, or a chapter it can't surely
 find, is left out. Two things a page says are the same are joined by
 "same as", never merged. Only a page that goes by the thing's name exactly
 (its title or another name) counts; among several, the person is asked.
+A page that goes by the name as another name, not its title, is the
+thing's only from the chapter a "name" or "same" claim of it cites for
+that name: give that claim, or nothing of the page is kept, and no claim
+of it is told before that chapter.
 What is answered out of bounds (more than 10 ids, 40 names or 100 claims)
 is refused.
 )guide");

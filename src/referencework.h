@@ -35,6 +35,10 @@
 //   read(id, answer)       -> {title, aliases, claims: [claim]} (lookedup.h's claim)
 namespace Reference {
 
+// A name as a work's names, its titles and the library's are compared: its
+// case, accents and a leading article aside, as Wikidata's are (ADR 0020).
+[[nodiscard]] QString compared(const QString &name);
+
 struct Covers {
     QStringList authors, series, worlds;
     // Whether a book is one of these: by an author, in a series, or of a

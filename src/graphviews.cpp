@@ -10,6 +10,7 @@
 #include <QVariant>
 #include <algorithm>
 #include <iterator>
+#include <optional>
 #include <ranges>
 #include <tuple>
 
@@ -20,6 +21,26 @@ using namespace Qt::StringLiterals;
 using namespace GraphRows;
 
 namespace {
+
+// A fact as a step of its thing's timeline; none for a style's, told
+// elsewhere. What was looked up is told by the chronology and the relations
+// it placed (#321, #442), not as it is kept; a reference work's page is told
+// where each claim of it was placed, with its link (#442).
+[[nodiscard]] std::optional<GraphReveal> stepOf(const GraphFact &fact) {
+    if (GraphFact::isStyle(fact.kind))
+        return std::nullopt;
+    QString text = fact.value;
+    QString link;
+    if (LookedUp::isKind(fact.kind)) {
+        const auto said = fact.kind == LookedUp::factKind() ? LookedUp::Fact::parse(fact.value) : std::nullopt;
+        if (!said || said->state != LookedUp::State::Found || !said->page || said->link.isEmpty())
+            return std::nullopt;
+        text = said->page->title;
+        link = said->link;
+    }
+    return GraphReveal{
+        .what = fact.kind, .text = text, .revealed = fact.revealed, .edge = 0, .other = 0, .otherName = {}, .outgoing = true, .link = link};
+}
 
 // A thing as a tenant calls it, from the names it was given there by hand
 // (`given`, #110), the latest last: in a tenant of its own the latest is its
@@ -202,18 +223,12 @@ QList<GraphReveal> Graph::timeline(qint64 id, qint64 bookId) const {
                           .edge = 0,
                           .other = 0,
                           .otherName = {},
-                          .outgoing = true});
+                          .outgoing = true,
+                          .link = {}});
     }
     for (const GraphFact &fact : facts(id))
-        // What was looked up is told by the chronology and the relations it placed (#321, #442), not as it is kept.
-        if (ofThis(fact.revealed.place.bookId) && !GraphFact::isStyle(fact.kind) && !LookedUp::isKind(fact.kind))
-            steps.append({.what = fact.kind,
-                          .text = fact.value,
-                          .revealed = fact.revealed,
-                          .edge = 0,
-                          .other = 0,
-                          .otherName = {},
-                          .outgoing = true});
+        if (const auto step = ofThis(fact.revealed.place.bookId) ? stepOf(fact) : std::nullopt)
+            steps.append(*step);
     QHash<qint64, QString> names;
     for (QSqlQuery query = m_library->query(QString("SELECT %1 FROM graph_edges WHERE (source = ? OR target = ?)%2")
                                                 .arg(edgeColumns, andWithin(&TenantFilter::hasEdge, u"graph_edges.id")),
@@ -233,7 +248,8 @@ QList<GraphReveal> Graph::timeline(qint64 id, qint64 bookId) const {
                       .edge = edge.id,
                       .other = other,
                       .otherName = names.value(other),
-                      .outgoing = edge.source == id});
+                      .outgoing = edge.source == id,
+                      .link = {}});
     }
     // By book, then by place; where it was met before what was learned
     // there, and the facts of no book last.

@@ -11,9 +11,9 @@
 #include "aiversions.h"
 #include "chronology.h"
 #include "graphlinks.h"
-#include "historylookup.h"
 #include "prompts.h"
 #include "referencelookup.h"
+#include "referenceworks.h"
 
 namespace {
 
@@ -321,16 +321,13 @@ namespace {
 // the things of a covered book in a plugin's work.
 void lookUpMet(const Library &library, const Document &document, const GraphPlace &upTo, const GraphBuild::Asker &ask,
                GraphBuild::Built &built) {
-    const auto works = ReferenceWorks::all();
-    if (!ReferenceLookup::due(library, upTo.bookId, upTo, works))
+    const auto done = ReferenceLookup::lookUpMet(library, document, upTo, ask, {}, ReferenceWorks::all());
+    if (!done)
         return;
-    const auto done = ReferenceLookup::run(
-        library, upTo.bookId, upTo,
-        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, upTo)), .model = ask, .stop = {}}, works);
-    built.requests += done.requests;
-    built.times.dated += done.dated;
-    built.times.asked += done.asked;
-    built.problems << done.problems;
+    built.requests += done->requests;
+    built.times.dated += done->dated;
+    built.times.asked += done->asked;
+    built.problems << done->problems;
 }
 
 } // namespace

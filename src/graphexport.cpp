@@ -51,6 +51,8 @@ QJsonObject GraphReveal::toJson() const {
         object.insert("other_name", otherName);
         object.insert("outgoing", outgoing);
     }
+    if (!link.isEmpty())
+        object.insert("link", link);
     return object;
 }
 

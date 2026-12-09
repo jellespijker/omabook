@@ -35,7 +35,6 @@
   "%1 is no part of a space that is switched on and off: %2.": "%1 n'est pas une partie d'un espace qui s'active et se désactive : %2.",
   "%1 is not a book format Omabook knows.": "%1 n'est pas un format de livre que connaît Omabook.",
   "%1 is not an OPDS catalog.": "%1 n'est pas un catalogue OPDS.",
-  "%1 is not one of what was found for this event.": "%1 ne fait pas partie de ce qui a été trouvé pour cet évènement.",
   "%1 is on your list, but you have no file of it yet.": "%1 est sur votre liste, mais vous n'en avez pas encore de fichier.",
   "%1 is on your shelf, not in a file. Add a file to it to read it here.": "%1 est sur votre étagère, pas dans un fichier. Ajoutez-lui un fichier pour le lire ici.",
   "%1 is only read. Details, covers and what you have read come along.": "%1 est seulement lu. Les détails, les couvertures et ce que vous avez lu suivent.",
@@ -2727,7 +2726,6 @@
   "This computer: Ollama at localhost": "Cet ordinateur : Ollama sur localhost",
   "This computer: Piper or speech-dispatcher": "Cet ordinateur : Piper ou speech-dispatcher",
   "This computer: voxtype or whisper.cpp": "Cet ordinateur : voxtype ou whisper.cpp",
-  "This event has not been looked up.": "Cet évènement n'a pas été recherché.",
   "When it can't be reached": "Quand il est injoignable",
   "Only when it can't be reached at all, not when it answers with an error.": "Seulement quand il est totalement injoignable, pas quand il répond par une erreur.",
   "On this computer now: %1 can't be reached. Omabook goes back to it by itself once it answers.": "Sur cet ordinateur pour l'instant : %1 est injoignable. Omabook y revient de lui-même dès qu'il répond.",
@@ -3954,5 +3952,7 @@
   "Spine: nothing could be read": "Dos : rien n'a pu être lu",
   "No spine was seen in the photos.": "Aucun dos de livre n'a été vu sur les photos.",
   "Scan Spines…": "Scanner des dos…",
-  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Scanner des photos d'une étagère : chaque livre dont le titre est lu sur le dos reçoit un exemplaire papier"
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Scanner des photos d'une étagère : chaque livre dont le titre est lu sur le dos reçoit un exemplaire papier",
+  "%1 is not one of what was found for it.": "%1 ne fait pas partie de ce qui a été trouvé pour cela.",
+  "Nothing found for it waits for your word.": "Rien de ce qui a été trouvé n'attend votre réponse."
 }

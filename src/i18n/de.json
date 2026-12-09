@@ -34,7 +34,6 @@
   "%1 is no part of a space that is switched on and off: %2.": "%1 ist kein Teil eines Bereichs, der sich ein- und ausschalten lässt: %2.",
   "%1 is not a book format Omabook knows.": "%1 ist kein Buchformat, das Omabook kennt.",
   "%1 is not an OPDS catalog.": "%1 ist kein OPDS-Katalog.",
-  "%1 is not one of what was found for this event.": "%1 gehört nicht zu dem, was zu diesem Ereignis gefunden wurde.",
   "%1 is on your list, but you have no file of it yet.": "%1 steht auf deiner Liste, aber du hast noch keine Datei davon.",
   "%1 is on your shelf, not in a file. Add a file to it to read it here.": "%1 steht in deinem Regal, nicht in einer Datei. Füge eine Datei hinzu, um es hier zu lesen.",
   "%1 is only read. Details, covers and what you have read come along.": "%1 wird nur gelesen. Details, Cover und was du gelesen hast, kommen mit.",
@@ -2625,7 +2624,6 @@
   "This computer: Ollama at localhost": "Dieser Computer: Ollama auf localhost",
   "This computer: Piper or speech-dispatcher": "Dieser Computer: Piper oder speech-dispatcher",
   "This computer: voxtype or whisper.cpp": "Dieser Computer: voxtype oder whisper.cpp",
-  "This event has not been looked up.": "Dieses Ereignis wurde nicht nachgeschlagen.",
   "When it can't be reached": "Wenn er nicht erreichbar ist",
   "Only when it can't be reached at all, not when it answers with an error.": "Nur wenn er gar nicht erreichbar ist, nicht wenn er mit einem Fehler antwortet.",
   "On this computer now: %1 can't be reached. Omabook goes back to it by itself once it answers.": "Jetzt auf diesem Computer: %1 ist nicht erreichbar. Omabook kehrt von selbst dorthin zurück, sobald er antwortet.",
@@ -3813,5 +3811,7 @@
   "Spine: nothing could be read": "Buchrücken: nichts war zu lesen",
   "No spine was seen in the photos.": "Auf den Fotos war kein Buchrücken zu sehen.",
   "Scan Spines…": "Buchrücken scannen…",
-  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Fotos eines Regals scannen: Jedes Buch, dessen Titel auf dem Rücken gelesen wird, bekommt ein Papierexemplar"
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Fotos eines Regals scannen: Jedes Buch, dessen Titel auf dem Rücken gelesen wird, bekommt ein Papierexemplar",
+  "%1 is not one of what was found for it.": "%1 gehört nicht zu dem, was dafür gefunden wurde.",
+  "Nothing found for it waits for your word.": "Nichts, was dafür gefunden wurde, wartet auf deine Antwort."
 }

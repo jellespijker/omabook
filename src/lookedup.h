@@ -27,6 +27,7 @@
 // - "none": no page went by the name.
 // - "asked": several did and it isn't clear which; the person is asked, and nothing is placed.
 // - "found": one claim of the page, at the place it cites.
+// - "chosen": the person said which of them it is (with "page"); its claims follow, as for "looked".
 // - "refused": the person said it is none of them.
 //
 // No copied text is kept: only the claim, its citation as the work writes it,
@@ -40,12 +41,14 @@ constexpr qsizetype mostName = 120, mostCandidates = 6, mostId = 200, mostCited 
 
 struct Claim {
     enum class Kind : std::uint8_t { Name, Same, Date, Order };
+    // For an order: the event happens before `name`, or after it.
+    enum class Order : std::uint8_t { Before, After };
     Kind kind = Kind::Name;
     // Another name it goes by; the thing it is the same as; the event it
     // happens before or after.
     QString name;
     std::optional<EventTime> time; // for a date, on the real calendar or the story's
-    bool before = true;            // for an order: before `name`, else after it
+    Order order = Order::Before;
     // The citation as the work writes it: a work's title and a chapter's label.
     QString work, chapter;
 
@@ -63,7 +66,7 @@ struct Page {
     [[nodiscard]] static bool isId(const QString &id);
 };
 
-enum class State : std::uint8_t { Looked, None, Asked, Found, Refused };
+enum class State : std::uint8_t { Looked, None, Asked, Found, Refused, Chosen };
 
 struct Fact {
     QString work; // the reference work: its plugin's folder name

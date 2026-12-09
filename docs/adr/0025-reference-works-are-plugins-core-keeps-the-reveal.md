@@ -59,3 +59,23 @@ it is about; a request can carry anything anywhere. ADR 0020 keeps those promise
   which core fills and fetches; the plugin's script only reads what came back (`searched`, `read`), so it never makes
   a request, and an id is sent only when the work's own answer held it. A claim is revealed at the end of the section
   it cites.
+- As built (#442), matching: a page found by its title was met by that name. A page found by another name of its is
+  the thing's only from the chapter a claim of the page ("name" or "same") cites for that name; each of its claims is
+  revealed at the later of that place and its own, one whose place can't be put in order with it (another book) is
+  left out, and without such a citation nothing of the page is placed. Otherwise the name would tie the thing to the
+  page, and tell its other names and sameness, before any book had.
+- As built (#442), the person's word: what waits is listed, chosen or refused with `omabook graph lookup` and the MCP
+  tools `reference_waiting` and `reference_choose`; a chosen page is read again from the work and placed as one
+  found. The window has no card for it yet.
+- As built (#442), the link: each placed claim is a step of its thing's timeline (`omabook graph node --timeline`,
+  `graph_node`) with its page's link, revealed where the claim is; a looked-up date carries it in the chronology. The
+  window's details pane doesn't list these steps in its timeline yet.
+- As built (#442), the hub: the hub's graph build passes no lookup (`HubGraphJob::buildWhole`), and the works are
+  always the caller's to pass, so nothing on a hub reaches them.
+- As built (#442), Wikidata is on the seam only in part. `ReferenceLookup::run` runs it first, and its requests go
+  through `ReferenceRequest`, but its matching (real events, the languages read, Julian dates, candidates with their
+  descriptions) and its `history` facts stay its own (`historylookup.h`), so the two are kept by two paths, not one.
+  Moving it whole would make Wikidata a plugin-shaped work answering pages and cited claims, which its dates are not:
+  they have no chapter, and are revealed where the event was met. Libraries and change logs already hold `history`
+  facts, and the history lookup's tests are to pass unchanged, so that kind would stay beside `lookedup` either way.
+  The rest waits for a second built-in work to show what is really shared.

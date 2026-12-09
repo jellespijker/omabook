@@ -11,6 +11,7 @@
 #include "graphtimespass.h"
 #include "historylookup.h"
 #include "referencelookup.h"
+#include "referenceworks.h"
 #include "settings.h"
 #include "styleprofile.h"
 
@@ -143,20 +144,18 @@ void dateEvents(Run &run, const Span &span, const Document &document) {
 // and the things of a covered book in a plugin's work. Any request to the
 // model is the plan's.
 void lookUpMet(Run &run, const GraphPlace &cap, const Document &document) {
-    const qint64 book = run.item.book;
-    const auto works = ReferenceWorks::all();
-    if (run.ended || !ReferenceLookup::due(run.library, book, cap, works))
+    if (run.ended)
         return;
     const HistoryLookup::Model model = [&run](const AiRequest &request, QString *answer, QString *) {
         const auto got = ask(run, request);
         *answer = got.value_or(QString());
         return got.has_value();
     };
-    const auto done = ReferenceLookup::run(
-        run.library, book, cap,
-        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, cap)), .model = model, .stop = run.stop}, works);
-    run.done.lookedUp += done.dated + done.placed;
-    for (const QString &problem : done.problems)
+    const auto done = ReferenceLookup::lookUpMet(run.library, document, cap, model, run.stop, ReferenceWorks::all());
+    if (!done)
+        return;
+    run.done.lookedUp += done->dated + done->placed;
+    for (const QString &problem : done->problems)
         if (!problem.isEmpty())
             run.done.problems << run.item.title + ": " + problem;
     run.said();
@@ -236,7 +235,7 @@ void lookUpDue(const Library &library, qint64 book, const BookPlace &built, AiUp
     if (!due.reader)
         return;
     const GraphPlace at{book, std::min(built, due.reader->inBook())};
-    if (ReferenceLookup::requests(library, book, at) > 0)
+    if (ReferenceLookup::requests(library, book, at, ReferenceWorks::all()) > 0)
         due.lookUp = at;
 }
 

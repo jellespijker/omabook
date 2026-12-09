@@ -5,8 +5,8 @@
 #include <QUrl>
 #include <algorithm>
 
-#include "searchfold.h"
 #include "untrustedtext.h"
+#include "wikidata.h"
 
 using namespace Qt::StringLiterals;
 
@@ -30,11 +30,13 @@ constexpr qsizetype mostCovered = 50;
 }
 
 [[nodiscard]] bool among(const QStringList &names, const QString &name) {
-    const QString wanted = SearchFold::folded(name.simplified());
-    return !wanted.isEmpty() && std::ranges::any_of(names, [&wanted](const QString &one) { return SearchFold::folded(one) == wanted; });
+    const QString wanted = Reference::compared(name);
+    return !wanted.isEmpty() && std::ranges::any_of(names, [&wanted](const QString &one) { return Reference::compared(one) == wanted; });
 }
 
 } // namespace
+
+QString Reference::compared(const QString &name) { return Wikidata::Source::compared(name); }
 
 bool Reference::Covers::book(const BookMeta &meta) const {
     return std::ranges::any_of(meta.authors, [this](const QString &author) { return among(authors, author); }) || among(series, meta.series)

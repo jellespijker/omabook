@@ -20,6 +20,7 @@
 #include "historycommands.h"
 #include "library.h"
 #include "numberoptions.h"
+#include "referencecommands.h"
 #include "settings.h"
 #include "stylecommands.h"
 #include "tenancy.h"
@@ -221,6 +222,9 @@ int runGraphCliWithChronology(const QStringList &arguments) {
     // And `graph style` (#176), the style profiles kept in the graph.
     if (arguments.value(at) == "style"_L1)
         return runStyleCli(arguments.first(1) + QStringList{u"graph"_s} + arguments.mid(2));
+    // And `graph lookup` (#442), the things a reference work waits on the person's word for.
+    if (arguments.value(at) == "lookup"_L1)
+        return runReferenceCli(arguments.first(1) + QStringList{u"graph"_s} + arguments.mid(2));
     if (arguments.value(at) != "chronology"_L1)
         return runGraphCli(arguments);
     return runChronologyCli(arguments.first(1) + QStringList{u"chronology"_s} + arguments.mid(2, at - 2) + arguments.mid(at + 1));

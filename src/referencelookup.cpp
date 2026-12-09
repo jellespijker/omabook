@@ -9,7 +9,6 @@
 #include "graphbuilder.h"
 #include "referencecite.h"
 #include "referencerequest.h"
-#include "wikidata.h"
 
 using namespace Qt::StringLiterals;
 
@@ -23,11 +22,12 @@ using Reference::Work;
 constexpr qsizetype mostThings = 40;
 
 // The kinds of thing a work is asked about: what a story names, not what it is about.
-[[nodiscard]] bool asksAbout(const QString &kind) {
-    return QStringList{u"character"_s, u"place"_s, u"group"_s, u"item"_s, u"event"_s}.contains(kind);
+[[nodiscard]] const QStringList &askedKinds() {
+    static const QStringList kinds{u"character"_s, u"place"_s, u"group"_s, u"item"_s, u"event"_s};
+    return kinds;
 }
 
-[[nodiscard]] QString compared(const QString &name) { return Wikidata::Source::compared(name); }
+using Reference::compared;
 
 struct Thing {
     GraphNode node;
@@ -56,7 +56,7 @@ struct Thing {
     for (const auto &[node, met] : graph.metIn(book)) {
         if (pending.size() >= mostThings)
             break;
-        if (asksAbout(node.kind) && met.notAfter(upTo) && !lookedAt(graph.facts(node.id), work.id, node.name))
+        if (askedKinds().contains(node.kind) && met.notAfter(upTo) && !lookedAt(graph.facts(node.id), work.id, node.name))
             pending << Thing{.node = node, .met = GraphMoment{.place = met, .anchor = {}}};
     }
     return pending;
@@ -74,6 +74,21 @@ struct Asking {
     [[nodiscard]] const Declaration &declared() const { return work.declaration(); }
 };
 
+// A page of the work by its id, as its plugin reads it: none when what it
+// answers is out of bounds, refused and counted.
+[[nodiscard]] std::expected<std::optional<Candidate>, Failure> pageOf(Asking &asking, const QString &id) {
+    const auto answer = ReferenceRequest::get(asking.network, ReferenceRequest::page(asking.declared(), id), asking.declared().title);
+    if (!answer)
+        return std::unexpected(answer.error());
+    const auto read = asking.work.read(id, *answer);
+    if (!read)
+        return std::unexpected(read.error());
+    auto page = Reference::checked(id, *read);
+    if (!page)
+        ++asking.done.refused;
+    return page;
+}
+
 // The pages a work has of a name, as its plugin reads them. Out of bounds is
 // none, refused and counted; a failure stops asking the work for now.
 [[nodiscard]] std::expected<QList<Candidate>, Failure> pagesOf(Asking &asking, const QString &name) {
@@ -90,16 +105,11 @@ struct Asking {
     }
     QList<Candidate> pages;
     for (const QString &id : *ids) {
-        const auto answer = ReferenceRequest::get(asking.network, ReferenceRequest::page(asking.declared(), id), asking.declared().title);
-        if (!answer)
-            return std::unexpected(answer.error());
-        const auto read = asking.work.read(id, *answer);
-        if (!read)
-            return std::unexpected(read.error());
-        if (const auto page = Reference::checked(id, *read))
-            pages << *page;
-        else
-            ++asking.done.refused;
+        const auto page = pageOf(asking, id);
+        if (!page)
+            return std::unexpected(page.error());
+        if (*page)
+            pages << **page;
     }
     return pages;
 }
@@ -174,20 +184,53 @@ struct Asking {
         return node.kind == "event"_L1;
     case LookedUp::Claim::Kind::Order: {
         const qint64 other = node.kind == "event"_L1 ? graph.named(node.scope, u"event"_s, claim.name) : 0;
-        return other > 0 && other != node.id && graph.link(node.id, other, claim.before ? u"before"_s : u"after"_s, {}, at) > 0;
+        return other > 0 && other != node.id
+               && graph.link(node.id, other, claim.order == LookedUp::Claim::Order::Before ? u"before"_s : u"after"_s, {}, at) > 0;
     }
     }
     return false;
 }
 
+// The later of two places, when it can be known: in one book.
+[[nodiscard]] std::optional<GraphPlace> later(const GraphPlace &one, const GraphPlace &other) {
+    if (one.bookId != other.bookId)
+        return std::nullopt;
+    return one.notAfter(other) ? other : one;
+}
+
+// Where a page found by another name of its becomes the thing's: the place
+// a claim of the page cites for that name (the earliest, in the thing's own
+// book first). None when no claim cites it: then nothing ties the two.
+[[nodiscard]] std::optional<GraphPlace> tiedAt(Asking &asking, const Thing &thing, const Candidate &page) {
+    std::optional<GraphPlace> tie;
+    for (const LookedUp::Claim &claim : page.claims) {
+        const bool names = claim.kind == LookedUp::Claim::Kind::Name || claim.kind == LookedUp::Claim::Kind::Same;
+        const auto at = names && compared(claim.name) == compared(thing.node.name) ? asking.cite.place(claim) : std::nullopt;
+        if (!at)
+            continue;
+        const bool home = at->bookId == thing.met.place.bookId;
+        if (!tie || (home && (tie->bookId != at->bookId || at->notAfter(*tie))))
+            tie = at;
+    }
+    return tie;
+}
+
 // The page a thing goes by: that it was looked at, where it was met, and
-// each claim at the place it cites.
+// each claim at the place it cites. A page found by its title was met by
+// that name; one found by another name is the thing's only from where the
+// page cites that name, so each claim waits for that too, and a claim whose
+// place can't be ordered against it is left out.
 void place(Asking &asking, const Thing &thing, const Candidate &page) {
     const Library::Batch batch(asking.library);
     Graph graph(asking.library);
     graph.learn(thing.node.id, LookedUp::factKind(), factOf(asking, thing, LookedUp::State::Looked).written(), thing.met);
+    const bool byTitle = compared(page.page.title) == compared(thing.node.name);
+    const auto tie = byTitle ? std::nullopt : tiedAt(asking, thing, page);
+    if (!byTitle && !tie)
+        return;
     for (const LookedUp::Claim &claim : page.claims) {
-        const auto at = asking.cite.place(claim);
+        const auto cited = asking.cite.place(claim);
+        const auto at = cited && tie ? later(*tie, *cited) : cited;
         if (!at || !said(graph, thing, claim, *at))
             continue;
         LookedUp::Fact fact = factOf(asking, thing, LookedUp::State::Found);
@@ -217,8 +260,8 @@ void settle(Asking &asking, const Thing &thing, const QList<Candidate> &pages) {
         ++asking.done.asked;
 }
 
-void ask(const Library &library, qint64 book, const GraphPlace &upTo, Work &work, Asking &asking) {
-    for (const Thing &thing : pendingOf(library, book, upTo, work.declaration())) {
+void ask(Asking &asking, qint64 book, const GraphPlace &upTo) {
+    for (const Thing &thing : pendingOf(asking.library, book, upTo, asking.declared())) {
         if (asking.how.stop && asking.how.stop())
             return;
         const auto pages = pagesOf(asking, thing.node.name);
@@ -232,6 +275,40 @@ void ask(const Library &library, qint64 book, const GraphPlace &upTo, Work &work
     }
 }
 
+// Where a thing stands with a work, as the reader knows it: the last of what
+// the work said of it, and where it was met.
+struct Standing {
+    LookedUp::Fact last;
+    GraphMoment met;
+};
+
+[[nodiscard]] QHash<QString, Standing> standingsOf(const QList<GraphFact> &facts, const GraphKnown &known) {
+    QHash<QString, Standing> standings;
+    for (const GraphFact &fact : facts)
+        if (fact.kind == LookedUp::factKind() && (!known || known(fact.revealed.place)))
+            if (const auto said = LookedUp::Fact::parse(fact.value))
+                standings.insert(said->work, {.last = *said, .met = fact.revealed});
+    return standings;
+}
+
+// The work that asked the person about a thing: the one named, or the only one.
+[[nodiscard]] std::expected<std::pair<QString, Standing>, Failure> askedBy(const Library &library, qint64 thing, const QString &work) {
+    const auto node = Graph(library).node(thing);
+    if (!node)
+        return std::unexpected(Failure(Failure::Code::NoThingNumbered, {QString::number(thing)}));
+    std::optional<std::pair<QString, Standing>> asked;
+    for (const auto &[id, standing] : standingsOf(Graph(library).facts(thing), {}).asKeyValueRange()) {
+        if (standing.last.state != LookedUp::State::Asked || (!work.isEmpty() && id != work))
+            continue;
+        if (asked)
+            return std::unexpected(Failure(Failure::Code::HistoryNotLookedUp));
+        asked = std::pair(id, standing);
+    }
+    if (!asked)
+        return std::unexpected(Failure(Failure::Code::HistoryNotLookedUp));
+    return *asked;
+}
+
 } // namespace
 
 bool ReferenceLookup::due(const Library &library, qint64 book, const GraphPlace &upTo, const Works &works) {
@@ -240,30 +317,99 @@ bool ReferenceLookup::due(const Library &library, qint64 book, const GraphPlace 
 }
 
 int ReferenceLookup::requests(const Library &library, qint64 book, const GraphPlace &upTo, const Works &works) {
+    // A search for each thing, and a page for each it finds, as many as a work may answer.
+    constexpr int eachThing = 1 + static_cast<int>(Reference::mostPages);
     int requests = 0;
-    // A search for each thing, and a page for each of a few that go by its name.
     for (const auto &work : works)
-        requests += static_cast<int>(pendingOf(library, book, upTo, work->declaration()).size()) * 2;
+        requests += static_cast<int>(pendingOf(library, book, upTo, work->declaration()).size()) * eachThing;
     return requests;
 }
 
 ReferenceLookup::Done ReferenceLookup::run(const Library &library, qint64 book, const GraphPlace &upTo, const How &how,
                                            const Works &works) {
-    const HistoryLookup::Done history = HistoryLookup::run(library, book, upTo, how);
-    Done done{.looked = history.looked,
-              .dated = history.dated,
-              .placed = 0,
-              .asked = history.asked,
-              .refused = 0,
-              .requests = history.requests,
-              .problems = history.problems};
+    Done done{HistoryLookup::run(library, book, upTo, how), 0, 0};
     QNetworkAccessManager network;
     for (const auto &work : works) {
         if (!work->here())
             continue;
         Asking asking{
             .library = library, .work = *work, .how = how, .done = done, .cite = ReferenceCite(library, book), .network = network};
-        ask(library, book, upTo, *work, asking);
+        ask(asking, book, upTo);
     }
     return done;
+}
+
+std::optional<ReferenceLookup::Done> ReferenceLookup::lookUpMet(const Library &library, const Document &document, const GraphPlace &upTo,
+                                                                const Model &model, const std::function<bool()> &stop, const Works &works) {
+    if (!due(library, upTo.bookId, upTo, works))
+        return std::nullopt;
+    return run(library, upTo.bookId, upTo,
+               {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, upTo)), .model = model, .stop = stop}, works);
+}
+
+QList<ReferenceLookup::Waiting> ReferenceLookup::waiting(const Library &library, const GraphKnown &known, const Works &works) {
+    const Graph graph(library);
+    QStringList on;
+    for (const auto &work : works)
+        if (work->here())
+            on << work->declaration().id;
+    QList<Waiting> waiting;
+    for (const auto &[node, facts] : graph.factsOfKinds(askedKinds()).asKeyValueRange())
+        for (const auto &[work, standing] : standingsOf(facts, known).asKeyValueRange())
+            if (standing.last.state == LookedUp::State::Asked && std::ranges::contains(on, work))
+                if (const auto thing = graph.node(node))
+                    waiting << Waiting{.thing = *thing, .work = work, .candidates = standing.last.candidates};
+    std::ranges::sort(waiting, {}, [](const Waiting &one) { return std::pair(one.thing.id, one.work); });
+    return waiting;
+}
+
+std::expected<ReferenceLookup::Done, Failure> ReferenceLookup::pick(const Library &library, qint64 thing, const QString &work,
+                                                                    const QString &id, const Works &works) {
+    const auto asked = askedBy(library, thing, work);
+    if (!asked)
+        return std::unexpected(asked.error());
+    const auto &[workId, standing] = *asked;
+    const auto node = Graph(library).node(thing);
+    if (!node)
+        return std::unexpected(Failure(Failure::Code::NoThingNumbered, {QString::number(thing)}));
+    if (!std::ranges::contains(standing.last.candidates, id, &LookedUp::Page::id))
+        return std::unexpected(Failure(Failure::Code::HistoryNoCandidate, {id}));
+    const auto found = std::ranges::find(works, workId, [](const auto &one) { return one->declaration().id; });
+    // Nothing waits on a work that is off: its pages can't be read again.
+    if (found == works.end() || !(*found)->here())
+        return std::unexpected(Failure(Failure::Code::HistoryNotLookedUp));
+    Done done;
+    QNetworkAccessManager network;
+    const How how;
+    Asking asking{.library = library,
+                  .work = **found,
+                  .how = how,
+                  .done = done,
+                  .cite = ReferenceCite(library, standing.met.place.bookId),
+                  .network = network};
+    const auto page = pageOf(asking, id);
+    if (!page)
+        return std::unexpected(page.error());
+    const Thing one{.node = *node, .met = standing.met};
+    LookedUp::Fact chosen = factOf(asking, one, LookedUp::State::Chosen);
+    chosen.page = page->has_value() ? std::optional((*page)->page) : std::nullopt;
+    chosen.candidates = standing.last.candidates;
+    chosen.byPerson = true;
+    Graph(library).learn(thing, LookedUp::factKind(), chosen.written(), standing.met);
+    if (*page)
+        place(asking, one, **page);
+    return done;
+}
+
+std::expected<void, Failure> ReferenceLookup::refuse(const Library &library, qint64 thing, const QString &work) {
+    const auto asked = askedBy(library, thing, work);
+    if (!asked)
+        return std::unexpected(asked.error());
+    const auto &[workId, standing] = *asked;
+    LookedUp::Fact refused = standing.last;
+    refused.state = LookedUp::State::Refused;
+    refused.byPerson = true;
+    if (Graph(library).learn(thing, LookedUp::factKind(), refused.written(), standing.met) == 0)
+        return std::unexpected(Failure(Failure::Code::HistoryNotKept));
+    return {};
 }

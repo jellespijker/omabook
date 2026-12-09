@@ -81,21 +81,15 @@ struct GraphFact {
     // what was measured of a part, or "style.chapter", what a model said
     // of a chapter. Their value is JSON, read there and shown nowhere else.
     [[nodiscard]] static bool isStyle(QStringView kind) { return kind == u"style" || kind == u"style.chapter"; }
+    // Whether a fact of this kind tells something of the thing to a reader:
+    // what is said of it, its names, when an event happens, the word on a
+    // branch, and what was looked up of it (lookedup.h).
+    [[nodiscard]] static bool tells(QStringView kind);
     // Whether learn() keeps a fact of this kind; a name is given by edit().
-    [[nodiscard]] static bool learnable(QStringView kind) {
-        return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || LookedUp::isKind(kind) || isStyle(kind);
-    }
+    [[nodiscard]] static bool learnable(QStringView kind) { return tells(kind) || isStyle(kind); }
     // What a fact of `kind` keeps of `value`: a name on one line, a time as
     // EventTime writes it (nothing when it is no time), the rest trimmed.
-    [[nodiscard]] static QString kept(const QString &kind, const QString &value) {
-        if (kind == "alias" || kind == "name")
-            return value.simplified();
-        if (kind == "when")
-            return EventTime::kept(value);
-        if (const auto looked = LookedUp::kept(kind, value))
-            return *looked;
-        return value.trimmed();
-    }
+    [[nodiscard]] static QString kept(const QString &kind, const QString &value);
     // The time a "when" fact says; nothing for another fact.
     [[nodiscard]] std::optional<EventTime> when() const {
         if (kind != "when")
@@ -163,16 +157,18 @@ struct GraphEdge {
 
 // One step of a node's timeline: something revealed of it, and where.
 struct GraphReveal {
-    // "met" (where it first shows in a book), "summary", "alias" or "relation".
+    // "met" (where it first shows in a book), "summary", "alias", "relation",
+    // or "lookedup": that a reference work's page says something of it there.
     QString what;
     // The summary or the name; for a relation, how it reads from the node
     // ("mentor of", with `other` at its far end, or `other` first when the
-    // relation points at the node).
+    // relation points at the node); for "lookedup", the page's title.
     QString text;
     GraphMoment revealed;
     qint64 edge = 0, other = 0;
     QString otherName;
     bool outgoing = true;
+    QString link; // for "lookedup": the page, for the reader to check (#442)
 
     QJsonObject toJson() const;
 };

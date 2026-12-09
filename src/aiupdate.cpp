@@ -13,6 +13,7 @@
 #include "graphlinks.h"
 #include "graphtimespass.h"
 #include "referencelookup.h"
+#include "referenceworks.h"
 #include "settings.h"
 #include "styledescribe.h"
 
@@ -54,9 +55,9 @@ void count(const Library &library, const Due &due, const Document &document, AiU
     // One more at most, to tell real events of the same name apart (#321).
     if ((due.graph || due.chronology) && Settings().historyLookup())
         ++item.requests;
-    // And those to the reference works of plugins: a search and a page for each thing (#442).
+    // And those to the reference works of plugins: a search for each thing, and its pages (#442).
     if (due.lookUp)
-        item.lookups = ReferenceLookup::requests(library, book, *due.lookUp);
+        item.lookups = ReferenceLookup::requests(library, book, *due.lookUp, ReferenceWorks::all());
     if (due.style)
         for (const auto &chapters : describing(library, book, *due.style))
             add(GraphBuild::size(chapters));

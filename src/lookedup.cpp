@@ -12,8 +12,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr std::array states{"looked"_L1, "none"_L1, "asked"_L1, "found"_L1, "refused"_L1};
+constexpr std::array states{"looked"_L1, "none"_L1, "asked"_L1, "found"_L1, "refused"_L1, "chosen"_L1};
 constexpr std::array kinds{"name"_L1, "same"_L1, "date"_L1, "order"_L1};
+constexpr std::array orders{"before"_L1, "after"_L1};
 
 // Words of others: plain, on one line, and no more than there is room for.
 [[nodiscard]] QString words(const QJsonValue &value, qsizetype most) {
@@ -30,7 +31,7 @@ QJsonObject LookedUp::Claim::toJson() const {
     if (kind == Kind::Date && time)
         object.insert("when", time->toJson());
     if (kind == Kind::Order)
-        object.insert("order", before ? u"before"_s : u"after"_s);
+        object.insert("order", orders.at(static_cast<std::size_t>(order)).toString());
     return object;
 }
 
@@ -40,7 +41,7 @@ std::optional<LookedUp::Claim> LookedUp::Claim::parse(const QJsonObject &object)
     Claim claim{.kind = Kind::Name,
                 .name = words(object.value("name"_L1), mostName),
                 .time = std::nullopt,
-                .before = object.value("order"_L1).toString() != "after"_L1,
+                .order = object.value("order"_L1).toString() == "after"_L1 ? Order::After : Order::Before,
                 .work = words(cite.value("work"_L1), mostCited),
                 .chapter = words(cite.value("chapter"_L1), mostCited)};
     if (kind == kinds.end() || claim.work.isEmpty() || claim.chapter.isEmpty())
@@ -55,7 +56,7 @@ std::optional<LookedUp::Claim> LookedUp::Claim::parse(const QJsonObject &object)
         claim.name.clear();
         return claim;
     }
-    if (claim.kind == Kind::Order && !QStringList{u"before"_s, u"after"_s}.contains(object.value("order"_L1).toString()))
+    if (claim.kind == Kind::Order && !std::ranges::contains(orders, object.value("order"_L1).toString()))
         return std::nullopt;
     return claim.name.isEmpty() ? std::nullopt : std::optional(claim);
 }

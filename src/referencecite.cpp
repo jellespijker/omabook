@@ -4,13 +4,13 @@
 #include <algorithm>
 
 #include "formats.h"
-#include "wikidata.h"
+#include "referencework.h"
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-[[nodiscard]] QString compared(const QString &words) { return Wikidata::Source::compared(words); }
+using Reference::compared;
 
 // The number a label gives a chapter by ("Chapter 3", "3", "3. The Road"),
 // or none for a label that is no number.

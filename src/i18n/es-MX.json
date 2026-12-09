@@ -35,7 +35,6 @@
   "%1 is no part of a space that is switched on and off: %2.": "%1 no es una parte de un espacio que se active y desactive: %2.",
   "%1 is not a book format Omabook knows.": "%1 no es un formato de libro que Omabook conozca.",
   "%1 is not an OPDS catalog.": "%1 no es un catálogo OPDS.",
-  "%1 is not one of what was found for this event.": "%1 no es parte de lo encontrado para este suceso.",
   "%1 is on your list, but you have no file of it yet.": "%1 está en tu lista, pero aún no tienes un archivo.",
   "%1 is on your shelf, not in a file. Add a file to it to read it here.": "%1 está en tu librero, no en un archivo. Agrégale un archivo para leerlo aquí.",
   "%1 is only read. Details, covers and what you have read come along.": "%1 solo se lee. Los detalles, las portadas y lo que ha leído vienen incluidos.",
@@ -2727,7 +2726,6 @@
   "This computer: Ollama at localhost": "Esta computadora: Ollama en localhost",
   "This computer: Piper or speech-dispatcher": "Esta computadora: Piper o speech-dispatcher",
   "This computer: voxtype or whisper.cpp": "Esta computadora: voxtype o whisper.cpp",
-  "This event has not been looked up.": "Este suceso no se ha consultado.",
   "When it can't be reached": "Cuando no está disponible",
   "Only when it can't be reached at all, not when it answers with an error.": "Solo cuando no se puede llegar a él en absoluto, no cuando responde con un error.",
   "On this computer now: %1 can't be reached. Omabook goes back to it by itself once it answers.": "Ahora en esta computadora: %1 no está disponible. Omabook vuelve a él por sí solo en cuanto responda.",
@@ -3954,5 +3952,7 @@
   "Spine: nothing could be read": "Lomo: no se pudo leer nada",
   "No spine was seen in the photos.": "No se vio ningún lomo en las fotos.",
   "Scan Spines…": "Escanear lomos…",
-  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Escanear fotos de un estante: cada libro cuyo título se lee en el lomo recibe un ejemplar en papel"
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Escanear fotos de un estante: cada libro cuyo título se lee en el lomo recibe un ejemplar en papel",
+  "%1 is not one of what was found for it.": "%1 no es parte de lo encontrado para esto.",
+  "Nothing found for it waits for your word.": "Nada de lo encontrado espera tu respuesta."
 }

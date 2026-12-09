@@ -3,13 +3,15 @@
 #include <QEventLoop>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <chrono>
 #include <memory>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr int patience = 15000;
+// How long an answer may stall before it is given up on.
+constexpr std::chrono::milliseconds patience{std::chrono::seconds{15}};
 
 // `path` with its one place filled in, at the work's host or the stand-in.
 [[nodiscard]] QUrl at(const Reference::Declaration &work, QString path, QStringView place, const QString &value) {

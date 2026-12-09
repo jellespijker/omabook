@@ -8,6 +8,7 @@
 #include "graphbuilder.h"
 #include "historylookup.h"
 #include "referencelookup.h"
+#include "referenceworks.h"
 #include "styledescribe.h"
 
 void HistoryLookup::inBackground(const Library &library, qint64 book, const QList<GraphBuild::Passage> &read,

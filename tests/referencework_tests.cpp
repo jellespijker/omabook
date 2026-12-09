@@ -19,11 +19,14 @@
 #include "chronology.h"
 #include "fixtures.h"
 #include "graph.h"
+#include "graphbuilder.h"
 #include "graphcontext.h"
 #include "graphtools.h"
 #include "httpserver.h"
+#include "hubgraphjob.h"
 #include "library.h"
 #include "referencelookup.h"
+#include "referenceops.h"
 #include "referenceworks.h"
 #include "scriptplugin.h"
 #include "scriptplugins.h"
@@ -165,8 +168,18 @@ struct Shelf {
     qint64 meet(const QString &kind, const QString &name, const GraphPlace &at) {
         return Graph(library).upsert({}, kind, name, {}, {}, at);
     }
-    ReferenceLookup::Done look(qint64 book) { return ReferenceLookup::run(library, book, {book, 99, 1.0}, {}); }
+    ReferenceLookup::Done look(qint64 book) { return ReferenceLookup::run(library, book, {book, 99, 1.0}, {}, ReferenceWorks::all()); }
     void readTo(const GraphPlace &at) { library.setProgress(at.bookId, {.place = at.inBook(), .percent = 50, .updated = 1'700'000'000}); }
+    // The pages a reference work said something of a thing on, as a reader at a place in a book knows them.
+    [[nodiscard]] QStringList linksAt(qint64 node, const GraphPlace &at) {
+        readTo(at);
+        const QJsonObject told = GraphOps::node(Graph::ofReader(library, at.bookId), node, 1, true, at.bookId, at);
+        QStringList links;
+        for (const auto &value : told.value("timeline"_L1).toArray())
+            if (value.toObject().value("what"_L1).toString() == "lookedup"_L1 && !value.toObject().value("ahead"_L1).toBool())
+                links << value.toObject().value("link"_L1).toString();
+        return links;
+    }
     // The relations of a thing as a reader at a place in a book knows them: "relation other".
     [[nodiscard]] QStringList relationsAt(qint64 node, const GraphPlace &at) {
         readTo(at);
@@ -183,6 +196,21 @@ struct Shelf {
         return relations;
     }
 };
+
+// Wit, met in chapter 1, whom the wiki has two pages of by that name: Hoid,
+// which cites the name in chapter 1, and a page of namesakes.
+qint64 namesakes(StandInWiki &wiki, Shelf &shelf) {
+    const qint64 wit = shelf.meet(u"character"_s, u"Wit"_s, shelf.in(shelf.kings, kingsChapters.at(1), 0.5));
+    shelf.meet(u"character"_s, u"Hoid"_s, shelf.in(shelf.kings, kingsChapters.at(0), 0.5));
+    shelf.readTo(shelf.in(shelf.kings, kingsChapters.at(4), 1.0));
+    wiki.found.insert(u"Wit"_s, {u"Hoid"_s, u"Wit (disambiguation)"_s});
+    wiki.pages.insert(u"Hoid"_s, {{"title", "Hoid"},
+                                  {"aliases", QJsonArray{"Wit"}},
+                                  {"claims", QJsonArray{QJsonObject{{"kind", "name"}, {"name", "Wit"}, {"cite", cite(u"Chapter 1"_s)}},
+                                                        same(u"Hoid"_s, cite(u"Chapter 1"_s))}}});
+    wiki.pages.insert(u"Wit (disambiguation)"_s, {{"title", "Wit"}, {"claims", QJsonArray{}}});
+    return wit;
+}
 
 } // namespace
 
@@ -210,20 +238,46 @@ private slots:
         wiki.found.insert(u"Wit"_s, {u"Hoid"_s});
         wiki.pages.insert(u"Hoid"_s, {{"title", "Hoid"},
                                       {"aliases", QJsonArray{"Wit", "Cephandrius"}},
-                                      {"claims", QJsonArray{same(u"Hoid"_s, cite(u"Chapter 3"_s))}}});
+                                      {"claims", QJsonArray{QJsonObject{{"kind", "name"}, {"name", "Wit"}, {"cite", cite(u"Chapter 3"_s)}},
+                                                            same(u"Hoid"_s, cite(u"Chapter 3"_s))}}});
 
         const auto done = shelf.look(shelf.kings);
-        QCOMPARE(done.placed, 1);
+        QCOMPARE(done.placed, 2);
         QCOMPARE(done.refused, 0);
         QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(2), 1.0)).isEmpty());
         QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 0.5)).isEmpty());
         QCOMPARE(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)), QStringList{u"same as Hoid"_s});
+        // Each with the page it came from, to check, from the chapter it cites.
+        QVERIFY(shelf.linksAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 0.5)).isEmpty());
+        QCOMPARE(shelf.linksAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)).value(0), u"https://wiki.example.org/wiki/Hoid"_s);
         // Two things still: merging is the person's.
         QVERIFY(Graph(shelf.library).node(wit) && Graph(shelf.library).node(hoid));
         // Looked up once.
         const qsizetype asked = wiki.paths.size();
         QCOMPARE(shelf.look(shelf.kings).looked, 0);
         QCOMPARE(wiki.paths.size(), asked);
+    }
+
+    // A thing found by another name of a page is that page's only from the
+    // chapter that cites the name: nothing of the page is told before it,
+    // and nothing at all when no chapter cites it.
+    void aPageFoundByAnotherNameWaitsForTheNamesCitation() {
+        StandInWiki wiki;
+        Shelf shelf;
+        Plugin plugin(shelf.dir.filePath(u"plugins"_s), shelf.library);
+        const qint64 wit = shelf.meet(u"character"_s, u"Wit"_s, shelf.in(shelf.kings, kingsChapters.at(1), 0.5));
+        const qint64 midius = shelf.meet(u"character"_s, u"Midius"_s, shelf.in(shelf.kings, kingsChapters.at(1), 0.6));
+        shelf.meet(u"character"_s, u"Cephandrius"_s, shelf.in(shelf.kings, kingsChapters.at(0), 0.5));
+        wiki.found.insert(u"Wit"_s, {u"Hoid"_s});
+        wiki.found.insert(u"Midius"_s, {u"Hoid"_s});
+        wiki.pages.insert(u"Hoid"_s, {{"title", "Hoid"},
+                                      {"aliases", QJsonArray{"Wit", "Cephandrius", "Midius"}},
+                                      {"claims", QJsonArray{QJsonObject{{"kind", "name"}, {"name", "Wit"}, {"cite", cite(u"Chapter 3"_s)}},
+                                                            same(u"Cephandrius"_s, cite(u"Prologue"_s))}}});
+        shelf.look(shelf.kings);
+        QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(3), 1.0)).isEmpty());
+        QCOMPARE(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)), QStringList{u"same as Cephandrius"_s});
+        QVERIFY(shelf.relationsAt(midius, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)).isEmpty());
     }
 
     // What has no citation, cites a book the library lacks, or a chapter
@@ -275,6 +329,8 @@ private slots:
         shelf.meet(u"character"_s, u"Wit"_s, shelf.in(shelf.kings, kingsChapters.at(1), 0.5));
         wiki.found.insert(u"Wit"_s, {u"Hoid"_s});
         wiki.pages.insert(u"Hoid"_s, {{"title", "Hoid"}, {"aliases", QJsonArray{"Wit"}}, {"claims", QJsonArray{}}});
+        // At most a search, and the ten pages a work may answer it with.
+        QCOMPARE(ReferenceLookup::requests(shelf.library, shelf.kings, {shelf.kings, 99, 1.0}, ReferenceWorks::all()), 11);
         QCOMPARE(shelf.look(shelf.kings).looked, 1);
         QCOMPARE(wiki.paths, (QStringList{u"/api/search"_s, u"/api/page"_s}));
         QCOMPARE(wiki.sent(), (QStringList{u"Wit"_s, u"Hoid"_s}));
@@ -298,26 +354,73 @@ private slots:
         wiki.found.insert(u"Wit"_s, {u"Hoid"_s});
         plugin.settings.setPluginEnabled(u"folder:standwiki"_s, false);
         plugin.set->reload();
-        QVERIFY(!ReferenceLookup::due(shelf.library, shelf.kings, {shelf.kings, 99, 1.0}));
+        QVERIFY(!ReferenceLookup::due(shelf.library, shelf.kings, {shelf.kings, 99, 1.0}, ReferenceWorks::all()));
         QCOMPARE(shelf.look(shelf.kings).looked, 0);
         QVERIFY(wiki.paths.isEmpty());
     }
 
-    // Several pages go by the name: nothing is placed, and the person is asked.
+    // Several pages go by the name: nothing is placed, and the person is
+    // asked, shown the pages; what they choose is placed as found, at the
+    // chapters it cites.
     void namesakesWaitForThePerson() {
         StandInWiki wiki;
         Shelf shelf;
         Plugin plugin(shelf.dir.filePath(u"plugins"_s), shelf.library);
-        const qint64 wit = shelf.meet(u"character"_s, u"Wit"_s, shelf.in(shelf.kings, kingsChapters.at(1), 0.5));
-        shelf.meet(u"character"_s, u"Hoid"_s, shelf.in(shelf.kings, kingsChapters.at(0), 0.5));
-        wiki.found.insert(u"Wit"_s, {u"Hoid"_s, u"Wit (disambiguation)"_s});
-        wiki.pages.insert(
-            u"Hoid"_s, {{"title", "Hoid"}, {"aliases", QJsonArray{"Wit"}}, {"claims", QJsonArray{same(u"Hoid"_s, cite(u"Chapter 1"_s))}}});
-        wiki.pages.insert(u"Wit (disambiguation)"_s, {{"title", "Wit"}, {"claims", QJsonArray{}}});
+        const qint64 wit = namesakes(wiki, shelf);
         const auto done = shelf.look(shelf.kings);
         QCOMPARE(done.asked, 1);
         QCOMPARE(done.placed, 0);
         QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)).isEmpty());
+        const QJsonArray waiting = ReferenceOps::waiting(shelf.library, ReferenceWorks::all()).value("waiting"_L1).toArray();
+        QCOMPARE(waiting.size(), 1);
+        QCOMPARE(waiting.first().toObject().value("thing"_L1).toInteger(), wit);
+        QCOMPARE(waiting.first().toObject().value("candidates"_L1).toArray().size(), 2);
+
+        QVERIFY(!ReferenceOps::pick(shelf.library, wit, {}, u"Elsewhere"_s, ReferenceWorks::all()));
+        const auto picked = ReferenceOps::pick(shelf.library, wit, {}, u"Hoid"_s, ReferenceWorks::all());
+        QVERIFY2(picked, qPrintable(Fixtures::whyNot(picked)));
+        QCOMPARE(picked->value("placed"_L1).toInt(), 2);
+        QVERIFY(ReferenceOps::waiting(shelf.library, ReferenceWorks::all()).value("waiting"_L1).toArray().isEmpty());
+        QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(1), 0.9)).isEmpty());
+        QCOMPARE(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(1), 1.0)), QStringList{u"same as Hoid"_s});
+    }
+
+    // The person says it is none of them: nothing is placed, and it waits no more.
+    void namesakesTheyRefuseStayUnplaced() {
+        StandInWiki wiki;
+        Shelf shelf;
+        Plugin plugin(shelf.dir.filePath(u"plugins"_s), shelf.library);
+        const qint64 wit = namesakes(wiki, shelf);
+        QCOMPARE(shelf.look(shelf.kings).asked, 1);
+        shelf.readTo(shelf.in(shelf.kings, kingsChapters.at(4), 1.0));
+        const auto refused = ReferenceOps::refuse(shelf.library, wit, {}, ReferenceWorks::all());
+        QVERIFY2(refused, qPrintable(Fixtures::whyNot(refused)));
+        QVERIFY(ReferenceOps::waiting(shelf.library, ReferenceWorks::all()).value("waiting"_L1).toArray().isEmpty());
+        QVERIFY(!ReferenceOps::pick(shelf.library, wit, {}, u"Hoid"_s, ReferenceWorks::all()));
+        QVERIFY(shelf.relationsAt(wit, shelf.in(shelf.kings, kingsChapters.at(4), 1.0)).isEmpty());
+    }
+
+    // A hub builds a book's graph without looking anything up; a computer looks up what the build met.
+    void aHubLooksNothingUp() {
+        StandInWiki wiki;
+        Shelf shelf;
+        Plugin plugin(shelf.dir.filePath(u"plugins"_s), shelf.library);
+        wiki.found.insert(u"Wit"_s, {u"Wit"_s});
+        wiki.pages.insert(u"Wit"_s, {{"title", "Wit"}, {"claims", QJsonArray{}}});
+        QString error;
+        const auto document = BookOps::open(&shelf.library, QString::number(shelf.kings), &error);
+        QVERIFY(document);
+        const int section = shelf.section(shelf.kings, kingsChapters.at(1));
+        const GraphBuild::Asker ask = [section](const AiRequest &, QString *answer, QString *) {
+            *answer =
+                uR"({"nodes": [{"kind": "character", "name": "Wit", "summary": "A jester.", "section": %1}], "edges": []})"_s.arg(section);
+            return true;
+        };
+        QVERIFY(HubGraphJob::buildWhole(shelf.library, *document, shelf.kings, ask, {}).complete);
+        QVERIFY(Graph(shelf.library).named({}, u"character"_s, u"Wit"_s) > 0);
+        QVERIFY(wiki.paths.isEmpty());
+        GraphBuild::build(shelf.library, *document, shelf.kings, {shelf.kings, document->count() - 1, 1.0}, ask);
+        QCOMPARE(wiki.sent().value(0), u"Wit"_s);
     }
 
     // What the plugin answers out of bounds is refused, counted, and not followed.
