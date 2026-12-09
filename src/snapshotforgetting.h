@@ -30,6 +30,10 @@ public:
     struct Chosen {
         QStringList ids;
     };
+    // Or every snapshot of a library no longer in use (#436), by its folder on this computer.
+    struct OfLibrary {
+        QString folder;
+    };
 
     // At one place, the snapshots that would go there.
     struct AtPlace {
@@ -59,6 +63,11 @@ public:
     // no snapshot or more than one, or when it would take the newest snapshot
     // of a library in use.
     [[nodiscard]] std::expected<Plan, Failure> plan(const Chosen &chosen) const;
+    // The same of every snapshot of the library in `library.folder`, here and
+    // at each destination. Refused while it is in use: one whose newest
+    // snapshot stays. Whether a linked computer uses it is the caller's to ask
+    // first (LibraryUse).
+    [[nodiscard]] std::expected<Plan, Failure> plan(const OfLibrary &library) const;
 
     // Forgets what `plan` says at each place, after a snapshot being taken
     // there, calling `waiting` first when it has to wait for one. What a

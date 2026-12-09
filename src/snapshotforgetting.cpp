@@ -214,6 +214,26 @@ std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const 
     return plan;
 }
 
+std::expected<SnapshotForgetting::Plan, Failure> SnapshotForgetting::plan(const OfLibrary &library) const {
+    const QString tag = Snapshots::libraryTagOf(library.folder);
+    if (m_inUse.contains(tag))
+        return std::unexpected(Failure(Failure::Code::SnapshotLibraryInUse, {library.folder}));
+    const Snapshots snapshots(m_place, {});
+    if (!snapshots.ready())
+        return std::unexpected(snapshots.unready());
+    const auto kept = Restic::snapshots(m_place.repository, {u"omabook"_s});
+    if (!kept)
+        return std::unexpected(kept.error());
+    // Each by its whole id, as the person would choose them one by one.
+    Chosen all;
+    for (const Restic::Snapshot &snapshot : *kept)
+        if (snapshot.tags.contains(tag))
+            all.ids << snapshot.id;
+    if (all.ids.isEmpty())
+        return std::unexpected(Failure(Failure::Code::SnapshotLibraryNone, {library.folder}));
+    return plan(all);
+}
+
 std::expected<SnapshotForgetting::Forgotten, Failure> SnapshotForgetting::forget(const Plan &plan,
                                                                                  const std::function<void()> &waiting) const {
     // Here, after a snapshot being taken, never during one.

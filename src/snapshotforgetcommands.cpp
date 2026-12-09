@@ -6,11 +6,14 @@
 #include <QJsonObject>
 #include <algorithm>
 #include <cstdio>
+#include <expected>
 #include <optional>
 #include <print>
 #include <ranges>
 #include <tuple>
 
+#include "hublinks.h"
+#include "libraryuse.h"
 #include "settings.h"
 #include "snapshotforgetting.h"
 #include "snapshotrestore.h"
@@ -75,6 +78,20 @@ int printForgotten(const SnapshotForgetting::Forgotten &forgotten) {
     return forgotten.notReached.isEmpty() ? 0 : 1;
 }
 
+// Every snapshot of the library in `folder`, refused while this computer uses
+// it (SnapshotForgetting) or a hub it is linked to keeps it for the person's computers.
+[[nodiscard]] std::expected<SnapshotForgetting::Plan, Failure> planOfLibrary(const SnapshotForgetting &forgetting, const QString &folder) {
+    auto plan = forgetting.plan(SnapshotForgetting::OfLibrary{.folder = folder});
+    if (!plan)
+        return plan;
+    const HubLinks links;
+    const QStringList hubs = links.hubs() | std::views::transform(&HubLinks::Hub::host) | std::ranges::to<QStringList>();
+    const auto status = [&links](const QString &host) { return links.ask(host, QJsonObject{{u"request"_s, u"status"_s}}); };
+    if (const std::optional<Failure> kept = LibraryUse::whyKept(folder, hubs, status))
+        return std::unexpected(*kept);
+    return plan;
+}
+
 } // namespace
 
 int runSnapshotForgetCli(const QStringList &arguments) {
@@ -83,9 +100,15 @@ int runSnapshotForgetCli(const QStringList &arguments) {
         u"Forgets the snapshots you choose, by their id (omabook snapshot list lists them; a short id will do). Shows what "
         "would go first, and forgets nothing until told --yes; then they are gone, and the room only they took is given back. "
         "Nothing brings a forgotten snapshot back. The newest snapshot of a library in use always stays. They are forgotten at "
-        "each destination that holds a copy too; one not reached keeps them until the nightly run reaches it."_s);
+        "each destination that holds a copy too; one not reached keeps them until the nightly run reaches it. With --library, "
+        "every snapshot of a library no longer in use goes, its newest too."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(u"forget"_s, u"forget, then the ids of the snapshots to forget."_s, u"forget <id…>"_s);
+    parser.addPositionalArgument(u"forget"_s, u"forget, then the ids of the snapshots to forget."_s,
+                                 u"forget <id…> | --library <folder>"_s);
+    parser.addOption({u"library"_s,
+                      u"Every snapshot of the library in this folder instead, once no computer of yours uses it: not one of this "
+                      "computer's libraries, nor kept on a hub it is linked to for your computers."_s,
+                      u"folder"_s});
     parser.addOption({u"yes"_s, u"Forget them; without it, only what would go is shown."_s});
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     QStringList rest = arguments;
@@ -93,7 +116,8 @@ int runSnapshotForgetCli(const QStringList &arguments) {
     rest[0] = u"omabook snapshot"_s;
     parser.process(rest);
     const QStringList ids = parser.positionalArguments().mid(1);
-    if (ids.isEmpty()) {
+    const QString library = parser.value(u"library"_s);
+    if (ids.isEmpty() == library.isEmpty()) {
         printLine(stderr, parser.helpText().trimmed());
         return 1;
     }
@@ -102,7 +126,7 @@ int runSnapshotForgetCli(const QStringList &arguments) {
                               | std::views::transform([](const QString &root) { return Snapshots::libraryTagOf(root); })
                               | std::ranges::to<QStringList>();
     const SnapshotForgetting forgetting(place, inUse);
-    const auto plan = forgetting.plan({.ids = ids});
+    const auto plan = library.isEmpty() ? forgetting.plan({.ids = ids}) : planOfLibrary(forgetting, library);
     if (!plan) {
         printLine(stderr, plan.error().text());
         return 1;

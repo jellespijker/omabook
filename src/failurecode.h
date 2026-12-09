@@ -404,6 +404,12 @@ enum class Code : std::uint16_t {
     // Forgetting snapshots the person chooses (#434, ADR 0023).
     SnapshotForgetUnknown, // {id}: no snapshot kept here begins with it
     SnapshotNewestInUse,   // {id}: the newest snapshot of a library in use
+    // Forgetting every snapshot of a library no longer in use (#436).
+    SnapshotLibraryInUse,      // {folder}: one of this computer's libraries
+    SnapshotLibraryNone,       // {folder}: no snapshot of it is kept here
+    SnapshotLibraryOnHub,      // {folder, hub}: a hub keeps it, paired with it, for the person's computers
+    SnapshotLibraryHubUnasked, // {hub, why}: whether it keeps it couldn't be asked
+    SnapshotLibraryHubOlder,   // {hub}: its Omabook doesn't say whose its libraries are
     // Where else the snapshots are kept (services, #182).
     DestinationAbsent,            // {name, folder}: a second disk not plugged in, or not mounted
     DestinationUnknown,           // {name}
