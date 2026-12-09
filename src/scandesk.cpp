@@ -217,7 +217,7 @@ void ScanDesk::scan(const QList<QUrl> &urls) {
     for (const QUrl &url : urls)
         files << url.toLocalFile();
     working();
-    QPointer<ScanDesk> self(this);
+    const QPointer<ScanDesk> self(this);
     m_work << QtConcurrent::run([self, root = library->root(), files] {
         // Closing the window meanwhile leaves the app running until the scan is written.
         const QEventLoopLocker locker;
@@ -259,7 +259,7 @@ void ScanDesk::correct(qint64 finding, const QString &typed, bool asTyped) {
     if (library == nullptr)
         return;
     working();
-    QPointer<ScanDesk> self(this);
+    const QPointer<ScanDesk> self(this);
     m_work << QtConcurrent::run([self, root = library->root(), finding, typed = typedAs(typed, asTyped)] {
         const QEventLoopLocker locker;
         const Ran ran = correctedIn(root, finding, typed);
