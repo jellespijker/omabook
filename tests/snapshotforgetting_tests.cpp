@@ -2,9 +2,14 @@
 // restic in folders of the test's own: what would go is shown first and
 // nothing changes until it is forgotten, an id that names none or more than
 // one is refused, the newest snapshot of a library in use is kept, and a
-// forget asked while a snapshot is being taken waits for it, saying so.
+// forget asked while a snapshot is being taken waits for it, saying so;
+// and `omabook snapshot forget`, run as the built omabook, does the same.
 
 #include <QElapsedTimer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
 #include <QScopeGuard>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -12,6 +17,7 @@
 #include <atomic>
 #include <chrono>
 #include <thread>
+#include <utility>
 
 #include "bookmeta.h"
 #include "fixtures.h"
@@ -204,6 +210,76 @@ private slots:
         keeping.join();
         QVERIFY(taken);
         QCOMPARE(computer.kept().size(), 2);
+    }
+    void theCommandShowsWhatWouldGoAndForgetsItOnlyWhenToldYes() {
+        QTemporaryDir dir;
+        const QString library = dir.filePath(u"Library"_s);
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        for (const auto &[name, folder] : {std::pair{"HOME", "home"},
+                                           {"XDG_CONFIG_HOME", "home/.config"},
+                                           {"XDG_CACHE_HOME", "home/.cache"},
+                                           {"XDG_DATA_HOME", "home/.local/share"},
+                                           {"XDG_STATE_HOME", "home/.local/state"}})
+            environment.insert(QString::fromLatin1(name), dir.filePath(QString::fromLatin1(folder)));
+        environment.insert(u"QT_QPA_PLATFORM"_s, u"offscreen"_s);
+        environment.remove(u"CREDENTIALS_DIRECTORY"_s);
+        QVERIFY(QDir().mkpath(dir.filePath(u"home/.config/omabook"_s)));
+        // The library is the one in use.
+        const QJsonObject config{{u"ai_provider"_s, u"off"_s}, {u"library"_s, library}};
+        QVERIFY(Fixtures::write(dir.filePath(u"home/.config/omabook/config.json"_s), QJsonDocument(config).toJson()));
+        const auto omabook = [&environment](const QStringList &arguments) {
+            QProcess process;
+            process.setProcessEnvironment(environment);
+            process.start(QStringLiteral(OMABOOK_BINARY), arguments);
+            process.closeWriteChannel();
+            process.waitForFinished(120000);
+            return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput() + process.readAllStandardError())};
+        };
+        const auto snapshotWith = [&](const QString &title) {
+            {
+                Library made(library);
+                if (!made.open())
+                    return false;
+                BookMeta meta;
+                meta.title = title;
+                std::ignore = made.addEntry(meta, true); // Only that the library changed matters here.
+            }
+            return omabook({u"snapshot"_s, u"now"_s}).first == 0;
+        };
+        const auto kept = [&] {
+            QStringList ids;
+            for (const QJsonValue snapshot :
+                 QJsonDocument::fromJson(omabook({u"snapshot"_s, u"list"_s, u"--json"_s}).second.toUtf8())["snapshots"_L1].toArray())
+                ids << snapshot["id"_L1].toString();
+            return ids;
+        };
+        QCOMPARE(omabook({u"snapshot"_s, u"setup"_s, u"--repository"_s, dir.filePath(u"repository"_s)}).first, 0);
+        QVERIFY(snapshotWith(u"First"_s));
+        QVERIFY(snapshotWith(u"Second"_s));
+        const QStringList both = kept();
+        QCOMPARE(both.size(), 2);
+        const QString first = both.first(), newest = both.last();
+
+        // A dry run unless told yes.
+        const auto [looked, lookSaid] = omabook({u"snapshot"_s, u"forget"_s, first.left(8)});
+        QVERIFY2(looked == 0, qPrintable(lookSaid));
+        QVERIFY2(lookSaid.contains(first.left(8)) && lookSaid.contains(u"--yes"_s), qPrintable(lookSaid));
+        QCOMPARE(kept(), both);
+        const auto [asked, json] = omabook({u"snapshot"_s, u"forget"_s, first.left(8), u"--json"_s});
+        QCOMPARE(asked, 0);
+        const QJsonObject plan = QJsonDocument::fromJson(json.toUtf8()).object();
+        QVERIFY2(plan["dry_run"_L1].toBool(), qPrintable(json));
+        QCOMPARE(plan["places"_L1][0]["place"_L1].toString(), u"here"_s);
+        QCOMPARE(plan["places"_L1][0]["snapshots"_L1][0]["id"_L1].toString(), first);
+
+        // The newest of the library in use stays.
+        const auto [refused, refusal] = omabook({u"snapshot"_s, u"forget"_s, newest.left(8), u"--yes"_s});
+        QCOMPARE(refused, 1);
+        QVERIFY2(refusal.contains(u"newest snapshot of a library in use"_s), qPrintable(refusal));
+
+        const auto [forgot, forgotSaid] = omabook({u"snapshot"_s, u"forget"_s, first.left(8), u"--yes"_s});
+        QVERIFY2(forgot == 0, qPrintable(forgotSaid));
+        QCOMPARE(kept(), QStringList{newest});
     }
 };
 

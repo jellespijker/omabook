@@ -19,6 +19,7 @@
 #include "momentsnapshot.h"
 #include "settings.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetcommands.h"
 #include "snapshothealthcommands.h"
 #include "snapshotrestore.h"
 #include "snapshotrestorecommands.h"
@@ -235,10 +236,11 @@ int takeOrList(const QStringList &arguments) {
         "then one a day for 7 days, a week for 4 weeks, a month for 12 months, and one of every year) and copies them "
         "to each destination (omabook snapshot destination --help). A sync, an import or a tidy that changes something "
         "takes a moment snapshot first, once snapshots are set up. diff and restore go back to one: omabook snapshot diff --help; "
-        "status and check say how they stand: omabook snapshot status --help."_s);
+        "status and check say how they stand: omabook snapshot status --help; forget forgets the ones you choose: "
+        "omabook snapshot forget --help."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(u"what"_s, u"setup, now, list or nightly; or diff, restore, destination, status or check."_s,
-                                 u"<setup|now|list|nightly|diff|restore|destination|status|check>"_s);
+    parser.addPositionalArgument(u"what"_s, u"setup, now, list or nightly; or diff, restore, destination, status, check or forget."_s,
+                                 u"<setup|now|list|nightly|diff|restore|destination|status|check|forget>"_s);
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     parser.addOption({u"library"_s,
                       u"Use the library in this folder instead of the current one, for this run only "
@@ -296,6 +298,9 @@ int runSnapshotCli(const QStringList &arguments) {
     // And where else they are kept (#182).
     if (arguments.value(2) == "destination"_L1)
         return runSnapshotDestinationCli(arguments);
+    // And forgetting the ones chosen (#434).
+    if (firstWord(arguments) == "forget"_L1)
+        return runSnapshotForgetCli(arguments);
     // And how they stand (#184).
     if (const QString word = firstWord(arguments); word == "status"_L1 || word == "check"_L1)
         return runSnapshotHealthCli(arguments);
