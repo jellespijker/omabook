@@ -182,6 +182,7 @@ void fields(const QJsonValue &value, const QString &at, QStringList &found) {
     QStringList allowed{u"backups"_s,
                         u"backups.last_snapshot"_s,
                         u"backups.set_up"_s,
+                        u"backups.unfinished_forgets"_s,
                         u"backups.warnings"_s,
                         u"backups.warnings[].kind"_s,
                         u"backups.warnings[].medium"_s,
@@ -270,8 +271,10 @@ private slots:
         QCOMPARE(report.value("reading").toObject().value("streak_days").toInt(), 0);
         QCOMPARE(report.value("work").toObject(), (QJsonObject{{"state", "idle"}, {"waiting", 0}}));
         QCOMPARE(report.value("failures").toArray(), QJsonArray());
-        QCOMPARE(report.value("backups").toObject(),
-                 (QJsonObject{{"set_up", false}, {"last_snapshot", QJsonValue()}, {"warnings", QJsonArray()}}));
+        QCOMPARE(
+            report.value("backups").toObject(),
+            (QJsonObject{
+                {"set_up", false}, {"last_snapshot", QJsonValue()}, {"warnings", QJsonArray()}, {"unfinished_forgets", QJsonArray()}}));
     }
 
     // The report is a list of allowed fields: a field it gains is added here, and to docs/hub-report.md.

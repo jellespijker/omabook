@@ -87,7 +87,8 @@ Your computers connect again at their next sync.
   "backups": {
     "set_up": true,
     "last_snapshot": "2026-11-30T02:00:00Z",
-    "warnings": [{"kind": "disk-absent", "medium": "disk"}]
+    "warnings": [{"kind": "disk-absent", "medium": "disk"}],
+    "unfinished_forgets": [{"medium": "disk", "snapshots": 2}]
   },
   "reading": {
     "available": true,
@@ -145,6 +146,9 @@ Times ending in `Z` are UTC. `date` is the hub's day.
 | `warnings` | each warning standing, once per `kind` and `medium` |
 | `warnings[].kind` | `password-missing`, `unreadable`, `disk-absent`, `snapshot-failed`, `snapshot-old`, `no-snapshot`, `check-failed`, `check-overdue`, `data-check-failed`, `data-check-overdue`, `disk-nearly-full`, `no-second-disk`, `no-copy-away` |
 | `warnings[].medium` | `own`, `disk`, `away`, or `null` for a warning of no one repository |
+| `unfinished_forgets` | each place that still keeps snapshots the owner forgot, as it wasn't reached then; finished at night once it is |
+| `unfinished_forgets[].medium` | `disk` or `away`, or `null` for a destination no longer known |
+| `unfinished_forgets[].snapshots` | how many are still to go there |
 
 ### `reading`: the library the observer was added with
 

@@ -29,6 +29,7 @@
 #include "hubrequests.h"
 #include "hubschedule.h"
 #include "hubsession.h"
+#include "hubsnapshotforget.h"
 #include "hubsnapshots.h"
 #include "hubstore.h"
 #include "hubstorecommands.h"
@@ -107,7 +108,8 @@ int run(const QCommandLineParser &parser) {
     // What comes later hooks in here, before the libraries open (requests.add, #182 on).
     // The moment snapshots before each write that changes much, and the nightly one (#181).
     keeper.before(HubSnapshots::before(snapshots));
-    HubSnapshots::answer(requests, snapshots); // their diff and restore (#183)
+    HubSnapshots::answer(requests, snapshots);     // their diff and restore (#183)
+    HubSnapshotForget::addTo(requests, snapshots); // forgotten as the owner's computers ask (#438)
     schedule.daily(u"snapshot"_s, QTime(SnapshotRetention::nightHour, 0), HubSnapshots::noted(health, HubSnapshots::nightly(snapshots)));
     // Then copied to the second disk and away from home, an hour on (#182), then looked at (#184).
     schedule.daily(u"destinations"_s, QTime(SnapshotRetention::nightHour + 1, 0),

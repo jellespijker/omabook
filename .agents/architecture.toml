@@ -138,6 +138,7 @@ modules = [
   "loanops",
   "asread", "scansettling",
   "copyops",
+  "hubsnapshotforget",
 ]
 
 # The two front ends are peers: neither includes the other. What both need

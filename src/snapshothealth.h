@@ -54,6 +54,8 @@ public:
 
     // Whether there is anything to look after: snapshots chosen a place here.
     [[nodiscard]] bool chosen() const;
+    // Where the snapshots it looks after are kept, and their state.
+    [[nodiscard]] const SnapshotPlace &place() const noexcept { return m_snapshots.place(); }
     // The computer's own repository, then each destination's.
     [[nodiscard]] QList<Target> targets() const;
 
