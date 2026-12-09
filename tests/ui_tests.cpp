@@ -1673,15 +1673,15 @@ private slots:
         QVERIFY(Fixtures::epub(desk.dir.filePath("one.epub")));
         const qint64 id = desk.add(desk.dir.filePath("one.epub"));
         QVERIFY(desk.show());
-        // As shipped, Z does nothing and Space reads.
-        desk.key(Qt::Key_Z);
-        QVERIFY(!desk.reader->isOpen());
+        // As shipped, Z is the review of scans (until keys.json takes it), not reading, and Space reads.
+        QCOMPARE(desk.custom->plainKeys().value("library.scan_review").toStringList(), QStringList{"Z"});
 
         // Give Z to "read" and take Space away, while the app runs.
         QVERIFY(QDir().mkpath(desk.dir.filePath("custom")));
         write(desk.dir.filePath("custom/keys.json"),
               "{\"library\": {\"Z\": \"read\", \"Space\": \"\"}, \"reader\": {\"Space\": \"next\", \"Ctrl+B\": \"back\"}}");
         QTRY_COMPARE(desk.custom->plainKeys().value("library.read").toStringList(), QStringList{"Z"});
+        QVERIFY(!desk.custom->plainKeys().value("library.scan_review").toStringList().contains("Z"));
         QCOMPARE(desk.custom->keyText().value("reader.next").toString(), QString("PgDown  L  N  Space"));
         // Space left the command that had it in the reader.
         QCOMPARE(desk.custom->plainKeys().value("reader.page_down").toStringList(), QStringList{"Right"});
