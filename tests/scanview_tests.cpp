@@ -17,6 +17,7 @@
 #include "papercopies.h"
 #include "scanpictures.h"
 #include "scans.h"
+#include "spots.h"
 
 using namespace Qt::StringLiterals;
 
@@ -46,13 +47,13 @@ const QRect blueAt(500, 100, 120, 160);
 }
 
 // A scan of the photo with two findings that wait: an ISBN no catalog knows, and one none could be asked about.
-[[nodiscard]] QList<qint64> scanned(Desk &desk) {
+[[nodiscard]] QList<qint64> scanned(Desk &desk, const QStringList &spots = {}) {
     const Library &library = *desk.backend->library();
     auto photo = ScanPhoto::admit(photoFile(desk));
     if (!photo)
         return {};
     const std::array photos{std::move(*photo)};
-    const auto scan = Scans::start(library, photos);
+    const auto scan = Scans::start(library, photos, spots);
     if (!scan)
         return {};
     QList<qint64> findings;
@@ -65,7 +66,8 @@ const QRect blueAt(500, 100, 120, 160);
                                                      .read = Scans::BarcodeRead{.isbn = isbn},
                                                      .state = Finding::State::Waiting,
                                                      .copy = 0,
-                                                     .why = why});
+                                                     .why = why,
+                                                     .same = 0});
         findings << (finding ? finding->id : 0);
     }
     return findings;
@@ -207,6 +209,66 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // A book whose copy stands elsewhere waits as moved, or a second copy
+    // (#399): the row says which copy stands where, and its two answers, named
+    // for a screen reader, move that copy to the photo's spot or add another there.
+    void aCopyThatStandsElsewhereIsAnsweredMovedOrSecond() {
+        Desk desk("en", QByteArray(), false);
+        Library &library = *desk.backend->library();
+        const auto attic = Spots::add(library, u"Attic"_s);
+        const auto study = Spots::add(library, u"Study"_s);
+        QVERIFY(attic && study);
+        QList<PaperCopy> elsewhere;
+        for (const QString &title : {u"Physics"_s, u"Optics"_s}) {
+            const auto copy = PaperCopies::add(library, entry(desk, title), std::nullopt,
+                                               {.isbn = {}, .edition = {}, .year = 0, .publisher = {}, .note = {}, .spot = attic->id});
+            QVERIFY(copy);
+            elsewhere << *copy;
+        }
+        auto photo = ScanPhoto::admit(photoFile(desk));
+        QVERIFY(photo);
+        const std::array photos{std::move(*photo)};
+        const auto scan = Scans::start(library, photos, {study->id});
+        QVERIFY(scan);
+        QList<qint64> findings;
+        for (qsizetype at = 0; at < elsewhere.size(); ++at) {
+            const auto finding = Scans::record(library, {.id = 0,
+                                                         .scan = scan->id,
+                                                         .photo = scan->photos.first().id,
+                                                         .area = areaOf(at == 0 ? redAt : blueAt),
+                                                         .read = Scans::BarcodeRead{.isbn = u"9780306406157"_s},
+                                                         .state = Finding::State::Waiting,
+                                                         .copy = elsewhere.at(at).id,
+                                                         .why = Finding::Why::Moved,
+                                                         .same = 0});
+            QVERIFY(finding);
+            findings << finding->id;
+        }
+        desk.backend->reload();
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        desk.quicken();
+        QVERIFY(reviewByKey(desk));
+
+        QCOMPARE(textIn(desk, u"scanFinding-0"_s, u"findingWhy"_s),
+                 u"Your copy of “Physics” stands in Attic. Did it move here, to Study, or is this a second copy?"_s);
+        QCOMPARE(spoken(inside(desk, u"scanFinding-0"_s, u"findingMoved"_s)), u"It moved here: Barcode: ISBN 9780306406157"_s);
+        QCOMPARE(spoken(inside(desk, u"scanFinding-1"_s, u"findingSecond"_s)), u"A second copy: Barcode: ISBN 9780306406157"_s);
+
+        press(inside(desk, u"scanFinding-0"_s, u"findingMoved"_s));
+        QTRY_COMPARE(desk.find("scanReviewSaid")->property("text").toString(), u"“Physics” stands in Study from now on."_s);
+        QCOMPARE(PaperCopies::copy(library, elsewhere.at(0).id)->details.spot, study->id);
+        QCOMPARE(Scans::finding(library, findings.at(0))->state, Finding::State::Seen);
+
+        QTRY_COMPARE(textIn(desk, u"scanFinding-0"_s, u"findingRead"_s), u"Barcode: ISBN 9780306406157"_s);
+        press(inside(desk, u"scanFinding-0"_s, u"findingSecond"_s));
+        QTRY_COMPARE(desk.find("scanReviewSaid")->property("text").toString(), u"Added a paper copy of “Optics”."_s);
+        QCOMPARE(PaperCopies::of(library, elsewhere.at(1).book).size(), 2);
+        QCOMPARE(PaperCopies::copy(library, elsewhere.at(1).id)->details.spot, attic->id);
+        QCOMPARE(Scans::finding(library, findings.at(1))->state, Finding::State::Added);
+        QTRY_VERIFY(!desk.find("scanFinding-0"));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // A copy a scan made has "Show Me Where" in the book's details: the
     // photo, dimmed but for the place the copy was seen, which is lit and
     // ringed. A copy no scan made has none.
@@ -266,8 +328,24 @@ private slots:
         for (const QByteArray &language : {QByteArray("de"), QByteArray("ar")}) {
             Desk desk(language, language == "ar" ? lightTheme : QByteArray(), false);
             const qint64 book = entry(desk, u"Physics for Scientists and Engineers with Modern Physics"_s);
-            const QList<qint64> findings = scanned(desk);
             Library &library = *desk.backend->library();
+            const auto shelf = Spots::add(library, u"The big study upstairs > The left glass cabinet by the window > Second row"_s);
+            const auto attic = Spots::add(library, u"A box of grandfather's letters and postcards in the attic"_s);
+            QVERIFY(shelf && attic);
+            const QList<qint64> findings = scanned(desk, {shelf->id});
+            // A third that waits as moved, or a second copy, of a book whose copy is in the attic.
+            const auto away = PaperCopies::add(library, entry(desk, u"The Unabridged and Thoroughly Annotated Chronicle"_s), std::nullopt,
+                                               {.isbn = {}, .edition = {}, .year = 0, .publisher = {}, .note = {}, .spot = attic->id});
+            QVERIFY(away);
+            QVERIFY(Scans::record(library, {.id = 0,
+                                            .scan = Scans::all(library).first().id,
+                                            .photo = Scans::all(library).first().photos.first().id,
+                                            .area = areaOf(redAt),
+                                            .read = Scans::BarcodeRead{.isbn = u"9780306406157"_s},
+                                            .state = Finding::State::Waiting,
+                                            .copy = away->id,
+                                            .why = Finding::Why::Moved,
+                                            .same = 0}));
             const auto copy = PaperCopies::add(library, book, std::nullopt,
                                                {.isbn = {},
                                                 .edition = {},

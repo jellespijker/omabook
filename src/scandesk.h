@@ -48,7 +48,7 @@ public:
     // Every finding that waits, of every scan, the first seen first: its
     // "id", its "scan", what was "read" and "why" it waits, in the window's
     // words, the "reason" as a scan keeps it ("unknown", "not_looked_up",
-    // "several"), and its piece of the photo: the photo's "file" (a URL) and the
+    // "several", "moved": answered with answer()), and its piece of the photo: the photo's "file" (a URL) and the
     // "crop" in its pixels ({x, y, width, height}); "file" is empty while
     // the photo is still to come from another computer.
     Q_INVOKABLE QVariantList waiting() const;
@@ -58,6 +58,10 @@ public:
     Q_INVOKABLE void correct(qint64 finding, const QString &typed, bool asTyped);
     // The finding is nothing to add. Why not, in the window's words; nothing when it was done.
     Q_INVOKABLE QString dismiss(qint64 finding);
+    // The answer to a finding that waits as moved, or a second copy (#399):
+    // the copy that stood elsewhere `moved` to the photo's spot, or this is a
+    // second copy, added there. What was done, or why not, in the window's words.
+    Q_INVOKABLE QString answer(qint64 finding, bool moved);
 
     // Where a paper copy was seen, when a scan made it: the photo's "file"
     // (a URL, empty while the photo is still to come from another computer),

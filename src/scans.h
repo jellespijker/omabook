@@ -148,8 +148,9 @@ void withSpots(const Library &library);
 [[nodiscard]] std::optional<Scan> scan(const Library &library, qint64 id);
 // The finding of that number, when there is one.
 [[nodiscard]] std::optional<Finding> finding(const Library &library, qint64 id);
-// The finding that made this paper copy, by the copy's number, when a scan's
-// did: where to show it in the photo it was seen in (#400).
+// The finding that made this paper copy, or the last that saw it, by the
+// copy's number, when a scan's did: where to show it in the photo it was
+// seen in (#400).
 [[nodiscard]] std::optional<Finding> findingOf(const Library &library, qint64 copy);
 // The photo of that number, when there is one.
 [[nodiscard]] std::optional<Photo> photo(const Library &library, qint64 id);

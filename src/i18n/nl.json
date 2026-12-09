@@ -3784,5 +3784,16 @@
   "The photo is still to come from your other computer. Once a sync brings it, it is shown here.": "De foto moet nog van je andere computer komen. Zodra een synchronisatie hem brengt, staat hij hier.",
   "The photo it was seen in, with %1 lit": "De foto waarop het gezien is, met %1 uitgelicht",
   "Where %1 was seen": "Waar %1 gezien is",
-  "Where it was seen in the photo": "Waar het op de foto gezien is"
+  "Where it was seen in the photo": "Waar het op de foto gezien is",
+  "%n copies seen where they stand.": {
+    "one": "%n exemplaar gezien waar het staat.",
+    "other": "%n exemplaren gezien waar ze staan."
+  },
+  "A Second Copy": "Een tweede exemplaar",
+  "A second copy: %1": "Een tweede exemplaar: %1",
+  "It Moved Here": "Het is hierheen verhuisd",
+  "It moved here: %1": "Hierheen verhuisd: %1",
+  "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?": "Het boek heeft een exemplaar dat ergens anders staat. Is dat hierheen verhuisd, of is dit een tweede exemplaar?",
+  "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?": "Je exemplaar van ‘%1’ staat in %2. Is het hierheen verhuisd, naar %3, of is dit een tweede exemplaar?",
+  "“%1” stands in %2 from now on.": "‘%1’ staat vanaf nu in %2."
 }

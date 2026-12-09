@@ -5,14 +5,17 @@ import QtQuick.Layouts
 
 // One finding that waits, in the review list (#400): its piece of the photo,
 // what was read there and why it waits, and the way to say what it is, by its
-// ISBN or its title, or to dismiss it. Beside each other where there is room,
+// ISBN or its title, or to dismiss it. One whose book has a copy elsewhere is
+// answered as that copy, moved here, or as a second copy (#399). Beside each other where there is room,
 // the piece over the rest in a narrow window.
 GridLayout {
     id: row
     // The finding, as ScanDesk.waiting lists it.
     property var finding: ({})
-    // Asked to be dismissed: the list does it, as the row goes with it.
+    // Asked to be dismissed, or answered as a copy that moved or a second
+    // copy (#399): the list does it, as the row goes with it.
     signal dismissAsked()
+    signal answerAsked(bool moved)
 
     readonly property real cropSide: win.compact ? 96 : 128
     // Whether what is typed can be added exactly as typed: when no catalog knew it, or none could be asked.
@@ -82,6 +85,30 @@ GridLayout {
             textFormat: Text.PlainText
             color: theme.colors.muted
             wrapMode: Text.Wrap
+        }
+        // A copy that stands elsewhere, moved here, or a second copy (#399).
+        Flow {
+            Layout.fillWidth: true
+            visible: row.finding.reason === "moved"
+            spacing: 8
+            AppButton {
+                objectName: "findingMoved"
+                text: qsTr("It Moved Here")
+                // "It moved here: Barcode: ISBN 9780306406157"
+                Accessible.name: qsTr("It moved here: %1").arg(row.finding.read || "")
+                wraps: true
+                width: Math.min(implicitWidth, parent.width)
+                onClicked: row.answerAsked(true)
+            }
+            AppButton {
+                objectName: "findingSecond"
+                text: qsTr("A Second Copy")
+                // "A second copy: Barcode: ISBN 9780306406157"
+                Accessible.name: qsTr("A second copy: %1").arg(row.finding.read || "")
+                wraps: true
+                width: Math.min(implicitWidth, parent.width)
+                onClicked: row.answerAsked(false)
+            }
         }
         TextField {
             id: typed

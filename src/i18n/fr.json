@@ -3924,5 +3924,17 @@
   "The photo is still to come from your other computer. Once a sync brings it, it is shown here.": "La photo doit encore arriver de votre autre ordinateur. Dès qu’une synchronisation l’apporte, elle s’affiche ici.",
   "The photo it was seen in, with %1 lit": "La photo où il a été vu, avec %1 en surbrillance",
   "Where %1 was seen": "Où %1 a été vu",
-  "Where it was seen in the photo": "Où il a été vu sur la photo"
+  "Where it was seen in the photo": "Où il a été vu sur la photo",
+  "%n copies seen where they stand.": {
+    "one": "%n exemplaire vu là où il se trouve.",
+    "many": "%n exemplaires vus là où ils se trouvent.",
+    "other": "%n exemplaires vus là où ils se trouvent."
+  },
+  "A Second Copy": "Un deuxième exemplaire",
+  "A second copy: %1": "Un deuxième exemplaire : %1",
+  "It Moved Here": "Il a été déplacé ici",
+  "It moved here: %1": "Déplacé ici : %1",
+  "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?": "Son livre a un exemplaire qui se trouve ailleurs. A-t-il été déplacé ici, ou est-ce un deuxième exemplaire ?",
+  "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?": "Votre exemplaire de « %1 » se trouve dans %2. A-t-il été déplacé ici, dans %3, ou est-ce un deuxième exemplaire ?",
+  "“%1” stands in %2 from now on.": "« %1 » se trouve désormais dans %2."
 }

@@ -586,6 +586,10 @@
     "one": "%n changed",
     "other": "%n changed"
   },
+  "%n copies seen where they stand.": {
+    "one": "%n copy seen where it stands.",
+    "other": "%n copies seen where they stand."
+  },
   "%n devices asked it for something in the last day.": {
     "one": "%n device asked it for something in the last day.",
     "other": "%n devices asked it for something in the last day."
@@ -630,6 +634,7 @@
   "A Calibre library found on this computer is offered once, at the bottom of the shelf. {library.libraries} lists them all and imports one whenever you like, and {library.add_folder} takes any Calibre library folder. Details, covers, every format, your stars and how far you read come along. Importing again brings the library up to date without adding anything twice.": "A Calibre library found on this computer is offered once, at the bottom of the shelf. {library.libraries} lists them all and imports one whenever you like, and {library.add_folder} takes any Calibre library folder. Details, covers, every format, your stars and how far you read come along. Importing again brings the library up to date without adding anything twice.",
   "A KOReader sync server elsewhere": "A KOReader sync server elsewhere",
   "A Kindle's Send-to-Kindle address, such as you@kindle.com": "A Kindle's Send-to-Kindle address, such as you@kindle.com",
+  "A Second Copy": "A Second Copy",
   "A background service of your own (systemd, no administrator needed) serves from when you log in, and the window leaves serving to it.": "A background service of your own (systemd, no administrator needed) serves from when you log in, and the window leaves serving to it.",
   "A book format Omabook doesn't read by itself": "A book format Omabook doesn't read by itself",
   "A book format: %1": "A book format: %1",
@@ -751,6 +756,7 @@
   "A report needs an address to go to, which a build gets when it is made. A build without one, such as one you made yourself, sends nothing at all: the settings ({global.settings}) and `omabook reports` say which yours is.": "A report needs an address to go to, which a build gets when it is made. A build without one, such as one you made yourself, sends nothing at all: the settings ({global.settings}) and `omabook reports` say which yours is.",
   "A row can fall back to this computer or another server when its own can't be reached at all, never when it answers with an error. The row and Find say so while it does, and Omabook goes back to the first by itself once it answers. The fallback has a Test of its own.": "A row can fall back to this computer or another server when its own can't be reached at all, never when it answers with an error. The row and Find say so while it does, and Omabook goes back to the first by itself once it answers. The fallback has a Test of its own.",
   "A say in every book that is added": "A say in every book that is added",
+  "A second copy: %1": "A second copy: %1",
   "A second disk": "A second disk",
   "A second disk, and one away from home": "A second disk, and one away from home",
   "A second server for each use of AI": "A second server for each use of AI",
@@ -1559,6 +1565,7 @@
   "Installing voxtype in the terminal that opened. Once it is closed, Omabook looks for it again.": "Installing voxtype in the terminal that opened. Once it is closed, Omabook looks for it again.",
   "Install…": "Install…",
   "Into the folder": "Into the folder",
+  "It Moved Here": "It Moved Here",
   "It also describes how the chapters you have read are written, which sends them once more, in part.": "It also describes how the chapters you have read are written, which sends them once more, in part.",
   "It answered with %Ln books:": {
     "one": "It answered with %Ln book:",
@@ -1592,6 +1599,7 @@
   "It made a vector of %1 numbers in %2 s.": "It made a vector of %1 numbers in %2 s.",
   "It may be a hosted service": "It may be a hosted service",
   "It may use: %1": "It may use: %1",
+  "It moved here: %1": "It moved here: %1",
   "It must be new, or empty, and not inside the library in use.": "It must be new, or empty, and not inside the library in use.",
   "It needs a name.": "It needs a name.",
   "It read “%1” in %2 s.": "It read “%1” in %2 s.",
@@ -1619,6 +1627,7 @@
   "Its address, such as https://sync.koreader.rocks": "Its address, such as https://sync.koreader.rocks",
   "Its address; empty for the AI server (%1)": "Its address; empty for the AI server (%1)",
   "Its annotations": "Its annotations",
+  "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?": "Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?",
   "Its books go in the collection": "Its books go in the collection",
   "Its details": "Its details",
   "Its files in the library folder move to the trash. The file you added it from is not touched.": "Its files in the library folder move to the trash. The file you added it from is not touched.",
@@ -3470,6 +3479,7 @@
   "Your bookmark": "Your bookmark",
   "Your books": "Your books",
   "Your books on a shelf you run from the keyboard, and a reader for them. This is a short walk through the window; Escape leaves it at any time.": "Your books on a shelf you run from the keyboard, and a reader for them. This is a short walk through the window; Escape leaves it at any time.",
+  "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?": "Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?",
   "Your first book is open. Want a quick look around the reader?": "Your first book is open. Want a quick look around the reader?",
   "Your highlight": "Your highlight",
   "Your highlights and notes weren't sent to %1: it is someone else's computer, and they go only to your own (this computer, your tailnet) unless you allow hosted servers for recognition in the settings.": "Your highlights and notes weren't sent to %1: it is someone else's computer, and they go only to your own (this computer, your tailnet) unless you allow hosted servers for recognition in the settings.",
@@ -3779,6 +3789,7 @@
   "“%1” is not a year.": "“%1” is not a year.",
   "“%1” is not an ISBN: one has 10 or 13 digits, of which the last is a check on the others. Look for a mistyped digit.": "“%1” is not an ISBN: one has 10 or 13 digits, of which the last is a check on the others. Look for a mistyped digit.",
   "“%1” is not coming back": "“%1” is not coming back",
+  "“%1” stands in %2 from now on.": "“%1” stands in %2 from now on.",
   "“%1” was removed from the library. Its files were moved to the trash, where you can get them back.": "“%1” was removed from the library. Its files were moved to the trash, where you can get them back.",
   "“%1”, as the book says it": "“%1”, as the book says it",
   "…and %Ln more left out.": {

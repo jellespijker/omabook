@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QRectF>
 #include <QtConcurrent>
+#include <algorithm>
 #include <expected>
 #include <utility>
 #include <variant>
@@ -16,9 +17,11 @@
 #include "graph.h"
 #include "isbnlookup.h"
 #include "library.h"
+#include "papercopies.h"
 #include "scanpipeline.h"
 #include "scans.h"
 #include "scansettling.h"
+#include "spots.h"
 
 using namespace Qt::StringLiterals;
 
@@ -41,10 +44,31 @@ using Scans::Finding;
         return ScanDesk::tr("No catalog could be asked. Are the metadata plugins on, and is there a network?");
     case Finding::Why::Several:
         return ScanDesk::tr("The catalogs know several books by that title. Type its ISBN.");
+    case Finding::Why::Moved:
+        return ScanDesk::tr("Its book has a copy that stands elsewhere. Did that one move here, or is this a second copy?");
     case Finding::Why::None:
         break;
     }
     return ScanDesk::tr("It waits for you to say what it is.");
+}
+
+// The title of the book a paper copy is of, while the copy is there.
+[[nodiscard]] QString titleOf(const Library &library, qint64 copy) {
+    const auto kept = PaperCopies::copy(library, copy);
+    const auto book = kept ? library.book(kept->book) : std::nullopt;
+    return book ? book->meta.title : QString();
+}
+
+// Why a finding waits, in the window's words, and of one that may be a copy
+// that moved, which copy and from where to where (#399).
+[[nodiscard]] QString whyText(const Library &library, const Finding &finding, const Scans::Photo &photo) {
+    const auto copy = finding.why == Finding::Why::Moved ? PaperCopies::copy(library, finding.copy) : std::nullopt;
+    if (!copy)
+        return whyText(finding.why);
+    const SpotTree spots(library);
+    // "Your copy of “Physics” stands in Attic. Did it move here, to Study › Shelf 2, or is this a second copy?"
+    return ScanDesk::tr("Your copy of “%1” stands in %2. Did it move here, to %3, or is this a second copy?")
+        .arg(titleOf(library, copy->id), spots.pathText(copy->details.spot), spots.pathText(photo.spot));
 }
 
 // A place in a photo, measured in its width (Reading::area), in its pixels.
@@ -72,17 +96,18 @@ struct Ran {
 
 // "3 paper copies added. 1 finding waits for you to say what it is."
 [[nodiscard]] QString summaryOf(const Scans::Scan &scan, const QStringList &problems) {
-    qsizetype added = 0;
-    qsizetype waiting = 0;
-    for (const Finding &finding : scan.findings) {
-        added += finding.state == Finding::State::Added ? 1 : 0;
-        waiting += finding.state == Finding::State::Waiting ? 1 : 0;
-    }
+    const auto count = [&scan](Finding::State state) {
+        return static_cast<int>(std::ranges::count(scan.findings, state, &Finding::state));
+    };
+    const int waiting = count(Finding::State::Waiting);
     if (scan.findings.isEmpty())
         return ScanDesk::tr("No book's barcode was seen in the photos.");
-    QStringList said{ScanDesk::tr("%n paper copies added.", "", static_cast<int>(added))};
+    QStringList said{ScanDesk::tr("%n paper copies added.", "", count(Finding::State::Added))};
+    // Copies a scan of their spot saw where they stand (#399).
+    if (const int seen = count(Finding::State::Seen); seen > 0)
+        said << ScanDesk::tr("%n copies seen where they stand.", "", seen);
     if (waiting > 0)
-        said << ScanDesk::tr("%n findings wait for you to say what they are.", "", static_cast<int>(waiting));
+        said << ScanDesk::tr("%n findings wait for you to say what they are.", "", waiting);
     if (!problems.isEmpty())
         said << problems.first();
     return said.join(u' ');
@@ -221,7 +246,7 @@ QVariantList ScanDesk::waiting() const {
             listed << QVariantMap{{u"id"_s, finding.id},
                                   {u"scan"_s, scan.id},
                                   {u"read"_s, readText(finding.read)},
-                                  {u"why"_s, whyText(finding.why)},
+                                  {u"why"_s, whyText(*library, finding, *photo)},
                                   {u"reason"_s, finding.toJson().value("why"_L1).toString()},
                                   {u"file"_s, fileOf(*photo)},
                                   {u"crop"_s, pixelsOf(finding.area, *photo)}};
@@ -257,6 +282,24 @@ QString ScanDesk::dismiss(qint64 finding) {
     ++m_revision;
     emit changed();
     return {};
+}
+
+QString ScanDesk::answer(qint64 finding, bool moved) {
+    const Library *const library = m_library();
+    if (library == nullptr)
+        return {};
+    const auto settled = ScanSettling::answer(*library, finding, moved ? ScanSettling::Answer::Moved : ScanSettling::Answer::Second);
+    if (!settled)
+        return settled.error().text();
+    ++m_revision;
+    emit changed();
+    emit wrote();
+    const QString title = titleOf(*library, settled->finding.copy);
+    if (!moved)
+        return tr("Added a paper copy of “%1”.").arg(title);
+    const auto photo = Scans::photo(*library, settled->finding.photo);
+    // "“Physics” stands in Study › Shelf 2 from now on."
+    return tr("“%1” stands in %2 from now on.").arg(title, SpotTree(*library).pathText(photo ? photo->spot : QString()));
 }
 
 QVariantMap ScanDesk::where(qint64 copy) const {

@@ -60,6 +60,7 @@ AppPopup {
                 Layout.fillWidth: true
                 finding: modelData
                 onDismissAsked: dialog.dismiss(modelData.id)
+                onAnswerAsked: (moved) => dialog.said = backend.scans.answer(modelData.id, moved)
             }
         }
         noted: dialog.said !== "" || backend.scans.busy
