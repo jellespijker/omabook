@@ -6,7 +6,8 @@ import QtQuick.Layouts
 // its key and when it was linked; this computer marked, and each of the
 // others to take off the hub (its key there taken away), after asking. Up
 // and Down move through them; Delete asks to take the one there off. Below
-// them, the snapshots the hub keeps for them (HubStoresList, #439).
+// them, the snapshots the hub keeps for them (HubStoresList, #439), which Up
+// and Down go on into: Delete asks to remove the one there, Enter removes it.
 ColumnLayout {
     id: page
     // The hub, as HubDesk::hubs has it; null when there is none.
@@ -24,14 +25,26 @@ ColumnLayout {
     function key(event) {
         const plain = event.modifiers === Qt.NoModifier || event.modifiers === Qt.KeypadModifier
         const computer = at >= 0 && at < computers.length ? computers[at] : null
-        if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && plain))
-            at = Math.min(computers.length - 1, at + 1)
+        const deleting = event.key === Qt.Key_Delete || (event.key === Qt.Key_D && plain)
+        if (stores.removing !== "" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter))
+            stores.remove()
+        else if (event.key === Qt.Key_Down || (event.key === Qt.Key_J && plain))
+            at = Math.max(0, Math.min(computers.length + stores.stores.length - 1, at + 1))
         else if (event.key === Qt.Key_Up || (event.key === Qt.Key_K && plain))
             at = Math.max(0, at - 1)
-        else if ((event.key === Qt.Key_Delete || (event.key === Qt.Key_D && plain)) && computer && !computer["this"] && !busy)
+        else if (deleting && computer && !computer["this"] && !busy)
             forgetWanted(computer.name)
+        else if (deleting && !computer)
+            stores.ask(at - computers.length)
         else
             return false
+        return true
+    }
+    // Leaves the removal of a store asked about; whether there was one (Escape).
+    function leave() {
+        if (stores.removing === "")
+            return false
+        stores.removing = ""
         return true
     }
     onVisibleChanged: at = 0
@@ -137,7 +150,9 @@ ColumnLayout {
     }
     // What the hub keeps of their snapshots (#439), which outlives a computer taken off.
     HubStoresList {
+        id: stores
         Layout.fillWidth: true
+        at: page.at - page.computers.length
         hub: page.hub
         busy: page.busy
     }

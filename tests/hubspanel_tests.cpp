@@ -348,6 +348,37 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // The keys reach the stores too: past the computers, Delete asks, Escape leaves it, Enter removes it.
+    void aStoreTheHubKeepsIsRemovedByTheKeys() {
+        Desk desk("en", {}, false);
+        HubHere *hub = served(desk);
+        QVERIFY(hub);
+        QVERIFY(desk.show());
+        QVERIFY(linked(desk));
+        QVERIFY(open(desk));
+        QTRY_VERIFY(shown(desk, "hubsList"));
+        key(desk, Qt::Key_Return);
+        QTRY_VERIFY(shown(desk, "hubStore"));
+        key(desk, Qt::Key_Down); // laptop
+        key(desk, Qt::Key_Down); // desktop/home, the one store
+        key(desk, Qt::Key_Delete);
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        QVERIFY(!shown(desk, "hubForgetQuestion"));
+        key(desk, Qt::Key_Escape);
+        QTRY_VERIFY(!shown(desk, "hubStoreQuestion"));
+        QVERIFY(shown(desk, "hubStore")); // still on the hub's computers
+        QVERIFY(QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        key(desk, Qt::Key_Delete);
+        QTRY_VERIFY(shown(desk, "hubStoreQuestion"));
+        key(desk, Qt::Key_Return);
+        QVERIFY(idle(desk));
+        QVERIFY2(!desk.hubsDesk->failed(), qPrintable(desk.hubsDesk->status()));
+        QVERIFY(!QFileInfo::exists(hub->store(u"desktop"_s, u"home"_s)));
+        QTRY_VERIFY(shown(desk, "hubStoresNone"));
+        QCOMPARE(hub->names(), (QStringList{"desktop", "laptop"}));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // Unlinking asks first: D and Escape leave it, the mouse says yes.
     void theHubIsUnlinked() {
         Desk desk("en", {}, false);
