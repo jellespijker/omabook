@@ -8,19 +8,31 @@
 
 #include "hubkeeper.h"
 #include "library.h"
+#include "spaces.h"
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-// What the hub is and keeps, each library as it stands: asked by a computer
-// before anything else, and by the Hubs panel (#189).
+// The libraries of the person's computers that a library is paired with, by their device ids (#436).
+[[nodiscard]] QJsonArray computersOf(const Library &library) {
+    QJsonArray devices;
+    for (const Spaces::Computer &computer : Spaces::computers(library))
+        devices.append(computer.device);
+    return devices;
+}
+
+// What the hub is and keeps, each library as it stands and whose computers'
+// it is paired with: asked by a computer before anything else, and by the
+// Hubs panel (#189).
 [[nodiscard]] std::expected<QJsonObject, Failure> status([[maybe_unused]] const QJsonObject &asked, HubKeeper &keeper) {
     QJsonArray libraries;
     const auto counted = keeper.whole([&libraries](std::span<Library *const> kept) -> std::expected<void, Failure> {
         for (const Library *library : kept)
-            libraries.append(QJsonObject{
-                {"name", QFileInfo(library->root()).fileName()}, {"books", library->books().size()}, {"format", library->formatVersion()}});
+            libraries.append(QJsonObject{{"name", QFileInfo(library->root()).fileName()},
+                                         {"books", library->books().size()},
+                                         {"format", library->formatVersion()},
+                                         {"computers", computersOf(*library)}});
         return {};
     });
     if (!counted)
