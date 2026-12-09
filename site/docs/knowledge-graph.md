@@ -22,7 +22,7 @@ Press M while reading for the map so far (demo library of made-up books).
 
 ## Across books
 
-A character of one series is never merged with one of the same name in another, but a theme or a real-world topic is one node shared by every book that touches it. That is what links your reading together. Once per build of a book, a small request puts its most telling things beside those of other books you read, and notes what connects them: echoes, contrasts with, and the like. They show as dashed lines.
+A character of one series is never merged with one of the same name in another story, but a theme or a real-world topic is one node shared by every book that touches it. Series of one universe are the exception: books by the same author, or with the same `world:` tag (`world:Cosmere`, for a world written by several authors), may share a character or an item that crosses from one story into another, like Hoid in Mistborn and in the Stormlight Archive. The model is shown the ones the text names, under all their names, and joins them only when it says they are the same. That is what links your reading together. Once per build of a book, a small request puts its most telling things beside those of other books you read, and notes what connects them: echoes, contrasts with, and the like. They show as dashed lines.
 
 ## Timelines
 

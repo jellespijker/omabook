@@ -1,6 +1,7 @@
 #include "graphscene.h"
 
 #include <QHash>
+#include <QRegularExpression>
 #include <algorithm>
 #include <ranges>
 
@@ -65,6 +66,37 @@ struct Weighed {
     return named;
 }
 
+// The kinds a kin book's thing may be joined by (#433): a person or a thing
+// that crosses from one story into another.
+const QStringList crossing{"character", "item"};
+
+// Whether the text names a thing by a whole word of its names, or by its name
+// without the series it was told apart by ("Hoid (The Stormlight Archive)").
+[[nodiscard]] bool calledIn(const GraphNode &node, const QString &text) {
+    QStringList names = QStringList{node.name} + node.aliases();
+    if (const qsizetype open = node.name.lastIndexOf(u" ("); open > 0 && node.name.endsWith(u')'))
+        names << node.name.left(open);
+    return std::ranges::any_of(names, [&text](const QString &name) {
+        return name.size() >= 3
+               && text.contains(QRegularExpression("\\b" + QRegularExpression::escape(name.toLower()) + "\\b",
+                                                   QRegularExpression::UseUnicodePropertiesOption));
+    });
+}
+
+// The characters and items of the kin books that the text names.
+[[nodiscard]] QList<Weighed> crossingFor(const Graph &graph, const GraphBuild::Scene &scene, const QSet<qint64> &mine,
+                                         const QString &text) {
+    QList<Weighed> named;
+    QSet<qint64> taken = mine;
+    for (const qint64 book : scene.kin)
+        for (const GraphNode &node : graph.ofBook(book).nodes)
+            if (crossing.contains(node.kind) && !taken.contains(node.id) && calledIn(node, text)) {
+                taken << node.id;
+                named.append({node, 10});
+            }
+    return named;
+}
+
 // The book being read, and what it is looked at from.
 struct Elsewhere {
     const Library &library;         // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members): short-lived call context
@@ -83,8 +115,11 @@ struct Elsewhere {
         if (lines.size() >= most)
             break;
         for (const GraphPlace &at : here.graph.seen(candidate.node.id)) {
-            // Nor of a book on another side of the library.
-            if (here.scene.books.contains(at.bookId) || !here.graph.together(here.bookId, at.bookId))
+            // Nor of a book on another side of the library; and a person or a
+            // thing of a story only from a kin book, which it may cross from.
+            const bool crosses = crossing.contains(candidate.node.kind);
+            if (here.scene.books.contains(at.bookId) || !here.graph.together(here.bookId, at.bookId)
+                || (crosses && !here.scene.kin.contains(at.bookId)))
                 continue;
             if (!reaches.contains(at.bookId))
                 reaches.insert(at.bookId, GraphContext::reachOf(here.library, at.bookId));
@@ -92,7 +127,8 @@ struct Elsewhere {
             if (!from)
                 continue;
             const GraphNode known = Graph::asKnown(candidate.node, here.graph.facts(candidate.node.id), 0, knows);
-            lines << known.name + " (" + known.kind + "; in " + from->meta.title + ")"
+            const QString also = crosses && !known.aliases().isEmpty() ? "; also " + known.aliases().join(", ") : QString();
+            lines << known.name + " (" + known.kind + also + "; in " + from->meta.title + ")"
                          + (known.summary.isEmpty() ? QString() : ": " + known.summary.simplified().left(elsewhereRoom));
             break;
         }
@@ -101,6 +137,23 @@ struct Elsewhere {
 }
 
 } // namespace
+
+bool GraphBuild::kin(const BookMeta &one, const BookMeta &other) {
+    const auto plain = [](const QString &words) { return words.simplified().toLower(); };
+    const auto worlds = [&plain](const BookMeta &meta) {
+        QSet<QString> found;
+        for (const QString &tag : meta.tags)
+            if (const QString said = plain(tag); said.startsWith(u"world:"))
+                found << said.mid(6).trimmed();
+        found.remove({});
+        return found;
+    };
+    const bool author = std::ranges::any_of(one.authors, [&](const QString &mine) {
+        return !plain(mine).isEmpty()
+               && std::ranges::any_of(other.authors, [&](const QString &theirs) { return plain(theirs) == plain(mine); });
+    });
+    return author || worlds(one).intersects(worlds(other));
+}
 
 // With `upTo`, the book's own things as its reader knows them there.
 GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, const std::optional<GraphPlace> &upTo) {
@@ -111,10 +164,14 @@ GraphBuild::Scene GraphBuild::sceneOf(const Library &library, qint64 bookId, con
     const QString series = book->meta.series.trimmed();
     scene.qualifier = series.isEmpty() ? book->meta.title : series;
     scene.books << bookId;
-    if (!series.isEmpty())
-        for (const Book &other : library.books())
-            if (other.meta.series.trimmed().compare(series, Qt::CaseInsensitive) == 0)
-                scene.books << other.id;
+    for (const Book &other : library.books()) {
+        if (other.id == bookId)
+            continue;
+        if (!series.isEmpty() && other.meta.series.trimmed().compare(series, Qt::CaseInsensitive) == 0)
+            scene.books << other.id;
+        else if (kin(book->meta, other.meta))
+            scene.kin << other.id;
+    }
 
     const Graph graph(library);
     QSet<qint64> taken;
@@ -193,6 +250,7 @@ QString GraphBuild::elsewhere(const Library &library, qint64 bookId, const QList
         text += passage.text.toLower() + "\n";
     const Graph graph(library);
     const Elsewhere from{library, graph, scene, bookId};
-    return (linesOf(from, ideasFor(graph, mine, text), mostShared) + linesOf(from, namedFor(graph, mine, text), mostNamedElsewhere))
+    return (linesOf(from, ideasFor(graph, mine, text), mostShared) + linesOf(from, namedFor(graph, mine, text), mostNamedElsewhere)
+            + linesOf(from, crossingFor(graph, scene, mine, text), mostNamedElsewhere))
         .join('\n');
 }

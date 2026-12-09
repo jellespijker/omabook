@@ -49,10 +49,15 @@ bool storyBound(const QString &kind) { return kind != "theme" && kind != "topic"
 // among the places and groups. Whether a thing of these kinds IS the same
 // is the model's call (its "same_as"), never the name's alone.
 const QStringList shareable{"theme", "topic", "concept", "group", "place"};
+// And the kinds that are one thing only within a universe (#433): a person
+// or a thing that crosses from a story into another of kin books
+// (GraphBuild::kin), as itself, never as a thing of another kind.
+const QStringList crossing{"character", "item"};
 
 // The thing of another book a model said this one is the same as: by its
 // name as it was listed, of the kind given or another shareable one, and
-// met in a book that is not this one or of its series, on this one's side.
+// met in a book that is not this one or of its series, on this one's side;
+// a character or an item, in a kin book.
 std::optional<GraphNode> sharedNode(const Graph &graph, const GraphBuild::Scene &scene, qint64 bookId, const QString &kind,
                                     const QString &name) {
     QStringList kinds{kind};
@@ -60,12 +65,13 @@ std::optional<GraphNode> sharedNode(const Graph &graph, const GraphBuild::Scene 
         if (other != kind)
             kinds << other;
     for (const QString &tried : std::as_const(kinds)) {
-        const qint64 id = shareable.contains(tried) ? graph.named({}, tried, name) : 0;
+        const bool crosses = tried == kind && crossing.contains(tried);
+        const qint64 id = shareable.contains(tried) || crosses ? graph.named({}, tried, name) : 0;
         if (id == 0)
             continue;
         const QList<GraphPlace> met = graph.seen(id);
         if (std::ranges::any_of(met, [&](const GraphPlace &at) {
-                return !scene.books.contains(at.bookId) && graph.together(bookId, at.bookId);
+                return !scene.books.contains(at.bookId) && graph.together(bookId, at.bookId) && (!crosses || scene.kin.contains(at.bookId));
             }))
             return graph.node(id);
     }
