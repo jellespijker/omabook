@@ -3703,5 +3703,31 @@
   "The hub couldn't remove all of the snapshots it keeps as %1.": "El hub no pudo quitar todas las instantáneas que guarda como %1.",
   "The hub keeps no snapshots called %1.": "El hub no guarda instantáneas llamadas %1.",
   "The hub keeps no snapshots for other computers or hubs.": "El hub no guarda instantáneas de otras computadoras ni hubs.",
-  "The snapshots the hub at %1 kept as %2 are removed.": "Las instantáneas que el hub %1 guardaba como %2 se quitaron."
+  "The snapshots the hub at %1 kept as %2 are removed.": "Las instantáneas que el hub %1 guardaba como %2 se quitaron.",
+  "%1 is one of this computer's libraries, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "%1 es una de las bibliotecas de esta computadora, así que sus snapshots se quedan: todos se pueden olvidar cuando ninguna de tus computadoras la use.",
+  "Choose to forget": "Elegir para olvidar",
+  "Forget %n Chosen…": {
+    "many": "Olvidar %n elegidos…",
+    "one": "Olvidar %n elegido…",
+    "other": "Olvidar %n elegidos…"
+  },
+  "Forget Them": "Olvidarlos",
+  "Forget snapshots": "Olvidar snapshots",
+  "Forgetting them at each place…": "Olvidándolos en cada lugar…",
+  "Forgotten: %1. The room only they took is given back.": "Olvidados: %1. Se devuelve el espacio que solo ellos ocupaban.",
+  "Looking for them at each place…": "Buscándolos en cada lugar…",
+  "No snapshot of %1 is kept here (omabook snapshot list --library lists a library's).": "Aquí no se guarda ningún snapshot de %1 (omabook snapshot list --library lista los de una biblioteca).",
+  "None of them is kept there.": "Ninguno de ellos se guarda allí.",
+  "Not forgotten at %1 yet: %2 They are forgotten there at night once it is reached.": "Aún no olvidados en %1: %2 Se olvidan allí de noche cuando se alcance.",
+  "Not forgotten at %1 yet: %n snapshot(s) still kept there, forgotten at night once it is reached.": {
+    "many": "Aún no olvidados en %1: %n de snapshots siguen guardados allí, se olvidan de noche cuando se alcance.",
+    "one": "Aún no olvidado en %1: %n snapshot sigue guardado allí, se olvida de noche cuando se alcance.",
+    "other": "Aún no olvidados en %1: %n snapshots siguen guardados allí, se olvidan de noche cuando se alcance."
+  },
+  "Not forgotten on this computer: %1": "No olvidados en esta computadora: %1",
+  "Not reached now (%1). Any of these it holds goes once it is reached, at night.": "No se alcanza ahora (%1). Lo que guarde de estos se va cuando se alcance, de noche.",
+  "Nothing brings a forgotten snapshot back. The room only they took is given back.": "Nada trae de vuelta un snapshot olvidado. Se devuelve el espacio que solo ellos ocupaban.",
+  "Omabook on the hub %1 doesn't say whose libraries it keeps, so this library's snapshots stay: update Omabook there first.": "Omabook en el hub %1 no dice de quién son las bibliotecas que guarda, así que los snapshots de esta biblioteca se quedan: actualiza Omabook allí primero.",
+  "The hub %1 couldn't be asked whether your computers use this library (%2), so its snapshots stay: try again once it is reached.": "No se pudo preguntar al hub %1 si tus computadoras usan esta biblioteca (%2), así que sus snapshots se quedan: inténtalo de nuevo cuando se alcance.",
+  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "El hub %2 guarda %1 para tus computadoras, así que sus snapshots se quedan: todos se pueden olvidar cuando ninguna de tus computadoras la use."
 }

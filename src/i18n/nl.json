@@ -3570,5 +3570,29 @@
   "The hub couldn't remove all of the snapshots it keeps as %1.": "De hub kon niet alle snapshots verwijderen die hij als %1 bewaart.",
   "The hub keeps no snapshots called %1.": "De hub bewaart geen snapshots met de naam %1.",
   "The hub keeps no snapshots for other computers or hubs.": "De hub bewaart geen snapshots voor andere computers of hubs.",
-  "The snapshots the hub at %1 kept as %2 are removed.": "De snapshots die de hub op %1 als %2 bewaarde zijn verwijderd."
+  "The snapshots the hub at %1 kept as %2 are removed.": "De snapshots die de hub op %1 als %2 bewaarde zijn verwijderd.",
+  "%1 is one of this computer's libraries, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "%1 is een van de bibliotheken van deze computer, dus de snapshots ervan blijven: ze kunnen allemaal worden vergeten zodra geen van je computers hem nog gebruikt.",
+  "Choose to forget": "Kiezen om te vergeten",
+  "Forget %n Chosen…": {
+    "one": "%n gekozen vergeten…",
+    "other": "%n gekozen vergeten…"
+  },
+  "Forget Them": "Ze vergeten",
+  "Forget snapshots": "Snapshots vergeten",
+  "Forgetting them at each place…": "Bezig ze op elke plek te vergeten…",
+  "Forgotten: %1. The room only they took is given back.": "Vergeten: %1. De ruimte die alleen zij innamen komt vrij.",
+  "Looking for them at each place…": "Bezig ze op elke plek te zoeken…",
+  "No snapshot of %1 is kept here (omabook snapshot list --library lists a library's).": "Er wordt hier geen snapshot van %1 bewaard (omabook snapshot list --library toont die van een bibliotheek).",
+  "None of them is kept there.": "Geen ervan wordt daar bewaard.",
+  "Not forgotten at %1 yet: %2 They are forgotten there at night once it is reached.": "Nog niet vergeten op %1: %2 Ze worden daar 's nachts vergeten zodra het bereikt wordt.",
+  "Not forgotten at %1 yet: %n snapshot(s) still kept there, forgotten at night once it is reached.": {
+    "one": "Nog niet vergeten op %1: %n snapshot wordt daar nog bewaard, 's nachts vergeten zodra het bereikt wordt.",
+    "other": "Nog niet vergeten op %1: %n snapshots worden daar nog bewaard, 's nachts vergeten zodra het bereikt wordt."
+  },
+  "Not forgotten on this computer: %1": "Niet vergeten op deze computer: %1",
+  "Not reached now (%1). Any of these it holds goes once it is reached, at night.": "Nu niet bereikt (%1). Wat het hiervan bewaart gaat weg zodra het bereikt wordt, 's nachts.",
+  "Nothing brings a forgotten snapshot back. The room only they took is given back.": "Niets brengt een vergeten snapshot terug. De ruimte die alleen zij innamen komt vrij.",
+  "Omabook on the hub %1 doesn't say whose libraries it keeps, so this library's snapshots stay: update Omabook there first.": "Omabook op de hub %1 zegt niet van wie de bibliotheken zijn die hij bewaart, dus de snapshots van deze bibliotheek blijven: werk Omabook daar eerst bij.",
+  "The hub %1 couldn't be asked whether your computers use this library (%2), so its snapshots stay: try again once it is reached.": "De hub %1 kon niet worden gevraagd of je computers deze bibliotheek gebruiken (%2), dus de snapshots ervan blijven: probeer het opnieuw zodra hij bereikt wordt.",
+  "The hub %2 keeps %1 for your computers, so its snapshots stay: all of them can be forgotten once no computer of yours uses it.": "De hub %2 bewaart %1 voor je computers, dus de snapshots ervan blijven: ze kunnen allemaal worden vergeten zodra geen van je computers hem nog gebruikt."
 }
