@@ -38,7 +38,8 @@
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is
 // answered here too, beside the daemon, where the session was given a place
-// for them. So are the observers (#335, HubObserverRequests), added, listed and
+// for them, and so are `stores` and `store-remove`, the owner's computers
+// seeing and removing what is kept there (#439). So are the observers (#335, HubObserverRequests), added, listed and
 // removed by the owner's computers alone. Any other request is refused. Answers are HubRequests' ({"ok": true, ...} or
 // {"ok": false, "error": ...}). Every refusal, a computer that claims another's
 // name, and each session's start leave a line in the hub's log.

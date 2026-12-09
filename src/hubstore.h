@@ -1,7 +1,10 @@
 #pragma once
 
+#include <QDateTime>
 #include <QJsonObject>
+#include <QList>
 #include <QString>
+#include <QStringList>
 #include <QtTypes>
 #include <expected>
 #include <utility>
@@ -31,6 +34,15 @@
 //   {"op": "put", "path": <file>, "at": <offset>, "data": <base64>, "last": bool} → {"size": <so far>}
 //   {"op": "remove", "path": <file>}                   → {"removed": bool}
 //
+// The owner's computers also see what it keeps, and remove a store whole
+// (#439, ADR 0023): requests() of the session, answered by owner():
+//
+//   {"request": "stores"}                                   → {"stores": [{"computer", "name", "size", "written"}]}
+//   {"request": "store-remove", "computer": <its computer>, "name": <the store>} → {"store": {...}}
+//
+// Nothing else removes one: unlinking or forgetting its computer leaves it,
+// since a lost computer's store is what its restore needs.
+//
 // A file comes a piece at a time, in order, into a file of its own beside it,
 // and takes its place only with its last piece, so a copy cut short leaves no
 // half a file where restic would read one.
@@ -45,6 +57,21 @@ public:
     [[nodiscard]] static QString in(const QString &state);
 
     [[nodiscard]] std::expected<QJsonObject, Failure> answer(const QJsonObject &asked, const QString &computer) const;
+
+    // A store the hub keeps: whose, its name, its bytes, and when a file of it was last written.
+    struct Kept {
+        QString computer;
+        QString name;
+        qint64 size = 0;
+        QDateTime written;
+    };
+    [[nodiscard]] QList<Kept> kept() const;
+    // Removes the store `name` of `computer`, whole.
+    [[nodiscard]] std::expected<Kept, Failure> remove(const QString &computer, const QString &name) const;
+
+    // The owner's requests about the stores, and the answer to one of them, asked by the computer `by`.
+    [[nodiscard]] static const QStringList &requests();
+    [[nodiscard]] std::expected<QJsonObject, Failure> owner(const QJsonObject &asked, const QString &by) const;
 
 private:
     QString m_folder;

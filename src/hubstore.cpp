@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <QTimeZone>
+#include <algorithm>
 #include <array>
 #include <optional>
 #include <tuple>
@@ -90,7 +92,72 @@ struct Asked {
     return QJsonObject{{"data", QString::fromLatin1(read.read(length).toBase64())}, {"size", read.size()}};
 }
 
+// A store as it stands: the bytes of its files, and when the last of them was written.
+[[nodiscard]] HubStore::Kept measured(const QString &root, const QString &computer, const QString &name) {
+    HubStore::Kept kept{.computer = computer, .name = name, .size = 0, .written = QFileInfo(root).lastModified(QTimeZone::UTC)};
+    QDirIterator each(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+    while (each.hasNext()) {
+        const QFileInfo file(each.nextFileInfo());
+        kept.size += file.size();
+        kept.written = std::max(kept.written, file.lastModified(QTimeZone::UTC));
+    }
+    return kept;
+}
+
+[[nodiscard]] QJsonObject shown(const HubStore::Kept &kept) {
+    return {{"computer", kept.computer}, {"name", kept.name}, {"size", kept.size}, {"written", kept.written.toString(Qt::ISODate)}};
+}
+
+[[nodiscard]] QStringList foldersIn(const QString &folder) {
+    return QDir(folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name);
+}
+
 } // namespace
+
+QList<HubStore::Kept> HubStore::kept() const {
+    QList<Kept> kept;
+    for (const QString &computer : foldersIn(m_folder)) {
+        if (!HubComputers::isName(computer))
+            continue;
+        for (const QString &name : foldersIn(m_folder + u'/' + computer))
+            if (isRepository(name))
+                kept << measured(m_folder + u'/' + computer + u'/' + name, computer, name);
+    }
+    return kept;
+}
+
+std::expected<HubStore::Kept, Failure> HubStore::remove(const QString &computer, const QString &name) const {
+    const QString named = computer.left(64) + u'/' + name.left(64);
+    const QString root = m_folder + u'/' + computer + u'/' + name;
+    // Named as the stores are listed, never a path.
+    if (!HubComputers::isName(computer) || !isRepository(name) || !QFileInfo(root).isDir() || QFileInfo(root).isSymLink())
+        return std::unexpected(Failure(Failure::Code::HubNoSuchStore, {named}));
+    const Kept gone = measured(root, computer, name);
+    if (!QDir(root).removeRecursively())
+        return std::unexpected(Failure(Failure::Code::HubStoreUnremoved, {named}));
+    std::ignore = QDir(m_folder).rmdir(computer); // its last store gone; another stays
+    return gone;
+}
+
+const QStringList &HubStore::requests() {
+    static const QStringList requests{u"store-remove"_s, u"stores"_s};
+    return requests;
+}
+
+std::expected<QJsonObject, Failure> HubStore::owner(const QJsonObject &asked, const QString &by) const {
+    if (asked.value("request"_L1).toString() == u"stores"_s) {
+        QJsonArray stores;
+        for (const Kept &each : kept())
+            stores.append(shown(each));
+        return QJsonObject{{"stores", stores}};
+    }
+    const auto gone = remove(asked.value("computer"_L1).toString(), asked.value("name"_L1).toString());
+    if (!gone)
+        return std::unexpected(gone.error());
+    qCInfo(lcHub).noquote() << by << "removed the snapshots the hub kept for" << gone->computer << u"as "_s + gone->name
+                            << u"("_s + QString::number(gone->size) + u" bytes)."_s;
+    return QJsonObject{{"store", shown(*gone)}};
+}
 
 QString HubStore::in(const QString &state) { return QDir(state).filePath(u"stores"_s); }
 

@@ -98,7 +98,7 @@ QJsonObject HubSession::greet(const QJsonObject &asked) {
     qCInfo(lcHub).noquote() << "A session began for" << computer->name << u"("_s + m_fingerprint + u")."_s;
     QStringList requests = ownRequests() + relayed() + HubObserverRequests::names();
     if (!m_stores.isEmpty())
-        requests << u"store"_s;
+        requests << u"store"_s << HubStore::requests();
     requests.sort();
     return succeeded({{"protocol", protocol},
                       {"computer", computer->name},
@@ -145,8 +145,8 @@ QJsonObject HubSession::answerTo(const QJsonObject &asked) {
     return document.isObject() ? document.object() : HubRequests::refusal(Failure(Failure::Code::HubBadRequest));
 }
 
-// The observers (#335) and another computer's or hub's snapshots kept here
-// (#196): answered here, beside the daemon.
+// The observers (#335), another computer's or hub's snapshots kept here
+// (#196), and the stores of them (#439): answered here, beside the daemon.
 std::optional<QJsonObject> HubSession::answeredBeside(const QString &name, const QJsonObject &asked,
                                                       const HubComputers::Computer &computer) {
     if (HubObserverRequests::names().contains(name)) {
@@ -155,8 +155,15 @@ std::optional<QJsonObject> HubSession::answeredBeside(const QString &name, const
             return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
         return HubObserverRequests::answer(asked, m_computers.observers(), m_relay, computer.name);
     }
-    if (name != u"store"_s || m_stores.isEmpty())
+    if (m_stores.isEmpty() || (name != u"store"_s && !HubStore::requests().contains(name)))
         return std::nullopt;
+    // The stores the hub keeps (#439): seen and removed by the owner's computers alone.
+    if (name != u"store"_s) {
+        if (!m_computers.isOwner(computer.identity))
+            return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
+        const auto answered = HubStore(m_stores).owner(asked, computer.name);
+        return answered ? succeeded(*answered) : HubRequests::refusal(answered.error());
+    }
     const auto stored = HubStore(m_stores).answer(asked, computer.name);
     return stored ? succeeded(*stored) : HubRequests::refusal(stored.error());
 }

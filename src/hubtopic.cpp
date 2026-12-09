@@ -10,7 +10,8 @@ namespace {
 
 // The hub (#179), a computer linked to it (#180, #189) and synced with it (#188), by itself (#191), its library
 // paired (#214, #217), the plugins' files (#212), its background work (#192), its phones and e-readers (#193), several
-// hubs (#196), its observers (#335) and the hub in a container (#195).
+// hubs (#196), its observers (#335), the snapshots it keeps for other computers (#439) and the hub in a
+// container (#195).
 QList<Manual::Section> hubSections() {
     return {
         {Manual::tr("The hub"),
@@ -76,6 +77,12 @@ QList<Manual::Section> hubSections() {
                     "ends the same, what automatic sync brings from one hub goes on to the others and never back, and "
                     "a hub out of reach holds up none of the others. The first hub to take up a book builds its graph; "
                     "the others leave it to that one and get the graph by the sync.")},
+        {Manual::tr("Snapshots kept for your other computers"),
+         Manual::tr("A hub that keeps the snapshots of your other computers or hubs holds one store for each, which it "
+                    "can't read and never removes by itself: taking a computer off the hub leaves its store. On a linked "
+                    "computer, `omabook hub stores` lists them with their size and last write; `--remove "
+                    "<computer>/<name>` says what removing one whole would take away, and `--yes` removes it. The hub's "
+                    "computers in {library.hubs} show them too.")},
         {Manual::tr("The hub in a container"),
          Manual::tr("On a NAS or a Raspberry Pi, the hub runs from the container image "
                     "`ghcr.io/jellespijker/omabook-hub`, for x86_64 and aarch64, with a Compose file to start from "

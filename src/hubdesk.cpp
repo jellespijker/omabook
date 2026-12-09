@@ -134,6 +134,9 @@ QVariantMap HubDesk::standing(const Hubs &hubs, const QString &host) {
                       {u"libraries"_s, status->value("libraries"_L1).toArray().toVariantList()}};
     if (const auto computers = hubs.ask(host, {{"request", "computers"}}); computers)
         shown.insert(u"computers"_s, computers->value("computers"_L1).toArray().toVariantList());
+    // The snapshots it keeps for the person's computers (#439), which a hub of before it doesn't list.
+    if (const auto stores = hubs.ask(host, {{"request", "stores"}}); stores)
+        shown.insert(u"stores"_s, stores->value("stores"_L1).toArray().toVariantList());
     // Its background work (#192), which a hub of before it doesn't do.
     if (const auto work = hubs.ask(host, {{"request", "work"}}); work)
         shown.insert(u"work"_s, work->toVariantMap());
@@ -279,6 +282,21 @@ void HubDesk::forget(const QString &host, const QString &computer) {
                             + tr("%n observers it added still read the hub's report: omabook hub observer list shows them.", nullptr,
                                  static_cast<int>(left));
         outcome.states.insert(host, standing(*hubs, host));
+        return outcome;
+    });
+}
+
+void HubDesk::removeStore(const QString &host, const QString &computer, const QString &name) {
+    work(u"store"_s, host, [hubs = m_hubs.get(), host, computer, name] {
+        const auto removed = hubs->ask(host, {{"request", "store-remove"}, {"computer", computer}, {"name", name}});
+        Outcome outcome{.said = removed ? tr("The snapshots the hub at %1 kept as %2 are removed.").arg(host, computer + u'/' + name)
+                                        : removed.error().text(),
+                        .failed = !removed,
+                        .states = {{host, standing(*hubs, host)}},
+                        .synced = {},
+                        .unpaired = {},
+                        .automatic = {},
+                        .byHand = {}};
         return outcome;
     });
 }
