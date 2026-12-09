@@ -6,7 +6,9 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <functional>
+#include <optional>
 
+#include "snapshotforgetting.h"
 #include "snapshots.h"
 
 class Library;
@@ -53,8 +55,13 @@ class SnapshotDesk : public QObject {
     Q_PROPERTY(QVariantMap tested READ tested NOTIFY changed)
     // A recovery key just made, to show once: {"for" ("" for this computer's, else the destination's name), "key"}.
     Q_PROPERTY(QVariantMap recoveryKey READ recoveryKey NOTIFY changed)
+    // What forgetting the chosen snapshots would take (#440): each place, here first, as
+    // {"place" ("here" or a destination's name), "reached", "error" (when not), "snapshots"}; empty when none is asked.
+    Q_PROPERTY(QVariantList forgetPlan READ forgetPlan NOTIFY changed)
+    // The unfinished forgets, alike: at each place not reached yet, the snapshots still to go there.
+    Q_PROPERTY(QVariantList unfinishedForgets READ unfinishedForgets NOTIFY changed)
     // What is being done ("list", "setup", "take", "diff", "preview", "restore", "whole", "add",
-    // "test", "remove"), empty when nothing is; and how the last of them went.
+    // "test", "remove", "plan", "forgetting"), empty when nothing is; and how the last of them went.
     Q_PROPERTY(QString doing READ doing NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(bool failed READ failed NOTIFY changed)
@@ -67,10 +74,15 @@ public:
     // The warnings as the checks (#184, SnapshotHealth) left them, each worded with what to do: what
     // `omabook snapshot status` says, worked out from what was last known, without asking restic.
     [[nodiscard]] static Warnings health();
+    // The folders of the libraries in use on this computer besides the window's, whose newest snapshot always stays.
+    using Libraries = std::function<QStringList()>;
 
     // `place` is a computer's (SnapshotPlace::here, or a test's in()): read again from its state folder each
     // time. The warnings are the checks' unless others are given.
-    SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings = health(), QObject *parent = nullptr);
+    SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings = health(), Libraries libraries = {},
+                 QObject *parent = nullptr);
+    // This computer's snapshots, with the checks' warnings: the window's.
+    [[nodiscard]] static SnapshotDesk here(Root root, Libraries libraries);
 
     [[nodiscard]] bool ready() const;
     [[nodiscard]] QString repository() const;
@@ -87,6 +99,8 @@ public:
     [[nodiscard]] QString restoredInto() const { return m_restoredInto; }
     [[nodiscard]] QVariantMap tested() const { return m_tested; }
     [[nodiscard]] QVariantMap recoveryKey() const { return m_recoveryKey; }
+    [[nodiscard]] QVariantList forgetPlan() const { return m_forgetPlan; }
+    [[nodiscard]] QVariantList unfinishedForgets() const { return m_unfinished; }
     [[nodiscard]] QString doing() const { return m_doing; }
     [[nodiscard]] QString status() const { return m_status; }
     [[nodiscard]] bool failed() const noexcept { return m_failed; }
@@ -115,7 +129,11 @@ public:
     Q_INVOKABLE void testDestination(const QString &name);
     // Forgets the destination; what is kept there stays.
     Q_INVOKABLE void removeDestination(const QString &name);
-    // What is shown once, gone: the recovery key, the preview, the test's answer.
+    // The dry run of forgetting the snapshots of `ids` (#440, SnapshotForgetting): what would go at each place, or why not.
+    Q_INVOKABLE void planForget(const QStringList &ids);
+    // Forgets what the dry run shown says, here and at each destination; one not reached is an unfinished forget.
+    Q_INVOKABLE void forgetPlanned();
+    // What is shown once, gone: the recovery key, the preview, the test's answer, the dry run.
     Q_INVOKABLE void forget();
 
 signals:
@@ -136,13 +154,17 @@ private:
     [[nodiscard]] Listing listing(const Snapshots &snapshots, const Library *library) const;
     void keep(const Listing &listing);
     // The snapshots as they are kept now: the place read again, since setting them up chooses its repository.
+    // The tags of the libraries in use: the window's, and this computer's others.
+    [[nodiscard]] QStringList inUse() const;
     [[nodiscard]] Snapshots made() const { return Snapshots(SnapshotPlace::in(m_place.state), m_contents); }
 
     SnapshotPlace m_place;
     SnapshotContents m_contents;
     Root m_root;
     Warnings m_warn;
-    QVariantList m_snapshots, m_destinations;
+    Libraries m_libraries;
+    QVariantList m_snapshots, m_destinations, m_forgetPlan, m_unfinished;
+    std::optional<SnapshotForgetting::Plan> m_planned; // what m_forgetPlan shows
     bool m_listed = false, m_backedUp = false, m_failed = false;
     QStringList m_warnings, m_otherLibraries;
     QVariantMap m_diff, m_putBack, m_restored, m_tested, m_recoveryKey;

@@ -189,6 +189,7 @@
         <file alias="SnapshotDiff.qml">SnapshotDiff.qml</file>
         <file alias="SnapshotBookChange.qml">SnapshotBookChange.qml</file>
         <file alias="SnapshotWhole.qml">SnapshotWhole.qml</file>
+        <file alias="SnapshotForgetPage.qml">SnapshotForgetPage.qml</file>
         <file alias="SnapshotDestinationsPage.qml">SnapshotDestinationsPage.qml</file>
         <file alias="SnapshotsSummary.qml">SnapshotsSummary.qml</file>
         <file alias="ChangeItDialog.qml">ChangeItDialog.qml</file>

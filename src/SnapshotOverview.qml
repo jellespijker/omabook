@@ -5,14 +5,31 @@ import QtQuick.Layouts
 
 // The snapshots' first page (#185): setting them up, or where they are kept
 // and the newest in each place, whether that is three copies on two kinds of
-// medium with one away from home, and the list of them with a filter. Up and
-// Down move along the list; Return compares the one there with now.
+// medium with one away from home, the forgets not finished yet, and the list
+// of them with a filter. Up and Down move along the list; Return compares the
+// one there with now, Space chooses it to forget (#440).
 ColumnLayout {
     id: overview
     required property SnapshotWords words
     signal compared(var snapshot)
     signal whole(var snapshot)
+    // The ids of the snapshots chosen to forget them.
+    signal forgetAsked(var ids)
     spacing: 8
+
+    // Chosen in the list, to forget; one no longer kept is chosen no more.
+    property var chosenIds: []
+    function choose(id) {
+        chosenIds = chosenIds.includes(id) ? chosenIds.filter(each => each !== id) : chosenIds.concat([id])
+    }
+    Connections {
+        target: snapshotDesk
+        function onChanged() {
+            const kept = overview.chosenIds.filter(id => snapshotDesk.snapshots.some(snapshot => snapshot.id === id))
+            if (kept.length !== overview.chosenIds.length)
+                overview.chosenIds = kept
+        }
+    }
 
     // The snapshots the filter lets through: words of when or why, and a kind.
     property string kindShown: ""
@@ -122,6 +139,17 @@ ColumnLayout {
             }
         }
     }
+    // Forgets not finished: what a place not reached yet still keeps, until the nightly run gets it done.
+    Repeater {
+        model: snapshotDesk.ready ? snapshotDesk.unfinishedForgets : []
+        Note {
+            objectName: "snapshotUnfinished"
+            required property var modelData
+            color: theme.colors.orange
+            text: qsTr("Not forgotten at %1 yet: %n snapshot(s) still kept there, forgotten at night once it is reached.", "", modelData.snapshots.length)
+                      .arg(modelData.place === "here" ? qsTr("this computer") : modelData.place)
+        }
+    }
     Note {
         objectName: "snapshotBackedUp"
         visible: snapshotDesk.ready
@@ -167,6 +195,13 @@ ColumnLayout {
         color: theme.foreground
         text: qsTr("Snapshots of other libraries are kept there: %1. From a terminal, omabook snapshot list --library <that folder> lists them, and omabook snapshot restore restores one into a new folder.").arg(snapshotDesk.otherLibraries.join(", "))
     }
+    AppButton {
+        objectName: "snapshotForgetChosen"
+        visible: snapshotDesk.ready && overview.chosenIds.length > 0
+        enabled: snapshotDesk.doing === ""
+        text: qsTr("Forget %n Chosen…", "", overview.chosenIds.length)
+        onClicked: overview.forgetAsked(overview.chosenIds)
+    }
     ListView {
         id: list
         objectName: "snapshotList"
@@ -178,10 +213,13 @@ ColumnLayout {
         keyNavigationEnabled: true
         Keys.onReturnPressed: if (currentIndex >= 0) overview.compared(overview.shown[currentIndex])
         Keys.onEnterPressed: if (currentIndex >= 0) overview.compared(overview.shown[currentIndex])
+        Keys.onSpacePressed: if (currentIndex >= 0) overview.choose(overview.shown[currentIndex].id)
         delegate: SnapshotRow {
             width: list.width
             current: ListView.isCurrentItem && list.activeFocus
             words: overview.words
+            chosen: overview.chosenIds.includes(modelData.id)
+            onToggled: overview.choose(modelData.id)
             onCompared: (snapshot) => overview.compared(snapshot)
             onWhole: (snapshot) => overview.whole(snapshot)
             onPicked: list.currentIndex = index
