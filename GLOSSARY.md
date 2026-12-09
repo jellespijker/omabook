@@ -194,6 +194,14 @@ _Avoid_: Divergence point, fork point, branch point
 A branch the AI recognised while building a book's graph, waiting for the reader to take it or not; until taken it is no timeline, and its events stay in their book's own order (`Chronology::Standing`).
 _Avoid_: Suggestion, guess, pending timeline
 
+**Reference work**:
+A work about books rather than a book, which Omabook looks the graph's things up in: Wikidata for real history, a fan wiki such as Coppermind for the books it covers. It is asked only about things met in those books, and it ranks below what a book says and what the person put in by hand.
+_Avoid_: Source, provider, wiki (alone), external data
+
+**Looked-up fact**:
+What a **reference work** says of a thing the books already named, such as another name it goes by, its sameness with another thing, or when or in what order an event happened. It is kept with the place in a book its citation points to, and told only to a reader who has got there; no copied text, only the claim and a link to the page.
+_Avoid_: Wiki fact, enrichment, external fact
+
 **Style profile**:
 How a book is written, and an author over their books: what is measured from its words here (*the measured layer*) and what a model says of each chapter in set words (*the described layer*), kept as facts of the book's node in the graph, each revealed where its stretch ends, so it is never told past the reader's place (`StyleProfile`, ADR 0016).
 _Avoid_: Style skill (a plugin's, made from a profile), analysis, fingerprint, summary
