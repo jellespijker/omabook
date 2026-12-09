@@ -3,10 +3,12 @@
 #include <QDateTime>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QtTypes>
 #include <expected>
+#include <optional>
 #include <utility>
 
 #include "failure.h"
@@ -35,9 +37,10 @@
 //   {"op": "remove", "path": <file>}                   → {"removed": bool}
 //
 // The owner's computers also see what it keeps, and remove a store whole
-// (#439, ADR 0023): requests() of the session, answered by owner():
+// (#439, ADR 0023): ownerRequests() of the session:
 //
-//   {"request": "stores"}                                   → {"stores": [{"computer", "name", "size", "written"}]}
+//   {"request": "stores"}                                   → {"stores": [{"store" ("<computer>/<name>"), "computer", "name", "size",
+//   "written"}]}
 //   {"request": "store-remove", "computer": <its computer>, "name": <the store>} → {"store": {...}}
 //
 // Nothing else removes one: unlinking or forgetting its computer leaves it,
@@ -58,20 +61,33 @@ public:
 
     [[nodiscard]] std::expected<QJsonObject, Failure> answer(const QJsonObject &asked, const QString &computer) const;
 
-    // A store the hub keeps: whose, its name, its bytes, and when a file of it was last written.
-    struct Kept {
+    // A store, by the computer it is kept for and its name there: "<computer>/<name>" as it is shown.
+    struct Named {
         QString computer;
         QString name;
+
+        [[nodiscard]] QString shown() const { return computer + u'/' + name; }
+        // As it is shown; none when that isn't one.
+        [[nodiscard]] static std::optional<Named> parse(const QString &shown);
+        bool operator==(const Named &) const = default;
+    };
+    // A store the hub keeps: which, its bytes, and when a file of it was last written.
+    struct Kept {
+        Named store;
         qint64 size = 0;
         QDateTime written;
     };
     [[nodiscard]] QList<Kept> kept() const;
-    // Removes the store `name` of `computer`, whole.
-    [[nodiscard]] std::expected<Kept, Failure> remove(const QString &computer, const QString &name) const;
+    // Removes `store`, whole.
+    [[nodiscard]] std::expected<Kept, Failure> remove(const Named &store) const;
 
-    // The owner's requests about the stores, and the answer to one of them, asked by the computer `by`.
-    [[nodiscard]] static const QStringList &requests();
-    [[nodiscard]] std::expected<QJsonObject, Failure> owner(const QJsonObject &asked, const QString &by) const;
+    // The owner's requests about the stores, by their name, each answered
+    // here for the computer `by` that asked: `stores` lists them,
+    // `store-remove` removes one.
+    using OwnerRequest = std::expected<QJsonObject, Failure> (HubStore::*)(const QJsonObject &asked, const QString &by) const;
+    [[nodiscard]] static const QMap<QString, OwnerRequest> &ownerRequests();
+    [[nodiscard]] std::expected<QJsonObject, Failure> listed(const QJsonObject &asked, const QString &by) const;
+    [[nodiscard]] std::expected<QJsonObject, Failure> removed(const QJsonObject &asked, const QString &by) const;
 
 private:
     QString m_folder;

@@ -99,7 +99,7 @@ QJsonObject HubSession::greet(const QJsonObject &asked) {
     qCInfo(lcHub).noquote() << "A session began for" << computer->name << u"("_s + m_fingerprint + u")."_s;
     QStringList requests = ownRequests() + relayed() + HubObserverRequests::names();
     if (!m_stores.isEmpty())
-        requests << u"store"_s << HubStore::requests();
+        requests << u"store"_s << HubStore::ownerRequests().keys();
     requests.sort();
     return succeeded({{"protocol", protocol},
                       {"computer", computer->name},
@@ -156,13 +156,15 @@ std::optional<QJsonObject> HubSession::answeredBeside(const QString &name, const
             return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
         return HubObserverRequests::answer(asked, m_computers.observers(), m_relay, computer.name);
     }
-    if (m_stores.isEmpty() || (name != u"store"_s && !HubStore::requests().contains(name)))
+    const HubStore::OwnerRequest owners = HubStore::ownerRequests().value(name);
+    if (m_stores.isEmpty() || (name != u"store"_s && !owners))
         return std::nullopt;
     // The stores the hub keeps (#439): seen and removed by the owner's computers alone.
-    if (name != u"store"_s) {
+    if (owners) {
         if (!m_computers.isOwner(computer.identity))
             return HubRequests::refusal(Failure(Failure::Code::HubNotOwner));
-        const auto answered = HubStore(m_stores).owner(asked, computer.name);
+        const HubStore stores(m_stores);
+        const auto answered = (stores.*owners)(asked, computer.name);
         return answered ? succeeded(*answered) : HubRequests::refusal(answered.error());
     }
     const auto stored = HubStore(m_stores).answer(asked, computer.name);

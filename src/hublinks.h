@@ -96,9 +96,15 @@ public:
     // lets ssh in without keys, as no key could be held to the report there.
     [[nodiscard]] std::expected<QJsonObject, Failure> observers(const QString &host, const QJsonObject &request) const;
 
+    // The hub meant by a command: the one `named`, or when none is, the one
+    // this computer is linked to; refused when it is linked to none, or to more than one.
+    [[nodiscard]] std::expected<QString, Failure> meant(const QString &named) const;
+
     // The hub's answer to `request`, through this computer's key; refused
     // when the hub turns it down, or this computer isn't linked to it.
     [[nodiscard]] std::expected<QJsonObject, Failure> ask(const QString &host, const QJsonObject &request) const;
+    // The same of a request a hub's Omabook from before it doesn't take: refused as `older` then.
+    [[nodiscard]] std::expected<QJsonObject, Failure> ask(const QString &host, const QJsonObject &request, const Failure &older) const;
     // A session with the hub at `host` through this computer's key, its hello
     // said and answered; refused as ask() is.
     [[nodiscard]] std::expected<std::unique_ptr<Session>, Failure> open(const QString &host) const;

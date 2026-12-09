@@ -27,15 +27,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// The hub meant: the one named, or the one this computer is linked to.
+// The hub meant: the one named, or the one this computer is linked to (HubLinks::meant).
 [[nodiscard]] std::expected<QString, QString> hubMeant(const QString &named) {
-    if (!named.isEmpty())
-        return named;
-    const QList<HubLinks::Hub> linked = HubLinks().hubs();
-    if (linked.size() == 1)
-        return linked.first().host;
-    return std::unexpected(linked.isEmpty() ? u"This computer is linked to no hub. Link it: omabook hub add <host>"_s
-                                            : u"This computer is linked to more than one hub: name one."_s);
+    return HubLinks().meant(named).transform_error(&Failure::text);
 }
 
 [[nodiscard]] QString described(const QJsonObject &observer) {

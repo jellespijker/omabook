@@ -294,3 +294,7 @@ _Avoid_: Changelog, file diff, delta
 **Destination**:
 Where a hub keeps its snapshots: a second disk of the hub, another computer over SFTP, a storage service, or another of the person's hubs. Three copies on two kinds of medium with one away from home count as backed up.
 _Avoid_: Target, remote, repository (restic's word for what is kept there)
+
+**Store**:
+What a hub keeps for another of the person's computers or hubs that has it as a destination: that one's snapshots, which this hub keeps and can't read, named by whose they are and their name there. Only the owner removes one, whole; unlinking or forgetting its computer leaves it, as a lost computer's store is what its restore needs.
+_Avoid_: Backup (for this), bucket, share, repository (restic's word)

@@ -45,7 +45,7 @@ constexpr std::array types{"data"_L1, "index"_L1, "keys"_L1, "locks"_L1, "snapsh
 
 [[nodiscard]] Failure refused(const QString &what) { return {Failure::Code::HubStoreRefused, {what.left(120)}}; }
 
-[[nodiscard]] QJsonArray listed(const QString &folder, bool nested) {
+[[nodiscard]] QJsonArray filesIn(const QString &folder, bool nested) {
     QJsonArray files;
     QDirIterator each(folder, QDir::Files, nested ? QDirIterator::Subdirectories : QDirIterator::NoIteratorFlags);
     static const QRegularExpression id(u"^[0-9a-f]{64}$"_s);
@@ -93,8 +93,8 @@ struct Asked {
 }
 
 // A store as it stands: the bytes of its files, and when the last of them was written.
-[[nodiscard]] HubStore::Kept measured(const QString &root, const QString &computer, const QString &name) {
-    HubStore::Kept kept{.computer = computer, .name = name, .size = 0, .written = QFileInfo(root).lastModified(QTimeZone::UTC)};
+[[nodiscard]] HubStore::Kept measured(const QString &root, const HubStore::Named &store) {
+    HubStore::Kept kept{.store = store, .size = 0, .written = QFileInfo(root).lastModified(QTimeZone::UTC)};
     QDirIterator each(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (each.hasNext()) {
         const QFileInfo file(each.nextFileInfo());
@@ -105,7 +105,11 @@ struct Asked {
 }
 
 [[nodiscard]] QJsonObject shown(const HubStore::Kept &kept) {
-    return {{"computer", kept.computer}, {"name", kept.name}, {"size", kept.size}, {"written", kept.written.toString(Qt::ISODate)}};
+    return {{"store", kept.store.shown()},
+            {"computer", kept.store.computer},
+            {"name", kept.store.name},
+            {"size", kept.size},
+            {"written", kept.written.toString(Qt::ISODate)}};
 }
 
 [[nodiscard]] QStringList foldersIn(const QString &folder) {
@@ -114,47 +118,55 @@ struct Asked {
 
 } // namespace
 
+std::optional<HubStore::Named> HubStore::Named::parse(const QString &shown) {
+    const QStringList parts = shown.split(u'/');
+    if (parts.size() != 2 || parts.first().isEmpty() || parts.last().isEmpty())
+        return std::nullopt;
+    return Named{.computer = parts.first(), .name = parts.last()};
+}
+
 QList<HubStore::Kept> HubStore::kept() const {
     QList<Kept> kept;
     for (const QString &computer : foldersIn(m_folder)) {
         if (!HubComputers::isName(computer))
             continue;
-        for (const QString &name : foldersIn(m_folder + u'/' + computer))
+        for (const QString &name : foldersIn(QDir(m_folder).filePath(computer)))
             if (isRepository(name))
-                kept << measured(m_folder + u'/' + computer + u'/' + name, computer, name);
+                kept << measured(QDir(m_folder).filePath(computer + u'/' + name), {.computer = computer, .name = name});
     }
     return kept;
 }
 
-std::expected<HubStore::Kept, Failure> HubStore::remove(const QString &computer, const QString &name) const {
-    const QString named = computer.left(64) + u'/' + name.left(64);
-    const QString root = m_folder + u'/' + computer + u'/' + name;
+std::expected<HubStore::Kept, Failure> HubStore::remove(const Named &store) const {
+    const QString named = Named{.computer = store.computer.left(64), .name = store.name.left(64)}.shown();
+    const QString root = QDir(m_folder).filePath(store.shown());
     // Named as the stores are listed, never a path.
-    if (!HubComputers::isName(computer) || !isRepository(name) || !QFileInfo(root).isDir() || QFileInfo(root).isSymLink())
+    if (!HubComputers::isName(store.computer) || !isRepository(store.name) || !QFileInfo(root).isDir() || QFileInfo(root).isSymLink())
         return std::unexpected(Failure(Failure::Code::HubNoSuchStore, {named}));
-    Kept gone = measured(root, computer, name);
+    Kept gone = measured(root, store);
     if (!QDir(root).removeRecursively())
         return std::unexpected(Failure(Failure::Code::HubStoreUnremoved, {named}));
-    std::ignore = QDir(m_folder).rmdir(computer); // its last store gone; another stays
+    std::ignore = QDir(m_folder).rmdir(store.computer); // its last store gone; another stays
     return gone;
 }
 
-const QStringList &HubStore::requests() {
-    static const QStringList requests{u"store-remove"_s, u"stores"_s};
+const QMap<QString, HubStore::OwnerRequest> &HubStore::ownerRequests() {
+    static const QMap<QString, OwnerRequest> requests{{u"stores"_s, &HubStore::listed}, {u"store-remove"_s, &HubStore::removed}};
     return requests;
 }
 
-std::expected<QJsonObject, Failure> HubStore::owner(const QJsonObject &asked, const QString &by) const {
-    if (asked.value("request"_L1).toString() == u"stores"_s) {
-        QJsonArray stores;
-        for (const Kept &each : kept())
-            stores.append(shown(each));
-        return QJsonObject{{"stores", stores}};
-    }
-    const auto gone = remove(asked.value("computer"_L1).toString(), asked.value("name"_L1).toString());
+std::expected<QJsonObject, Failure> HubStore::listed([[maybe_unused]] const QJsonObject &asked, [[maybe_unused]] const QString &by) const {
+    QJsonArray stores;
+    for (const Kept &each : kept())
+        stores.append(shown(each));
+    return QJsonObject{{"stores", stores}};
+}
+
+std::expected<QJsonObject, Failure> HubStore::removed(const QJsonObject &asked, const QString &by) const {
+    const auto gone = remove({.computer = asked.value("computer"_L1).toString(), .name = asked.value("name"_L1).toString()});
     if (!gone)
         return std::unexpected(gone.error());
-    qCInfo(lcHub).noquote() << by << "removed the snapshots the hub kept for" << gone->computer << u"as "_s + gone->name
+    qCInfo(lcHub).noquote() << by << "removed the snapshots the hub kept as" << gone->store.shown()
                             << u"("_s + QString::number(gone->size) + u" bytes)."_s;
     return QJsonObject{{"store", shown(*gone)}};
 }
@@ -178,7 +190,7 @@ std::expected<QJsonObject, Failure> HubStore::answer(const QJsonObject &asked, c
         const QString type = asked.value("type"_L1).toString();
         if (!isType(type))
             return std::unexpected(refused(type));
-        return QJsonObject{{"files", listed(where.root + u'/' + type, type == u"data"_s)}};
+        return QJsonObject{{"files", filesIn(where.root + u'/' + type, type == u"data"_s)}};
     }
     const auto file = placeOf(asked.value("path"_L1).toString());
     if (!file) {

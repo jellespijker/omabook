@@ -11,6 +11,7 @@
 #include "freedmemory.h"
 #include "hubcomputers.h"
 #include "hubremote.h"
+#include "hubstore.h"
 #include "library.h"
 #include "person.h"
 
@@ -286,10 +287,13 @@ void HubDesk::forget(const QString &host, const QString &computer) {
     });
 }
 
-void HubDesk::removeStore(const QString &host, const QString &computer, const QString &name) {
-    work(u"store"_s, host, [hubs = m_hubs.get(), host, computer, name] {
-        const auto removed = hubs->ask(host, {{"request", "store-remove"}, {"computer", computer}, {"name", name}});
-        Outcome outcome{.said = removed ? tr("The snapshots the hub at %1 kept as %2 are removed.").arg(host, computer + u'/' + name)
+void HubDesk::removeStore(const QString &host, const QString &store) {
+    const auto named = HubStore::Named::parse(store);
+    if (!named)
+        return;
+    work(u"store"_s, host, [hubs = m_hubs.get(), host, store = *named] {
+        const auto removed = hubs->ask(host, {{"request", "store-remove"}, {"computer", store.computer}, {"name", store.name}});
+        Outcome outcome{.said = removed ? tr("The snapshots the hub at %1 kept as %2 are removed.").arg(host, store.shown())
                                         : removed.error().text(),
                         .failed = !removed,
                         .states = {{host, standing(*hubs, host)}},

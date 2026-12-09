@@ -103,6 +103,8 @@ inline constexpr auto hub = std::to_array<Wording>({
     {Failure::Code::HubNoSuchStore, tr("The hub keeps no snapshots called %1.")},
     {Failure::Code::HubStoreUnremoved, tr("The hub couldn't remove all of the snapshots it keeps as %1.")},
     {Failure::Code::HubNoStores, tr("Omabook on the hub at %1 can't list the snapshots it keeps: update Omabook on the hub.")},
+    {Failure::Code::HubNoneLinked, tr("This computer is linked to no hub. Link it: omabook hub add <host>")},
+    {Failure::Code::HubWhichOne, tr("This computer is linked to more than one hub: name one.")},
 });
 
 // Of the snapshots and their destinations (#181 to #185, #292).

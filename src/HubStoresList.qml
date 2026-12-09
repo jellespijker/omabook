@@ -25,14 +25,14 @@ ColumnLayout {
     // Asks whether to remove the store at `index`.
     function ask(index) {
         if (index >= 0 && index < stores.length && !busy)
-            removing = stores[index].computer + "/" + stores[index].name
+            removing = stores[index].store
     }
     // Removes the store asked about.
     function remove() {
-        const store = stores.find(one => one.computer + "/" + one.name === removing)
+        const store = stores.find(one => one.store === removing)
         removing = ""
         if (store && !busy)
-            hubsDesk.removeStore(hub.host, store.computer, store.name)
+            hubsDesk.removeStore(hub.host, store.store)
     }
 
     Label {
@@ -55,7 +55,7 @@ ColumnLayout {
             id: row
             required property var modelData
             required property int index
-            readonly property string named: modelData.computer + "/" + modelData.name
+            readonly property string named: modelData.store
             readonly property bool asking: list.removing === named
             Layout.fillWidth: true
             implicitHeight: parts.implicitHeight + 12
