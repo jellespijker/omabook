@@ -380,6 +380,39 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // Closed with Escape, the review list gives the keyboard back to the shelf
+    // (#446) once its closing has ended, as every dialog does: the shelf's keys
+    // move the selection and read the book, as before it was opened. Closed at
+    // once too, before it has finished growing into place.
+    void escapeGivesTheShelfItsKeysBack() {
+        Desk desk("en", QByteArray(), false);
+        for (const QString &title : {u"Alpha"_s, u"Beta"_s}) {
+            const QString file = desk.dir.filePath(title + u".epub"_s);
+            QVERIFY(Fixtures::epub(file, title));
+            QVERIFY(desk.backend->library()->add(file).id > 0);
+        }
+        desk.backend->reload();
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        const auto selected = [&] { return desk.find("library")->property("selectedId").toLongLong(); };
+        QTRY_VERIFY(selected() > 0);
+        const qint64 first = selected();
+
+        QVERIFY(reviewByKey(desk));
+        QTest::keyClick(desk.window, Qt::Key_Escape);
+        QTRY_VERIFY(desk.popups().isEmpty());
+        QTRY_VERIFY(desk.find("shelfLoader")->property("item").value<QQuickItem *>()->hasActiveFocus());
+        QTest::keyClick(desk.window, Qt::Key_Right);
+        QTRY_VERIFY(selected() != first);
+
+        QTest::keyClick(desk.window, Qt::Key_Z);
+        QTest::keyClick(desk.window, Qt::Key_Escape);
+        QTRY_VERIFY(desk.popups().isEmpty());
+        QTest::keyClick(desk.window, Qt::Key_Space);
+        QTRY_VERIFY(desk.reader->isOpen());
+        QCOMPARE(desk.reader->bookId(), selected());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     void atEverySizeInGermanAndRightToLeft() {
         QStringList found;
         for (const QByteArray &language : {QByteArray("de"), QByteArray("ar")}) {
