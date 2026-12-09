@@ -308,17 +308,24 @@ std::expected<ResticRepository, Failure> SnapshotDestinations::repositoryOf(cons
     return repository;
 }
 
-std::expected<SnapshotDestinations::Tested, Failure> SnapshotDestinations::test(const QString &name) const {
+std::expected<ResticRepository, Failure> SnapshotDestinations::reach(const QString &name) const {
     const auto destination = find(name);
     if (!destination)
         return std::unexpected(Failure(Failure::Code::DestinationUnknown, {name}));
     if (absent(*destination))
         return std::unexpected(Failure(Failure::Code::DestinationAbsent, {name, destination->location}));
-    const auto repository = repositoryOf(*destination);
+    auto repository = repositoryOf(*destination);
     if (!repository)
         return std::unexpected(repository.error());
     if (const auto answered = reached(*destination, *repository); !answered)
         return std::unexpected(answered.error());
+    return repository;
+}
+
+std::expected<SnapshotDestinations::Tested, Failure> SnapshotDestinations::test(const QString &name) const {
+    const auto repository = reach(name);
+    if (!repository)
+        return std::unexpected(repository.error());
     const auto held = Restic::snapshots(*repository, {u"omabook"_s});
     if (!held)
         return std::unexpected(held.error());

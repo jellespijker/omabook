@@ -20,6 +20,7 @@
 #include "settings.h"
 #include "snapshotdestinations.h"
 #include "snapshotforgetcommands.h"
+#include "snapshotforgetting.h"
 #include "snapshothealthcommands.h"
 #include "snapshotrestore.h"
 #include "snapshotrestorecommands.h"
@@ -212,7 +213,20 @@ int copiedToDestinations(const SnapshotPlace &place) {
     return round.failed.isEmpty() ? 0 : 1;
 }
 
-// The nightly one when it is due, then the copies to the destinations; one
+// The forgets not done everywhere yet (#435), done where they are reached now.
+int finishedForgets(const QCommandLineParser &parser, const SnapshotPlace &place) {
+    const auto finished = SnapshotForgetting(place, {}).finish();
+    if (!finished)
+        return fail(finished.error());
+    for (const QString &name : parser.isSet(u"json"_s) ? QStringList() : finished->reached)
+        printLine(stdout, u"Forgotten at %1 too, as was asked."_s.arg(name));
+    for (const auto &[name, why] : finished->notReached)
+        printLine(stderr, u"Still not forgotten at %1: %2"_s.arg(name, why.text()));
+    return finished->notReached.isEmpty() ? 0 : 1;
+}
+
+// The nightly one when it is due, then the copies to the destinations and the
+// forgets not finished there; one
 // that ran, whether it went through, is kept for the warnings after the
 // copies, so what they hold is seen too, and a new warning told (#184).
 int nightly(const QCommandLineParser &parser, const Snapshots &snapshots, const Library &library) {
@@ -221,6 +235,7 @@ int nightly(const QCommandLineParser &parser, const Snapshots &snapshots, const 
     int code = taken ? said(parser, *taken) : fail(taken.error());
     if (code == 0)
         code = copiedToDestinations(snapshots.place());
+    code = std::max(code, finishedForgets(parser, snapshots.place()));
     if (!taken || *taken)
         afterNightly(snapshots, library, taken.transform([](const auto &) {}), now);
     return code;
@@ -234,7 +249,8 @@ int takeOrList(const QStringList &arguments) {
         "setup makes the place for them and the recovery key, shown once; now takes one (when something changed); "
         "list lists them; nightly takes the night's, when it is due, thins the older ones (every one of 14 days, "
         "then one a day for 7 days, a week for 4 weeks, a month for 12 months, and one of every year) and copies them "
-        "to each destination (omabook snapshot destination --help). A sync, an import or a tidy that changes something "
+        "to each destination (omabook snapshot destination --help), and forgets there what was forgotten but not reached. A sync, an "
+        "import or a tidy that changes something "
         "takes a moment snapshot first, once snapshots are set up. diff and restore go back to one: omabook snapshot diff --help; "
         "status and check say how they stand: omabook snapshot status --help; forget forgets the ones you choose: "
         "omabook snapshot forget --help."_s);

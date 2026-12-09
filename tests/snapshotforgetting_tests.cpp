@@ -4,6 +4,10 @@
 // one is refused, the newest snapshot of a library in use is kept, and a
 // forget asked while a snapshot is being taken waits for it, saying so;
 // and `omabook snapshot forget`, run as the built omabook, does the same.
+// A forgotten snapshot goes from every destination that holds a copy too
+// (#435), matched there by its library and time: a second disk (a folder) and
+// one away (FakeResticServer, which stopped is the one not reached); what
+// isn't reached stays to do, over a restart, until the nightly run does it.
 
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -16,13 +20,16 @@
 #include <QtTest>
 #include <atomic>
 #include <chrono>
+#include <memory>
 #include <thread>
 #include <utility>
 
 #include "bookmeta.h"
+#include "fakeresticserver.h"
 #include "fixtures.h"
 #include "library.h"
 #include "restic.h"
+#include "snapshotdestinations.h"
 #include "snapshotforgetting.h"
 #include "snapshots.h"
 #include "snapshotturn.h"
@@ -64,11 +71,38 @@ struct Computer {
             ids << snapshot.id;
         return ids;
     }
+    [[nodiscard]] SnapshotDestinations destinations() const { return SnapshotDestinations(SnapshotPlace::in(state)); }
+    // The times of the snapshots a destination holds, oldest first; empty when it can't be read.
+    [[nodiscard]] QList<QDateTime> keptAt(const QString &name) const {
+        QList<QDateTime> times;
+        const auto destination = destinations().find(name);
+        if (!destination)
+            return times;
+        const auto repository = destinations().repositoryOf(*destination);
+        if (!repository)
+            return times;
+        for (const Restic::Snapshot &snapshot : Restic::snapshots(*repository, {}).value_or(QList<Restic::Snapshot>{}))
+            times << snapshot.time;
+        return times;
+    }
+    [[nodiscard]] QDateTime timeOf(const QString &id) const {
+        for (const Restic::Snapshot &snapshot : Restic::snapshots(snapshots().place().repository, {}).value_or(QList<Restic::Snapshot>{}))
+            if (snapshot.id == id)
+                return snapshot.time;
+        return {};
+    }
     // The forgetting of this computer's snapshots, with the library in use.
     [[nodiscard]] SnapshotForgetting forgetting() const {
         return SnapshotForgetting(SnapshotPlace::in(state), {Snapshots::libraryTagOf(library)});
     }
 };
+
+[[nodiscard]] QStringList placesOf(const QList<SnapshotForgetting::AtPlace> &places) {
+    QStringList names;
+    for (const SnapshotForgetting::AtPlace &at : places)
+        names << at.place;
+    return names;
+}
 
 [[nodiscard]] QStringList idsOf(const QList<Restic::Snapshot> &snapshots) {
     QStringList ids;
@@ -76,6 +110,61 @@ struct Computer {
         ids << snapshot.id;
     return ids;
 }
+
+// This build's omabook, run in a home of the test's own with one library in use.
+struct Cli {
+    QTemporaryDir dir;
+    QString library = dir.filePath(u"Library"_s);
+    QProcessEnvironment environment = environmentIn(dir);
+
+    [[nodiscard]] static QProcessEnvironment environmentIn(const QTemporaryDir &dir) {
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        for (const auto &[name, folder] : {std::pair{"HOME", "home"},
+                                           {"XDG_CONFIG_HOME", "home/.config"},
+                                           {"XDG_CACHE_HOME", "home/.cache"},
+                                           {"XDG_DATA_HOME", "home/.local/share"},
+                                           {"XDG_STATE_HOME", "home/.local/state"}})
+            environment.insert(QString::fromLatin1(name), dir.filePath(QString::fromLatin1(folder)));
+        environment.insert(u"QT_QPA_PLATFORM"_s, u"offscreen"_s);
+        environment.remove(u"CREDENTIALS_DIRECTORY"_s);
+        return environment;
+    }
+    // The library is the one in use.
+    [[nodiscard]] bool configured() const {
+        const QJsonObject config{{u"ai_provider"_s, u"off"_s}, {u"library"_s, library}};
+        return QDir().mkpath(dir.filePath(u"home/.config/omabook"_s))
+               && Fixtures::write(dir.filePath(u"home/.config/omabook/config.json"_s), QJsonDocument(config).toJson());
+    }
+    // Its exit code, and what it said.
+    [[nodiscard]] std::pair<int, QString> run(const QStringList &arguments) const {
+        QProcess process;
+        process.setProcessEnvironment(environment);
+        process.start(QStringLiteral(OMABOOK_BINARY), arguments);
+        process.closeWriteChannel();
+        process.waitForFinished(180000);
+        return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput() + process.readAllStandardError())};
+    }
+    [[nodiscard]] QJsonObject json(const QStringList &arguments) const {
+        return QJsonDocument::fromJson(run(arguments + QStringList{u"--json"_s}).second.toUtf8()).object();
+    }
+    [[nodiscard]] bool snapshotWith(const QString &title) const {
+        {
+            Library made(library);
+            if (!made.open())
+                return false;
+            BookMeta meta;
+            meta.title = title;
+            std::ignore = made.addEntry(meta, true); // Only that the library changed matters here.
+        }
+        return run({u"snapshot"_s, u"now"_s}).first == 0;
+    }
+    [[nodiscard]] QStringList kept() const {
+        QStringList ids;
+        for (const QJsonValue snapshot : json({u"snapshot"_s, u"list"_s})["snapshots"_L1].toArray())
+            ids << snapshot["id"_L1].toString();
+        return ids;
+    }
+};
 
 } // namespace
 
@@ -111,6 +200,86 @@ private slots:
         const auto after = Restic::size(computer.snapshots().place().repository);
         QVERIFY(after);
         QVERIFY2(*after < *before, qPrintable(u"%1 then %2"_s.arg(*before).arg(*after)));
+    }
+
+    void aForgottenSnapshotGoesFromEveryDestinationThatHoldsACopy() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        const FakeResticServer server(computer.dir.filePath(u"away"_s), {}, {});
+        QVERIFY(computer.destinations().add({.name = u"usb"_s, .location = computer.dir.filePath(u"usb"_s), .credentials = {}}, {}));
+        QVERIFY(computer.destinations().add({.name = u"away"_s, .location = server.location(), .credentials = {}}, {}));
+        const QString first = computer.snapshotWith(u"First"_s);
+        const QString second = computer.snapshotWith(u"Second"_s);
+        QVERIFY(computer.destinations().copyAll(QDateTime::currentDateTime()).failed.isEmpty());
+        const QList<QDateTime> both{computer.timeOf(first), computer.timeOf(second)};
+        QCOMPARE(computer.keptAt(u"usb"_s), both);
+        QCOMPARE(computer.keptAt(u"away"_s), both);
+
+        // The dry run names each place and what goes there, its own snapshot there, and changes nothing.
+        const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
+        QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
+        QCOMPARE(placesOf(plan->places), (QStringList{SnapshotForgetting::here, u"usb"_s, u"away"_s}));
+        for (const SnapshotForgetting::AtPlace &at : plan->places) {
+            QVERIFY2(!at.unreached, qPrintable(at.place));
+            QCOMPARE(at.snapshots.size(), 1);
+            QCOMPARE(at.snapshots.first().time, both.first());
+        }
+        QVERIFY(plan->places.at(1).snapshots.first().id != first); // restic's id differs per repository
+        QCOMPARE(computer.keptAt(u"usb"_s), both);
+        QCOMPARE(computer.keptAt(u"away"_s), both);
+
+        const auto done = computer.forgetting().forget(*plan);
+        QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
+        QCOMPARE(done->reached, (QStringList{SnapshotForgetting::here, u"usb"_s, u"away"_s}));
+        QVERIFY(done->notReached.isEmpty());
+        QCOMPARE(computer.kept(), QStringList{second});
+        QCOMPARE(computer.keptAt(u"usb"_s), QList<QDateTime>{both.last()});
+        QCOMPARE(computer.keptAt(u"away"_s), QList<QDateTime>{both.last()});
+        QVERIFY(computer.forgetting().unfinished().isEmpty());
+    }
+
+    void aDestinationNotReachedIsLeftUnfinishedOverARestartAndFinishedOnceReached() {
+        const Computer computer;
+        QVERIFY(computer.setUp());
+        const QString away = computer.dir.filePath(u"away"_s);
+        auto server = std::make_unique<FakeResticServer>(away, QByteArray(), QByteArray());
+        const quint16 port = server->port();
+        QVERIFY(computer.destinations().add({.name = u"away"_s, .location = server->location(), .credentials = {}}, {}));
+        const QString first = computer.snapshotWith(u"First"_s);
+        const QString second = computer.snapshotWith(u"Second"_s);
+        QVERIFY(computer.destinations().copyAll(QDateTime::currentDateTime()).failed.isEmpty());
+        const QList<QDateTime> both{computer.timeOf(first), computer.timeOf(second)};
+        server.reset(); // and now it can't be reached
+
+        const auto plan = computer.forgetting().plan({.ids = {first.left(8)}});
+        QVERIFY2(plan, qPrintable(Fixtures::whyNot(plan)));
+        QCOMPARE(placesOf(plan->places), (QStringList{SnapshotForgetting::here, u"away"_s}));
+        QVERIFY(plan->places.at(1).unreached);
+        QCOMPARE(idsOf(plan->places.at(1).snapshots), QStringList{first}); // as it is here, matched there once reached
+        const auto done = computer.forgetting().forget(*plan);
+        QVERIFY2(done, qPrintable(Fixtures::whyNot(done)));
+        QCOMPARE(done->reached, QStringList{SnapshotForgetting::here});
+        QCOMPARE(done->notReached.size(), 1);
+        QCOMPARE(done->notReached.first().place, u"away"_s);
+        QCOMPARE(computer.kept(), QStringList{second});
+
+        // Kept over a restart: a forgetting made afresh reads it again.
+        const auto unfinished = computer.forgetting().unfinished();
+        QCOMPARE(placesOf(unfinished), QStringList{u"away"_s});
+        QCOMPARE(unfinished.first().snapshots.size(), 1);
+        QCOMPARE(unfinished.first().snapshots.first().time, both.first());
+        // Still not reached at night: it stays to do.
+        const auto stillAway = computer.forgetting().finish();
+        QVERIFY(stillAway && stillAway->reached.isEmpty() && stillAway->notReached.size() == 1);
+        QCOMPARE(placesOf(computer.forgetting().unfinished()), QStringList{u"away"_s});
+
+        server = std::make_unique<FakeResticServer>(away, QByteArray(), QByteArray(), port);
+        const auto finished = computer.forgetting().finish();
+        QVERIFY2(finished, qPrintable(Fixtures::whyNot(finished)));
+        QCOMPARE(finished->reached, QStringList{u"away"_s});
+        QVERIFY(finished->notReached.isEmpty());
+        QVERIFY(computer.forgetting().unfinished().isEmpty());
+        QCOMPARE(computer.keptAt(u"away"_s), QList<QDateTime>{both.last()});
     }
 
     void anIdThatNamesNoSnapshotOrMoreThanOneIsRefused() {
@@ -212,60 +381,21 @@ private slots:
         QCOMPARE(computer.kept().size(), 2);
     }
     void theCommandShowsWhatWouldGoAndForgetsItOnlyWhenToldYes() {
-        QTemporaryDir dir;
-        const QString library = dir.filePath(u"Library"_s);
-        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-        for (const auto &[name, folder] : {std::pair{"HOME", "home"},
-                                           {"XDG_CONFIG_HOME", "home/.config"},
-                                           {"XDG_CACHE_HOME", "home/.cache"},
-                                           {"XDG_DATA_HOME", "home/.local/share"},
-                                           {"XDG_STATE_HOME", "home/.local/state"}})
-            environment.insert(QString::fromLatin1(name), dir.filePath(QString::fromLatin1(folder)));
-        environment.insert(u"QT_QPA_PLATFORM"_s, u"offscreen"_s);
-        environment.remove(u"CREDENTIALS_DIRECTORY"_s);
-        QVERIFY(QDir().mkpath(dir.filePath(u"home/.config/omabook"_s)));
-        // The library is the one in use.
-        const QJsonObject config{{u"ai_provider"_s, u"off"_s}, {u"library"_s, library}};
-        QVERIFY(Fixtures::write(dir.filePath(u"home/.config/omabook/config.json"_s), QJsonDocument(config).toJson()));
-        const auto omabook = [&environment](const QStringList &arguments) {
-            QProcess process;
-            process.setProcessEnvironment(environment);
-            process.start(QStringLiteral(OMABOOK_BINARY), arguments);
-            process.closeWriteChannel();
-            process.waitForFinished(120000);
-            return std::pair{process.exitCode(), QString::fromUtf8(process.readAllStandardOutput() + process.readAllStandardError())};
-        };
-        const auto snapshotWith = [&](const QString &title) {
-            {
-                Library made(library);
-                if (!made.open())
-                    return false;
-                BookMeta meta;
-                meta.title = title;
-                std::ignore = made.addEntry(meta, true); // Only that the library changed matters here.
-            }
-            return omabook({u"snapshot"_s, u"now"_s}).first == 0;
-        };
-        const auto kept = [&] {
-            QStringList ids;
-            for (const QJsonValue snapshot :
-                 QJsonDocument::fromJson(omabook({u"snapshot"_s, u"list"_s, u"--json"_s}).second.toUtf8())["snapshots"_L1].toArray())
-                ids << snapshot["id"_L1].toString();
-            return ids;
-        };
-        QCOMPARE(omabook({u"snapshot"_s, u"setup"_s, u"--repository"_s, dir.filePath(u"repository"_s)}).first, 0);
-        QVERIFY(snapshotWith(u"First"_s));
-        QVERIFY(snapshotWith(u"Second"_s));
-        const QStringList both = kept();
+        const Cli cli;
+        QVERIFY(cli.configured());
+        QCOMPARE(cli.run({u"snapshot"_s, u"setup"_s, u"--repository"_s, cli.dir.filePath(u"repository"_s)}).first, 0);
+        QVERIFY(cli.snapshotWith(u"First"_s));
+        QVERIFY(cli.snapshotWith(u"Second"_s));
+        const QStringList both = cli.kept();
         QCOMPARE(both.size(), 2);
         const QString first = both.first(), newest = both.last();
 
         // A dry run unless told yes.
-        const auto [looked, lookSaid] = omabook({u"snapshot"_s, u"forget"_s, first.left(8)});
+        const auto [looked, lookSaid] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8)});
         QVERIFY2(looked == 0, qPrintable(lookSaid));
         QVERIFY2(lookSaid.contains(first.left(8)) && lookSaid.contains(u"--yes"_s), qPrintable(lookSaid));
-        QCOMPARE(kept(), both);
-        const auto [asked, json] = omabook({u"snapshot"_s, u"forget"_s, first.left(8), u"--json"_s});
+        QCOMPARE(cli.kept(), both);
+        const auto [asked, json] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8), u"--json"_s});
         QCOMPARE(asked, 0);
         const QJsonObject plan = QJsonDocument::fromJson(json.toUtf8()).object();
         QVERIFY2(plan["dry_run"_L1].toBool(), qPrintable(json));
@@ -273,13 +403,49 @@ private slots:
         QCOMPARE(plan["places"_L1][0]["snapshots"_L1][0]["id"_L1].toString(), first);
 
         // The newest of the library in use stays.
-        const auto [refused, refusal] = omabook({u"snapshot"_s, u"forget"_s, newest.left(8), u"--yes"_s});
+        const auto [refused, refusal] = cli.run({u"snapshot"_s, u"forget"_s, newest.left(8), u"--yes"_s});
         QCOMPARE(refused, 1);
         QVERIFY2(refusal.contains(u"newest snapshot of a library in use"_s), qPrintable(refusal));
 
-        const auto [forgot, forgotSaid] = omabook({u"snapshot"_s, u"forget"_s, first.left(8), u"--yes"_s});
+        const auto [forgot, forgotSaid] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8), u"--yes"_s});
         QVERIFY2(forgot == 0, qPrintable(forgotSaid));
-        QCOMPARE(kept(), QStringList{newest});
+        QCOMPARE(cli.kept(), QStringList{newest});
+    }
+
+    void statusSaysWhatIsStillKeptWhereUntilTheNightlyRunForgetsIt() {
+        const Cli cli;
+        QVERIFY(cli.configured());
+        const QString usb = cli.dir.filePath(u"usb"_s);
+        QCOMPARE(cli.run({u"snapshot"_s, u"setup"_s, u"--repository"_s, cli.dir.filePath(u"repository"_s)}).first, 0);
+        QCOMPARE(cli.run({u"snapshot"_s, u"destination"_s, u"add"_s, u"usb"_s, usb}).first, 0);
+        QVERIFY(cli.snapshotWith(u"First"_s));
+        QVERIFY(cli.snapshotWith(u"Second"_s));
+        QCOMPARE(cli.run({u"snapshot"_s, u"destination"_s, u"copy"_s}).first, 0);
+        const QString first = cli.kept().first();
+        const auto copies = [&cli] { return cli.json({u"snapshot"_s, u"destination"_s, u"test"_s, u"usb"_s})["snapshots"_L1].toInt(-1); };
+        QCOMPARE(copies(), 2);
+
+        // Its disk unplugged: the dry run says so, and the forget is unfinished there.
+        QVERIFY(QDir().rename(usb, usb + u"-unplugged"_s));
+        const QJsonObject plan = cli.json({u"snapshot"_s, u"forget"_s, first.left(8)});
+        QCOMPARE(plan["places"_L1][1]["place"_L1].toString(), u"usb"_s);
+        QVERIFY(!plan["places"_L1][1]["reached"_L1].toBool(true));
+        const auto [forgot, forgotSaid] = cli.run({u"snapshot"_s, u"forget"_s, first.left(8), u"--yes"_s});
+        QVERIFY2(forgot == 1 && forgotSaid.contains(u"Not forgotten usb"_s), qPrintable(forgotSaid));
+        QCOMPARE(cli.kept().size(), 1);
+        const QString status = cli.run({u"snapshot"_s, u"status"_s}).second;
+        QVERIFY2(status.contains(u"usb: "_s) && status.contains(first.left(8)), qPrintable(status));
+        const QJsonArray unfinished = cli.json({u"snapshot"_s, u"status"_s})["unfinished_forgets"_L1].toArray();
+        QCOMPARE(unfinished.size(), 1);
+        QCOMPARE(unfinished[0]["place"_L1].toString(), u"usb"_s);
+        QCOMPARE(unfinished[0]["snapshots"_L1][0]["id"_L1].toString(), first);
+
+        // Plugged in again, the nightly run forgets it there.
+        QVERIFY(QDir().rename(usb + u"-unplugged"_s, usb));
+        const QString nightSaid = cli.run({u"snapshot"_s, u"nightly"_s}).second;
+        QVERIFY2(nightSaid.contains(u"Forgotten at usb"_s), qPrintable(nightSaid));
+        QVERIFY(cli.json({u"snapshot"_s, u"status"_s})["unfinished_forgets"_L1].toArray().isEmpty());
+        QCOMPARE(copies(), static_cast<int>(cli.kept().size())); // what is kept here, and no more
     }
 };
 

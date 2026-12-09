@@ -24,8 +24,9 @@
 
 class FakeResticServer {
 public:
-    // Keeps the repository in `folder`; asks for `user` and `password` unless they are empty.
-    FakeResticServer(QString folder, QByteArray user, QByteArray password)
+    // Keeps the repository in `folder`; asks for `user` and `password` unless
+    // they are empty. On `port` when given, so one started again is the same place.
+    FakeResticServer(QString folder, QByteArray user, QByteArray password, quint16 port = 0)
         : m_folder(std::move(folder)),
           m_authorization(user.isEmpty() ? QByteArray() : ("basic " + (user + ':' + password).toBase64()).toLower()) {
         m_context.moveToThread(&m_thread);
@@ -33,8 +34,8 @@ public:
         m_thread.start();
         QMetaObject::invokeMethod(
             &m_context,
-            [this] {
-                m_server->listen(QHostAddress::LocalHost);
+            [this, port] {
+                m_server->listen(QHostAddress::LocalHost, port);
                 m_port = m_server->serverPort();
                 QObject::connect(m_server.get(), &QTcpServer::newConnection, m_server.get(),
                                  [this] { take(m_server->nextPendingConnection()); });
@@ -53,6 +54,7 @@ public:
 
     // restic's place for it, without the user or password.
     [[nodiscard]] QString location() const { return QStringLiteral("rest:http://127.0.0.1:%1/").arg(m_port.load()); }
+    [[nodiscard]] quint16 port() const { return m_port.load(); }
     [[nodiscard]] int refused() const { return m_refused.load(); }
     [[nodiscard]] int answered() const { return m_answered.load(); }
 

@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <algorithm>
 #include <cstdio>
 #include <print>
 #include <ranges>
@@ -31,7 +32,10 @@ void printLine(FILE *stream, const QString &text) {
         QJsonArray snapshots;
         for (const Restic::Snapshot &snapshot : at.snapshots)
             snapshots << SnapshotRestore::toJson(snapshot);
-        places << QJsonObject{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}};
+        QJsonObject place{{u"place"_s, at.place}, {u"snapshots"_s, snapshots}, {u"reached"_s, !at.unreached}};
+        if (at.unreached)
+            place.insert(u"error"_s, at.unreached->text());
+        places << place;
     }
     QJsonObject answer{{u"dry_run"_s, forgotten == nullptr}, {u"places"_s, places}};
     if (forgotten != nullptr) {
@@ -46,7 +50,10 @@ void printLine(FILE *stream, const QString &text) {
 
 void printPlan(const SnapshotForgetting::Plan &plan) {
     for (const SnapshotForgetting::AtPlace &at : plan.places) {
-        printLine(stdout, u"%1:"_s.arg(placeText(at.place)));
+        if (at.unreached)
+            printLine(stdout, u"%1, not reached now (%2); there, any of these it holds:"_s.arg(at.place, at.unreached->text()));
+        else
+            printLine(stdout, u"%1:"_s.arg(placeText(at.place)));
         for (const Restic::Snapshot &snapshot : at.snapshots) {
             const QJsonObject json = SnapshotRestore::toJson(snapshot);
             printLine(stdout, u"  %1  %2  %3 (%4)"_s.arg(snapshot.time.toString(u"yyyy-MM-dd HH:mm"_s), snapshot.shortId(),
@@ -61,6 +68,9 @@ int printForgotten(const SnapshotForgetting::Forgotten &forgotten) {
         printLine(stdout, u"Forgotten %1, and the room only they took given back."_s.arg(placeText(place)));
     for (const SnapshotForgetting::NotReached &one : forgotten.notReached)
         printLine(stderr, u"Not forgotten %1: %2"_s.arg(placeText(one.place), one.why.text()));
+    if (std::ranges::any_of(forgotten.notReached, [](const auto &one) { return one.place != SnapshotForgetting::here; }))
+        printLine(stderr,
+                  u"They are forgotten there at night once it is reached; omabook snapshot status says what is still kept where."_s);
     return forgotten.notReached.isEmpty() ? 0 : 1;
 }
 
@@ -71,7 +81,8 @@ int runSnapshotForgetCli(const QStringList &arguments) {
     parser.setApplicationDescription(
         u"Forgets the snapshots you choose, by their id (omabook snapshot list lists them; a short id will do). Shows what "
         "would go first, and forgets nothing until told --yes; then they are gone, and the room only they took is given back. "
-        "Nothing brings a forgotten snapshot back. The newest snapshot of a library in use always stays."_s);
+        "Nothing brings a forgotten snapshot back. The newest snapshot of a library in use always stays. They are forgotten at "
+        "each destination that holds a copy too; one not reached keeps them until the nightly run reaches it."_s);
     parser.addHelpOption();
     parser.addPositionalArgument(u"forget"_s, u"forget, then the ids of the snapshots to forget."_s, u"forget <id…>"_s);
     parser.addOption({u"yes"_s, u"Forget them; without it, only what would go is shown."_s});

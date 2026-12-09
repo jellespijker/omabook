@@ -283,6 +283,10 @@ _Avoid_: Prune (restic's word for giving the room back), cleanup, rotation, expi
 Letting snapshots go that the person chose, one by one or all those of a library or a computer, after being shown what would go and saying so. Nothing brings a forgotten snapshot back.
 _Avoid_: Prune, delete a backup, thinning (for this)
 
+**Unfinished forget**:
+A forgotten snapshot still kept at a destination that couldn't be reached when it was forgotten. Kept over a restart, said in the snapshots' status, and forgotten there by the nightly run once it is reached.
+_Avoid_: Pending deletion, retry queue
+
 **Library diff**:
 What changed in a library between two snapshots, or a snapshot and now, told as the person sees the library: books added or removed, details before and after, notes, highlights and ink, graph facts, notebook pages. Not a list of changed files.
 _Avoid_: Changelog, file diff, delta

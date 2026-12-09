@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <expected>
 #include <functional>
+#include <optional>
 
 #include "failure.h"
 #include "restic.h"
@@ -14,8 +15,12 @@
 // snapshot goes other than by thinning. plan() is the dry run, which changes
 // nothing: for each place the snapshots are kept, those that would go there,
 // or why the choice is refused. forget() carries a plan out and gives back the
-// room only they took. A place is this computer's repository (`here`) for now;
-// the destinations and the hub join the plan as places of their own.
+// room only they took. A place is this computer's repository (`here`) or one
+// of its destinations (#435), by its name; a snapshot is matched at a
+// destination by its library and time (its tags and time), as restic's id
+// differs in each repository. What a place not reached still keeps is an
+// unfinished forget, kept in the snapshots' state folder over a restart
+// (unfinished-forgets.json) until finish(), at night, gets it done.
 class SnapshotForgetting {
 public:
     // The place that is this computer's own repository.
@@ -29,7 +34,9 @@ public:
     // At one place, the snapshots that would go there.
     struct AtPlace {
         QString place;
+        // As the place holds them; at a destination not reached, as they are here, matched there once it is.
         QList<Restic::Snapshot> snapshots;
+        std::optional<Failure> unreached; // why a destination wasn't reached for the dry run
     };
     struct Plan {
         QList<AtPlace> places;
@@ -54,8 +61,15 @@ public:
     [[nodiscard]] std::expected<Plan, Failure> plan(const Chosen &chosen) const;
 
     // Forgets what `plan` says at each place, after a snapshot being taken
-    // there, calling `waiting` first when it has to wait for one.
+    // there, calling `waiting` first when it has to wait for one. What a
+    // place not reached keeps is an unfinished forget there.
     [[nodiscard]] std::expected<Forgotten, Failure> forget(const Plan &plan, const std::function<void()> &waiting = {}) const;
+
+    // The unfinished forgets: at each place not reached yet, the snapshots still to go there.
+    [[nodiscard]] QList<AtPlace> unfinished() const;
+    // Forgets what is still to go at each place, as the nightly run does; a
+    // place still not reached stays unfinished, one no longer a destination is let go.
+    [[nodiscard]] std::expected<Forgotten, Failure> finish(const std::function<void()> &waiting = {}) const;
 
 private:
     SnapshotPlace m_place;
