@@ -463,7 +463,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&deviceDesk, &DeviceDesk::booksChanged, &backend, &Backend::reload);
     deviceDesk.follow();
     // The library's snapshots (#185): taken, compared, gone back to, and where else they are kept.
-    SnapshotDesk snapshotDesk(SnapshotPlace::here(), SnapshotContents::here(), [&backend] { return backend.libraryPath(); });
+    auto snapshotDesk = SnapshotDesk::here([&backend] { return backend.libraryPath(); }, [&settings] { return settings.libraries(); });
     QObject::connect(&snapshotDesk, &SnapshotDesk::booksChanged, &backend, &Backend::reload);
     // The hubs this computer is linked to (#189), through their sessions, synced with by themselves where switched on (#191).
     HubDesk hubDesk(HubDesk::linkedHere([&backend] { return backend.libraryPath(); }), automaticSync());

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <tuple>
 #include <utility>
@@ -29,17 +30,43 @@ namespace {
     return library;
 }
 
+// Each place and its snapshots as the window reads them: {"place", "reached", "error", "snapshots"}.
+[[nodiscard]] QVariantList placesJson(const QList<SnapshotForgetting::AtPlace> &places) {
+    QVariantList json;
+    for (const SnapshotForgetting::AtPlace &at : places) {
+        QVariantList snapshots;
+        for (const Restic::Snapshot &snapshot : at.snapshots)
+            snapshots << SnapshotRestore::toJson(snapshot).toVariantMap();
+        QVariantMap place{{u"place"_s, at.place}, {u"reached"_s, !at.unreached}, {u"snapshots"_s, snapshots}};
+        if (const std::optional<Failure> &why = at.unreached; why.has_value())
+            place.insert(u"error"_s, why->text());
+        json << place;
+    }
+    return json;
+}
+
+// A place as a person reads it: this computer, or the destination by its name.
+[[nodiscard]] QString placeName(const QString &place) {
+    return place == SnapshotForgetting::here ? SnapshotDesk::tr("this computer") : place;
+}
+
 } // namespace
 
 struct SnapshotDesk::Listing {
-    QVariantList snapshots, destinations;
+    QVariantList snapshots, destinations, unfinished;
     bool backedUp = false;
     QStringList warnings, otherLibraries;
     QString failure; // why the snapshots couldn't be listed
 };
 
-SnapshotDesk::SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings, QObject *parent)
-    : QObject(parent), m_place(std::move(place)), m_contents(std::move(contents)), m_root(std::move(root)), m_warn(std::move(warnings)) {}
+SnapshotDesk::SnapshotDesk(SnapshotPlace place, SnapshotContents contents, Root root, Warnings warnings, Libraries libraries,
+                           QObject *parent)
+    : QObject(parent), m_place(std::move(place)), m_contents(std::move(contents)), m_root(std::move(root)), m_warn(std::move(warnings)),
+      m_libraries(std::move(libraries)) {}
+
+SnapshotDesk SnapshotDesk::here(Root root, Libraries libraries) {
+    return {SnapshotPlace::here(), SnapshotContents::here(), std::move(root), health(), std::move(libraries)};
+}
 
 SnapshotDesk::Warnings SnapshotDesk::health() {
     return [](const Snapshots &snapshots, const Library &library) {
@@ -87,6 +114,7 @@ SnapshotDesk::Listing SnapshotDesk::listing(const Snapshots &snapshots, const Li
     for (const SnapshotDestination &destination : destinations.list())
         found.destinations << destinations.json(destination).toVariantMap();
     found.backedUp = destinations.backedUp();
+    found.unfinished = placesJson(SnapshotForgetting(snapshots.place(), {}).unfinished());
     if (!library || !snapshots.ready())
         return found;
     if (m_warn)
@@ -110,6 +138,7 @@ void SnapshotDesk::keep(const Listing &listing) {
     m_destinations = listing.destinations;
     m_otherLibraries = listing.otherLibraries;
     m_backedUp = listing.backedUp;
+    m_unfinished = listing.unfinished;
     m_warnings = listing.warnings;
     m_listed = listing.failure.isEmpty();
 }
@@ -315,7 +344,63 @@ void SnapshotDesk::removeDestination(const QString &name) {
     });
 }
 
+QStringList SnapshotDesk::inUse() const {
+    QStringList tags{Snapshots::libraryTagOf(m_root())};
+    if (m_libraries)
+        for (const QString &root : m_libraries())
+            tags << Snapshots::libraryTagOf(root);
+    tags.removeDuplicates();
+    return tags;
+}
+
+void SnapshotDesk::planForget(const QStringList &ids) {
+    work(u"plan"_s, [snapshots = made(), inUse = inUse(), ids] {
+        const auto plan = SnapshotForgetting(snapshots.place(), inUse).plan({.ids = ids});
+        if (!plan)
+            return Outcome{.said = plan.error().text(), .failed = true, .keep = [](SnapshotDesk &desk) {
+                               desk.m_forgetPlan.clear();
+                               desk.m_planned.reset();
+                           }};
+        return Outcome{.said = {}, .failed = false, .keep = [json = placesJson(plan->places), planned = *plan](SnapshotDesk &desk) {
+                           desk.m_forgetPlan = json;
+                           desk.m_planned = planned;
+                       }};
+    });
+}
+
+void SnapshotDesk::forgetPlanned() {
+    if (!m_planned)
+        return;
+    // What was shown is what goes, as the dry run found it.
+    work(u"forgetting"_s, [this, root = m_root(), snapshots = made(), inUse = inUse(), plan = *m_planned] {
+        const auto forgotten = SnapshotForgetting(snapshots.place(), inUse).forget(plan);
+        const auto library = opened(root);
+        const Listing found = listing(snapshots, library ? library->get() : nullptr);
+        const auto keep = [found](SnapshotDesk &desk) {
+            desk.keep(found);
+            desk.m_forgetPlan.clear();
+            desk.m_planned.reset();
+        };
+        if (!forgotten)
+            return Outcome{.said = forgotten.error().text(), .failed = true, .keep = keep};
+        QStringList said;
+        if (!forgotten->reached.isEmpty())
+            said << tr("Forgotten: %1. The room only they took is given back.")
+                        .arg((forgotten->reached | std::views::transform(placeName) | std::ranges::to<QStringList>()).join(u", "_s));
+        for (const SnapshotForgetting::NotReached &one : forgotten->notReached)
+            said << (one.place == SnapshotForgetting::here
+                         ? tr("Not forgotten on this computer: %1").arg(one.why.text())
+                         : tr("Not forgotten at %1 yet: %2 They are forgotten there at night once it is reached.")
+                               .arg(one.place, one.why.text()));
+        const bool failed =
+            std::ranges::contains(forgotten->notReached, QString(SnapshotForgetting::here), &SnapshotForgetting::NotReached::place);
+        return Outcome{.said = said.join(u' '), .failed = failed, .keep = keep};
+    });
+}
+
 void SnapshotDesk::forget() {
+    m_forgetPlan.clear();
+    m_planned.reset();
     m_recoveryKey.clear();
     m_putBack.clear();
     m_tested.clear();
