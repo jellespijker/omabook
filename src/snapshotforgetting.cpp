@@ -4,6 +4,7 @@
 #include <ranges>
 #include <utility>
 
+#include "snapshotdestinations.h"
 #include "snapshotturn.h"
 
 using namespace Qt::StringLiterals;
@@ -76,4 +77,41 @@ std::expected<SnapshotForgetting::Forgotten, Failure> SnapshotForgetting::forget
             forgotten.reached << at.place;
     }
     return forgotten;
+}
+
+namespace {
+
+// The repository of the destination named `name`, with its password.
+[[nodiscard]] std::expected<ResticRepository, Failure> destinationRepository(const SnapshotPlace &place, const QString &name) {
+    const SnapshotDestinations destinations(place);
+    const auto destination = destinations.find(name);
+    if (!destination)
+        return std::unexpected(Failure(Failure::Code::DestinationUnknown, {name}));
+    return destinations.repositoryOf(*destination);
+}
+
+} // namespace
+
+std::expected<SnapshotForgetting::AtPlace, Failure> SnapshotForgetting::keptAt(const QString &destination) const {
+    const auto repository = destinationRepository(m_place, destination);
+    if (!repository)
+        return std::unexpected(repository.error());
+    const auto kept = Restic::snapshots(*repository, {u"omabook"_s});
+    if (!kept)
+        return std::unexpected(kept.error());
+    return AtPlace{.place = destination, .snapshots = *kept};
+}
+
+std::expected<void, Failure> SnapshotForgetting::forgetAt(const AtPlace &at, const std::function<void()> &waiting) const {
+    const auto repository = destinationRepository(m_place, at.place);
+    if (!repository)
+        return std::unexpected(repository.error());
+    // After a snapshot being taken, as here.
+    const auto turn = SnapshotTurn::take(m_place.state, waiting);
+    if (!turn)
+        return std::unexpected(turn.error());
+    QStringList ids;
+    for (const Restic::Snapshot &snapshot : at.snapshots)
+        ids << snapshot.id;
+    return Restic::forget(*repository, ids);
 }

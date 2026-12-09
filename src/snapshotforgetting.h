@@ -57,6 +57,14 @@ public:
     // there, calling `waiting` first when it has to wait for one.
     [[nodiscard]] std::expected<Forgotten, Failure> forget(const Plan &plan, const std::function<void()> &waiting = {}) const;
 
+    // Every snapshot kept at the destination named `destination`, its place
+    // (#437): what forgetting the destination would forget there first. All of
+    // them, the newest of a library in use too, which this computer keeps.
+    // Refused when it is no destination, or can't be reached.
+    [[nodiscard]] std::expected<AtPlace, Failure> keptAt(const QString &destination) const;
+    // Forgets them there, in the turn forget() takes.
+    [[nodiscard]] std::expected<void, Failure> forgetAt(const AtPlace &at, const std::function<void()> &waiting = {}) const;
+
 private:
     SnapshotPlace m_place;
     QStringList m_inUse;
