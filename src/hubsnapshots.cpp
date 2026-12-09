@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "hubsnapshotforget.h"
 #include "library.h"
 #include "log.h"
 #include "snapshotrestore.h"
@@ -153,7 +154,11 @@ HubSchedule::Job HubSnapshots::nightly(const Snapshots &snapshots) {
             if (const auto taken = snapshots.keep(one, SnapshotReason::Nightly); !taken)
                 return std::unexpected(taken.error());
         // Every library the repository holds, those no longer on the hub too (#430).
-        return snapshots.thinAll(QDateTime::currentDateTime()).transform([](qsizetype) {});
+        if (const auto thinned = snapshots.thinAll(QDateTime::currentDateTime()); !thinned)
+            return std::unexpected(thinned.error());
+        // Then the forgets the owner asked that a destination not reached still keeps (#438).
+        HubSnapshotForget::finish(snapshots.place());
+        return {};
     };
 }
 
