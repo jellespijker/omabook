@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QQuickStyle>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QtTest>
 #include <memory>
 #include <utility>
@@ -23,6 +24,7 @@
 #include "snapshotdesk.h"
 #include "snapshotdestinations.h"
 #include "snapshotforgetting.h"
+#include "spaces.h"
 
 using namespace Qt::StringLiterals;
 
@@ -390,6 +392,10 @@ private slots:
 
         press(desk, "snapshotDestinationRemove");
         QTRY_VERIFY(shown(desk, "snapshotDestinationRemoveYes"));
+        QVERIFY(idle(desk));
+        // It holds none: there is nothing to forget there.
+        QTRY_VERIFY(shown(desk, "snapshotDestinationKept"));
+        QVERIFY(!shown(desk, "snapshotDestinationRemoveForget"));
         QCOMPARE(desk.snapshotDesk->destinations().size(), 1);
         press(desk, "snapshotDestinationRemoveYes");
         QVERIFY(idle(desk));
@@ -397,6 +403,78 @@ private slots:
         QTRY_VERIFY(!shown(desk, "snapshotDestination"));
         // What was kept there stays.
         QVERIFY(QFileInfo::exists(desk.dir.filePath("second-disk/snapshots/config")));
+    }
+
+    // Taking a destination off asks what the command line asks (#437): what
+    // is kept there is shown, the dry run, and stays unless forgotten there too.
+    void aDestinationRemovedAsksAboutWhatIsKeptThere() {
+        Desk desk("en", {}, false);
+        QVERIFY(entry(*desk.backend->library(), "Moss") > 0);
+        QVERIFY(setUpWithOne(desk));
+        QVERIFY(QDir().mkpath(desk.dir.filePath("second-disk")));
+        desk.snapshotDesk->addDestination("second-disk", desk.dir.filePath("second-disk/snapshots"), {}, {});
+        QVERIFY(idle(desk));
+        const SnapshotDestinations destinations(SnapshotPlace::in(desk.dir.filePath("snapshots")));
+        QVERIFY(destinations.copyAll(QDateTime::currentDateTime()).failed.isEmpty());
+        QCOMPARE(keptAt(destinations, "second-disk"), 1);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        QVERIFY(open(desk));
+        press(desk, "openDestinations");
+        QTRY_VERIFY(shown(desk, "snapshotDestination"));
+
+        press(desk, "snapshotDestinationRemove");
+        QVERIFY(idle(desk));
+        QTRY_VERIFY(shown(desk, "snapshotDestinationKept"));
+        QVERIFY2(text(desk, "snapshotDestinationKept").contains("Kept there"), qPrintable(text(desk, "snapshotDestinationKept")));
+        const QVariantMap kept = desk.snapshotDesk->keptAtDestination();
+        QCOMPARE(kept.value("place").toString(), QString("second-disk"));
+        QCOMPARE(kept.value("snapshots").toList().size(), 1);
+        QVERIFY(kept.contains("freed"));
+        QCOMPARE(keptAt(destinations, "second-disk"), 1); // only shown
+
+        press(desk, "snapshotDestinationRemoveForget");
+        QVERIFY(idle(desk));
+        QVERIFY2(!desk.snapshotDesk->failed(), qPrintable(desk.snapshotDesk->status()));
+        QCOMPARE(desk.snapshotDesk->destinations().size(), 0);
+        QVERIFY(QDir(desk.dir.filePath("second-disk/snapshots/snapshots")).isEmpty());
+        QVERIFY(desk.snapshotDesk->keptAtDestination().isEmpty());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    // The dialog goes by the rule the command line goes by (#436, LibraryUse):
+    // the newest of a library a hub keeps for the person's other computers stays.
+    void theNewestOfALibraryAHubKeepsStaysInTheDialogToo() {
+        const QTemporaryDir dir;
+        const SnapshotContents contents{.settingsFile = dir.filePath("config.json"), .pluginsFolder = dir.filePath("plugins")};
+        const QString library = dir.filePath("Library");
+        Snapshots made(SnapshotPlace::in(dir.filePath("snapshots")), contents);
+        QVERIFY(made.setUp(dir.filePath("repository")));
+        QString device, newest;
+        {
+            Library old(dir.filePath("Old library"));
+            QVERIFY(old.open());
+            QVERIFY(entry(old, "Moss") > 0);
+            device = Spaces::deviceId(old);
+            const auto taken = Snapshots(SnapshotPlace::in(dir.filePath("snapshots")), contents).take(old, SnapshotReason::Asked);
+            QVERIFY(taken);
+            newest = taken->id;
+        }
+        QStringList asked;
+        SnapshotDesk desk(
+            SnapshotPlace::in(dir.filePath("snapshots")), contents, [library] { return library; }, {},
+            SnapshotDesk::InUse{.libraries = [] { return QStringList{"Other library"}; },
+                                .of =
+                                    [&asked, device](const QStringList &folders) {
+                                        asked = folders;
+                                        return SnapshotForgetting::InUse{
+                                            .tags = {}, .devices = {{device, "hub"}}, .hubs = {"hub"}, .unasked = {}};
+                                    }});
+        desk.planForget({newest});
+        QVERIFY(QTest::qWaitFor([&] { return desk.doing().isEmpty(); }, slow));
+        QVERIFY(desk.failed());
+        QVERIFY2(desk.status().contains("newest snapshot of a library in use"), qPrintable(desk.status()));
+        QVERIFY(desk.forgetPlan().isEmpty());
+        QCOMPARE(asked, (QStringList{library, "Other library"}));
     }
 
     // Rows chosen from the keyboard, what would go shown at each place, the

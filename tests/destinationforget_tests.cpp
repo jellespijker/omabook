@@ -39,7 +39,8 @@ struct Computer {
     [[nodiscard]] Snapshots snapshots() const { return Snapshots(SnapshotPlace::in(state), contents); }
     [[nodiscard]] SnapshotDestinations destinations() const { return SnapshotDestinations(SnapshotPlace::in(state)); }
     [[nodiscard]] SnapshotForgetting forgetting() const {
-        return SnapshotForgetting(SnapshotPlace::in(state), {Snapshots::libraryTagOf(library)});
+        return SnapshotForgetting(SnapshotPlace::in(state),
+                                  {.tags = {Snapshots::libraryTagOf(library)}, .devices = {}, .hubs = {}, .unasked = {}});
     }
 
     // Two snapshots, copied to the disk.
@@ -156,7 +157,7 @@ private slots:
         // The newest of the library in use goes too: this computer keeps it still.
         const auto kept = computer.forgetting().keptAt(u"usb"_s);
         QVERIFY2(kept, qPrintable(Fixtures::whyNot(kept)));
-        QCOMPARE(kept->place, u"usb"_s);
+        QCOMPARE(kept->place, SnapshotForgetting::Place::at(u"usb"_s));
         QCOMPARE(kept->snapshots.size(), 2);
         QCOMPARE(computer.keptOnDisk(), 2);
 

@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Forgetting the snapshots chosen in the list (#440, ADR 0023): the dry run
-// first, what would go at each place (this computer, each destination), a
+// first, what would go at each place (this computer, each destination) and
+// roughly the room it gives back there, a
 // destination not reached said as such, and the warning that nothing brings
 // a forgotten snapshot back. Nothing goes until Forget Them; the keyboard
 // starts on Cancel.
@@ -28,7 +29,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 font.bold: true
-                text: place.modelData.place === "here" ? qsTr("This computer") : place.modelData.place
+                text: place.modelData.here ? qsTr("This computer") : place.modelData.place
             }
             Label {
                 objectName: "snapshotForgetUnreached"
@@ -37,6 +38,14 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 color: theme.colors.orange
                 text: qsTr("Not reached now (%1). Any of these it holds goes once it is reached, at night.").arg(place.modelData.error || "")
+            }
+            Label {
+                objectName: "snapshotForgetFreed"
+                visible: place.modelData.freed !== undefined && place.modelData.snapshots.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: theme.colors.muted
+                text: qsTr("About %1 given back there.").arg(Qt.locale().formattedDataSize(place.modelData.freed || 0))
             }
             Label {
                 visible: place.modelData.snapshots.length === 0

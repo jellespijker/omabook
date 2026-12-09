@@ -5,7 +5,9 @@ import QtQuick.Layouts
 
 // Where else the snapshots are kept (#185, #182): each destination, how its
 // last copy went, a test that opens it with its own password, and taking it
-// off the list (what is kept there stays), asked first; then adding one, a
+// off the list, asked first as the command line asks (#437): what is kept
+// there is shown, the dry run, and stays unless forgotten there too, when
+// only its recovery key opens it; then adding one, a
 // folder on a second disk or a place restic reaches, with the credentials it
 // needs, kept as secrets and never shown again. Its recovery key is shown once.
 ColumnLayout {
@@ -46,6 +48,10 @@ ColumnLayout {
             objectName: "snapshotDestination"
             required property var modelData
             readonly property bool removing: page.removing === modelData.name
+            readonly property var kept: snapshotDesk.keptAtDestination
+            // What is kept there was seen, and some is: it may be forgotten there too.
+            readonly property bool forgettable: removing && kept.place === modelData.name && kept.reached === true
+                                                && (kept.snapshots || []).length > 0
             readonly property bool tested: snapshotDesk.tested.name === modelData.name
             Layout.fillWidth: true
             spacing: 4
@@ -73,7 +79,24 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: theme.colors.orange
-                text: qsTr("Stop copying the snapshots to %1? What is kept there stays, and its recovery key still opens it.").arg(row.modelData.name)
+                text: qsTr("Stop copying the snapshots to %1? What is kept there stays unless you forget it there too; left there, only its recovery key opens it, so keep that.").arg(row.modelData.name)
+            }
+            Label {
+                objectName: "snapshotDestinationKept"
+                visible: row.removing && row.kept.place === row.modelData.name
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: !row.kept.reached ? qsTr("What is kept there can't be seen now (%1), so it stays.").arg(row.kept.error || "")
+                      : row.kept.freed !== undefined
+                        ? qsTr("Kept there: %n snapshots, about %1.", "", (row.kept.snapshots || []).length).arg(Qt.locale().formattedDataSize(row.kept.freed))
+                        : qsTr("Kept there: %n snapshots.", "", (row.kept.snapshots || []).length)
+            }
+            Label {
+                visible: row.forgettable
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: theme.colors.red
+                text: qsTr("Forgotten there too, nothing brings them back; this computer keeps its own.")
             }
             Flow {
                 Layout.fillWidth: true
@@ -89,16 +112,29 @@ ColumnLayout {
                     objectName: "snapshotDestinationRemove"
                     visible: !row.removing
                     text: qsTr("Remove…")
-                    onClicked: page.removing = row.modelData.name
+                    onClicked: {
+                        page.removing = row.modelData.name
+                        snapshotDesk.showKeptAt(row.modelData.name)
+                    }
                 }
                 AppButton {
                     objectName: "snapshotDestinationRemoveYes"
                     visible: row.removing
                     enabled: snapshotDesk.doing === ""
-                    text: qsTr("Remove")
+                    text: qsTr("Remove, Leave Them")
                     onClicked: {
                         page.removing = ""
-                        snapshotDesk.removeDestination(row.modelData.name)
+                        snapshotDesk.removeDestination(row.modelData.name, false)
+                    }
+                }
+                AppButton {
+                    objectName: "snapshotDestinationRemoveForget"
+                    visible: row.forgettable
+                    enabled: snapshotDesk.doing === ""
+                    text: qsTr("Remove, Forget Them There")
+                    onClicked: {
+                        page.removing = ""
+                        snapshotDesk.removeDestination(row.modelData.name, true)
                     }
                 }
                 AppButton {

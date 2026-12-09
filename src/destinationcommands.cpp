@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <expected>
 #include <iostream>
+#include <optional>
 #include <print>
 #include <string>
 #include <termios.h>
@@ -16,6 +17,7 @@
 #include <unistd.h>
 #include <utility>
 
+#include "destinationforget.h"
 #include "hubplace.h"
 #include "snapshotdestinations.h"
 #include "snapshotforgetcommands.h"
@@ -166,32 +168,28 @@ int copy(const SnapshotDestinations &destinations, const QString &name) {
     return answer == "y"_L1 || answer == "yes"_L1;
 }
 
-// What is kept at `name`, forgotten there first when told so or when the
-// person says yes, having seen it; leaving it is the default (#437). Whether
-// they were forgotten, or why the destination stays.
-[[nodiscard]] std::expected<bool, Failure> forgetKeptAt(const QCommandLineParser &parser, const SnapshotPlace &place, const QString &name) {
+// What is kept at `name`, to be forgotten there first when told so or when
+// the person says yes, having seen it; left, the default (#437), nothing.
+// Why it can't be when told so.
+[[nodiscard]] std::expected<std::optional<SnapshotForgetting::AtPlace>, Failure>
+keptToForget(const QCommandLineParser &parser, const SnapshotPlace &place, const QString &name) {
     if (parser.isSet(u"leave-snapshots"_s))
-        return false;
-    const SnapshotForgetting forgetting(place, {});
-    const auto kept = forgetting.keptAt(name);
+        return std::nullopt;
+    const auto kept = DestinationForget::kept(place, name);
     if (!kept && parser.isSet(u"forget-snapshots"_s))
         return std::unexpected(kept.error());
     if (!kept) { // Nothing to ask about: they stay, as they would by default.
         printLine(stderr, u"What is kept at %1 can't be seen now, so it stays: %2"_s.arg(name, kept.error().text()));
-        return false;
+        return std::nullopt;
     }
     if (kept->snapshots.isEmpty())
-        return true;
+        return kept;
     printLine(stdout, u"Kept there, and forgotten there first if you say so:"_s);
-    printForgetPlan({.places = {*kept}});
+    printForgetPlan(SnapshotForgetting::toJson(QList<SnapshotForgetting::AtPlace>{*kept}, &Failure::text));
     if (!parser.isSet(u"forget-snapshots"_s)
         && !saysYes(u"Forget them there too? Nothing brings a forgotten snapshot back; this computer keeps its own."_s))
-        return false;
-    if (const auto done =
-            forgetting.forgetAt(*kept, [] { printLine(stderr, u"A snapshot is being taken; forgetting waits until it is done."_s); });
-        !done)
-        return std::unexpected(done.error());
-    return true;
+        return std::nullopt;
+    return kept;
 }
 
 // `forget <name>` (or `remove`): the destination and its secrets go, what is
@@ -201,19 +199,20 @@ int forgetDestination(const QCommandLineParser &parser, const SnapshotPlace &pla
         printLine(stderr, u"--forget-snapshots or --leave-snapshots, not both."_s);
         return 1;
     }
-    SnapshotDestinations destinations(place);
-    if (!destinations.find(name))
+    if (!SnapshotDestinations(place).find(name))
         return fail(Failure(Failure::Code::DestinationUnknown, {name}));
-    const auto forgotten = forgetKeptAt(parser, place, name);
+    const auto forgetting = keptToForget(parser, place, name);
+    const auto forgotten = forgetting.and_then([&](const std::optional<SnapshotForgetting::AtPlace> &kept) {
+        return DestinationForget::forget(place, name, kept,
+                                         [] { printLine(stderr, u"A snapshot is being taken; forgetting waits until it is done."_s); });
+    });
     if (!forgotten) {
         printLine(stderr, u"Nothing is forgotten: what is kept at %1 can't be forgotten now: %2\nomabook snapshot destination forget %1 "
                           "--leave-snapshots forgets it and leaves them."_s.arg(name, forgotten.error().text()));
         return 1;
     }
-    if (const auto removed = destinations.remove(name); !removed)
-        return fail(removed.error());
     printLine(stdout,
-              *forgotten
+              forgetting->has_value()
                   ? u"The snapshots go to %1 no more, and none are kept there."_s.arg(name)
                   : u"The snapshots go to %1 no more. What is kept there stays: without its recovery key it can't be opened."_s.arg(name));
     return 0;

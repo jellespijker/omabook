@@ -147,7 +147,7 @@ ColumnLayout {
             required property var modelData
             color: theme.colors.orange
             text: qsTr("Not forgotten at %1 yet: %n snapshot(s) still kept there, forgotten at night once it is reached.", "", modelData.snapshots.length)
-                      .arg(modelData.place === "here" ? qsTr("this computer") : modelData.place)
+                      .arg(modelData.here ? qsTr("this computer") : modelData.place)
         }
     }
     Note {
