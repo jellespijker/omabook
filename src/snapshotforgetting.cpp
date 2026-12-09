@@ -64,7 +64,7 @@ namespace {
 
 // Forgets those of `chosen` the destination `name` holds, matched there; why not when it isn't reached.
 [[nodiscard]] std::expected<void, Failure> forgetMatchedAt(const SnapshotDestinations &destinations, const QString &name,
-                                                    const QList<Restic::Snapshot> &chosen) {
+                                                           const QList<Restic::Snapshot> &chosen) {
     const auto repository = destinations.reach(name);
     if (!repository)
         return std::unexpected(repository.error());
