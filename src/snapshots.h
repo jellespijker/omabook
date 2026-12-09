@@ -123,6 +123,10 @@ public:
     [[nodiscard]] std::expected<qsizetype, Failure> thin(const Library &library, const QDateTime &now) const;
     // The same of the library of that tag (libraryTag).
     [[nodiscard]] std::expected<qsizetype, Failure> thin(const QString &tag, const QDateTime &now) const;
+    // The same of every library the repository holds snapshots of, those no
+    // longer here too, so theirs don't grow without end (#430): never all of
+    // a library's, as removing one forgets none of them (ADR 0023).
+    [[nodiscard]] std::expected<qsizetype, Failure> thinAll(const QDateTime &now) const;
     [[nodiscard]] const SnapshotPlace &place() const noexcept { return m_place; }
 
     // The tags of a snapshot: "omabook", "library:<key>", "nightly" or
@@ -134,6 +138,9 @@ public:
 
 private:
     [[nodiscard]] std::expected<QList<Restic::Snapshot>, Failure> listOf(const QString &tag) const;
+    // Forgets of what is `listed` what is kept no longer at `now`, library by library.
+    [[nodiscard]] std::expected<qsizetype, Failure> thinOf(const std::expected<QList<Restic::Snapshot>, Failure> &listed,
+                                                           const QDateTime &now) const;
     // Makes a new repository at `made`, or opens the one there with the password kept here.
     [[nodiscard]] std::expected<QString, Failure> makeThere(ResticRepository made);
     // Opens what is kept at `made` with `key`, and keeps both as this place's.
