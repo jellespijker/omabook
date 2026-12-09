@@ -34,13 +34,14 @@ void abandon(QPointer<QProcess> &process) {
     return lines.isEmpty() ? QString::number(exitCode) : lines.last().trimmed();
 }
 
-// Where Piper's voices are: the person's own, then the system's (where the
-// AUR's piper-voices-* put them).
+// Where Piper's voices are: the person's own, then the system's, where the
+// AUR's piper-voices-* put them (/usr/share/piper-voices). The system's come
+// from XDG_DATA_DIRS, which holds /usr/share unless something says otherwise,
+// such as a test with a share of its own (#444).
 [[nodiscard]] QStringList voiceFolders() {
     QStringList folders;
     for (const QString &data : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
         folders << data + u"/piper-voices"_s << data + u"/piper"_s;
-    folders << u"/usr/share/piper-voices"_s;
     folders.removeDuplicates();
     return folders;
 }
