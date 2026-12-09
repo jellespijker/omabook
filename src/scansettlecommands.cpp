@@ -96,6 +96,41 @@ int dismiss(const QCommandLineParser &parser, const QStringList &words) {
     return 0;
 }
 
+// omabook scan moved|second <finding>...: what waits as moved, or a second
+// copy, answered (#399); every finding named is checked before any is.
+int answer(const QCommandLineParser &parser, const QStringList &words, ScanSettling::Answer given) {
+    const QString what = given == ScanSettling::Answer::Moved ? u"moved"_s : u"second"_s;
+    if (words.isEmpty())
+        return fail(u"Say which findings: omabook scan %1 <finding>... (omabook scan findings <scan> has their numbers)."_s.arg(what));
+    if (const auto why = Numbers::notNumbers(words))
+        return fail(*why);
+    const auto library = openLibrary(parser);
+    if (!library)
+        return fail(library.error());
+    for (const QString &word : words) {
+        const auto finding = Scans::finding(**library, word.toLongLong());
+        if (!finding)
+            return fail(Failure(Failure::Code::NoSuchFinding, {word}).text());
+        if (finding->state != Finding::State::Waiting)
+            return fail(Failure(Failure::Code::FindingNotWaiting, {word}).text());
+        if (finding->why != Finding::Why::Moved)
+            return fail(Failure(Failure::Code::FindingNotWaiting, {word}).text());
+    }
+    QJsonArray answered;
+    for (const QString &word : words) {
+        const auto settled = ScanSettling::answer(**library, word.toLongLong(), given);
+        if (!settled)
+            return fail(settled.error().text());
+        Graph(**library).bookNode(settled->book); // how the book is held, as the graph says it
+        answered << ScanPrint::findingJson(**library, settled->finding);
+        if (!parser.isSet("json"))
+            print(stdout, ScanPrint::line(**library, settled->finding));
+    }
+    if (parser.isSet("json"))
+        printJson(QJsonObject{{"findings", answered}});
+    return 0;
+}
+
 // What was typed of a finding, from the options; or why they say nothing that can be looked up.
 [[nodiscard]] std::expected<ScanSettling::Typed, QString> typed(const QCommandLineParser &parser) {
     if (parser.isSet("isbn") == parser.isSet("title"))
@@ -179,5 +214,9 @@ std::optional<int> ScanSettleCommands::run(const QCommandLineParser &parser, con
         return correct(parser, words.mid(1));
     if (what == "close"_L1)
         return close(parser, words.mid(1));
+    if (what == "moved"_L1)
+        return answer(parser, words.mid(1), ScanSettling::Answer::Moved);
+    if (what == "second"_L1)
+        return answer(parser, words.mid(1), ScanSettling::Answer::Second);
     return std::nullopt;
 }

@@ -3655,7 +3655,7 @@
   "The loan of “%1”": "El préstamo de “%1”",
   "There is no scan %1 in the library.": "No hay ningún escaneo %1 en la biblioteca.",
   "There is no finding %1 in the library.": "No hay ningún hallazgo %1 en la biblioteca.",
-  "Finding %1 does not wait for an answer: it was added or dismissed already.": "El hallazgo %1 no espera respuesta: ya se agregó o se descartó.",
+  "Finding %1 does not wait for that answer: it was settled already, or waits for another.": "El hallazgo %1 no espera esa respuesta: ya se resolvió o espera otra.",
   "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "El escaneo %1 no trajo libros para clasificar: ninguno de sus hallazgos dio un ejemplar en papel que siga en la biblioteca.",
   "%Ln paper copies": {
     "many": "%Ln ejemplares en papel",

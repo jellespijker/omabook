@@ -6,7 +6,9 @@
 #include <optional>
 
 #include "clioutput.h"
+#include "copyops.h"
 #include "library.h"
+#include "spots.h"
 
 using namespace Qt::StringLiterals;
 using CliOutput::print;
@@ -20,21 +22,71 @@ namespace {
     return book > 0 ? library.book(book) : std::nullopt;
 }
 
+// Where a copy stands, as its path.
+[[nodiscard]] QString whereIs(const Library &library, const PaperCopy &copy) {
+    const SpotTree spots(library);
+    return spots.pathText(spots.standing(copy.details.spot));
+}
+
+// The copy that stands elsewhere of a finding that waits as moved, while it is there.
+[[nodiscard]] std::optional<PaperCopy> elsewhereFor(const Library &library, const Finding &finding) {
+    const bool moved = finding.state == Finding::State::Waiting && finding.why == Finding::Why::Moved;
+    return moved ? PaperCopies::copy(library, finding.copy) : std::nullopt;
+}
+
+// Why a finding waits, in a few words.
+[[nodiscard]] QString waits(const Library &library, const Finding &finding) {
+    switch (finding.why) {
+    case Finding::Why::Several:
+        return u"the catalogs know several books by that title: say the author too, or its ISBN"_s;
+    case Finding::Why::NotLookedUp:
+        return u"no catalog could be asked"_s;
+    case Finding::Why::Moved:
+        if (const auto copy = elsewhereFor(library, finding)) {
+            const auto book = library.book(copy->book);
+            return u"moved, or a second copy? Paper copy %1 stands in %2: omabook scan moved %3, or omabook scan second %3\t%4"_s
+                .arg(copy->id)
+                .arg(whereIs(library, *copy), QString::number(finding.id), book ? book->meta.title : QString());
+        }
+        return u"moved, or a second copy? Its copy %1 was removed since: correct it, or dismiss it"_s.arg(finding.copy);
+    case Finding::Why::None:
+    case Finding::Why::Unknown:
+        break;
+    }
+    return u"no catalog that is on knows it"_s;
+}
+
 // What became of a finding, in a few words.
 [[nodiscard]] QString became(const Library &library, const Finding &finding) {
+    const auto book = bookFor(library, finding);
     switch (finding.state) {
     case Finding::State::Added:
-        if (const auto book = bookFor(library, finding))
+        if (book)
             return u"paper copy %1 of book %2\t%3"_s.arg(finding.copy).arg(book->id).arg(book->meta.title);
         return u"paper copy %1, since removed"_s.arg(finding.copy);
+    case Finding::State::Seen:
+        if (book)
+            return u"paper copy %1 of book %2, there already\t%3"_s.arg(finding.copy).arg(book->id).arg(book->meta.title);
+        return u"paper copy %1, there already, since removed"_s.arg(finding.copy);
+    case Finding::State::Same:
+        return u"the same as finding %1, seen in another photo too"_s.arg(finding.same);
     case Finding::State::Waiting:
-        if (finding.why == Finding::Why::Several)
-            return u"the catalogs know several books by that title: say the author too, or its ISBN"_s;
-        return finding.why == Finding::Why::NotLookedUp ? u"no catalog could be asked"_s : u"no catalog that is on knows it"_s;
+        return waits(library, finding);
     case Finding::State::Dismissed:
         break;
     }
     return {};
+}
+
+// What a scan's summary says beyond the three counts every scan has: how many
+// findings were there already, and how many were seen in another photo too.
+[[nodiscard]] QString beyond(const Scans::Scan &scan) {
+    QString said;
+    if (const qsizetype there = ScanPrint::count(scan, Finding::State::Seen); there > 0)
+        said += u", %1 there already"_s.arg(there);
+    if (const qsizetype same = ScanPrint::count(scan, Finding::State::Same); same > 0)
+        said += u", %1 seen in another photo too"_s.arg(same);
+    return said;
 }
 
 } // namespace
@@ -45,11 +97,25 @@ QJsonObject ScanPrint::findingJson(const Library &library, const Finding &findin
         object.insert("book", book->id);
         object.insert("title", book->meta.title);
     }
+    if (const auto copy = elsewhereFor(library, finding)) {
+        const auto book = library.book(copy->book);
+        object.insert("book", copy->book);
+        object.insert("title", book ? book->meta.title : QString());
+        object.insert("spot_path", whereIs(library, *copy));
+    }
     return object;
 }
 
 QJsonObject ScanPrint::scanJson(const Library &library, const Scans::Scan &scan) {
     QJsonObject object = scan.toJson();
+    const SpotTree spots(library);
+    QJsonArray photos;
+    for (const Scans::Photo &photo : scan.photos) {
+        QJsonObject described = photo.toJson();
+        described.insert("spot_path", spots.pathText(spots.standing(photo.spot)));
+        photos << described;
+    }
+    object.insert("photos", photos);
     QJsonArray findings;
     for (const Finding &finding : scan.findings)
         findings << findingJson(library, finding);
@@ -72,10 +138,11 @@ qsizetype ScanPrint::count(const Scans::Scan &scan, Finding::State state) {
 
 QString ScanPrint::summary(const Scans::Scan &scan) {
     return u"Scan %1: %2, %3 added, %4 waiting, %5 dismissed"_s.arg(scan.id)
-        .arg(scan.photos.size() == 1 ? u"1 photo"_s : u"%1 photos"_s.arg(scan.photos.size()))
-        .arg(count(scan, Finding::State::Added))
-        .arg(count(scan, Finding::State::Waiting))
-        .arg(count(scan, Finding::State::Dismissed));
+               .arg(scan.photos.size() == 1 ? u"1 photo"_s : u"%1 photos"_s.arg(scan.photos.size()))
+               .arg(count(scan, Finding::State::Added))
+               .arg(count(scan, Finding::State::Waiting))
+               .arg(count(scan, Finding::State::Dismissed))
+           + beyond(scan);
 }
 
 QString ScanPrint::line(const Library &library, const Finding &finding) {
@@ -83,12 +150,32 @@ QString ScanPrint::line(const Library &library, const Finding &finding) {
         .arg(finding.toJson().value("state").toString(), Scans::readJson(finding.read).value("isbn").toString(), became(library, finding));
 }
 
-void ScanPrint::say(const Library &library, const Scans::Scan &scan, bool json) {
+void ScanPrint::say(const Library &library, const Scans::Scan &scan, bool json, const QList<PaperCopy> *notSeen) {
+    const bool intoASpot = std::ranges::any_of(scan.photos, [](const Scans::Photo &photo) { return !photo.spot.isEmpty(); });
+    const SpotTree spots(library);
     if (json) {
-        CliOutput::printJson(scanJson(library, scan));
+        QJsonObject said = scanJson(library, scan);
+        if (intoASpot && notSeen != nullptr) {
+            QJsonArray unseen;
+            for (const PaperCopy &copy : *notSeen) {
+                QJsonObject described = CopyOps::described(library, copy, spots);
+                const auto book = library.book(copy.book);
+                described.insert("title", book ? book->meta.title : QString());
+                unseen << described;
+            }
+            said.insert("not_seen", unseen);
+        }
+        CliOutput::printJson(said);
         return;
     }
     print(stdout, summary(scan));
     for (const Finding &finding : scan.findings)
         print(stdout, line(library, finding));
+    if (notSeen == nullptr)
+        return;
+    for (const PaperCopy &copy : *notSeen) {
+        const auto book = library.book(copy.book);
+        print(stdout, u"Not seen, and left where it stands: paper copy %1 of book %2 in %3\t%4"_s.arg(copy.id).arg(copy.book).arg(
+                          spots.pathText(spots.standing(copy.details.spot)), book ? book->meta.title : QString()));
+    }
 }

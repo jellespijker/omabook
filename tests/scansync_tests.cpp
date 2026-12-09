@@ -28,6 +28,7 @@
 #include "scans.h"
 #include "sharedspace.h"
 #include "sharedspaces.h"
+#include "spots.h"
 #include "sync.h"
 
 using Scans::Finding;
@@ -151,6 +152,35 @@ private slots:
         QCOMPARE(scanOps(two.here), opsHere);
         QCOMPARE(scanOps(two.there), opsThere);
         QCOMPARE(Scans::all(two.there).size(), 1);
+    }
+
+    // A scan into a spot arrives saying the spot each photo shows, and a
+    // finding the same as another, in an overlapping photo, is the same as
+    // that one there too (#399).
+    void aScanIntoASpotArrivesWithItsSpot() {
+        TwoComputers two;
+        const auto study = Spots::add(two.here, "Study");
+        QVERIFY2(study, qPrintable(Fixtures::whyNot(study)));
+        const std::vector<ScanPhoto> photos{plainPhoto(two.dir, 400), plainPhoto(two.dir, 600)};
+        const Scans::Reader reader = [](const ScanPhoto &) -> std::expected<QList<Scans::Reading>, Failure> {
+            return QList<Scans::Reading>{{.area = QRectF(0.25, 0.5, 0.125, 0.0625), .read = Scans::BarcodeRead{.isbn = dispossessed}}};
+        };
+        const auto ran = ScanPipeline::run(two.here, photos, reader, scripted, {study->id, study->id});
+        QVERIFY2(ran, qPrintable(Fixtures::whyNot(ran)));
+        QCOMPARE(ran->scan.findings.at(1).state, Finding::State::Same);
+        QCOMPARE(two.sync(), QString());
+
+        const QList<Scans::Scan> scans = Scans::all(two.there);
+        QCOMPARE(scans.size(), 1);
+        const Scans::Scan &scan = scans.first();
+        QCOMPARE(scan.photos.at(0).spot, study->id);
+        QCOMPARE(scan.photos.at(1).spot, study->id);
+        QCOMPARE(scan.findings.size(), 2);
+        QCOMPARE(scan.findings.at(0).state, Finding::State::Added);
+        QCOMPARE(PaperCopies::copy(two.there, scan.findings.at(0).copy)->details.spot, study->id);
+        QCOMPARE(scan.findings.at(1).state, Finding::State::Same);
+        QCOMPARE(scan.findings.at(1).same, scan.findings.at(0).id);
+        QVERIFY(!scan.open());
     }
 
     // A scan made on the other computer comes here with its photos; the

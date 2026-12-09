@@ -27,6 +27,7 @@
 #include "libraryschema.h"
 #include "log.h"
 #include "papercopies.h"
+#include "scans.h"
 #include "statements.h"
 #include "tenancy.h"
 
@@ -164,8 +165,10 @@ std::expected<void, QString> LibraryMigrations::migrate(Library &library) {
     }
     // A library that still marks its paper books has each mark made a paper
     // copy, and loses the mark (#393, format 49): before any book is read.
-    // And its copies have a place for what sets each apart (#395, format 52).
+    // And its copies have a place for what sets each apart (#395, format 52),
+    // and its scans' photos for the spot each shows (#399).
     PaperCopies::withDetails(library);
+    Scans::withSpots(library);
     PaperCopies::fromMarks(library);
     return {};
 }

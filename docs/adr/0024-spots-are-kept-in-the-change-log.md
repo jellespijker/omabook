@@ -6,7 +6,7 @@
   [ADR 0021](0021-paper-copies-are-records-under-the-book.md) (paper copies),
   [ADR 0022](0022-loans-are-kept-in-the-change-log.md) (the log as the store)
 - Served by: #397 (renaming, moving and removing spots, and `spot:` in a search), #399 (the spot a scanned photo shows)
-- Amended: 2026-12-09 (#397: what a rename, a move and a removal write, and `spot:` in a search)
+- Amended: 2026-12-09 (#397: what a rename, a move and a removal write, and `spot:` in a search; #399: the spot a scan's photo shows)
 
 ## Context
 
@@ -62,6 +62,11 @@ ADR 0022).
   `OpKinds`) and in no list of what a published or shared space takes.
 - **Spots and collections stay two trees.** They look alike; a collection carries a rule and is a tenant of
   the graph, a spot carries neither.
+- **A scan's photo names the spot it shows by the spot's id too (#399)**: a column of the scan's photos,
+  added on opening as a copy's is, and said with each photo in the scan's `photos` field in the log. A copy a
+  scan adds stands there; whether a book seen there is a copy that stands there already, one that moved
+  there, or a second copy is decided by the scan's rules (`ScanDecision`), which compare the spot a copy
+  stands in (`SpotTree::standing`) with the photo's, so a spot removed since is no different there either.
 - **No order on a shelf is stored.** A spot holds copies, not their order; a scan's kept photo shows it.
 
 ## Alternatives considered

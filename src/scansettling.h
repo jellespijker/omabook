@@ -2,6 +2,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <cstdint>
 #include <expected>
 #include <variant>
 
@@ -48,5 +49,17 @@ struct Settled {
 // is not sure is no refusal: the finding waits on, and says why.
 [[nodiscard]] std::expected<Settled, Failure> correct(Library &library, qint64 finding, const Typed &typed,
                                                       const IsbnLookup::Catalogs &catalogs = {});
+
+// What the person says of a finding that waits as moved, or a second copy
+// (#399): the copy of the book that stood elsewhere (Finding::copy) moved to
+// the spot the finding's photo shows, and stands there from now on, gaining
+// the ISBN read when it had none, and the finding is seen as that copy; or the
+// finding is a second copy, which is added, standing there, with the ISBN
+// read, and the finding is added. Refused, with nothing changed: a number
+// that is no finding's (NoSuchFinding), a finding that does not wait
+// or waits for another reason (FindingNotWaiting), and one
+// whose copy elsewhere was removed since (NoSuchCopy): correct it instead.
+enum class Answer : std::uint8_t { Moved, Second };
+[[nodiscard]] std::expected<Settled, Failure> answer(const Library &library, qint64 finding, Answer answer);
 
 } // namespace ScanSettling

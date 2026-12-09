@@ -72,6 +72,22 @@ const bool registered = [] {
              return command(words);
          },
          true});
+    registerTool({"scan_finding_answer", "Say whether a book's copy moved, or this is a second copy",
+                  "Answers findings that wait as \"moved\": the book seen in a photo of a spot has no copy there, and its paper "
+                  "\"copy\" stands elsewhere (at \"spot_path\"). Ask the user which it is. \"moved\": that copy stands in the "
+                  "photo's spot from now on (it gains the ISBN read when it had none), and the finding becomes \"seen\". "
+                  "\"second\": a new paper copy of the book is added, standing in the photo's spot with the ISBN read, and the "
+                  "finding becomes \"added\"; the copy elsewhere stays where it is. Only a finding that waits as \"moved\" can be "
+                  "answered; when one of those named does not, none is. Answers the \"findings\" as they are now.",
+                  schema({{"findings", list("The findings' numbers, as scan_findings gives them.", integer("A finding's number.", 1))},
+                          {"answer", choice("Whether the copy moved here, or this is a second copy.", {u"moved"_s, u"second"_s})}},
+                         {"findings", "answer"}),
+                  Changes, [](const QJsonObject &arguments) {
+                      QStringList words{u"scan"_s, arguments.value("answer"_L1).toString() == "second"_L1 ? u"second"_s : u"moved"_s};
+                      for (const auto &finding : arguments.value("findings").toArray())
+                          words << QString::number(finding.toInteger());
+                      return command(words);
+                  }});
     registerTool({"scan_close", "Close a scan",
                   "Closes a scan: every finding of it that still waits is dismissed, so nothing of it waits any more. Nothing is "
                   "added or removed, and the scan is kept: scan_show still has its photos, its findings and the \"books\" that "

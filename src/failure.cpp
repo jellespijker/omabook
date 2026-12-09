@@ -128,7 +128,7 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::ScanBroughtNoBooks,
      tr("Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.")},
     {Failure::Code::NoSuchFinding, tr("There is no finding %1 in the library.")},
-    {Failure::Code::FindingNotWaiting, tr("Finding %1 does not wait for an answer: it was added or dismissed already.")},
+    {Failure::Code::FindingNotWaiting, tr("Finding %1 does not wait for that answer: it was settled already, or waits for another.")},
     {Failure::Code::IsbnCopyThere, tr("Book %2 already has a paper copy with the ISBN %1: copy %3. Nothing was added.")},
     {Failure::Code::InkNotKept, tr("The ink on page %1 could not be kept.")},
     {Failure::Code::NoSuchCollection, tr("There is no collection called %1.")},

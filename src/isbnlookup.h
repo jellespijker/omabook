@@ -73,6 +73,10 @@ struct Added {
     [[nodiscard]] QJsonObject toJson() const;
 };
 
+// What a copy of what was found carries (#395): the ISBN asked for, and the
+// year and the publisher the catalog gave, which are the edition's.
+[[nodiscard]] CopyDetails editionOf(const Found &found);
+
 // Whether adding makes a copy of an ISBN the book has a copy with already.
 enum class Again : std::uint8_t { No, Yes };
 
@@ -80,8 +84,9 @@ enum class Again : std::uint8_t { No, Yes };
 // stay as they are, or a new book in no collection, with the catalog's
 // details but its ISBN, year and publisher, its cover when there is one to
 // fetch, and one copy. The copy has the ISBN asked for, and the year and
-// publisher the catalog gave. Refused when the book has a copy with this ISBN
-// already (IsbnCopyThere), unless `again` says another is meant.
-[[nodiscard]] std::expected<Added, Failure> add(Library &library, const Found &found, Again again = Again::No);
+// publisher the catalog gave, and stands in `spot` (an id; empty for none
+// said). Refused when the book has a copy with this ISBN already
+// (IsbnCopyThere), unless `again` says another is meant.
+[[nodiscard]] std::expected<Added, Failure> add(Library &library, const Found &found, Again again = Again::No, const QString &spot = {});
 
 } // namespace IsbnLookup

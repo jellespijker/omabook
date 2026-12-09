@@ -136,7 +136,7 @@ modules = [
   "synctakecopies",
   "synctakescans", "scanphotosync",
   "loanops",
-  "asread", "scansettling",
+  "asread", "scansettling", "scanstanding",
   "copyops",
   "hubgraphjob", "hubstreak",
   "hubsecrets", "hubairequest", "hubsettings", "hubai", 

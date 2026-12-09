@@ -3523,7 +3523,7 @@
   "The loan of “%1”": "De uitlening van “%1”",
   "There is no scan %1 in the library.": "Er is geen scan %1 in de bibliotheek.",
   "There is no finding %1 in the library.": "Er is geen vondst %1 in de bibliotheek.",
-  "Finding %1 does not wait for an answer: it was added or dismissed already.": "Vondst %1 wacht niet op een antwoord: ze is al toegevoegd of verworpen.",
+  "Finding %1 does not wait for that answer: it was settled already, or waits for another.": "Vondst %1 wacht niet op dat antwoord: ze is al afgehandeld, of wacht op een ander.",
   "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "Scan %1 bracht geen boeken om in te delen: geen van zijn vondsten leverde een papieren exemplaar op dat nog in de bibliotheek staat.",
   "%Ln paper copies": {
     "one": "%Ln papieren exemplaar",

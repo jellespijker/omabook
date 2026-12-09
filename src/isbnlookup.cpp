@@ -20,18 +20,17 @@ namespace {
     return named == candidates.end() ? candidates.first() : *named;
 }
 
-// What the copy made of what was found carries: the ISBN asked for, and the
-// year and the publisher the catalog gave, which are the edition's.
-[[nodiscard]] CopyDetails editionOf(const IsbnLookup::Found &found) {
+} // namespace
+
+CopyDetails IsbnLookup::editionOf(const Found &found) {
     static const QRegularExpression year(QStringLiteral("\\b(\\d{4})\\b"));
     return {.isbn = found.isbn,
             .edition = {},
             .year = year.match(found.candidate.meta.published).captured(1).toInt(),
             .publisher = found.candidate.meta.publisher,
-            .note = {}};
+            .note = {},
+            .spot = {}};
 }
-
-} // namespace
 
 std::expected<QString, Failure> IsbnLookup::isbn13(const QString &typed) {
     if (const auto isbn = BookIdentity::isbn13(typed))
@@ -79,11 +78,12 @@ QJsonObject IsbnLookup::Added::toJson() const {
     return {{"isbn", isbn}, {"book", book}, {"new_book", newBook}, {"copy", copy.toJson()}, {"title", title}};
 }
 
-std::expected<IsbnLookup::Added, Failure> IsbnLookup::add(Library &library, const Found &found, Again again) {
+std::expected<IsbnLookup::Added, Failure> IsbnLookup::add(Library &library, const Found &found, Again again, const QString &spot) {
     if (found.copy > 0 && again == Again::No)
         return std::unexpected(
             Failure(Failure::Code::IsbnCopyThere, {found.isbn, QString::number(found.mine.book), QString::number(found.copy)}));
-    const CopyDetails edition = editionOf(found);
+    CopyDetails edition = editionOf(found);
+    edition.spot = spot;
     if (found.mine.book > 0) {
         const auto copy = CopyOps::add(library, found.mine.book, CopyOps::Said::of(edition));
         if (!copy)

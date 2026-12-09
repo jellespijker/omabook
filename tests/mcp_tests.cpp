@@ -141,6 +141,7 @@ private slots:
             {"device_take", "device"},
             {"scan_start", "scan"}, {"scans_list", "scan"}, {"scan_show", "scan"},
             {"scan_findings", "scan"}, {"scan_finding_dismiss", "scan"}, {"scan_close", "scan"}, {"scan_finding_correct", "scan"},
+            {"scan_finding_answer", "scan"},
         };
         const Machine machine;
         Server server(machine);
