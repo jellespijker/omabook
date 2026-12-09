@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <cstdio>
+#include <expected>
 #include <iostream>
 #include <print>
 #include <string>
@@ -17,6 +18,8 @@
 
 #include "hubplace.h"
 #include "snapshotdestinations.h"
+#include "snapshotforgetcommands.h"
+#include "snapshotforgetting.h"
 
 namespace {
 
@@ -153,6 +156,69 @@ int copy(const SnapshotDestinations &destinations, const QString &name) {
     return round.failed.isEmpty() ? 0 : 1;
 }
 
+// Whether the person says yes to `question`; enter, or nothing typed, is no.
+[[nodiscard]] bool saysYes(const QString &question) {
+    std::print(stdout, "{} [y/N] ", qPrintable(question));
+    std::ignore = fflush(stdout); // Nothing better to do when the terminal is gone.
+    std::string line;
+    std::getline(std::cin, line);
+    const QString answer = QString::fromStdString(line).trimmed().toLower();
+    return answer == "y"_L1 || answer == "yes"_L1;
+}
+
+// What is kept at `name`, forgotten there first when told so or when the
+// person says yes, having seen it; leaving it is the default (#437). Whether
+// they were forgotten, or why the destination stays.
+[[nodiscard]] std::expected<bool, Failure> forgetKeptAt(const QCommandLineParser &parser, const SnapshotPlace &place, const QString &name) {
+    if (parser.isSet(u"leave-snapshots"_s))
+        return false;
+    const SnapshotForgetting forgetting(place, {});
+    const auto kept = forgetting.keptAt(name);
+    if (!kept && parser.isSet(u"forget-snapshots"_s))
+        return std::unexpected(kept.error());
+    if (!kept) { // Nothing to ask about: they stay, as they would by default.
+        printLine(stderr, u"What is kept at %1 can't be seen now, so it stays: %2"_s.arg(name, kept.error().text()));
+        return false;
+    }
+    if (kept->snapshots.isEmpty())
+        return true;
+    printLine(stdout, u"Kept there, and forgotten there first if you say so:"_s);
+    printForgetPlan({.places = {*kept}});
+    if (!parser.isSet(u"forget-snapshots"_s)
+        && !saysYes(u"Forget them there too? Nothing brings a forgotten snapshot back; this computer keeps its own."_s))
+        return false;
+    if (const auto done =
+            forgetting.forgetAt(*kept, [] { printLine(stderr, u"A snapshot is being taken; forgetting waits until it is done."_s); });
+        !done)
+        return std::unexpected(done.error());
+    return true;
+}
+
+// `forget <name>` (or `remove`): the destination and its secrets go, what is
+// kept there forgotten first or left, for its recovery key alone to open.
+int forgetDestination(const QCommandLineParser &parser, const SnapshotPlace &place, const QString &name) {
+    if (parser.isSet(u"forget-snapshots"_s) && parser.isSet(u"leave-snapshots"_s)) {
+        printLine(stderr, u"--forget-snapshots or --leave-snapshots, not both."_s);
+        return 1;
+    }
+    SnapshotDestinations destinations(place);
+    if (!destinations.find(name))
+        return fail(Failure(Failure::Code::DestinationUnknown, {name}));
+    const auto forgotten = forgetKeptAt(parser, place, name);
+    if (!forgotten) {
+        printLine(stderr, u"Nothing is forgotten: what is kept at %1 can't be forgotten now: %2\nomabook snapshot destination forget %1 "
+                          "--leave-snapshots forgets it and leaves them."_s.arg(name, forgotten.error().text()));
+        return 1;
+    }
+    if (const auto removed = destinations.remove(name); !removed)
+        return fail(removed.error());
+    printLine(stdout,
+              *forgotten
+                  ? u"The snapshots go to %1 no more, and none are kept there."_s.arg(name)
+                  : u"The snapshots go to %1 no more. What is kept there stays: without its recovery key it can't be opened."_s.arg(name));
+    return 0;
+}
+
 } // namespace
 
 // A line typed that nobody should see: the terminal stops echoing for it.
@@ -184,12 +250,15 @@ int runSnapshotDestinationCli(const QStringList &arguments) {
         "restic repository of its own, with "
         "its own recovery key, shown once; the snapshots are copied there every night (omabook snapshot nightly, or the "
         "hub's daemon) and thinned as they are here. Three copies on two kinds of medium, one away from home, are backed up.\n\n"
-        "add <name> <where> makes it; list says how each last copy went; test opens one; copy [name] copies now; remove "
-        "<name> forgets it, and leaves what is kept there."_s);
+        "add <name> <where> makes it; list says how each last copy went; test opens one; copy [name] copies now; forget "
+        "<name> forgets it, asking first whether to forget what is kept there too, and leaving it unless you say so "
+        "(--forget-snapshots or --leave-snapshots to answer beforehand)."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(u"what"_s, u"add, list, test, copy or remove."_s, u"<add|list|test|copy|remove>"_s);
+    parser.addPositionalArgument(u"what"_s, u"add, list, test, copy or forget."_s, u"<add|list|test|copy|forget>"_s);
     parser.addOption({u"json"_s, u"Print the result as JSON."_s});
     parser.addOption({u"hub"_s, u"The hub's destinations on this computer (omabook hub run), their secrets the hub's."_s});
+    parser.addOption({u"forget-snapshots"_s, u"forget: forget what is kept there first, without asking; what goes is shown."_s});
+    parser.addOption({u"leave-snapshots"_s, u"forget: leave what is kept there, without asking."_s});
     parser.addOption({u"credential"_s,
                       u"add: what restic needs to reach the place, by the name restic gives it (AWS_ACCESS_KEY_ID, "
                       "AWS_SECRET_ACCESS_KEY, B2_ACCOUNT_KEY, RESTIC_REST_PASSWORD...), taken from the environment or typed, "
@@ -201,7 +270,8 @@ int runSnapshotDestinationCli(const QStringList &arguments) {
     parser.process(rest);
     const QStringList words = parser.positionalArguments();
     const QString what = words.value(0);
-    SnapshotDestinations destinations(parser.isSet(u"hub"_s) ? SnapshotPlace::ofHub(HubPlace::usual()) : SnapshotPlace::here());
+    const SnapshotPlace place = parser.isSet(u"hub"_s) ? SnapshotPlace::ofHub(HubPlace::usual()) : SnapshotPlace::here();
+    SnapshotDestinations destinations(place);
     if (what == "add"_L1)
         return add(parser, destinations);
     if (what == "list"_L1 && words.size() == 1)
@@ -210,12 +280,8 @@ int runSnapshotDestinationCli(const QStringList &arguments) {
         return copy(destinations, words.value(1));
     if (what == "test"_L1 && words.size() == 2)
         return test(parser, destinations, words.at(1));
-    if (what == "remove"_L1 && words.size() == 2) {
-        if (const auto removed = destinations.remove(words.at(1)); !removed)
-            return fail(removed.error());
-        printLine(stdout, u"The snapshots go to %1 no more. What is kept there stays, for its recovery key to restore."_s.arg(words.at(1)));
-        return 0;
-    }
+    if ((what == "forget"_L1 || what == "remove"_L1) && words.size() == 2)
+        return forgetDestination(parser, place, words.at(1));
     printLine(stderr, parser.helpText().trimmed());
     return 1;
 }

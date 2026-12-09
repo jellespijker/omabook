@@ -130,3 +130,5 @@ int runSnapshotForgetCli(const QStringList &arguments) {
     }
     return printForgotten(*forgotten);
 }
+
+void printForgetPlan(const SnapshotForgetting::Plan &plan) { printPlan(plan); }
