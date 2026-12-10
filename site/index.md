@@ -14,7 +14,7 @@ Omabook is the ebook library and reader for Omarchy. Its knowledge graph links t
 
 Omabook is a free ebook reader and library for Linux. It runs on Arch and Omarchy, reads EPUB, PDF, FictionBook, Markdown and comics, imports a Calibre library, and keeps a knowledge graph of what you read.
 
-MIT licence · Arch and Omarchy, x86_64 · Qt 6 · version 0.11.0 · [Install](docs/getting-started.html) · [What’s new](whats-new.html)
+MIT licence · Arch and Omarchy, x86_64 · Qt 6 · version 0.13.0 · [Install](docs/getting-started.html) · [What’s new](whats-new.html)
 
 [Get started](docs/getting-started.html)[Releases](https://github.com/jellespijker/omabook/releases)
 
@@ -47,10 +47,13 @@ What a book says of a person changes as it goes on. Every version is kept with t
 Anything past your furthest page stays hidden, in the picture, the search and what the AI is told.
 
 **Timelines**
-Events in the order they happen, not the order you read them. A flashback lands where it belongs.
+Events in the order they happen, not the order you read them. A flashback lands where it belongs, alternate history branches off real history, and a real event a book only names is dated from Wikidata.
 
 **Across books**
-Themes, topics and ideas are shared nodes. Dashed lines show what one book echoes in another.
+Themes, topics and ideas are shared nodes. Dashed lines show what one book echoes in another. One character met across the series of one world is one node, under all their names.
+
+**How it is written**
+Sentence length, dialogue, point of view and reading level, counted on your computer; tone, pace and tension from the AI. Never past your page.
 
 **Yours to edit**
 Add a thing, rename it, fold two into one. What you put in wins over what the model noted.
@@ -112,7 +115,7 @@ Arrow through the themes and the whole window shows each one. (demo library of m
 Local first. Hosted only where you say so.
 
 **A provider per capability**
-Six capabilities, each with its own provider and model. Ollama on this computer first; Omarchy’s local models, any OpenAI-compatible server, a hosted API or a command if you choose.
+Seven capabilities, each with its own provider and model. Ollama on this computer first; Omarchy’s local models, any OpenAI-compatible server, a hosted API or a command if you choose.
 
 **Hosted only where you allow it**
 Each capability has its own say on whether a hosted provider may be used. Turn AI off and nothing is asked, nothing is listened to.
@@ -124,9 +127,9 @@ Dictate a margin note. Ask the companion by voice and hear the answer. Say “ne
 Write in the margins with a pen and have it read. Add an MP3 or M4B and it becomes a book you can search by what is said.
 
 **Test every row**
-A Test button on each row sends one small real request through that exact provider, server, key and model, and says what happened. A missing model is found or downloaded with one press.
+A Test button on each row sends one small real request through that exact provider, server, key and model, and says what happened. A missing model is found on Ollama or Hugging Face, and a second server takes over when the first can’t be reached.
 
-### The six capabilities
+### The seven capabilities
 
 **Answers**
 The reading companion, catch-ups, who is who, asking about your library.
@@ -145,6 +148,9 @@ Spoken answers and read-aloud, by the voice you choose.
 
 **Embeddings**
 Search by meaning across the library.
+
+**Seeing pictures**
+Reads the titles on the spines in a photo of your shelf.
 
 [Set up each row](docs/ai.html)`P`
 
@@ -175,29 +181,52 @@ Bring the library, the reading and the plugins.
 - Calibre’s metadata plugins are found and used for look-ups. Conversion plugins run through ebook-convert.
 - Import again later and it brings things up to date without adding a book twice.
 
-[How the import works](docs/calibre.html)`Y`
+[How the import works](docs/calibre.html)`Z`
+
+## Paper books, too
+
+The books on your shelf, where they stand, and who has them.
+
+**Copies**
+A book can have paper copies beside its files, each with its own edition, ISBN and note. Type an ISBN and it is looked up and added.
+
+**Scan a shelf**
+Drop a photo on the window. Barcodes on back covers are read, or, with an AI that can see, the titles on the spines. What it can’t settle waits in a review list, beside its piece of the photo.
+
+**Spots**
+A copy stands somewhere: Study › Left cabinet › Shelf 2, a box in the attic. spot:Study finds it again.
+
+**Lending**
+Lend a copy and the library keeps a card of who had it, stamped the day it went and the day it came back. Overdue says so; never who has it.
+
+Copies, spots and loans are on all your own computers, and in no space you share or publish.
+
+[Paper books](docs/paper-books.html)`Y`
 
 ## Phones and e-readers
 
-OPDS and KOReader.
+OPDS, KOReader, and what you read coming back.
 
-- Serves the library, or one collection, as an OPDS catalog. KOReader, Moon+ Reader, Librera and Thorium browse and download from it.
+- Serves the library, or one collection, as an OPDS catalog. KOReader, Moon+ Reader, Librera and Thorium browse and download from it. A phone connects by a QR code.
+- Serves with the window closed, or from the hub, always on.
 - Read-only, behind a password, and never a book a plugin keeps private. Off until you turn it on.
-- Keeps KOReader’s reading place in step with the library’s.
+- Keeps KOReader’s reading place in step with the library’s, and brings back the highlights, notes and places made in KOReader, on a Kobo or a Kindle.
 - Sends a book to a Kobo, Kindle or PocketBook over USB, or mail to a Kindle.
 
 [Set up a phone or e-reader](docs/phones-and-e-readers.html)`C`
 
 ## Spaces, and the hub
 
-Share a collection. Back up from one always-on computer, soon.
+Share a collection. Keep everything on one always-on computer.
 
 ### Spaces
 
-A space is a body of data with an owner and a say over who may write it. Yours is the personal space. A collection you publish is a space with one writer. A household library or a book club is a shared space with several. Each is signed, and a member removed is refused from then on. (A tenant is something else: the part of the graph a top-level collection keeps to itself.)
+A space is a body of data with an owner and a say over who may write it. Yours is the personal space. A collection you publish is a space with one writer. A household library or a book club is a shared space with several. Each is signed, and a member removed is refused from then on.
 
-### The hub Coming in 0.5
+### The hub
 
-The hub is an Omabook without a window that stays on: it keeps your libraries for your computers, serves phones and e-readers, does background work and takes encrypted snapshots with restic. It is a peer, not a boss: without it, computers sync directly as they do today.
+The hub is an Omabook without a window that stays on, on a home server, a NAS or a Raspberry Pi, as a package or a container. It keeps your libraries for your computers, which sync with it by themselves; builds new books’ knowledge graphs in the background; serves your phones and e-readers; and takes encrypted snapshots every night, copied to a second disk and away from home. You set it up from your own computer, over your own ssh, by a key that opens nothing but Omabook. A home automation system can watch it without being trusted with your library.
 
-The hub is designed, not built. Spaces and sync over ssh are built today.
+It is a peer, not a boss: without it, computers sync directly over ssh.
+
+[Sync, the hub and snapshots](docs/sync.html)

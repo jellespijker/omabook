@@ -33,6 +33,7 @@ NAVS = [("", "Product"), ("docs/", "Docs"), ("help/", "Help"), ("plugins.html", 
 DOCS = [
     ("getting-started", "Getting started"),
     ("library", "The library"),
+    ("paper-books", "Paper books"),
     ("knowledge-graph", "The knowledge graph"),
     ("ai", "AI setup, per capability"),
     ("plugins", "Plugins"),
@@ -58,6 +59,8 @@ DESCS = {
     "docs/getting-started.html": "Install Omabook on Arch or Omarchy, add your books, and read them. "
     "Free ebook reader and library for Linux.",
     "docs/library.html": "Omabook's library: five views, filters, search, nested collections, and a reader that sets text your way.",
+    "docs/paper-books.html": "Paper books in Omabook: copies beside the files, added by ISBN or a photo of a shelf, "
+    "the spots they stand in, and lending with a library card.",
     "docs/knowledge-graph.html": "How Omabook builds a knowledge graph and timelines of the books you read, never past your page.",
     "docs/ai.html": "Set up AI in Omabook per capability: local Ollama first, hosted only "
     "where you allow it, and a Test button on every row.",
@@ -74,7 +77,8 @@ DESCS = {
     "docs/calibre.html": "Import a Calibre library into Omabook with your stars, reading places, highlights and metadata plugins.",
     "docs/phones-and-e-readers.html": "Serve your Omabook library to phones and e-readers over OPDS, and "
     "keep KOReader's reading place in step.",
-    "docs/sync.html": "Sync Omabook between your own computers over ssh, share collections, and spaces for a household or book club.",
+    "docs/sync.html": "Sync Omabook between your own computers over ssh, keep everything on an always-on hub with "
+    "nightly snapshots, and share collections in spaces.",
     "docs/agents.html": "Use Omabook from AI agents: a command line with JSON output, an MCP server, and a skill for coding agents.",
     "docs/omabook-vs-calibre.html": "Omabook and Calibre compared: what each does well, what Omabook takes "
     "over, and what it leaves to Calibre.",

@@ -18,4 +18,16 @@ Dictation listens only after you press it, and not at all with AI off. Check the
 
 It grows as you finish chapters. Set it to “only when you ask” and run omabook graph build, or check that AI is on.
 
+**The hub says its work has stopped**
+
+Work that keeps failing for the same reason, such as an AI server the hub can’t reach, stops after three books and says why in the Hubs panel and in omabook hub status. Fix what it names, then press Try Again or run omabook hub retry.
+
+**A backup warns in red**
+
+Open the Snapshots panel with Shift+B. It says what is wrong first (a snapshot over two days old, a failed check, a disk that isn’t plugged in) and what to do about it.
+
+**A scan left books waiting**
+
+Press Z for the review list. Each waiting book is shown beside its piece of the photo: type its ISBN or title and press Add, or Dismiss it. They wait for as long as you like.
+
 Still stuck? [Open an issue](https://github.com/jellespijker/omabook/issues). Failures are shown with a code and worded where you see them.

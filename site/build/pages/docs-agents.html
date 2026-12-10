@@ -23,9 +23,12 @@ omabook mcp --tools            # list the tools</code></pre>
 <li>Look after the library: <code>book_add</code>, <code>book_set_details</code>, <code>book_set_reading</code>, <code>lookup_candidates</code>, <code>tidy_propose</code>, <code>tidy_apply</code>, <code>catalog_export</code>, <code>book_convert</code>.</li>
 <li>Reading and notes: <code>progress_get</code>, <code>bookmarks_list</code>, <code>annotations_list</code>, <code>annotations_export</code>.</li>
 <li>Knowledge graph and timelines: <code>graph_find</code>, <code>graph_node</code>, <code>graph_book</code>, <code>graph_build</code>, <code>graph_export</code>, <code>chronology</code>.</li>
+<li>Paper books: <code>copies_list</code>, <code>copy_add</code>, <code>copy_set</code>, <code>isbn_lookup</code>, <code>isbn_add</code>, <code>scan_start</code>, <code>scan_findings</code>, <code>scan_finding_correct</code>, <code>spots_list</code>, <code>spot_add</code>, <code>loans_list</code>, <code>loan_lend</code>, <code>loan_return</code>, <code>device_take</code>.</li>
+<li>How a book is written: <code>style_book</code>, <code>style_author</code>, <code>style_describe</code>.</li>
 <li>Ask Omabook's own AI: <code>ask_book</code>, <code>ask_library</code>, <code>suggest_reading</code>.</li>
-<li>Sync, plugins and look: <code>sync_run</code>, <code>plugins_list</code>, <code>plugin_add</code>, <code>customize_set</code>.</li>
+<li>Sync, plugins and look: <code>sync_run</code>, <code>plugins_list</code>, <code>plugin_add</code>, <code>plugin_run</code>, <code>plugin_test</code>, <code>customize_set</code>.</li>
 </ul>
+<p>An agent’s change to more than ten books at once takes a snapshot first, where snapshots are set up, and the answer gives its id as the undo. Tools write files only as new files in your home folder or the temporary folder, never over one and never in a hidden folder.</p>
 <p>Every tool says in its annotations whether it only reads, changes something or takes something away, so a client can ask before it acts. <code>omabook mcp --tools</code> lists what your build has.</p>
 <h2>A skill for coding agents</h2>
 <p><code>omabook skill install</code> teaches your coding agents the commands, so they can use the command line without the MCP server.</p>
