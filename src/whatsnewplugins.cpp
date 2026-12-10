@@ -11,6 +11,7 @@
 // copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), a hub
 // set up from a linked computer (#329), and where each paper copy stands (#396), its spots put right and searched (#397).
 // And the 0.13.0 release's: scans of shelves, by barcode and by spine, in the window (#400, #385). And the 0.13.1
+// release's: forgetting chosen snapshots (#440), and reference works (#442, #451). And the 0.13.1
 // release's: a reference work's pages chosen among, and shown, in the window (#451).
 namespace {
 QList<Manual::Step> paperBooksRelease();
@@ -108,6 +109,18 @@ QList<Manual::Step> paperBooksRelease() {
                     "titles on a shelf's spines. Each book found gets a paper copy where the photo was taken, and what a "
                     "scan could not settle waits in {library.scan_review}, beside its piece of the photo."),
          "", "library.scan", "library", ""},
+        {"forget-snapshots", "0.13.1", Manual::tr("Forget the snapshots you choose"),
+         Manual::tr("In {library.snapshots}, tick the snapshots you no longer want and see what would go here and at each "
+                    "destination before you confirm; nothing brings a forgotten one back. Removing a destination asks "
+                    "about what is kept there, and the snapshots of a library no longer in use are thinned each night "
+                    "like any other's."),
+         "", "library.snapshots", "library", ""},
+        {"reference-works", "0.13.1", Manual::tr("Look the graph up in a reference work"),
+         Manual::tr("A plugin can be a reference work, such as a fan wiki: as a book's graph is built, its people and "
+                    "things are looked up there, and what a page says is told only once you have read up to the chapter "
+                    "it cites. Where a name has several pages, {library.graph_book} shows them in the thing's details: "
+                    "choose the one it is, or none."),
+         "", "library.graph_book", "library", ""},
         {"reference-pages", "0.13.1", Manual::tr("Which page is it?"),
          Manual::tr("Where a reference work found several pages by a thing's name, its details in {library.graph} show them: "
                     "say which one it is, or none. What a page said of a thing, another name or a relation, says so there, "
