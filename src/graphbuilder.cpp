@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
 #include <ranges>
@@ -128,7 +129,47 @@ struct Called {
     QString name, kind;
     QStringList aliases;
     bool joined = false; // to a thing of another book
+    qint64 misfiled = 0; // an idea of the book's that this one is, to fold in
 };
+
+// The kinds of a thing of the story that a model may have put down as an
+// idea before (#452): said to be one of these, the idea of its name is that
+// thing, and is folded into it, not the thing into the idea.
+const QStringList concrete{"character", "item", "place", "group"};
+
+// Whether a name is no name: no letter in it (",", "3", "1:06:59"), the
+// start of markup or of a link, or a word of the answer's own form.
+bool noName(const QString &name) {
+    static const QStringList formWords{"kind",    "kinds",   "edge",    "edges", "node",    "nodes", "name",    "names",
+                                       "concept", "summary", "aliases", "alias", "section", "quote", "relation"};
+    return std::ranges::none_of(name, [](QChar c) { return c.isLetter(); }) || name.contains(u"://") || name.contains(u'<')
+           || name.contains(u'>') || name.startsWith(u'[') || name.startsWith(u']')
+           || formWords.contains(name.toLower().remove(QRegularExpression("[^a-z]")));
+}
+
+// Whether a thing of an answer is not laid: no name, or one too long to be
+// one, or a timeline, which is made from what the answer says of its events
+// (graphtimes.h).
+bool unlaid(const QString &name, const QString &kind) {
+    return name.isEmpty() || name.size() > 120 || noName(name) || kind == Chronology::timelineKind();
+}
+
+// A thing's other names in an answer, but for those that are no names.
+QStringList aliasesOf(const QJsonValue &value) {
+    QStringList aliases = stringsOf(value, 8);
+    aliases.removeIf(noName);
+    return aliases;
+}
+
+// A new thing of the story keeps its name, but where a thing of an unrelated
+// book has that name, it is told apart by its series or book.
+QString toldApart(const Reading &reading, const QString &kind, const QString &name) {
+    const qint64 other = reading.graph.named({}, kind, name);
+    const QList<GraphPlace> met = other > 0 ? reading.graph.seen(other) : QList<GraphPlace>();
+    const bool elsewhere =
+        !met.isEmpty() && std::ranges::none_of(met, [&](const GraphPlace &at) { return reading.scene.books.contains(at.bookId); });
+    return elsewhere ? qualified(name, reading.scene.qualifier) : name;
+}
 
 // A thing the book already has keeps its name and kind. A new one whose name
 // a thing of an unrelated book has is another thing, and is told apart by its
@@ -140,7 +181,15 @@ Called calledBy(const Reading &reading, Called said, const QString &sameAs) {
     for (const QString &alias : std::as_const(said.aliases))
         if (!existing)
             existing = reading.scene.find(alias, said.kind);
-    if (existing) {
+    if (existing && existing->kind == "concept" && existing->kind != said.kind && concrete.contains(said.kind)) {
+        // An idea of this name was a person or a thing of the story put down
+        // wrongly: the thing takes the name the model gives it now, and the
+        // idea is folded into it, with its other names.
+        said.misfiled = existing->id;
+        if (existing->name.compare(name, Qt::CaseInsensitive) != 0)
+            said.aliases << existing->name;
+        said.name = toldApart(reading, said.kind, name);
+    } else if (existing) {
         if (existing->name.compare(name, Qt::CaseInsensitive) != 0)
             said.aliases << name;
         said.name = existing->name;
@@ -153,12 +202,7 @@ Called calledBy(const Reading &reading, Called said, const QString &sameAs) {
         said.kind = same->kind;
         said.joined = true;
     } else if (storyBound(said.kind)) {
-        const qint64 other = reading.graph.named({}, said.kind, name);
-        const QList<GraphPlace> met = other > 0 ? reading.graph.seen(other) : QList<GraphPlace>();
-        const bool elsewhere =
-            !met.isEmpty() && std::ranges::none_of(met, [&](const GraphPlace &at) { return reading.scene.books.contains(at.bookId); });
-        if (elsewhere)
-            said.name = qualified(name, reading.scene.qualifier);
+        said.name = toldApart(reading, said.kind, name);
     }
     said.aliases.removeAll(said.name);
     return said;
@@ -174,10 +218,9 @@ struct Laid {
 std::optional<Laid> layNode(const Reading &reading, const QJsonObject &node) {
     const QString name = node.value("name").toString().simplified();
     const QString meant = kindOf(node.value("kind").toString());
-    // A timeline is made from what the answer says of its events (graphtimes.h).
-    if (name.isEmpty() || name.size() > 120 || meant == Chronology::timelineKind())
+    if (unlaid(name, meant))
         return std::nullopt;
-    const QStringList aliases = stringsOf(node.value("aliases"), 8);
+    const QStringList aliases = aliasesOf(node.value("aliases"));
     const QString summary = node.value("summary").toString().simplified().left(600);
     const int section = GraphBuild::sectionOf(node.value("section"));
     // Met where one of its names first shows; what is said of it revealed
@@ -198,6 +241,8 @@ std::optional<Laid> layNode(const Reading &reading, const QJsonObject &node) {
     const qint64 id = graph.upsert({}, called.kind, called.name, keepSummary ? QString() : summary, {}, place, met.anchor, revealed);
     if (id == 0)
         return std::nullopt;
+    if (called.misfiled > 0 && called.misfiled != id)
+        graph.merge(id, called.misfiled);
     // Each other name from where it first shows, which for a true name
     // revealed late is late: a reader before it doesn't know it yet.
     for (const QString &alias : called.aliases)
