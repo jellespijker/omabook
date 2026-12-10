@@ -66,10 +66,15 @@ it is about; a request can carry anything anywhere. ADR 0020 keeps those promise
   page, and tell its other names and sameness, before any book had.
 - As built (#442), the person's word: what waits is listed, chosen or refused with `omabook graph lookup` and the MCP
   tools `reference_waiting` and `reference_choose`; a chosen page is read again from the work and placed as one
-  found. The window has no card for it yet.
+  found. The window's card for it came with #451.
 - As built (#442), the link: each placed claim is a step of its thing's timeline (`omabook graph node --timeline`,
   `graph_node`) with its page's link, revealed where the claim is; a looked-up date carries it in the chronology. The
   window's details pane doesn't list these steps in its timeline yet.
+- As built (#451), the window: a thing whose lookup waits shows, in its graph details, each work's pages with a link
+  to each; "This one" and "None of these" do what `--pick` and `--refuse` do, a pick off the window's thread, as the
+  page is read again from its work. Nothing of a page is placed before the person says. Another name, a "same as" and
+  a "before" or "after" a page placed name that page, with its link, in the thing's details and on the other end's,
+  told only past the chapter the page cites and within a book's cut, as the timeline is (`graphrelationrows`).
 - As built (#442), the hub: the hub's graph build passes no lookup (`HubGraphJob::buildWhole`), and the works are
   always the caller's to pass, so nothing on a hub reaches them.
 - As built (#442), Wikidata is on the seam only in part. `ReferenceLookup::run` runs it first, and its requests go
