@@ -71,8 +71,10 @@ struct Built {
 struct Hooks {
     std::function<void(const Built &)> said; // hears of each request as it is answered
     GraphKeep *keep = nullptr;               // for a build that reads text again
-    // Dates the events named as real history from Wikidata, when the build is
-    // done and the lookup is on (historylookup.h).
+    // Looks what was met up in the reference works when the build is done
+    // (referencelookup.h): the events named as real history in Wikidata, when
+    // that lookup is on, and the things of a covered book in a plugin's work.
+    // A hub looks nothing up.
     bool lookUp = true;
 };
 // Brings the graph of a book up to a place, a request at a time, each

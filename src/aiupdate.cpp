@@ -12,6 +12,8 @@
 #include "formats.h"
 #include "graphlinks.h"
 #include "graphtimespass.h"
+#include "referencelookup.h"
+#include "referenceworks.h"
 #include "settings.h"
 #include "styledescribe.h"
 
@@ -53,6 +55,9 @@ void count(const Library &library, const Due &due, const Document &document, AiU
     // One more at most, to tell real events of the same name apart (#321).
     if ((due.graph || due.chronology) && Settings().historyLookup())
         ++item.requests;
+    // And those to the reference works of plugins: a search for each thing, and its pages (#442).
+    if (due.lookUp)
+        item.lookups = ReferenceLookup::requests(library, book, *due.lookUp, ReferenceWorks::all());
     if (due.style)
         for (const auto &chapters : describing(library, book, *due.style))
             add(GraphBuild::size(chapters));
@@ -115,13 +120,14 @@ QString AiUpdate::Plan::mark() const {
     QStringList said;
     for (const Item &item : items)
         if (item.skipped.isEmpty())
-            said << QString("%1:%2:%3:%4:%5:%6")
+            said << QString("%1:%2:%3:%4:%5:%6:%7")
                         .arg(item.book)
                         .arg(QString::fromUtf8(QJsonDocument(namesOf(item.features)).toJson(QJsonDocument::Compact)))
                         .arg(item.requests)
                         .arg(item.characters)
                         .arg(item.upTo ? item.upTo->section : -1)
-                        .arg(item.upTo ? item.upTo->fraction : 0.0);
+                        .arg(item.upTo ? item.upTo->fraction : 0.0)
+                        .arg(item.lookups);
     return QString::fromLatin1(QCryptographicHash::hash(said.join(';').toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
 }
 
@@ -133,12 +139,14 @@ QJsonObject AiUpdate::Plan::toJson() const {
                            {"features", namesOf(item.features)},
                            {"gains", QJsonArray::fromStringList(item.gains)},
                            {"requests", item.requests},
+                           {"lookups", item.lookups},
                            {"characters", item.characters}};
         if (!item.skipped.isEmpty())
             object.insert("skipped", item.skipped);
         array << object;
     }
-    return {{"books", books}, {"requests", requests}, {"characters", characters}, {"tokens", tokens()}, {"plan", mark()}, {"items", array}};
+    return {{"books", books},     {"requests", requests}, {"lookups", lookups}, {"characters", characters},
+            {"tokens", tokens()}, {"plan", mark()},       {"items", array}};
 }
 
 AiUpdate::Plan AiUpdate::plan(const Library &library, const QList<qint64> &books) {
@@ -152,6 +160,7 @@ AiUpdate::Plan AiUpdate::plan(const Library &library, const QList<qint64> &books
         if (item.skipped.isEmpty()) {
             ++plan.books;
             plan.requests += item.requests;
+            plan.lookups += item.lookups;
             plan.characters += item.characters;
         }
         plan.items << item;

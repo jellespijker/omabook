@@ -73,7 +73,7 @@ modules = [
   "graphstyle", "styleprofile",
   "edgenotes",
   "aiversions", "graphkeep", "graphexport",
-  "historynote", "chronologyhistory",
+  "historynote", "chronologyhistory", "lookedup",
   "bookrows",
   "filehashes", "booklog",
   "scans",
@@ -87,7 +87,7 @@ summary = "What talks to the outside or to a model: AI, metadata sources, readin
 uses = ["library", "formats", "foundation", "shelfkit_core"]
 modules = [
   "ai", "aicall", "aichoice", "aiendpoint", "aisearch", "blurb", "calibre", "calibreimport", "calibreplugin", "curation", "curationdoubt", "folio", "githublink", "goodreads",
-  "graphbeside", "graphbuilder", "graphdescribe", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
+  "graphbeside", "graphbuilder", "graphdescribe", "graphlinks", "graphscene", "graphtimespass", "wikidata", "historylookup", "historyjob", "referencework", "referencerequest", "referencelookup", "referencecite", "referenceworks", "scriptreferencework", "styledescribe", "graphpassages", "graphtimes", "hardcover", "helpchronology", "helptopics", "importer", "importsummary", "interfacechange", "manual",
   "metadatasource", "omarchylocal", "openaiprovider", "openlibrarylog", "panelkeys", "pluginfinder", "pluginformats", "plugins", "pluginsources", "prompts", "remote", "spacefolder",
   "pluginapproval", "pluginclaims", "readingsite", "scriptmetadatasource", "scriptpdf", "scriptplugin", "scriptchangelog", "scriptplugins", "scriptseen", "importeranswer",
   "scriptpluginviews", "scriptpluginlog", "scriptsharing", "scriptgraph", "scriptwatchdog", "scriptwindow", "sitedesk", "scriptlaunchers",
@@ -131,7 +131,7 @@ modules = [
   "hubworklog", "hubobserverrequests", "hubreport", "hubreportreading", "hubobserve",
   "synctakereading",
   "aiupdate", "aiupdatework",
-  "historyops",
+  "historyops", "referenceops",
   "manifestfacts",
   "scandecision", "scanpipeline",
   "synctakecopies",
@@ -153,7 +153,7 @@ modules = [
 [layers.commands]
 summary = "The command line and the MCP server."
 uses = ["operations", "services", "library", "formats", "foundation", "shelfkit_core"]
-modules = ["aicommands", "aiupdatecommands", "historycommands", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "devicetakecommands", "devicetaketools", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "snapshotforgetcommands", "mcpbulk", "agentplaces", "tidytools", "hubautocommands", "hubobservercommands", "stylecommands", "styletools", "reportcommands", "skillcommands", "papercopycommands", "loancommands", "bookremovecommands", "bookremovetools", "papercopytools", "isbncommands", "isbntools", "scancommands", "scantools", "foliocommands", "loantools", "scanprint", "scansettlecommands", "scansettletools", "hubaicommands", "hubsetupcommands", "catalogcommands", "spotcommands", "spottools", "hubstorecommands"]
+modules = ["aicommands", "aiupdatecommands", "historycommands", "referencecommands", "referencetools", "annotationcommands", "annotationtools", "bookmarkcommands", "chronologycommands", "chronologyprint", "chronologytools", "cli", "clioutput", "clisummary", "identitycommands", "logcommands", "mcp", "mcparguments", "readingcommands", "readingtools", "mcpcommands", "mcpplugins", "mcpcalls", "spacecommands", "spacetools", "synccommands", "findcommands", "meaningtools", "bookfilecommands", "bookfiletools", "devicecommands", "devicetakecommands", "devicetaketools", "hubcommands", "librariescommands", "snapshotcommands", "hublinkcommands", "snapshotrestorecommands", "destinationcommands", "snapshothealthcommands", "snapshotforgetcommands", "mcpbulk", "agentplaces", "tidytools", "hubautocommands", "hubobservercommands", "stylecommands", "styletools", "reportcommands", "skillcommands", "papercopycommands", "loancommands", "bookremovecommands", "bookremovetools", "papercopytools", "isbncommands", "isbntools", "scancommands", "scantools", "foliocommands", "loantools", "scanprint", "scansettlecommands", "scansettletools", "hubaicommands", "hubsetupcommands", "catalogcommands", "spotcommands", "spottools", "hubstorecommands"]
 
 [layers.window]
 summary = "The window: QML-facing models, the reader, the assistant and the dialogs' back ends."

@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <expected>
 
 #include "scriptapi.h"
 #include "scriptplugin.h"
@@ -49,6 +50,44 @@ QList<PluginFormat> formatsOf(const QJsonValue &value, const ScriptManifest &man
     if (!value.isUndefined() && !value.isArray())
         *wrong = "plugin.json's \"formats\" should be a list.";
     return formats;
+}
+
+// What is wrong with a plugin's reference work, said to the plugin's author.
+[[nodiscard]] QString wordedWrong(Reference::Declaration::Wrong wrong) {
+    using Wrong = Reference::Declaration::Wrong;
+    switch (wrong) {
+    case Wrong::Shape:
+        return "plugin.json's \"reference\" is an object with the work's \"title\", \"host\", \"search\", \"page\", \"link\" "
+               "and \"covers\".";
+    case Wrong::Host:
+        return "plugin.json's reference work names its \"host\" alone, as wiki.example.org.";
+    case Wrong::Paths:
+        return "plugin.json's reference work gives \"search\" a path with {name}, and \"page\" and \"link\" a path with {id}, "
+               "each starting with /.";
+    case Wrong::Covers:
+        return "plugin.json's reference work says which books it \"covers\": their authors, series or worlds.";
+    }
+    return {};
+}
+
+// What is wrong with a reference work that asks for `http`, said to the plugin's author.
+[[nodiscard]] QString askedForHttp() {
+    return "A reference work asks for no \"http\" in plugin.json: Omabook makes its requests, to the host it names.";
+}
+
+// The reference work plugin.json declares (#442, referencework.h), or none
+// when it declares none; what is wrong with it, for one that isn't right.
+[[nodiscard]] std::expected<std::optional<Reference::Declaration>, QString> referenceOf(const QJsonObject &object,
+                                                                                        const ScriptManifest &manifest) {
+    if (!object.contains("reference"))
+        return std::nullopt;
+    const auto reference = Reference::Declaration::parse(manifest.id, object.value("reference"));
+    if (!reference)
+        return std::unexpected(wordedWrong(reference.error()));
+    // A reference work's requests are core's, so that only names leave (ADR 0026).
+    if (manifest.permissions.contains("http"))
+        return std::unexpected(askedForHttp());
+    return *reference;
 }
 
 // Where `script` doesn't parse; none when it does, or can't be read. The
@@ -99,8 +138,12 @@ ScriptManifest ScriptManifest::read(const QString &folder) {
     manifest.description = object.value("description").toString();
     manifest.script = object.value("script").toString();
     manifest.permissions = stringList(object.value("permissions"));
-    QString wrongFormat;
-    manifest.formats = formatsOf(object.value("formats"), manifest, &wrongFormat);
+    QString wrongDeclared;
+    manifest.formats = formatsOf(object.value("formats"), manifest, &wrongDeclared);
+    if (auto reference = referenceOf(object, manifest))
+        manifest.reference = *std::move(reference);
+    else
+        wrongDeclared = reference.error();
     if (error.error != QJsonParseError::NoError) {
         manifest.problem = QString("plugin.json isn't valid JSON: %1 (at character %2).").arg(error.errorString()).arg(error.offset);
         return manifest;
@@ -119,8 +162,8 @@ ScriptManifest ScriptManifest::read(const QString &folder) {
     }
     if (!manifest.isScript())
         return manifest;
-    if (!wrongFormat.isEmpty())
-        manifest.problem = wrongFormat;
+    if (!wrongDeclared.isEmpty())
+        manifest.problem = wrongDeclared;
     for (const QString &permission : std::as_const(manifest.permissions))
         if (!ScriptApi::permissionNames().contains(permission))
             manifest.problem = "plugin.json asks for the permission \"" + permission

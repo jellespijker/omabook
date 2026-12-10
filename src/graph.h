@@ -13,8 +13,8 @@
 
 #include "bookplace.h"
 #include "eventtime.h"
-#include "historynote.h"
 #include "library.h"
+#include "lookedup.h"
 #include "tenancy.h"
 
 // What is known, as a graph kept in the library's own database: the people,
@@ -65,14 +65,15 @@ struct GraphMoment {
 // calls it, renamed there by hand ("name", of no book, #110), or for an
 // event when it happens in its world ("when", chronology.h), or the
 // reader's word on a timeline that branches ("branch", chronologybranch.h), or
-// what is said of an event being real history ("history", historynote.h). A node's
+// what is said of an event being real history ("history", historynote.h) or what a reference
+// work says of it at the place it cites ("lookedup", lookedup.h). A node's
 // summary changes as its book goes on, and each version is kept here, so
 // what was known at any place is known later too. A fact of no book (put
 // in by hand, or from another source) has a place whose bookId is 0.
 struct GraphFact {
     qint64 id = 0;
     qint64 node = 0;
-    QString kind;  // "summary", "alias", "name", "when", "branch", "history", or one of a style profile's
+    QString kind;  // "summary", "alias", "name", "when", "branch", "history", "lookedup", or a style profile's
     QString value; // for "when", an EventTime as it is kept (EventTime::written)
     GraphMoment revealed;
 
@@ -80,21 +81,15 @@ struct GraphFact {
     // what was measured of a part, or "style.chapter", what a model said
     // of a chapter. Their value is JSON, read there and shown nowhere else.
     [[nodiscard]] static bool isStyle(QStringView kind) { return kind == u"style" || kind == u"style.chapter"; }
+    // Whether a fact of this kind tells something of the thing to a reader:
+    // what is said of it, its names, when an event happens, the word on a
+    // branch, and what was looked up of it (lookedup.h).
+    [[nodiscard]] static bool tells(QStringView kind);
     // Whether learn() keeps a fact of this kind; a name is given by edit().
-    [[nodiscard]] static bool learnable(QStringView kind) {
-        return kind == u"summary" || kind == u"alias" || kind == u"when" || kind == u"branch" || kind == u"history" || isStyle(kind);
-    }
+    [[nodiscard]] static bool learnable(QStringView kind) { return tells(kind) || isStyle(kind); }
     // What a fact of `kind` keeps of `value`: a name on one line, a time as
     // EventTime writes it (nothing when it is no time), the rest trimmed.
-    [[nodiscard]] static QString kept(const QString &kind, const QString &value) {
-        if (kind == "alias" || kind == "name")
-            return value.simplified();
-        if (kind == "when")
-            return EventTime::kept(value);
-        if (kind == "history")
-            return History::Note::kept(value);
-        return value.trimmed();
-    }
+    [[nodiscard]] static QString kept(const QString &kind, const QString &value);
     // The time a "when" fact says; nothing for another fact.
     [[nodiscard]] std::optional<EventTime> when() const {
         if (kind != "when")
@@ -162,16 +157,18 @@ struct GraphEdge {
 
 // One step of a node's timeline: something revealed of it, and where.
 struct GraphReveal {
-    // "met" (where it first shows in a book), "summary", "alias" or "relation".
+    // "met" (where it first shows in a book), "summary", "alias", "relation",
+    // or "lookedup": that a reference work's page says something of it there.
     QString what;
     // The summary or the name; for a relation, how it reads from the node
     // ("mentor of", with `other` at its far end, or `other` first when the
-    // relation points at the node).
+    // relation points at the node); for "lookedup", the page's title.
     QString text;
     GraphMoment revealed;
     qint64 edge = 0, other = 0;
     QString otherName;
     bool outgoing = true;
+    QString link; // for "lookedup": the page, for the reader to check (#442)
 
     QJsonObject toJson() const;
 };

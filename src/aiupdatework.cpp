@@ -10,6 +10,8 @@
 #include "graphlinks.h"
 #include "graphtimespass.h"
 #include "historylookup.h"
+#include "referencelookup.h"
+#include "referenceworks.h"
 #include "settings.h"
 #include "styleprofile.h"
 
@@ -137,22 +139,23 @@ void dateEvents(Run &run, const Span &span, const Document &document) {
     advance(run.library, book, Feature::Chronology, span, span.end);
 }
 
-// The events the reading named as real history, dated from Wikidata (#321):
-// no further than what was sent, and any request to the model is the plan's.
-void lookUpReal(Run &run, const Span &span, const Document &document) {
-    const qint64 book = run.item.book;
-    if (run.ended || !HistoryLookup::due(run.library, book, span.cap(book)))
+// The things met, looked up in the reference works no further than what was
+// sent (#321, #442): the events named as real history dated from Wikidata,
+// and the things of a covered book in a plugin's work. Any request to the
+// model is the plan's.
+void lookUpMet(Run &run, const GraphPlace &cap, const Document &document) {
+    if (run.ended)
         return;
     const HistoryLookup::Model model = [&run](const AiRequest &request, QString *answer, QString *) {
         const auto got = ask(run, request);
         *answer = got.value_or(QString());
         return got.has_value();
     };
-    const auto done = HistoryLookup::run(
-        run.library, book, span.cap(book),
-        {.passage = HistoryLookup::within(GraphBuild::passages(document, std::nullopt, span.cap(book))), .model = model, .stop = run.stop});
-    run.done.lookedUp += done.dated;
-    for (const QString &problem : done.problems)
+    const auto done = ReferenceLookup::lookUpMet(run.library, document, cap, model, run.stop, ReferenceWorks::all());
+    if (!done)
+        return;
+    run.done.lookedUp += done->dated + done->placed;
+    for (const QString &problem : done->problems)
         if (!problem.isEmpty())
             run.done.problems << run.item.title + ": " + problem;
     run.said();
@@ -224,6 +227,16 @@ void graphDue(const Library &library, qint64 book, const BookPlace &built, AiUpd
     // On its own, only where there is an event to date.
     if (due.chronology && !due.graph && !GraphTimesPass::due(library, book, due.chronology->after(book), due.chronology->cap(book)))
         due.chronology.reset();
+}
+
+// A book built before, whose things met wait for a plugin's reference work
+// installed since: as far as it was built and the reader read.
+void lookUpDue(const Library &library, qint64 book, const BookPlace &built, AiUpdateWork::Due &due) {
+    if (!due.reader)
+        return;
+    const GraphPlace at{book, std::min(built, due.reader->inBook())};
+    if (ReferenceLookup::requests(library, book, at, ReferenceWorks::all()) > 0)
+        due.lookUp = at;
 }
 
 void connectionsDue(const Library &library, qint64 book, const BookPlace &built, AiUpdateWork::Due &due) {
@@ -300,6 +313,8 @@ QStringList AiUpdateWork::Due::gains() const {
     // Chapters described before are described by what the newest version says.
     if (style)
         of(Feature::Style, AiVersions::current(Feature::Style) - 1);
+    if (lookUp)
+        said << QStringLiteral("What a reference work says of the things met in it, each at the chapter it cites.");
     return said;
 }
 
@@ -312,6 +327,7 @@ AiUpdateWork::Due AiUpdateWork::dueOf(const Library &library, const Book &book, 
     if (built) {
         graphDue(library, book.id, *built, due);
         connectionsDue(library, book.id, *built, due);
+        lookUpDue(library, book.id, *built, due);
     }
     styleDue(library, book.id, built, due);
     return due;
@@ -342,7 +358,9 @@ void AiUpdateWork::bringUp(Run &run, const Due &due) {
     else if (due.chronology)
         dateEvents(run, *due.chronology, *document);
     if (const auto &read = due.graph ? due.graph : due.chronology)
-        lookUpReal(run, *read, *document);
+        lookUpMet(run, read->cap(run.item.book), *document);
+    else if (due.lookUp)
+        lookUpMet(run, *due.lookUp, *document);
     if (due.style && !run.ended)
         describeAgain(run, *due.style, builtOf(run.library, run.item.book));
     if (due.connections && !run.ended)

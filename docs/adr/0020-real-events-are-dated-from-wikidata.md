@@ -1,6 +1,6 @@
 # 20. Real events are dated from Wikidata, by their name
 
-- Status: accepted (#321)
+- Status: accepted (#321); runs on the reference-work seam of ADR 0026 (#442), its rules unchanged
 - Date: 2026-11-30
 - Builds on: ADR 0015 (timelines branch at an event), ADR 0018 (AI products carry their version)
 

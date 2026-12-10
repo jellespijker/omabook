@@ -31,7 +31,6 @@
   "%1 is no part of a space that is switched on and off: %2.": "%1 is geen deel van een ruimte dat aan en uit gaat: %2.",
   "%1 is not a book format Omabook knows.": "%1 is geen boekformaat dat Omabook kent.",
   "%1 is not an OPDS catalog.": "%1 is geen OPDS-catalogus.",
-  "%1 is not one of what was found for this event.": "%1 hoort niet bij wat voor deze gebeurtenis is gevonden.",
   "%1 is on your list, but you have no file of it yet.": "%1 staat op je lijst, maar je hebt er nog geen bestand van.",
   "%1 is on your shelf, not in a file. Add a file to it to read it here.": "%1 staat in je kast, niet in een bestand. Voeg er een bestand aan toe om het hier te lezen.",
   "%1 is only read. Details, covers and what you have read come along.": "%1 wordt alleen gelezen. Gegevens, omslagen en wat je hebt gelezen komen mee.",
@@ -2622,7 +2621,6 @@
   "This computer: Ollama at localhost": "Deze computer: Ollama op localhost",
   "This computer: Piper or speech-dispatcher": "Deze computer: Piper of speech-dispatcher",
   "This computer: voxtype or whisper.cpp": "Deze computer: voxtype of whisper.cpp",
-  "This event has not been looked up.": "Deze gebeurtenis is niet opgezocht.",
   "When it can't be reached": "Als hij niet bereikbaar is",
   "Only when it can't be reached at all, not when it answers with an error.": "Alleen als hij helemaal niet bereikbaar is, niet als hij met een fout antwoordt.",
   "On this computer now: %1 can't be reached. Omabook goes back to it by itself once it answers.": "Nu op deze computer: %1 is niet bereikbaar. Omabook gaat er vanzelf naar terug zodra hij antwoordt.",
@@ -3866,5 +3864,7 @@
   "Spine: nothing could be read": "Rug: niets was te lezen",
   "No spine was seen in the photos.": "Op de foto's was geen boekrug te zien.",
   "Scan Spines…": "Ruggen scannen…",
-  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Foto's van een plank scannen: elk boek waarvan de titel op de rug wordt gelezen krijgt een papieren exemplaar"
+  "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Foto's van een plank scannen: elk boek waarvan de titel op de rug wordt gelezen krijgt een papieren exemplaar",
+  "%1 is not one of what was found for it.": "%1 hoort niet bij wat ervoor is gevonden.",
+  "Nothing found for it waits for your word.": "Niets wat ervoor is gevonden wacht op je antwoord."
 }
