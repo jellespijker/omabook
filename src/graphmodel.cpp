@@ -12,6 +12,7 @@
 #include "collation.h"
 #include "graphcontext.h"
 #include "graphkinds.h"
+#include "graphrelationrows.h"
 #include "graphwalk.h"
 
 namespace {
@@ -775,6 +776,10 @@ void GraphBrowser::describe() {
 
     // What a book's reader has not reached is kept apart, as "ahead".
     const GraphKnown known = GraphContext::unspoiled(*books);
+    // What they are told: of a book cut at a place, nothing past it, not even as a spoiler.
+    const GraphKnown told = [&](const GraphPlace &place) {
+        return known(place) && (!m_upTo || place.bookId != m_upTo->bookId || place.notAfter(*m_upTo));
+    };
     QHash<qint64, std::optional<Book>> bookCache;
     const auto bookOfId = [&](qint64 id) -> const std::optional<Book> & {
         if (!bookCache.contains(id))
@@ -812,8 +817,8 @@ void GraphBrowser::describe() {
     QVariantList timeline, ahead;
     const qint64 within = m_what == What::Book ? m_bookId : 0;
     for (const GraphReveal &step : graph.timeline(node.id, within)) {
-        // Of a book cut at a place, nothing past it: not even as a spoiler.
-        if (m_upTo && step.revealed.place.bookId == m_upTo->bookId && !step.revealed.place.notAfter(*m_upTo) && known(step.revealed.place))
+        // Known but not told: past the place a book is cut at.
+        if (known(step.revealed.place) && !told(step.revealed.place))
             continue;
         QVariantMap entry = momentMap(step.revealed);
         entry.insert("what", step.what);
@@ -838,40 +843,23 @@ void GraphBrowser::describe() {
     m_details.insert("aheadAfter", ahead.isEmpty() ? QVariantMap() : ahead.first().toMap().value("after").toMap());
 
     // How it relates to other things. A scope knows all of a node's
-    // edges; a book only those its reader has learned.
-    GraphView near = m_what == What::Scope ? graph.around(node.id, 1, 400) : m_base;
-    // And, of a book, what its things connect to in other books.
-    QSet<qint64> far;
+    // edges; a book only those its reader has learned, and, of a book, what
+    // its things connect to in other books. What a reference work's page
+    // placed of it says so, as far as the reader is told it (#451).
+    GraphRelationRows::Around around{.near = m_what == What::Scope ? graph.around(node.id, 1, 400) : m_base,
+                                     .far = {},
+                                     .scope = m_what == What::Scope,
+                                     .known = known,
+                                     .told = told,
+                                     .bookOf = [this](const GraphNode &other) { return bookOf(other).second; }};
     if (m_what == What::Book) {
         for (const GraphNode &other : std::as_const(m_outer.nodes))
-            far << other.id;
-        near.nodes += m_outer.nodes;
-        near.edges += m_outer.edges;
+            around.far << other.id;
+        around.near.nodes += m_outer.nodes;
+        around.near.edges += m_outer.edges;
     }
-    QHash<qint64, const GraphNode *> byId;
-    for (const GraphNode &other : near.nodes)
-        byId.insert(other.id, &other);
-    QVariantList relations;
-    for (const GraphEdge &edge : near.edges) {
-        if (edge.source != node.id && edge.target != node.id)
-            continue;
-        // A relation learned past the reader's place is one of the things ahead.
-        if (edge.learned.bookId > 0 && !known(edge.learned))
-            continue;
-        const bool outgoing = edge.source == node.id;
-        const GraphNode *other = byId.value(outgoing ? edge.target : edge.source);
-        if (!other)
-            continue;
-        // "echoes Tide-binding, in The Salt Clock": a connection across
-        // books says which book its other end is from.
-        const bool elsewhere = far.contains(other->id) || (m_what == What::Scope && edge.across());
-        relations << QVariantMap{{"edge", edge.id}, {"relation", edge.relation()}, {"note", edge.note}, {"outgoing", outgoing},
-                                 {"bookId", edge.learned.bookId}, {"section", edge.learned.section}, {"fraction", edge.learned.fraction},
-                                 {"anchor", edge.anchor},
-                                 {"other", other->id}, {"otherName", other->name}, {"otherKind", other->kind},
-                                 {"across", edge.across()}, {"otherFrom", elsewhere ? bookOf(*other).second : QString()}};
-    }
-    m_details.insert("relations", relations);
+    m_details.insert("relations", GraphRelationRows::of(graph, node, around));
+    m_details.insert("lookedUpNames", GraphRelationRows::names(node, LookedUpSaid::of(graph.facts(node.id), around.told)));
 
     if (node.kind == "book" && node.bookId > 0) {
         if (const auto book = books->book(node.bookId)) {

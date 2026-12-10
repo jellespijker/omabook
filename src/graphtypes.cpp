@@ -21,6 +21,7 @@
 #include "pdfpageitem.h"
 #include "qrview.h"
 #include "readingstatsview.h"
+#include "referencechoicedesk.h"
 #include "shelfkit/quick/graphcanvas.h"
 
 void registerGraphTypes() {
@@ -37,6 +38,8 @@ void registerGraphTypes() {
         qmlRegisterType<ChronologyProposals>("Omabook", 1, 0, "ChronologyProposals");
         // An event's date looked up in Wikidata, and the word on it (#321).
         qmlRegisterType<ChronologyHistory>("Omabook", 1, 0, "ChronologyHistory");
+        // A thing's pages of a reference work to choose among, and the word on them (#451).
+        qmlRegisterType<ReferenceChoice>("Omabook", 1, 0, "ReferenceChoice");
         // The ink surface, for the window and for plugins' panels (#78).
         registerInkTypes();
         // A page of a PDF, for plugins' views and panels (#304).

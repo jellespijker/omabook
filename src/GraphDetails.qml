@@ -283,6 +283,11 @@ Item {
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
+            // Which of those a reference work gave, and what it asks of the person.
+            GraphLookedUp {
+                Layout.fillWidth: true
+                node: panel.node
+            }
 
             // A book: who wrote it, how it stands, and the days it was read on.
             Label {
@@ -548,118 +553,11 @@ Item {
             }
             Repeater {
                 model: panel.relations
-                delegate: Rectangle {
-                    id: relation
+                delegate: GraphRelationRow {
                     required property var modelData
-                    objectName: "graphRelation"
-                    // "mentor of → Aldo" for what it does, "Aldo → mentor of"
-                    // for what is done to it: the selected node is at the open end.
-                    readonly property string arrow: win.rightToLeft ? "←" : "→"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: -6
-                    implicitHeight: Math.max(win.touch ? 44 : 32, lines.implicitHeight + 10)
-                    radius: Math.min(4, theme.radius)
-                    color: relationHover.hovered ? theme.colors.selection : "transparent"
-                    Accessible.role: Accessible.Button
-                    Accessible.name: modelData.outgoing ? modelData.relation + " " + modelData.otherName
-                                                        : modelData.otherName + " " + modelData.relation
-
-                    ColumnLayout {
-                        id: lines
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.right: drop.visible ? drop.left : parent.right
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
-                        spacing: 1
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Label {
-                                visible: relation.modelData.outgoing
-                                text: relation.modelData.relation
-                                color: Qt.alpha(theme.foreground, 0.7)
-                                elide: Text.ElideRight
-                                Layout.maximumWidth: lines.width * 0.5
-                            }
-                            Label {
-                                visible: relation.modelData.outgoing
-                                text: relation.arrow
-                                color: theme.colors.muted
-                            }
-                            GraphKind {
-                                kind: relation.modelData.otherKind
-                                size: 16
-                            }
-                            Label {
-                                objectName: "graphRelationName"
-                                Layout.fillWidth: relation.modelData.outgoing
-                                Layout.maximumWidth: relation.modelData.outgoing ? -1 : lines.width * 0.5
-                                text: relation.modelData.otherName
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                visible: !relation.modelData.outgoing
-                                text: relation.arrow
-                                color: theme.colors.muted
-                            }
-                            Label {
-                                visible: !relation.modelData.outgoing
-                                Layout.fillWidth: true
-                                text: relation.modelData.relation
-                                color: Qt.alpha(theme.foreground, 0.7)
-                                elide: Text.ElideRight
-                            }
-                        }
-                        // "echoes → Tide-binding", and under it "in The Salt Clock".
-                        Label {
-                            objectName: "graphRelationFrom"
-                            Layout.fillWidth: true
-                            visible: text !== ""
-                            text: (relation.modelData.otherFrom || "") !== "" ? qsTr("in %1").arg(relation.modelData.otherFrom) : ""
-                            color: theme.accent
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            visible: text !== ""
-                            text: relation.modelData.note
-                            color: theme.colors.muted
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText
-                        }
-                    }
-                    // Taking the relation out, for a pointer over it or a finger.
-                    Rectangle {
-                        id: drop
-                        objectName: "graphUnlink"
-                        visible: relationHover.hovered || win.touch
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.rightMargin: 4
-                        width: win.touch ? 36 : 24
-                        height: width
-                        radius: Math.min(4, theme.radius)
-                        color: dropHover.hovered ? theme.background : "transparent"
-                        Glyph {
-                            anchors.centerIn: parent
-                            name: "cross"
-                            size: 12
-                            color: Qt.alpha(theme.foreground, 0.6)
-                        }
-                        HoverHandler { id: dropHover }
-                        TapHandler { onTapped: panel.unlink(relation.modelData) }
-                    }
-                    HoverHandler { id: relationHover }
-                    // The rest of the row goes to the node at the other end.
-                    Item {
-                        anchors.fill: parent
-                        anchors.rightMargin: drop.visible ? drop.width + 8 : 0
-                        TapHandler { onTapped: panel.jump(relation.modelData.other) }
-                    }
+                    relation: modelData
+                    onJump: (id) => panel.jump(id)
+                    onUnlink: (relation) => panel.unlink(relation)
                 }
             }
 

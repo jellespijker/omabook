@@ -178,14 +178,13 @@ struct Asking {
     case LookedUp::Claim::Kind::Same: {
         // Only of a thing the books named: a work adds nothing they don't state.
         const qint64 other = graph.named(node.scope, node.kind, claim.name);
-        return other > 0 && other != node.id && graph.link(node.id, other, u"same as"_s, {}, at) > 0;
+        return other > 0 && other != node.id && graph.link(node.id, other, claim.relation(), {}, at) > 0;
     }
     case LookedUp::Claim::Kind::Date:
         return node.kind == "event"_L1;
     case LookedUp::Claim::Kind::Order: {
         const qint64 other = node.kind == "event"_L1 ? graph.named(node.scope, u"event"_s, claim.name) : 0;
-        return other > 0 && other != node.id
-               && graph.link(node.id, other, claim.order == LookedUp::Claim::Order::Before ? u"before"_s : u"after"_s, {}, at) > 0;
+        return other > 0 && other != node.id && graph.link(node.id, other, claim.relation(), {}, at) > 0;
     }
     }
     return false;

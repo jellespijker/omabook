@@ -53,6 +53,9 @@ struct Claim {
     QString work, chapter;
 
     [[nodiscard]] QJsonObject toJson() const;
+    // The relation a sameness or an order is kept as in the graph: "same as",
+    // "before" or "after"; empty for a name or a date.
+    [[nodiscard]] QString relation() const;
     // Nothing for what isn't a claim with a citation; words made plain and bounded.
     [[nodiscard]] static std::optional<Claim> parse(const QJsonObject &object);
 };

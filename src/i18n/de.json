@@ -3866,5 +3866,13 @@
   "Scan Spines…": "Buchrücken scannen…",
   "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Fotos eines Regals scannen: Jedes Buch, dessen Titel auf dem Rücken gelesen wird, bekommt ein Papierexemplar",
   "%1 is not one of what was found for it.": "%1 gehört nicht zu dem, was dafür gefunden wurde.",
-  "Nothing found for it waits for your word.": "Nichts, was dafür gefunden wurde, wartet auf deine Antwort."
+  "Nothing found for it waits for your word.": "Nichts, was dafür gefunden wurde, wartet auf deine Antwort.",
+  "From %1, page “%2”": "Aus %1, Seite „%2“",
+  "Open the page": "Seite öffnen",
+  "Open the page of %1": "Seite zu %1 öffnen",
+  "Reading the page…": "Seite wird gelesen…",
+  "This one: %1": "Dieses: %1",
+  "Where a reference work found several pages by a thing's name, its details in {library.graph} show them: say which one it is, or none. What a page said of a thing, another name or a relation, says so there, with the page to check.": "Hat ein Nachschlagewerk zum Namen eines Dings mehrere Seiten gefunden, zeigen seine Details in {library.graph} sie: Sag, welche es ist, oder keine. Was eine Seite über ein Ding sagt, ein anderer Name oder eine Beziehung, steht dort mit der Seite zum Nachprüfen.",
+  "Which page is it?": "Welche Seite ist es?",
+  "Which page of %1 is this? Nothing of them is placed until you say.": "Welche Seite von %1 ist das? Nichts davon wird übernommen, bis du es sagst."
 }

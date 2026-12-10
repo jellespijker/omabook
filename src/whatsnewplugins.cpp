@@ -10,7 +10,8 @@
 // memory and a quicker start (#353). And the 0.12.0 release's: lending paper copies (#376), and a book's paper
 // copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), a hub
 // set up from a linked computer (#329), and where each paper copy stands (#396), its spots put right and searched (#397).
-// And the 0.13.0 release's: scans of shelves, by barcode and by spine, in the window (#400, #385).
+// And the 0.13.0 release's: scans of shelves, by barcode and by spine, in the window (#400, #385). And the 0.13.1
+// release's: a reference work's pages chosen among, and shown, in the window (#451).
 namespace {
 QList<Manual::Step> paperBooksRelease();
 } // namespace
@@ -78,7 +79,7 @@ QList<Manual::Step> pluginWordsRelease() {
 }
 
 namespace {
-// The paper books' entries, from lending in 0.12.0 to scanning a shelf in 0.13.0.
+// The paper books' entries, from lending in 0.12.0 to scanning a shelf in 0.13.0, and the reference works' pages in 0.13.1.
 QList<Manual::Step> paperBooksRelease() {
     return {
         {"lending", "0.12.0", Manual::tr("Lend a paper book"),
@@ -107,6 +108,11 @@ QList<Manual::Step> paperBooksRelease() {
                     "titles on a shelf's spines. Each book found gets a paper copy where the photo was taken, and what a "
                     "scan could not settle waits in {library.scan_review}, beside its piece of the photo."),
          "", "library.scan", "library", ""},
+        {"reference-pages", "0.13.1", Manual::tr("Which page is it?"),
+         Manual::tr("Where a reference work found several pages by a thing's name, its details in {library.graph} show them: "
+                    "say which one it is, or none. What a page said of a thing, another name or a relation, says so there, "
+                    "with the page to check."),
+         "", "library.graph", "library", ""},
     };
 }
 } // namespace

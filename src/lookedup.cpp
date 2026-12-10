@@ -35,6 +35,14 @@ QJsonObject LookedUp::Claim::toJson() const {
     return object;
 }
 
+QString LookedUp::Claim::relation() const {
+    if (kind == Kind::Same)
+        return u"same as"_s;
+    if (kind == Kind::Order)
+        return order == Order::Before ? u"before"_s : u"after"_s;
+    return {};
+}
+
 std::optional<LookedUp::Claim> LookedUp::Claim::parse(const QJsonObject &object) {
     const auto *const kind = std::ranges::find(kinds, object.value("kind"_L1).toString());
     const QJsonObject cite = object.value("cite"_L1).toObject();

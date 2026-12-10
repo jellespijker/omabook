@@ -3866,5 +3866,13 @@
   "Scan Spines…": "Ruggen scannen…",
   "Scan photos of a shelf: each book whose title is read on its spine gets a paper copy": "Foto's van een plank scannen: elk boek waarvan de titel op de rug wordt gelezen krijgt een papieren exemplaar",
   "%1 is not one of what was found for it.": "%1 hoort niet bij wat ervoor is gevonden.",
-  "Nothing found for it waits for your word.": "Niets wat ervoor is gevonden wacht op je antwoord."
+  "Nothing found for it waits for your word.": "Niets wat ervoor is gevonden wacht op je antwoord.",
+  "From %1, page “%2”": "Uit %1, pagina ‘%2’",
+  "Open the page": "Pagina openen",
+  "Open the page of %1": "Pagina van %1 openen",
+  "Reading the page…": "Pagina wordt gelezen…",
+  "This one: %1": "Deze: %1",
+  "Where a reference work found several pages by a thing's name, its details in {library.graph} show them: say which one it is, or none. What a page said of a thing, another name or a relation, says so there, with the page to check.": "Vond een naslagwerk meerdere pagina's bij de naam van iets, dan tonen de details in {library.graph} ze: zeg welke het is, of geen. Wat een pagina over iets zei, een andere naam of een relatie, staat daar met de pagina om na te kijken.",
+  "Which page is it?": "Welke pagina is het?",
+  "Which page of %1 is this? Nothing of them is placed until you say.": "Welke pagina van %1 is dit? Niets ervan wordt geplaatst tot je het zegt."
 }
