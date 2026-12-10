@@ -39,8 +39,12 @@ Any other MCP client takes `{"mcpServers": {"omabook": {"command": "omabook", "a
 - Look after the library: `book_add`, `book_set_details`, `book_set_reading`, `lookup_candidates`, `tidy_propose`, `tidy_apply`, `catalog_export`, `book_convert`.
 - Reading and notes: `progress_get`, `bookmarks_list`, `annotations_list`, `annotations_export`.
 - Knowledge graph and timelines: `graph_find`, `graph_node`, `graph_book`, `graph_build`, `graph_export`, `chronology`.
+- Paper books: `copies_list`, `copy_add`, `copy_set`, `isbn_lookup`, `isbn_add`, `scan_start`, `scan_findings`, `scan_finding_correct`, `spots_list`, `spot_add`, `loans_list`, `loan_lend`, `loan_return`, `device_take`.
+- How a book is written: `style_book`, `style_author`, `style_describe`.
 - Ask Omabook's own AI: `ask_book`, `ask_library`, `suggest_reading`.
-- Sync, plugins and look: `sync_run`, `plugins_list`, `plugin_add`, `customize_set`.
+- Sync, plugins and look: `sync_run`, `plugins_list`, `plugin_add`, `plugin_run`, `plugin_test`, `customize_set`.
+
+An agent’s change to more than ten books at once takes a snapshot first, where snapshots are set up, and the answer gives its id as the undo. Tools write files only as new files in your home folder or the temporary folder, never over one and never in a hidden folder.
 
 Every tool says in its annotations whether it only reads, changes something or takes something away, so a client can ask before it acts. `omabook mcp --tools` lists what your build has.
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper books: Omabook docs</title>
+<meta name="description" content="Paper books in Omabook: copies beside the files, added by ISBN or a photo of a shelf, the spots they stand in, and lending with a library card.">
+<link rel="canonical" href="https://jellespijker.github.io/omabook/docs/paper-books.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Omabook">
+<meta property="og:title" content="Paper books: Omabook docs"><meta property="og:description" content="Paper books in Omabook: copies beside the files, added by ISBN or a photo of a shelf, the spots they stand in, and lending with a library card.">
+<meta property="og:url" content="https://jellespijker.github.io/omabook/docs/paper-books.html"><meta property="og:image" content="https://jellespijker.github.io/omabook/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Omabook releases" href="../releases.xml">
+<link rel="alternate" type="text/markdown" href="../docs/paper-books.md">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Omabook", "item": "https://jellespijker.github.io/omabook/"}, {"@type": "ListItem", "position": 2, "name": "Documentation", "item": "https://jellespijker.github.io/omabook/docs/"}, {"@type": "ListItem", "position": 3, "name": "Paper books", "item": "https://jellespijker.github.io/omabook/docs/paper-books.html"}]}</script>
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../assets/omabook.svg" type="image/svg+xml">
+<script src="../theme.js" defer></script>
+</head>
+<body class="dir-b">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>Omabook</a>
+<nav aria-label="Main"><a href="../">Product</a><a href="../docs/" aria-current=page>Docs</a><a href="../help/">Help</a><a href="../plugins.html">Plugins</a><a class="gh" href="https://github.com/jellespijker/omabook">GitHub</a></nav>
+<form class="themes" aria-label="Preview a theme"><fieldset><legend>Theme</legend><label><input type="radio" name="t" value="auto" checked><span>System</span></label><label><input type="radio" name="t" value="tokyo"><span>Tokyo Night</span></label><label><input type="radio" name="t" value="gruvbox"><span>Gruvbox</span></label><label><input type="radio" name="t" value="latte"><span>Catppuccin Latte</span></label><label><input type="radio" name="t" value="forest"><span>Everforest</span></label></fieldset></form></header>
+<main id="main"><div class="docs"><nav class="toc" aria-label="Documentation"><p class="toc-h">Documentation</p><ol><li><a href="getting-started.html">Getting started</a></li><li><a href="library.html">The library</a></li><li><a href="paper-books.html" aria-current=page>Paper books</a></li><li><a href="knowledge-graph.html">The knowledge graph</a></li><li><a href="ai.html">AI setup, per capability</a></li><li><a href="plugins.html">Plugins</a></li><li><a href="storyteller.html">Storyteller</a></li><li><a href="notebooks.html">Notebooks</a></li><li><a href="barbarian-units.html">Barbarian Units</a></li><li><a href="calibre.html">Calibre</a></li><li><a href="phones-and-e-readers.html">Phones and e-readers</a></li><li><a href="sync.html">Sync and sharing</a></li><li><a href="agents.html">For agents</a></li><li><a href="omabook-vs-calibre.html">Omabook and Calibre</a></li></ol></nav><article class="prose"><p class="crumb"><a href="./">Documentation</a> / Paper books</p><h1>Paper books</h1>
+<p>A book can have paper copies beside its files: the one on your shelf, a signed first edition, the copy that was your grandfather’s. Each copy has its own edition, ISBN, year, publisher and note, stands where you keep it, and can be lent. Copies, spots and loans are on all your own computers after a sync, and in no space you share or publish.</p>
+<h2>Copies</h2>
+<p>A book’s details list its copies. <kbd>Shift+K</kbd> adds a copy of the selected book, and the cover’s Paper mark says how many there are: <em>Paper × 2</em>. A copy is called by its edition, else its note, else its spot. A book whose last copy goes stays in the library, as its file when it has one, else on the wishlist.</p>
+<pre><code>omabook copies 12
+omabook copies add 12 --edition 6th --note signed
+omabook copies set 3 --note "grandfather’s"</code></pre>
+<h2>Add by ISBN</h2>
+<p>Type an ISBN and Omabook looks it up with the metadata plugins that are on. It becomes a new book with one paper copy, or another copy of the book you already have, as a file or on paper. The copy keeps the ISBN, year and publisher. A wrong check digit is refused.</p>
+<pre><code>omabook isbn 978-0-14-118776-1 --dry-run
+omabook isbn 9780141187761</code></pre>
+<h2>Scan a photo</h2>
+<p>Drop photos of books on the window, or press <kbd>Shift+V</kbd>. Every barcode on the back covers is read and looked up. A price sticker, or any barcode that is not a book’s, is passed over.</p>
+<p>A photo of a shelf can be read for the titles on the spines instead (<kbd>Shift+J</kbd>, or <code>--spines</code>). That takes an AI that can see pictures, your own server unless you allowed a hosted one for it. A title read whole becomes a copy of your book of that title and author, or a new book as printed. A catalog adds a description and cover only where exactly one work agrees, never an ISBN, year or publisher.</p>
+<p>Photos are made smaller and written anew before they are kept, so where and when they were taken, and with which camera, is gone.</p>
+<pre><code>omabook scan start back-covers.jpg
+omabook scan start shelf.jpg --spines --spot "Study &gt; Shelf 2"</code></pre>
+<h2>The review list</h2>
+<p>What a scan could not settle by itself waits in the review list, <kbd>Z</kbd>, each beside its piece of the photo: an ISBN no catalog knows, a spine read only in part, a title several books share. Type its ISBN or title and press <em>Add</em>, or <em>Dismiss</em> it. <em>Add the Title as Typed</em> asks no catalog, for a book none knows. What you leave waits for another day.</p>
+<p>A paper copy a scan made has <em>Show Me Where</em> in its details: the photo, dimmed but for where the book was seen.</p>
+<h2>Spots</h2>
+<p>A spot is where a copy stands: a room, a cabinet, a shelf, a box in the attic, as deep as you like. Give a scan’s photos the spot they show and its copies stand there. Scanning the same spot again adds no second copy. A book whose copy stood elsewhere asks: <em>It Moved Here</em> or <em>A Second Copy</em>?</p>
+<p><code>spot:Study</code> in the search finds every book with a copy in the study, or in any spot inside it.</p>
+<pre><code>omabook spots add "Study &gt; Left cabinet &gt; Shelf 2"
+omabook copies set 3 --spot "Shelf 2"
+omabook spots move "Left cabinet" --in Attic</code></pre>
+<h2>Lending</h2>
+<p><kbd>Shift+L</kbd> lends a copy: who borrows it, the day, where it was handed over and when it is due back. <kbd>Shift+G</kbd> takes it back. While a book is out its spine and pill say <em>Lent out</em>, or <em>Overdue</em> in the warning colour, never who has it. <code>is:lent</code> and the shelf’s filter find what is out.</p>
+<p>Each copy keeps a library card, as an old lending library did: who had it, a stamp for the day it went and one for the day it came back. <kbd>Shift+Z</kbd> lists every loan, by book or by borrower. A copy that is not coming back is written off with <kbd>Shift+X</kbd>: its card is stamped NOT RETURNED and the book stays, on the wishlist if it was your only copy.</p>
+<pre><code>omabook loans lend 3 "Sam" --due 2027-01-15
+omabook loans --as-of 2027-02-01
+omabook loans return 7</code></pre>
+<p>Removing a book or a copy that is lent out is refused, and says who has it.</p>
+<div class="pager"><a href="library.html">← The library</a><a href="knowledge-graph.html">The knowledge graph →</a></div></article></div></main>
+<footer class="foot"><p>Omabook is free software. This site is static: no cookies, no analytics, no scripts from elsewhere.</p>
+<p><a href="https://github.com/jellespijker/omabook">Source</a> · <a href="../docs/">Docs</a> ·
+<a href="../help/">Help</a> · <a href="../whats-new.html">What's new</a> ·
+<a href="https://github.com/jellespijker/omabook/blob/main/CHANGELOG.md">Changelog</a></p>
+<p>Pictures marked demo are Omabook's own library of made-up books. The others are a copy of a real library
+with nothing private shown.</p></footer>
+</body></html>

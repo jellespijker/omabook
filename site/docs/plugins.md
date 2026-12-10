@@ -10,7 +10,7 @@ The plugin manager. (demo library of made-up books)
 
 ## Install one
 
-`I` opens *Find plugins*, or run `omabook plugin search` and `omabook plugin add storyteller`. Omabook shows what a plugin asks to be allowed before anything is installed. Plugins installed from GitHub update themselves when the update asks for nothing new, and can be rolled back. The [plugins page](../plugins.html) lists what is available.
+`I` opens *Find plugins*, or run `omabook plugin search` and `omabook plugin add storyteller`. Omabook shows what a plugin asks to be allowed before anything is installed. Plugins installed from GitHub update themselves when the update asks for nothing new, and can be rolled back. A plugin that asks for a permission, or has a panel or a view of its own, stays off until you approve it in the plugin manager or with `omabook plugin enable <name> --yes`. An agent can’t approve one. The [plugins page](../plugins.html) lists what is available.
 
 ## Storyteller
 
@@ -27,3 +27,13 @@ Marks old and imperial measures in the book you are reading and shows them in me
 ## Write your own
 
 `N` in the plugin manager starts one from a template. A source of book details is a folder with a `plugin.json` and a program in any language; Storyteller is a worked example of a full script plugin.
+
+A plugin can mark words in the book you are reading and say something of them, as Barbarian Units does (`Shift+U` hides the marks); read and draw a PDF’s pages; ask which language Omabook speaks; and, as an importer, put a new version of a book’s file in place of the one that came in, as Calibre’s file type plugins do.
+
+Try it on a throwaway library of made-up books, and give it examples that must pass:
+
+```
+omabook plugin check my-plugin
+omabook plugin run my-plugin --scratch
+omabook plugin test my-plugin
+```
