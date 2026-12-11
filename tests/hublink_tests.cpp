@@ -336,7 +336,8 @@ private slots:
                                u"devices"_s,      u"devices-set"_s,      u"forget"_s,
                                u"hello"_s,        u"libraries"_s,        u"library-keep"_s,
                                u"library-make"_s, u"observer-add"_s,     u"observer-remove"_s,
-                               u"observers"_s,    u"snapshots"_s,        u"snapshots-forget"_s, u"status"_s,
+                               u"observers"_s,    u"phone"_s,            u"phone-set"_s,
+                               u"snapshots"_s,    u"snapshots-forget"_s, u"status"_s,
                                u"sync"_s,         u"unlink"_s,           u"work"_s,
                                u"work-cancel"_s,  u"work-retry"_s,       u"work-set"_s}));
         // The computer is the key's, never what a request says it is.

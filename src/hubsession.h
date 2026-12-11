@@ -21,8 +21,8 @@
 //              "requests": ["ai", "ai-set", "ai-test", "backup-diff", "backup-hour", "backup-restore", "backup-setup",
 //                           "backup-snapshots", "backups", "computers", "destination-add", "destination-remove",
 //                           "devices", "devices-set", "forget", "hello", "libraries", "library-keep", "library-make",
-//                           "observer-add", "observer-remove", "observers", "snapshots", "snapshots-forget", "status", "sync",
-//                           "unlink", "work", "work-cancel", "work-retry", "work-set"]}
+//                           "observer-add", "observer-remove", "observers", "phone", "phone-set", "snapshots",
+//                           "snapshots-forget", "status", "sync", "unlink", "work", "work-cancel", "work-retry", "work-set"]}
 //
 // The first line must be that hello, in the protocol the hub speaks; anything
 // else ends the session with {"ok": false, "error": ..., "protocol": 1}. The
