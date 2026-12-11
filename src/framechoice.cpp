@@ -4,9 +4,15 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
+#include <span>
 #include <utility>
 
 namespace {
+
+// A line of the grey picture's pixels.
+[[nodiscard]] std::span<const uchar> lineOf(const QImage &grey, int y) {
+    return {grey.constScanLine(y), static_cast<std::size_t>(grey.width())};
+}
 
 // How far the camera may move from one frame to the next and still be followed, in a frame:
 // a frame and the next then share more than half of what they show.
@@ -27,10 +33,10 @@ constexpr double farthest = 0.45;
     double squares = 0;
     qsizetype count = 0;
     for (int y = 1; y + 1 < grey.height(); ++y) {
-        const uchar *const above = grey.constScanLine(y - 1);
-        const uchar *const line = grey.constScanLine(y);
-        const uchar *const below = grey.constScanLine(y + 1);
-        for (int x = 1; x + 1 < grey.width(); ++x) {
+        const auto above = lineOf(grey, y - 1);
+        const auto line = lineOf(grey, y);
+        const auto below = lineOf(grey, y + 1);
+        for (std::size_t x = 1; x + 1 < line.size(); ++x) {
             const double laplacian = (4.0 * line[x]) - line[x - 1] - line[x + 1] - above[x] - below[x];
             sum += laplacian;
             squares += laplacian * laplacian;
@@ -86,9 +92,9 @@ FrameChoice::Light FrameChoice::lightOf(const QImage &grey) {
     Light light{.columns = std::vector<double>(static_cast<std::size_t>(grey.width())),
                 .rows = std::vector<double>(static_cast<std::size_t>(grey.height()))};
     for (int y = 0; y < grey.height(); ++y) {
-        const uchar *const line = grey.constScanLine(y);
-        for (int x = 0; x < grey.width(); ++x) {
-            light.columns[static_cast<std::size_t>(x)] += line[x];
+        const auto line = lineOf(grey, y);
+        for (std::size_t x = 0; x < line.size(); ++x) {
+            light.columns[x] += line[x];
             light.rows[static_cast<std::size_t>(y)] += line[x];
         }
     }

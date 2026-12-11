@@ -49,7 +49,7 @@ struct Scene {
     QList<Seen> seen;
     QStringList spots;
     QList<Standing> copies;
-    QList<qsizetype> takes = {};
+    QList<qsizetype> takes;
 };
 
 // A paper copy of a book the library has.

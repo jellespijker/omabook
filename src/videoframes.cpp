@@ -1,6 +1,7 @@
 #include "videoframes.h"
 
 #include <QByteArray>
+#include <QByteArrayView>
 #include <QDir>
 #include <QFileInfo>
 #include <QImage>
@@ -13,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <span>
 #include <utility>
 
 #include "framechoice.h"
@@ -85,7 +87,8 @@ constexpr int writingAtMost = 30 * 60 * 1000;
         return std::nullopt;
     QImage frame(width, height, QImage::Format_Grayscale8);
     for (int y = 0; y < height; ++y)
-        std::copy_n(pending.constData() + start + (qsizetype{y} * width), width, frame.scanLine(y));
+        std::ranges::copy(QByteArrayView(pending).sliced(start + (qsizetype{y} * width), width),
+                          std::span(frame.scanLine(y), static_cast<std::size_t>(width)).begin());
     pending.remove(0, start + size);
     return frame;
 }
