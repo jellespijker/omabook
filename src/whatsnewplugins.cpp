@@ -11,7 +11,8 @@
 // copies in its details (#395). And the 0.12.1 release's: bringing back what was read on an e-reader (#425), a hub
 // set up from a linked computer (#329), and where each paper copy stands (#396), its spots put right and searched (#397).
 // And the 0.13.0 release's: scans of shelves, by barcode and by spine, in the window (#400, #385). And the 0.13.1
-// release's: forgetting chosen snapshots (#440), and reference works (#442, #451). And the 0.13.1
+// release's: forgetting chosen snapshots (#440), and reference works (#442, #451). And the 0.14.0 release's: a shelf
+// scanned from a video (#387), with the computer's camera (#388) and from a phone through the hub (#390). And the 0.13.1
 // release's: a reference work's pages chosen among, and shown, in the window (#451).
 namespace {
 QList<Manual::Step> paperBooksRelease();
@@ -126,6 +127,21 @@ QList<Manual::Step> paperBooksRelease() {
                     "say which one it is, or none. What a page said of a thing, another name or a relation, says so there, "
                     "with the page to check."),
          "", "library.graph", "library", ""},
+        {"shelf-video", "0.14.0", Manual::tr("Scan a whole cabinet from a video"),
+         Manual::tr("Pan slowly along a cabinet with your phone or camera, then drop the video on the window or pick it "
+                    "with {library.scan_spines}. Its spines are read in a few sharp frames, a book seen in several of "
+                    "them is counted once, and only those frames are kept."),
+         "", "library.scan_spines", "library", ""},
+        {"camera-scan", "0.14.0", Manual::tr("Hold books up to the camera"),
+         Manual::tr("{library.scan_camera} opens the computer's camera: hold books up one at a time with the barcode "
+                    "toward it. Each is listed as it is read, once however long you hold it, and closing the camera scans "
+                    "them all as one scan."),
+         "", "library.scan_camera", "library", ""},
+        {"phone-photos", "0.14.0", Manual::tr("Send shelf photos from your phone"),
+         Manual::tr("A hub serves a page your phone's browser opens, no app needed: take photos there, each in the spot "
+                    "you choose, and they are read as one scan that reaches your computers with their next sync. omabook "
+                    "hub phone gives its address."),
+         "", "library.hubs", "library", ""},
     };
 }
 } // namespace
