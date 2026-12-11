@@ -26,9 +26,9 @@ const QStringList &ownRequests() {
 // The requests that set the hub up or send from it (#329, ADR 0023): its owner's computers alone, asked at each.
 const QStringList &forTheOwner() {
     static const QStringList owner{
-        u"ai"_s,           u"ai-set"_s,           u"ai-test"_s,    u"backup-diff"_s,     u"backup-hour"_s,        u"backup-restore"_s,
-        u"backup-setup"_s, u"backup-snapshots"_s, u"backups"_s,    u"destination-add"_s, u"destination-remove"_s, u"libraries"_s,
-        u"library-keep"_s, u"library-make"_s,     u"work-retry"_s, u"work-set"_s};
+        u"ai"_s,           u"ai-set"_s,           u"ai-test"_s, u"backup-diff"_s,     u"backup-hour"_s,        u"backup-restore"_s,
+        u"backup-setup"_s, u"backup-snapshots"_s, u"backups"_s, u"destination-add"_s, u"destination-remove"_s, u"libraries"_s,
+        u"library-keep"_s, u"library-make"_s,     u"phone"_s,   u"phone-set"_s,       u"work-retry"_s,         u"work-set"_s};
     return owner;
 }
 

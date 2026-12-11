@@ -52,8 +52,15 @@ public:
 
     explicit HttpServer(Handler handler, QObject *parent = nullptr);
 
+    // How large a body a request may bring, told from its head (its method,
+    // path and headers) before any of the body is read.
+    using BodyLimit = std::function<qsizetype(const HttpRequest &head)>;
+
     // A body larger than `bytes` is turned away unread (1 MiB unless told).
     void takeBodiesUpTo(qsizetype bytes) { m_bodyLimit = bytes; }
+    // Or as `limit` says of each request: a larger body only where one is
+    // expected (a phone's photo, #390), and from no one else. None: as above.
+    void takeBodiesAsSaid(BodyLimit limit) { m_bodyLimitOf = std::move(limit); }
 
     // Listens on `address` and `port` (0 for any free one); the port it got.
     [[nodiscard]] std::expected<quint16, Failure> listen(const QHostAddress &address, quint16 port);
@@ -66,6 +73,7 @@ private:
 
     Handler m_handler;
     qsizetype m_bodyLimit = qsizetype{1024} * 1024;
+    BodyLimit m_bodyLimitOf;
     // Its child, so that it goes along when the server is moved to a thread of its own.
     QTcpServer m_server;
 };

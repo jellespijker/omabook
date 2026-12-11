@@ -7,6 +7,8 @@
 
 #include "failure.h"
 
+class QIODevice;
+
 // A photo given to a scan, as it is let in (#382): made no larger than a
 // reader has a use for and written anew from its pixels alone, so that where
 // it was taken (GPS), with which camera and when are gone. There is no other
@@ -28,6 +30,10 @@ public:
     // larger than longestSide, and written anew. Refused when it is none
     // (FileUnreadable).
     [[nodiscard]] static std::expected<ScanPhoto, Failure> admit(const QImage &picture);
+    // The picture in `bytes`, as a phone sends it to the hub (#390), let in
+    // the same way, never written anywhere as it came. Refused when it is no
+    // picture that can be read (FileUnreadable), which `name` says.
+    [[nodiscard]] static std::expected<ScanPhoto, Failure> admit(const QByteArray &bytes, const QString &name);
 
     // What a reader looks at: the picture exactly as jpeg() holds it.
     [[nodiscard]] const QImage &picture() const noexcept { return m_picture; }
@@ -36,6 +42,7 @@ public:
 
 private:
     ScanPhoto(QImage picture, QByteArray jpeg);
+    [[nodiscard]] static std::expected<ScanPhoto, Failure> admitted(QIODevice &device, const QString &name);
 
     QImage m_picture;
     QByteArray m_jpeg;

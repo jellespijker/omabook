@@ -32,7 +32,7 @@ void DeviceServer::make(Library &library, const Setup &setup) {
 std::expected<QString, Failure> DeviceServer::start(const Setup &setup, const QList<QNetworkInterface> &interfaces) {
     stop();
     const DeviceOptions &options = setup.options;
-    if (options.reach == DeviceOptions::Reach::Off || (!options.opds && !options.koreaderServe))
+    if (options.reach == DeviceOptions::Reach::Off || (!options.opds && !options.koreaderServe && !setup.more.answer))
         return QString();
     const auto address = DeviceReach::address(options.reach, interfaces);
     if (!address)
@@ -52,6 +52,8 @@ std::expected<QString, Failure> DeviceServer::start(const Setup &setup, const QL
         make(*m_library, setup);
     }
     m_by = setup.by;
+    m_more = setup.more;
+    m_http.takeBodiesAsSaid(m_more.bodies);
     const auto port = m_http.listen(*address, options.port);
     if (!port) {
         stop();
@@ -65,6 +67,7 @@ std::expected<QString, Failure> DeviceServer::start(const Setup &setup, const QL
 void DeviceServer::stop() {
     m_http.close();
     m_kosync.reset();
+    m_more = {};
     m_opds.reset();
     m_books.reset();
     m_library.reset();
@@ -84,9 +87,9 @@ HttpResponse DeviceServer::handle(const HttpRequest &request) {
     }
     m_seen.insert(request.peer.toString(), QDateTime::currentDateTimeUtc());
     if (!m_lend)
-        return route(request);
+        return route(request, *m_library);
     // In the lender's turn: on a hub, no other write meets this one (ADR 0013).
-    auto answered = m_lend([this, &request](Library &) { return route(request); });
+    auto answered = m_lend([this, &request](Library &library) { return route(request, library); });
     if (!answered) {
         qCWarning(lcSync).noquote() << "Couldn't answer" << request.path << "for" << request.peer.toString() << ":"
                                     << answered.error().english();
@@ -95,7 +98,11 @@ HttpResponse DeviceServer::handle(const HttpRequest &request) {
     return *std::move(answered);
 }
 
-HttpResponse DeviceServer::route(const HttpRequest &request) {
+HttpResponse DeviceServer::route(const HttpRequest &request, Library &library) {
+    if (m_more.answer) {
+        if (auto answer = m_more.answer(request, library))
+            return *std::move(answer);
+    }
     if (m_opds) {
         if (auto answer = m_opds->answer(request))
             return *std::move(answer);

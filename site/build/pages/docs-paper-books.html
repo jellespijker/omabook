@@ -16,6 +16,11 @@ omabook isbn 9780141187761</code></pre>
 <p>Photos are made smaller and written anew before they are kept, so where and when they were taken, and with which camera, is gone.</p>
 <pre><code>omabook scan start back-covers.jpg
 omabook scan start shelf.jpg --spines --spot "Study &gt; Shelf 2"</code></pre>
+<h3>From your phone</h3>
+<p>A <a href="sync.html">hub</a> serves a page your phone’s browser opens, no app needed. Take photos there, a shelf at a time if you like, each in the spot you choose; they wait on the hub together until you press <em>Read the photos</em>, for barcodes or for spines, and then are one scan. It reaches your computers with their next sync, and what it could not settle waits in the review list as ever. The hub makes each photo smaller and writes it anew before it keeps it, as above, and reads spines with its own AI for seeing pictures.</p>
+<p>The page is served where the hub serves your phones and e-readers, so choose that first, in the Hubs panel. Its address holds a key one of your computers has the hub make. Whoever has the address can send the hub photos until you revoke it.</p>
+<pre><code>omabook hub phone nas --new-key
+omabook hub phone nas --revoke</code></pre>
 <h2>The review list</h2>
 <p>What a scan could not settle by itself waits in the review list, <kbd>Z</kbd>, each beside its piece of the photo: an ISBN no catalog knows, a spine read only in part, a title several books share. Type its ISBN or title and press <em>Add</em>, or <em>Dismiss</em> it. <em>Add the Title as Typed</em> asks no catalog, for a book none knows. What you leave waits for another day.</p>
 <p>A paper copy a scan made has <em>Show Me Where</em> in its details: the photo, dimmed but for where the book was seen.</p>

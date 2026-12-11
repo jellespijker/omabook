@@ -309,6 +309,11 @@ enum class Code : std::uint16_t {
     HubStoreRefused,     // {what was asked}: no file of a restic repository the hub keeps for a computer (#196)
     HubStoreUnwritable,  // {file, the system's reason}
     HubDevicesChoice,    // {what was chosen, as what}: no choice for phones and e-readers on the hub (#193)
+    HubPhoneChoice,      // {what was asked}: no choice for a phone's photos on the hub (#390)
+    HubPhoneNoneWaiting, // {}: no photo from a phone waits to be read
+    HubPhoneReading,     // {}: the photos sent before are being read now
+    HubPhoneFull,        // {the most that wait}: as many photos wait as the hub keeps
+    HubPhoneUnkept,      // {the file}: a photo couldn't be kept, or read back, on the hub
     HubBadObserverKey,   // {}: not an ed25519 public key's type and Base64 alone (#335)
     HubKeyHasRole,       // {}: the key is a computer's, an observer's or the owner's already
     HubNoSuchObserver,   // {fingerprint}

@@ -3890,5 +3890,25 @@
     "one": "%n boek gelezen",
     "other": "%n boeken gelezen"
   },
-  "No book read yet.": "Nog geen boek gelezen."
+  "No book read yet.": "Nog geen boek gelezen.",
+  "Read %1 photos: %2 books added, %3 copies there already, and %4 waiting for you in Findings to review, in Omabook's window.": "%1 foto's gelezen: %2 boeken toegevoegd, %3 exemplaren stonden er al, en %4 wachten op je in Vondsten om na te lopen, in het venster van Omabook.",
+  "Sending photo %1 of %2…": "Foto %1 van %2 versturen…",
+  "Take photos": "Foto's maken",
+  "Take photos of the back covers of books, or of a shelf, and Omabook on the hub reads them into a scan. What it can't read waits for you in Findings to review, in Omabook's window.": "Maak foto's van de achterkant van boeken, of van een plank, en Omabook op de hub leest ze in een scan. Wat het niet kan lezen, wacht op je in Vondsten om na te lopen, in het venster van Omabook.",
+  "The spot the photos show": "De standplaats die de foto's tonen",
+  "Titles on the spines": "Titels op de ruggen",
+  "No spot": "Geen standplaats",
+  "%1 photos wait already, as many as the hub keeps. Read them first.": "Er wachten al %1 foto's, zoveel als de hub bewaart. Laat ze eerst lezen.",
+  "A photo was not taken: %1": "Een foto is niet aangenomen: %1",
+  "Read the photos": "Lees de foto's",
+  "No photos wait to be read. Take one first.": "Er wachten geen foto's om gelezen te worden. Maak er eerst een.",
+  "The hub takes no such choice for a phone's photos: %1": "Zo'n keuze voor de foto's van een telefoon kent de hub niet: %1",
+  "The hub couldn't keep the photo: %1": "De hub kon de foto niet bewaren: %1",
+  "The hub can't be reached. Are you on the same network?": "De hub is niet bereikbaar. Zit je op hetzelfde netwerk?",
+  "Photos for a scan": "Foto's voor een scan",
+  "Photos waiting to be read: %1": "Foto's die wachten om gelezen te worden: %1",
+  "Barcodes on the back covers": "Streepjescodes op de achterkant",
+  "Reading the photos…": "De foto's worden gelezen…",
+  "The photos couldn't be read, and still wait: %1": "De foto's konden niet gelezen worden en wachten nog: %1",
+  "The photos sent before are being read. Send more, and read them when that is done.": "De eerder verstuurde foto's worden gelezen. Stuur er meer, en laat die lezen als dat klaar is."
 }

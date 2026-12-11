@@ -38,6 +38,17 @@ omabook scan start back-covers.jpg
 omabook scan start shelf.jpg --spines --spot "Study > Shelf 2"
 ```
 
+### From your phone
+
+A [hub](sync.html) serves a page your phone’s browser opens, no app needed. Take photos there, a shelf at a time if you like, each in the spot you choose; they wait on the hub together until you press *Read the photos*, for barcodes or for spines, and then are one scan. It reaches your computers with their next sync, and what it could not settle waits in the review list as ever. The hub makes each photo smaller and writes it anew before it keeps it, as above, and reads spines with its own AI for seeing pictures.
+
+The page is served where the hub serves your phones and e-readers, so choose that first, in the Hubs panel. Its address holds a key one of your computers has the hub make. Whoever has the address can send the hub photos until you revoke it.
+
+```
+omabook hub phone nas --new-key
+omabook hub phone nas --revoke
+```
+
 ## The review list
 
 What a scan could not settle by itself waits in the review list, `Z`, each beside its piece of the photo: an ISBN no catalog knows, a spine read only in part, a title several books share. Type its ISBN or title and press *Add*, or *Dismiss* it. *Add the Title as Typed* asks no catalog, for a book none knows. What you leave waits for another day.

@@ -34,7 +34,7 @@ omabook spaces join club.omabook-invite
 
 ## The hub
 
-The hub is an Omabook without a window that stays on: a home server, a NAS, a Raspberry Pi. It keeps your libraries for your computers, builds new books’ knowledge graphs in the background, serves your phones and e-readers, and takes encrypted snapshots every night. It is a peer, not a boss: without it, computers sync directly as before.
+The hub is an Omabook without a window that stays on: a home server, a NAS, a Raspberry Pi. It keeps your libraries for your computers, builds new books’ knowledge graphs in the background, serves your phones and e-readers, takes [photos from your phone](paper-books.html) for a scan, and takes encrypted snapshots every night. It is a peer, not a boss: without it, computers sync directly as before.
 
 Link a computer to it over your own ssh. The computer gets a key of its own that opens nothing on the hub but Omabook: no shell, no terminal, no forwarded port. Only the owner’s computers are taken. `Shift+Y` opens the Hubs panel.
 

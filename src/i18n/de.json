@@ -3890,5 +3890,25 @@
     "one": "%n Buch gelesen",
     "other": "%n Bücher gelesen"
   },
-  "No book read yet.": "Noch kein Buch gelesen."
+  "No book read yet.": "Noch kein Buch gelesen.",
+  "Read %1 photos: %2 books added, %3 copies there already, and %4 waiting for you in Findings to review, in Omabook's window.": "%1 Fotos gelesen: %2 Bücher hinzugefügt, %3 Exemplare standen schon da, und %4 warten in Funde zum Durchsehen auf dich, im Fenster von Omabook.",
+  "Sending photo %1 of %2…": "Foto %1 von %2 wird gesendet…",
+  "Take photos": "Fotos machen",
+  "Take photos of the back covers of books, or of a shelf, and Omabook on the hub reads them into a scan. What it can't read waits for you in Findings to review, in Omabook's window.": "Fotografiere die Rückseiten von Büchern oder ein Regalbrett, und Omabook auf dem Hub liest sie in einen Scan ein. Was es nicht lesen kann, wartet in Funde zum Durchsehen auf dich, im Fenster von Omabook.",
+  "The spot the photos show": "Der Standort, den die Fotos zeigen",
+  "Titles on the spines": "Titel auf den Buchrücken",
+  "No spot": "Kein Standort",
+  "%1 photos wait already, as many as the hub keeps. Read them first.": "Es warten schon %1 Fotos, so viele, wie der Hub aufbewahrt. Lass sie zuerst lesen.",
+  "A photo was not taken: %1": "Ein Foto wurde nicht angenommen: %1",
+  "Read the photos": "Fotos lesen",
+  "No photos wait to be read. Take one first.": "Es warten keine Fotos darauf, gelesen zu werden. Mach zuerst eines.",
+  "The hub takes no such choice for a phone's photos: %1": "Eine solche Wahl für die Fotos eines Telefons kennt der Hub nicht: %1",
+  "The hub couldn't keep the photo: %1": "Der Hub konnte das Foto nicht aufbewahren: %1",
+  "The hub can't be reached. Are you on the same network?": "Der Hub ist nicht erreichbar. Bist du im selben Netzwerk?",
+  "Photos for a scan": "Fotos für einen Scan",
+  "Photos waiting to be read: %1": "Fotos, die darauf warten, gelesen zu werden: %1",
+  "Barcodes on the back covers": "Strichcodes auf der Rückseite",
+  "Reading the photos…": "Die Fotos werden gelesen…",
+  "The photos couldn't be read, and still wait: %1": "Die Fotos konnten nicht gelesen werden und warten noch: %1",
+  "The photos sent before are being read. Send more, and read them when that is done.": "Die vorher gesendeten Fotos werden gelesen. Sende weitere und lass sie lesen, wenn das fertig ist."
 }

@@ -9,6 +9,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "deviceoptions.h"
 #include "deviceserving.h"
@@ -33,12 +34,23 @@ class DeviceServer : public QObject {
     Q_OBJECT
 
 public:
+    // What a server answers beside the catalog and the sync, when it is given
+    // more: the hub's page for a phone's photos (HubPhone, #390). `answer`
+    // has the first say on every request, with the library as the catalog's
+    // is; none from it leaves the request to them. `bodies` says how large a
+    // body each request may bring (HttpServer::takeBodiesAsSaid).
+    struct More {
+        std::function<std::optional<HttpResponse>(const HttpRequest &request, Library &library)> answer;
+        HttpServer::BodyLimit bodies;
+    };
+
     // What it is started with: the options, and the secrets they need from the keyring.
     struct Setup {
         DeviceOptions options;
         QString opdsToken;
         QString koreaderKey; // the MD5 of the password KOReader logs in with
         DeviceServing::By by = DeviceServing::By::Window;
+        More more = {};
     };
 
     // How a library is lent to it: `work` done with it, and its answer;
@@ -58,7 +70,7 @@ public:
 
     // Listens as the options say; the address to tell a device, as
     // "http://100.101.102.103:6622". Nothing is served when the reach is off,
-    // or neither the catalog nor the sync is on.
+    // or neither the catalog nor the sync is on and there is no more to serve.
     [[nodiscard]] std::expected<QString, Failure> start(const Setup &setup,
                                                         const QList<QNetworkInterface> &interfaces = QNetworkInterface::allInterfaces());
     void stop();
@@ -72,7 +84,7 @@ signals:
 
 private:
     [[nodiscard]] HttpResponse handle(const HttpRequest &request);
-    [[nodiscard]] HttpResponse route(const HttpRequest &request);
+    [[nodiscard]] HttpResponse route(const HttpRequest &request, Library &library);
     void make(Library &library, const Setup &setup);
 
     QString m_root;
@@ -81,6 +93,7 @@ private:
     std::unique_ptr<KoreaderBooks> m_books;
     std::unique_ptr<OpdsRoutes> m_opds;
     std::unique_ptr<KosyncRoutes> m_kosync;
+    More m_more;
     DeviceServing::By m_by = DeviceServing::By::Window;
     QHash<QString, QDateTime> m_seen; // when each device last asked for something
     HttpServer m_http;

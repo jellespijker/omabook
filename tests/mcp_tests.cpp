@@ -143,6 +143,7 @@ private slots:
             {"scan_start", "scan"}, {"scans_list", "scan"}, {"scan_show", "scan"},
             {"scan_findings", "scan"}, {"scan_finding_dismiss", "scan"}, {"scan_close", "scan"}, {"scan_finding_correct", "scan"},
             {"scan_finding_answer", "scan"}, {"scan_shelf_spot", "scan"},
+            {"hub_phone", "hub"}, {"hub_phone_key", "hub"},
         };
         const Machine machine;
         Server server(machine);

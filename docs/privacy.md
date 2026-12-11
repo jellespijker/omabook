@@ -23,6 +23,20 @@ When a model reading a book names an event of real history, Omabook looks that n
   `omabook chronology lookup off`, or set `"history_lookup": false` in `~/.config/omabook/config.json`. Then
   nothing is asked.
 
+## Photos from a phone, through the hub
+
+A hub serves a page for a phone's photos of books (#390), and only to a phone with the key that one of your own
+computers had the hub make (`omabook hub phone --new-key`), where the hub serves your phones and e-readers.
+
+- **Sent:** the photos, from the phone to your hub and nowhere else, as the hub's catalog for e-readers is reached:
+  over your home network or your tailnet (which encrypts it), not encrypted by Omabook itself. Before the hub keeps
+  or reads a photo, it makes it smaller and writes it anew from its pixels, so where, when and with which camera it
+  was taken is gone. Read, the photos are a scan like any other: the ISBNs read are looked up with the catalogs
+  that are on, from the hub, and spines are read by the hub's own AI for seeing pictures (its own server unless a
+  hosted one is allowed for it). The scan and its photos then go to your own computers when they sync.
+- **Never sent:** the photo as the phone took it; it is never written to the hub's disk. The key is in no log.
+- **Switching it off:** `omabook hub phone --revoke`. No phone gets in until a key is made again.
+
 ## Which builds send reports
 
 A report needs an address to go to (a Sentry DSN), which a build is given when it is made. **A build without

@@ -161,7 +161,11 @@ omabook sync laptop:Books/Fiction                # ...with a named library folde
 omabook sync laptop:Books/New --create           # ...starting a library in a folder there that has none
 omabook sync laptop --dry-run                    # what a sync would receive, send, update and remove on each side; changes nothing
 omabook sync laptop --details mine               # where details differ and no time says which are newer: keep this side's (or theirs)
+omabook hub phone nas                            # the address (and a QR code) the user opens on their phone to send the hub photos for a scan
+omabook hub phone nas --new-key                  # its key made anew (the address before stops working); --revoke takes it away
 ```
+
+The phone's address holds its key: show it to the user alone. The hub reads the photos it is sent into a scan of the library it serves phones, which reaches the user's computers with their next sync (`omabook scan list`).
 
 The layout and the first page are reading-format options like the rest: a book's own lies over its collection's, which lies over the defaults, and the reading place (section and how far through it) is kept when the layout changes. In the window `Shift+L` goes round auto, pages and scroll.
 

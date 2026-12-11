@@ -1,6 +1,7 @@
 #include "scanphoto.h"
 
 #include <QBuffer>
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QPainter>
@@ -14,9 +15,9 @@ namespace {
 // How well the picture is written anew: print on a spine stays sharp.
 constexpr int quality = 90;
 
-// The picture in the file, upright and no larger than is kept, or why it can't be read.
-[[nodiscard]] std::expected<QImage, Failure> readFrom(const QString &file) {
-    QImageReader reader(file);
+// The picture in `device`, upright and no larger than is kept, or why the one called `name` can't be read.
+[[nodiscard]] std::expected<QImage, Failure> readFrom(QIODevice &device, const QString &name) {
+    QImageReader reader(&device);
     reader.setDecideFormatFromContent(true);
     // Upright as the camera said it was held: that it was held so is not written on.
     reader.setAutoTransform(true);
@@ -27,7 +28,7 @@ constexpr int quality = 90;
         reader.setScaledSize(size.scaled(most, Qt::KeepAspectRatio));
     QImage picture = reader.read();
     if (picture.isNull())
-        return std::unexpected(Failure(Failure::Code::FileUnreadable, {QFileInfo(file).fileName() + ": "_L1 + reader.errorString()}));
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {name + ": "_L1 + reader.errorString()}));
     if (std::max(picture.width(), picture.height()) > ScanPhoto::longestSide)
         picture = picture.scaled(most, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     return picture;
@@ -40,12 +41,27 @@ ScanPhoto::ScanPhoto(QImage picture, QByteArray jpeg) : m_picture(std::move(pict
 std::expected<ScanPhoto, Failure> ScanPhoto::admit(const QString &file) {
     if (!QFileInfo(file).isFile())
         return std::unexpected(Failure(Failure::Code::NoSuchFile, {file}));
-    const auto read = readFrom(file);
+    QFile opened(file);
+    if (!opened.open(QIODevice::ReadOnly))
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {QFileInfo(file).fileName() + ": "_L1 + opened.errorString()}));
+    return admitted(opened, QFileInfo(file).fileName());
+}
+
+std::expected<ScanPhoto, Failure> ScanPhoto::admit(const QByteArray &bytes, const QString &name) {
+    QBuffer buffer;
+    buffer.setData(bytes);
+    if (!buffer.open(QIODevice::ReadOnly))
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {name}));
+    return admitted(buffer, name);
+}
+
+std::expected<ScanPhoto, Failure> ScanPhoto::admitted(QIODevice &device, const QString &name) {
+    const auto read = readFrom(device, name);
     if (!read)
         return std::unexpected(read.error());
     auto photo = admit(*read);
     if (!photo)
-        return std::unexpected(Failure(Failure::Code::FileUnreadable, {QFileInfo(file).fileName()}));
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {name}));
     return photo;
 }
 

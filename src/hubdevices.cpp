@@ -140,7 +140,7 @@ void HubDevices::follow() {
     m_said.clear();
     const DeviceOptions options = DeviceOptions::fromJson(chosen());
     m_library = served();
-    if (options.reach == DeviceOptions::Reach::Off || (!options.opds && !options.koreaderServe))
+    if (options.reach == DeviceOptions::Reach::Off || (!options.opds && !options.koreaderServe && !m_more.answer))
         return;
     QString token = secret(DeviceSecrets::opdsToken);
     if (token.isEmpty() && options.opds) {
@@ -150,9 +150,12 @@ void HubDevices::follow() {
             token.clear();
         }
     }
-    const auto address = m_server->start(
-        {.options = options, .opdsToken = token, .koreaderKey = secret(DeviceSecrets::koreaderServeKey), .by = DeviceServing::By::Hub},
-        m_around.interfaces());
+    const auto address = m_server->start({.options = options,
+                                          .opdsToken = token,
+                                          .koreaderKey = secret(DeviceSecrets::koreaderServeKey),
+                                          .by = DeviceServing::By::Hub,
+                                          .more = m_more},
+                                         m_around.interfaces());
     if (!address) {
         m_problem = problemOf(address.error());
         m_said = address.error().english();

@@ -3,6 +3,8 @@
 #include <QFile>
 #include <QTcpSocket>
 #include <QUrl>
+#include <algorithm>
+#include <array>
 #include <memory>
 #include <optional>
 
@@ -13,35 +15,30 @@ namespace {
 constexpr qsizetype headLimit = qsizetype{64} * 1024;
 constexpr qint64 piece = qint64{64} * 1024;
 
+// The words of each status the server answers with.
+struct Reason {
+    int status;
+    const char *words;
+};
+constexpr auto reasons = std::to_array<Reason>({{200, "OK"},
+                                                {201, "Created"},
+                                                {202, "Accepted"},
+                                                {206, "Partial Content"},
+                                                {400, "Bad Request"},
+                                                {401, "Unauthorized"},
+                                                {402, "Payment Required"},
+                                                {403, "Forbidden"},
+                                                {404, "Not Found"},
+                                                {405, "Method Not Allowed"},
+                                                {409, "Conflict"},
+                                                {413, "Payload Too Large"},
+                                                {415, "Unsupported Media Type"},
+                                                {500, "Internal Server Error"},
+                                                {503, "Service Unavailable"}});
+
 [[nodiscard]] QByteArray reason(int status) {
-    switch (status) {
-    case 200:
-        return "OK";
-    case 201:
-        return "Created";
-    case 206:
-        return "Partial Content";
-    case 400:
-        return "Bad Request";
-    case 401:
-        return "Unauthorized";
-    case 402:
-        return "Payment Required";
-    case 403:
-        return "Forbidden";
-    case 404:
-        return "Not Found";
-    case 405:
-        return "Method Not Allowed";
-    case 413:
-        return "Payload Too Large";
-    case 500:
-        return "Internal Server Error";
-    case 503:
-        return "Service Unavailable";
-    default:
-        return "Error";
-    }
+    const auto found = std::ranges::find(reasons, status, &Reason::status);
+    return found != reasons.end() ? QByteArray(found->words) : QByteArray("Error");
 }
 
 // What has come in on one connection so far.
@@ -51,8 +48,10 @@ struct Incoming {
 };
 
 // The request in `buffer`, once all of it is there; none while more is to come.
-// `tooLarge` says it never will be one to answer.
-[[nodiscard]] std::optional<HttpRequest> parse(const QByteArray &buffer, qsizetype bodyLimit, bool &tooLarge) {
+// `tooLarge` says it never will be one to answer: its body is larger than
+// `bodyLimit`, or than `limitOf` says of its head when there is one.
+[[nodiscard]] std::optional<HttpRequest> parse(const QByteArray &buffer, qsizetype bodyLimit, const HttpServer::BodyLimit &limitOf,
+                                               bool &tooLarge) {
     const qsizetype end = buffer.indexOf("\r\n\r\n");
     if (end < 0) {
         tooLarge = buffer.size() > headLimit;
@@ -71,7 +70,7 @@ struct Incoming {
             request.headers.insert(line.left(colon).trimmed().toLower(), line.mid(colon + 1).trimmed());
     }
     const qsizetype length = request.header("content-length").toLongLong();
-    if (length > bodyLimit) {
+    if (length < 0 || length > (limitOf ? limitOf(request) : bodyLimit)) {
         tooLarge = true;
         return std::nullopt;
     }
@@ -112,7 +111,7 @@ void HttpServer::take(QTcpSocket *socket) {
             return;
         incoming->buffer += socket->readAll();
         bool tooLarge = false;
-        const auto request = parse(incoming->buffer, m_bodyLimit, tooLarge);
+        const auto request = parse(incoming->buffer, m_bodyLimit, m_bodyLimitOf, tooLarge);
         if (!request && !tooLarge)
             return;
         incoming->answered = true;

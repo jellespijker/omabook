@@ -10,10 +10,10 @@
 #include <memory>
 
 #include "deviceoptions.h"
+#include "deviceserver.h"
 #include "failure.h"
 #include "hubplace.h"
 
-class DeviceServer;
 class HubKeeper;
 class HubRequests;
 
@@ -59,6 +59,15 @@ public:
 
     // Serves as its settings say now, or stops; after the keeper opened the libraries.
     void follow();
+    // Serves `more` beside the catalog and the sync from the next follow() on,
+    // wherever the reach allows, even with both of those off: a phone's photos
+    // for a scan (HubPhone, #390).
+    void serveAlso(DeviceServer::More more) { m_more = std::move(more); }
+    // The keeper's name for the library it serves, and where devices reach
+    // it: by the hub's name on the tailnet when it has one, else its address;
+    // empty while it serves nothing.
+    [[nodiscard]] const QString &library() const noexcept { return m_library; }
+    [[nodiscard]] QString reachedAt() const { return m_named.isEmpty() ? m_address : m_named; }
 
     // {"options": what was chosen (as devices-set takes it, "library" the one served), "libraries": the
     // hub's, "address": where devices reach it ("http://100.101.102.103:6622"; empty while it serves
@@ -83,6 +92,7 @@ private:
     HubPlace m_place;
     Around m_around;
     std::unique_ptr<DeviceServer> m_server;
+    DeviceServer::More m_more;
     QString m_library; // the keeper's name for the library served
     QString m_address, m_named;
     QString m_problem, m_said;

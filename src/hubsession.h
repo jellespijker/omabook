@@ -38,7 +38,8 @@
 // snapshots forgotten by the daemon (HubSnapshotForget, #438), `sync` (HubSync, #188), and the hub's
 // background work, `work`, `work-retry` (#329) and `work-cancel` (HubWork, #192), and its phones and e-readers, `devices` and
 // `devices-set` (HubDevices, #193), and what its owner sets of it (HubSetup, #329: its AI, its
-// libraries, what its work covers and its backups; those and `work-retry` for the owner's computers alone,
+// libraries, what its work covers and its backups; and a phone's key for its photos, `phone` and
+// `phone-set`, HubPhone, #390; those and `work-retry` for the owner's computers alone,
 // asked at each)) go to the daemon (ADR 0013) with
 // "computer" set to this computer's name, whatever the line said. `store`,
 // another computer's or hub's snapshots kept here (HubStore, #196), is

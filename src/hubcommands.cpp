@@ -28,6 +28,8 @@
 #include "hublinks.h"
 #include "hubobservercommands.h"
 #include "hubobservers.h"
+#include "hubphone.h"
+#include "hubphonecommands.h"
 #include "hubplace.h"
 #include "hubreport.h"
 #include "hubrequests.h"
@@ -151,6 +153,9 @@ int run(const QCommandLineParser &parser) {
     // Phones and e-readers, served by the hub itself as a computer chose (#193).
     HubDevices devices(keeper, place);
     devices.addTo(requests);
+    // And beside them a phone's photos for a scan, sent with the key its owner's computer had it make (#390).
+    HubPhone phone({.keeper = keeper, .devices = devices, .place = place});
+    phone.addTo(requests);
     // The report its observers ask for (#335).
     HubReport report({.observers = HubComputers::usual(place).observers(), .work = [&work] { return work.standing(); }, .health = health});
     report.addTo(requests);
@@ -388,6 +393,8 @@ int retry(const QStringList &words) {
 std::optional<int> askingAHub(const QString &what, const QStringList &words, const QCommandLineParser &parser) {
     if (what == u"ai"_s)
         return runHubAiCommand(words, parser, askerOf);
+    if (what == u"phone"_s)
+        return runHubPhoneCommand(words, parser, askerOf);
     if (isHubSetupCommand(what))
         return runHubSetupCommand(what, words, parser, askerOf);
     if (isHubStoreCommand(what))
@@ -426,7 +433,8 @@ int runHubCli(const QStringList &arguments) {
         "its snapshots, their schedule and destinations, backups setup|hour <0-23>|add <name> <where>|remove <name> [<host>] sets them "
         "up (a recovery key is shown once), and backups snapshots <library>, diff <library> <snapshot> and restore <library> <snapshot> "
         "<book> [<host>] put a "
-        "book back after asking; "
+        "book back after asking; phone [<host>] gives the address a phone opens to send the hub photos for a scan, with a QR "
+        "code (--new-key makes its key anew, --revoke takes it away); "
         "sync [<host>] syncs this library with the hub, as omabook sync <host> does (--dry-run first, to see what it would "
         "do; --pair, once, for a library the hub's isn't paired with yet; --auto on|off to sync with it by itself, and --background on|off "
         "to do so with the window closed too); session is what a computer's key runs there, one JSON request a "
@@ -437,13 +445,15 @@ int runHubCli(const QStringList &arguments) {
         "other computers and hubs, with their size and last write; --remove <computer>/<name> says what removing one whole "
         "would take away, and with --yes removes it."_s);
     parser.addHelpOption();
-    parser.addPositionalArgument(
-        u"what"_s, u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | libraries|work|backups ... "
-                   u"[<host>] | add "
-                   u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
-                   "forget [<host>] <computer> | observer add|list|remove [<host>] | stores [<host>] | session"_s);
+    parser.addPositionalArgument(u"what"_s,
+                                 u"run | status [<host>] | cancel [<host>] | retry [<host>] | ai [set|test] [<host>] | phone [<host>] | "
+                                 u"libraries|work|backups ... "
+                                 u"[<host>] | add "
+                                 u"<host> | remove <host> | computers [<host>] | sync [<host>] | "
+                                 "forget [<host>] <computer> | observer add|list|remove [<host>] | stores [<host>] | session"_s);
     addHubAiOptions(parser);
     addHubSetupOptions(parser);
+    addHubPhoneOptions(parser);
     parser.addOption({u"libraries"_s, u"With run: keep the libraries in this folder, from now on."_s, u"folder"_s});
     parser.addOption({u"json"_s, u"With status, ai, computers or observer add or list: print it as JSON."_s});
     parser.addOption({u"name"_s, u"With add: what the hub calls this computer (its host name otherwise)."_s, u"name"_s});
