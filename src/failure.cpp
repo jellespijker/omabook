@@ -128,6 +128,7 @@ constexpr auto wordings = std::to_array<Wording>({
     {Failure::Code::ScanBroughtNoBooks,
      tr("Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.")},
     {Failure::Code::NoSuchFinding, tr("There is no finding %1 in the library.")},
+    {Failure::Code::VideoTooLong, tr("%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.")},
     {Failure::Code::FindingNotWaiting, tr("Finding %1 does not wait for that answer: it was settled already, or waits for another.")},
     {Failure::Code::NoCamera, tr("There is no camera on this computer for Omabook to use. Plug one in, and try again.")},
     {Failure::Code::IsbnCopyThere, tr("Book %2 already has a paper copy with the ISBN %1: copy %3. Nothing was added.")},

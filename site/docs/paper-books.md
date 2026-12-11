@@ -31,7 +31,7 @@ Or hold books up to the computer’s camera, `Shift+M`, one at a time with the b
 
 A photo of a shelf can be read for the titles on the spines instead (`Shift+J`, or `--spines`). That takes an AI that can see pictures, your own server unless you allowed a hosted one for it. A title read whole becomes a copy of your book of that title and author, or a new book as printed. A catalog adds a description and cover only where exactly one work agrees, never an ISBN, year or publisher.
 
-A whole cabinet goes in from a video: pan slowly along it, then drop the video on the window, pick it with `Shift+J`, or give it to `omabook scan start` with `--spines`. Its spines are read in a few sharp frames, far enough apart that the shelf moved, and a book seen in more than one of them is counted once. Only those frames are kept with the scan. Videos are read with ffmpeg.
+A whole cabinet goes in from a video: pan slowly along it, then drop the video on the window, pick it with `Shift+J`, or give it to `omabook scan start` with `--spines`. Its spines are read in a few sharp frames, far enough apart that the shelf moved, and a book seen in more than one of them is counted once. Only those frames are kept with the scan. A video is read in 40 frames at most: split a longer pan, or pan faster. Videos are read with ffmpeg.
 
 Photos, and the frames of a video, are made smaller and written anew before they are kept, so where and when they were taken, and with which camera, is gone.
 

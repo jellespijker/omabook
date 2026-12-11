@@ -114,6 +114,7 @@ enum class Code : std::uint16_t {
     ScanBroughtNoBooks, // {scan's number}: none of its findings made a paper copy that is still there (#386)
     NoSuchFinding,      // {finding's number}
     FindingNotWaiting,  // {finding's number}: it was added or dismissed already
+    VideoTooLong,       // {file name, frames it would take, the most a video gives}: refused before any is read (#387)
     InkNotKept,         // {page number, from 1}
     // Books held up to the computer's camera (window, #388).
     NoCamera, // {}: there is no camera, or none that can be used

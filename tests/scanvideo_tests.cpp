@@ -5,7 +5,8 @@
 // script. The tools are then asked what the scan kept and what the library
 // has: a few sharp frames of the many, each spine given once, and a video's
 // spot said once for all its frames. And without ffmpeg a video is refused
-// with why. No real model or catalog is asked.
+// with why, and one too long to read before any frame is read. No real
+// model or catalog is asked.
 
 #include <QAtomicInt>
 #include <QDir>
@@ -27,6 +28,7 @@
 #include "settings.h"
 #include "shelfpan.h"
 #include "spinereader.h"
+#include "videoframes.h"
 
 using CatalogStandIn::noRealCatalogs;
 using McpHarness::Machine;
@@ -39,14 +41,16 @@ namespace {
 constexpr QSize frameSize{960, 540};
 constexpr int framesTaken = 61;
 
-// The pan as a video, made with ffmpeg in `folder`; empty where there is no ffmpeg.
-[[nodiscard]] QString panVideo(const QString &folder) {
+// The pan as a video, made with ffmpeg in `folder`, `count` frames `step`
+// pixels apart; empty where there is no ffmpeg.
+[[nodiscard]] QString panVideo(const QString &folder, int step = 48, int count = framesTaken) {
     const QString ffmpeg = QStandardPaths::findExecutable(u"ffmpeg"_s);
     if (ffmpeg.isEmpty())
         return {};
     const QDir frames(folder + u"/frames"_s);
     QDir().mkpath(frames.path());
-    const QList<QImage> pan = ShelfPan::pan(ShelfPan::shelf(4000, frameSize.height()), frameSize, 48, framesTaken);
+    const int along = ((count - 1) * step) + frameSize.width();
+    const QList<QImage> pan = ShelfPan::pan(ShelfPan::shelf(along, frameSize.height()), frameSize, step, count);
     for (qsizetype at = 0; at < pan.size(); ++at)
         pan.at(at).save(frames.filePath(u"frame-%1.png"_s.arg(at, 3, 10, QChar(u'0'))));
     const QString video = folder + u"/pan.mp4"_s;
@@ -204,6 +208,25 @@ private slots:
 
         // Spots are said once for all, or once for each file.
         QVERIFY(!server.failure("scan_start", {{"photos", QJsonArray{video, photo}}, {"spots", QJsonArray{"Study", "", ""}}}).isEmpty());
+    }
+
+    // A video that would take more frames than a scan reads of one is refused
+    // with how many, before any frame is shown to the model or kept.
+    void aVideoTooLongIsRefusedBeforeAnyFrameIsRead() {
+        Machine machine;
+        // 60 frames, each a third of a frame on from the one before: some fifty stretches of the pan.
+        const QString video = panVideo(machine.dir.path(), 288, 60);
+        if (video.isEmpty())
+            QSKIP("There is no ffmpeg here to make a video with.");
+        SeeingServer seeing;
+        setUp(machine, seeing.url());
+        Server server(machine);
+        const QString refused = server.failure("scan_start", {{"photos", QJsonArray{video}}, {"spines", true}});
+        QVERIFY2(refused.contains("pan.mp4") && refused.contains(u"in %1 at most"_s.arg(VideoFrames::mostFrames))
+                     && refused.contains("pan faster"),
+                 qPrintable(refused));
+        QCOMPARE(seeing.asked(), 0);
+        QCOMPARE(server.data("scans_list").value("scans").toArray().size(), 0);
     }
 
     void aVideoIsReadWithFfmpegOrRefusedWithWhy() {

@@ -163,6 +163,9 @@ std::expected<std::vector<ScanPhoto>, Failure> VideoFrames::photos(const QString
     const auto chosen = chosenOf(ffmpeg, file);
     if (!chosen)
         return std::unexpected(chosen.error());
+    if (chosen->size() > mostFrames)
+        return std::unexpected(Failure(Failure::Code::VideoTooLong,
+                                       {QFileInfo(file).fileName(), QString::number(chosen->size()), QString::number(mostFrames)}));
     // The frames are written here only to be let in, and go when it does.
     const QTemporaryDir folder;
     if (!folder.isValid())

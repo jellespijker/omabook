@@ -195,6 +195,7 @@
   "%1 was not switched on, as it can't load: %2": "%1 was not switched on, as it can't load: %2",
   "%1 was updated from %2 to %3.": "%1 was updated from %2 to %3.",
   "%1 words: %2 sentences": "%1 words: %2 sentences",
+  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.",
   "%1 would branch off itself: %2 is %1 or one of its branches.": "%1 would branch off itself: %2 is %1 or one of its branches.",
   "%1 · last written %2": "%1 · last written %2",
   "%1 – %2": "%1 – %2",

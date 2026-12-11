@@ -3911,5 +3911,6 @@
   "Reading the photos…": "De foto's worden gelezen…",
   "The photos couldn't be read, and still wait: %1": "De foto's konden niet gelezen worden en wachten nog: %1",
   "The photos sent before are being read. Send more, and read them when that is done.": "De eerder verstuurde foto's worden gelezen. Stuur er meer, en laat die lezen als dat klaar is.",
-  "Pictures and videos": "Afbeeldingen en video's"
+  "Pictures and videos": "Afbeeldingen en video's",
+  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 zou in %2 beelden gelezen worden, en een video wordt in hoogstens %3 gelezen: splits hem, of pan sneller."
 }

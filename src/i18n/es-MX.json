@@ -4057,5 +4057,6 @@
   "Reading the photos…": "Leyendo las fotos…",
   "The photos couldn't be read, and still wait: %1": "Las fotos no se pudieron leer y siguen esperando: %1",
   "The photos sent before are being read. Send more, and read them when that is done.": "Las fotos enviadas antes se están leyendo. Envía más, y haz que se lean cuando eso termine.",
-  "Pictures and videos": "Imágenes y videos"
+  "Pictures and videos": "Imágenes y videos",
+  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 se leería en %2 fotogramas, y un video se lee en %3 como máximo: divídalo o haga el paneo más rápido."
 }
