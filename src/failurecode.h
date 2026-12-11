@@ -115,6 +115,8 @@ enum class Code : std::uint16_t {
     NoSuchFinding,      // {finding's number}
     FindingNotWaiting,  // {finding's number}: it was added or dismissed already
     InkNotKept,         // {page number, from 1}
+    // Books held up to the computer's camera (window, #388).
+    NoCamera, // {}: there is no camera, or none that can be used
     // One's reading added up, and the year's goal (library, #68).
     NoSuchCollection, // {name}
     NoSuchYear,       // {year}

@@ -3879,5 +3879,16 @@
   "This one: %1": "Deze: %1",
   "Where a reference work found several pages by a thing's name, its details in {library.graph} show them: say which one it is, or none. What a page said of a thing, another name or a relation, says so there, with the page to check.": "Vond een naslagwerk meerdere pagina's bij de naam van iets, dan tonen de details in {library.graph} ze: zeg welke het is, of geen. Wat een pagina over iets zei, een andere naam of een relatie, staat daar met de pagina om na te kijken.",
   "Which page is it?": "Welke pagina is het?",
-  "Which page of %1 is this? Nothing of them is placed until you say.": "Welke pagina van %1 is dit? Niets ervan wordt geplaatst tot je het zegt."
+  "Which page of %1 is this? Nothing of them is placed until you say.": "Welke pagina van %1 is dit? Niets ervan wordt geplaatst tot je het zegt.",
+  "Hold books up to the computer's camera: each book whose barcode is read gets a paper copy": "Boeken voor de camera van de computer houden: elk boek waarvan de streepjescode gelezen wordt, krijgt een papieren exemplaar",
+  "There is no camera on this computer for Omabook to use. Plug one in, and try again.": "Er is geen camera op deze computer die Omabook kan gebruiken. Sluit er een aan, en probeer het opnieuw.",
+  "Two books are in view. Hold up one at a time.": "Er zijn twee boeken in beeld. Houd er één tegelijk omhoog.",
+  "Scan Books with the Camera": "Boeken scannen met de camera",
+  "Hold up one book at a time, its barcode toward the camera. Each book is listed once, however long you hold it up. Close this when you are done, and they are added.": "Houd één boek tegelijk omhoog, met de streepjescode naar de camera. Elk boek staat er één keer bij, hoe lang je het ook omhoog houdt. Sluit dit als je klaar bent, en ze worden toegevoegd.",
+  "What the camera sees": "Wat de camera ziet",
+  "%n books read": {
+    "one": "%n boek gelezen",
+    "other": "%n boeken gelezen"
+  },
+  "No book read yet.": "Nog geen boek gelezen."
 }

@@ -81,6 +81,24 @@ private slots:
         QCOMPARE(QImage::fromData(photo->jpeg()).size(), kept);
     }
 
+    // A frame of the computer's camera comes as pixels, not as a file (#388),
+    // and is let in the same way: no larger than is kept, written anew from
+    // its pixels alone, what shows through it white. No picture is refused.
+    void aFrameIsLetInAsAPhotoIs() {
+        QImage frame(8192, 1024, QImage::Format_ARGB32);
+        frame.fill(Qt::transparent);
+        frame.setText("Description", "Taken at 12 Canal Street");
+        const auto photo = ScanPhoto::admit(frame);
+        QVERIFY2(photo, qPrintable(Fixtures::whyNot(photo)));
+        QCOMPARE(photo->picture().size(), QSize(4096, 512));
+        QVERIFY(photo->jpeg().startsWith("\xFF\xD8"));
+        QVERIFY(!photo->jpeg().contains("Canal Street"));
+        QCOMPARE(photo->picture().textKeys(), QStringList{});
+        QCOMPARE(QImage::fromData(photo->jpeg(), "JPG"), photo->picture());
+        QVERIFY(qGray(photo->picture().pixel(100, 50)) > 215);
+        QVERIFY(!ScanPhoto::admit(QImage()));
+    }
+
     void whatIsNoPictureIsRefused() {
         const QTemporaryDir dir;
         const auto missing = ScanPhoto::admit(dir.filePath("nowhere.jpg"));

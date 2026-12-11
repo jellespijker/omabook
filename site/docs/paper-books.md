@@ -27,6 +27,8 @@ omabook isbn 9780141187761
 
 Drop photos of books on the window, or press `Shift+V`. Every barcode on the back covers is read and looked up. A price sticker, or any barcode that is not a book’s, is passed over.
 
+Or hold books up to the computer’s camera, `Shift+M`, one at a time with the barcode toward it. Each book is listed as it is read, once however long you hold it up; another book is another copy. Close it when you are done and the books are scanned as one scan, like a photo of their back covers, keeping only the frames a book was read in. The command line has no camera: what such a scan made is listed and settled with `omabook scan` and the scan tools, like any other scan.
+
 A photo of a shelf can be read for the titles on the spines instead (`Shift+J`, or `--spines`). That takes an AI that can see pictures, your own server unless you allowed a hosted one for it. A title read whole becomes a copy of your book of that title and author, or a new book as printed. A catalog adds a description and cover only where exactly one work agrees, never an ISBN, year or publisher.
 
 Photos are made smaller and written anew before they are kept, so where and when they were taken, and with which camera, is gone.

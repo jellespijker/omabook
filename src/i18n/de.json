@@ -3879,5 +3879,16 @@
   "This one: %1": "Dieses: %1",
   "Where a reference work found several pages by a thing's name, its details in {library.graph} show them: say which one it is, or none. What a page said of a thing, another name or a relation, says so there, with the page to check.": "Hat ein Nachschlagewerk zum Namen eines Dings mehrere Seiten gefunden, zeigen seine Details in {library.graph} sie: Sag, welche es ist, oder keine. Was eine Seite über ein Ding sagt, ein anderer Name oder eine Beziehung, steht dort mit der Seite zum Nachprüfen.",
   "Which page is it?": "Welche Seite ist es?",
-  "Which page of %1 is this? Nothing of them is placed until you say.": "Welche Seite von %1 ist das? Nichts davon wird übernommen, bis du es sagst."
+  "Which page of %1 is this? Nothing of them is placed until you say.": "Welche Seite von %1 ist das? Nichts davon wird übernommen, bis du es sagst.",
+  "Hold books up to the computer's camera: each book whose barcode is read gets a paper copy": "Bücher vor die Kamera des Computers halten: Jedes Buch, dessen Strichcode gelesen wird, bekommt ein Papierexemplar",
+  "There is no camera on this computer for Omabook to use. Plug one in, and try again.": "Auf diesem Computer gibt es keine Kamera, die Omabook verwenden kann. Schließ eine an und versuch es noch einmal.",
+  "Two books are in view. Hold up one at a time.": "Zwei Bücher sind im Bild. Halte eins nach dem anderen hoch.",
+  "Scan Books with the Camera": "Bücher mit der Kamera scannen",
+  "Hold up one book at a time, its barcode toward the camera. Each book is listed once, however long you hold it up. Close this when you are done, and they are added.": "Halte ein Buch nach dem anderen hoch, den Strichcode zur Kamera. Jedes Buch steht einmal in der Liste, egal wie lange du es hochhältst. Schließ dies, wenn du fertig bist, dann werden sie hinzugefügt.",
+  "What the camera sees": "Was die Kamera sieht",
+  "%n books read": {
+    "one": "%n Buch gelesen",
+    "other": "%n Bücher gelesen"
+  },
+  "No book read yet.": "Noch kein Buch gelesen."
 }

@@ -23,6 +23,11 @@ public:
     // anew. Refused when there is no such file (NoSuchFile) or it is no
     // picture that can be read (FileUnreadable).
     [[nodiscard]] static std::expected<ScanPhoto, Failure> admit(const QString &file);
+    // A picture that comes as pixels, not as a file (a frame of the
+    // computer's camera, #388), let in the same way: made smaller when it is
+    // larger than longestSide, and written anew. Refused when it is none
+    // (FileUnreadable).
+    [[nodiscard]] static std::expected<ScanPhoto, Failure> admit(const QImage &picture);
 
     // What a reader looks at: the picture exactly as jpeg() holds it.
     [[nodiscard]] const QImage &picture() const noexcept { return m_picture; }

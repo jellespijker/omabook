@@ -43,17 +43,29 @@ std::expected<ScanPhoto, Failure> ScanPhoto::admit(const QString &file) {
     const auto read = readFrom(file);
     if (!read)
         return std::unexpected(read.error());
+    auto photo = admit(*read);
+    if (!photo)
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {QFileInfo(file).fileName()}));
+    return photo;
+}
+
+std::expected<ScanPhoto, Failure> ScanPhoto::admit(const QImage &picture) {
+    if (picture.isNull())
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {}));
+    const QImage sized = std::max(picture.width(), picture.height()) > longestSide
+                             ? picture.scaled(QSize(longestSide, longestSide), Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                             : picture;
     // Only the pixels go on, drawn onto a picture that says nothing: what the
     // file said in words beside them (a description, the camera's own notes)
     // stays behind, and what showed through the picture is white.
-    QImage pixels(read->size(), QImage::Format_RGB32);
+    QImage pixels(sized.size(), QImage::Format_RGB32);
     pixels.fill(Qt::white);
-    QPainter(&pixels).drawImage(0, 0, *read);
+    QPainter(&pixels).drawImage(0, 0, sized);
     QByteArray jpeg;
     QBuffer buffer(&jpeg);
     if (!buffer.open(QIODevice::WriteOnly) || !pixels.save(&buffer, "JPG", quality))
-        return std::unexpected(Failure(Failure::Code::FileUnreadable, {QFileInfo(file).fileName()}));
-    // What a reader is given is what is kept, read back: nothing else of the file is left to give.
+        return std::unexpected(Failure(Failure::Code::FileUnreadable, {}));
+    // What a reader is given is what is kept, read back: nothing else of the picture is left to give.
     QImage kept = QImage::fromData(jpeg, "JPG");
     return ScanPhoto(std::move(kept), std::move(jpeg));
 }

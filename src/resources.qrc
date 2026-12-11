@@ -88,6 +88,7 @@
         <file alias="ScanReviewDialog.qml">ScanReviewDialog.qml</file>
         <file alias="ScanFindingRow.qml">ScanFindingRow.qml</file>
         <file alias="ScanWhereDialog.qml">ScanWhereDialog.qml</file>
+        <file alias="ScanCameraDialog.qml">ScanCameraDialog.qml</file>
         <file alias="SpotsDialog.qml">SpotsDialog.qml</file>
         <file alias="StyleDescribeKey.qml">StyleDescribeKey.qml</file>
         <file alias="Working.qml">Working.qml</file>

@@ -4024,5 +4024,17 @@
   "This one: %1": "Esta: %1",
   "Where a reference work found several pages by a thing's name, its details in {library.graph} show them: say which one it is, or none. What a page said of a thing, another name or a relation, says so there, with the page to check.": "Cuando una obra de referencia encontró varias páginas con el nombre de algo, sus detalles en {library.graph} las muestran: di cuál es, o ninguna. Lo que una página dijo de algo, otro nombre o una relación, lo indica ahí, con la página para comprobarlo.",
   "Which page is it?": "¿Qué página es?",
-  "Which page of %1 is this? Nothing of them is placed until you say.": "¿Qué página de %1 es esta? No se coloca nada de ellas hasta que lo digas."
+  "Which page of %1 is this? Nothing of them is placed until you say.": "¿Qué página de %1 es esta? No se coloca nada de ellas hasta que lo digas.",
+  "Hold books up to the computer's camera: each book whose barcode is read gets a paper copy": "Mostrar libros a la cámara de la computadora: cada libro cuyo código de barras se lee recibe un ejemplar en papel",
+  "There is no camera on this computer for Omabook to use. Plug one in, and try again.": "No hay en esta computadora ninguna cámara que Omabook pueda usar. Conecta una y vuelve a intentarlo.",
+  "Two books are in view. Hold up one at a time.": "Hay dos libros a la vista. Muestra uno a la vez.",
+  "Scan Books with the Camera": "Escanear libros con la cámara",
+  "Hold up one book at a time, its barcode toward the camera. Each book is listed once, however long you hold it up. Close this when you are done, and they are added.": "Muestra un libro a la vez, con el código de barras hacia la cámara. Cada libro aparece una sola vez, por mucho que lo sostengas. Cierra esto cuando termines, y se agregan.",
+  "What the camera sees": "Lo que ve la cámara",
+  "%n books read": {
+    "one": "%n libro leído",
+    "many": "%n libros leídos",
+    "other": "%n libros leídos"
+  },
+  "No book read yet.": "Todavía no se ha leído ningún libro."
 }

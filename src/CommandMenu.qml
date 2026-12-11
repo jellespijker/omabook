@@ -37,7 +37,7 @@ AppPopup {
     // one place that has all of it, with its key.
     readonly property var kinds: ({
         "library": ["library.add", "library.add_folder", "library.new", "library.filter", "library.suggest", "library.ask",
-                    "library.collections", "library.publish", "library.subscribe", "library.libraries", "library.sync", "library.sites", "library.devices", "library.snapshots", "library.hubs", "library.stats", "library.loans", "library.scan", "library.scan_spines", "library.scan_review", "library.tidy",
+                    "library.collections", "library.publish", "library.subscribe", "library.libraries", "library.sync", "library.sites", "library.devices", "library.snapshots", "library.hubs", "library.stats", "library.loans", "library.scan", "library.scan_spines", "library.scan_camera", "library.scan_review", "library.tidy",
                     "library.graph", "library.graph_build", "library.ai_update", "library.group", "library.details", "library.plugins",
                     "global.settings", "global.change", "global.help", "global.quit"],
         "book": ["library.read", "library.details", "library.edit", "library.lookup", "library.copy_add", "library.collection_book",

@@ -22,6 +22,7 @@
 #include "qrview.h"
 #include "readingstatsview.h"
 #include "referencechoicedesk.h"
+#include "scancamera.h"
 #include "shelfkit/quick/graphcanvas.h"
 
 void registerGraphTypes() {
@@ -67,6 +68,8 @@ void registerGraphTypes() {
         qmlRegisterType<HeldKeys>("Omabook", 1, 0, "HeldKeys");
         // An address as a QR code, for a phone's camera (#177).
         qmlRegisterType<QrView>("Omabook", 1, 0, "QrView");
+        // Books held up to the computer's camera, for their barcodes (#388).
+        qmlRegisterType<ScanCamera>("Omabook", 1, 0, "ScanCamera");
         return true;
     }();
 }

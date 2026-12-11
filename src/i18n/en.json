@@ -582,6 +582,10 @@
     "one": "%n book on it isn't in the library, or couldn't be read.",
     "other": "%n books on it aren't in the library, or couldn't be read."
   },
+  "%n books read": {
+    "one": "%n book read",
+    "other": "%n books read"
+  },
   "%n books removed": {
     "one": "%n book removed",
     "other": "%n books removed"
@@ -1499,7 +1503,9 @@
   "Highlighter": "Highlighter",
   "Highlights": "Highlights",
   "Highlights in five colours": "Highlights in five colours",
+  "Hold books up to the computer's camera: each book whose barcode is read gets a paper copy": "Hold books up to the computer's camera: each book whose barcode is read gets a paper copy",
   "Hold the companion's microphone, or Ctrl+M in its question, and say what you want to know: it is asked when you let go, and the answer is shown and read aloud. Asking again, Escape or {reader.read_aloud_stop} stops it. {library.ask} takes a spoken question too.": "Hold the companion's microphone, or Ctrl+M in its question, and say what you want to know: it is asked when you let go, and the answer is shown and read aloud. Asking again, Escape or {reader.read_aloud_stop} stops it. {library.ask} takes a spoken question too.",
+  "Hold up one book at a time, its barcode toward the camera. Each book is listed once, however long you hold it up. Close this when you are done, and they are added.": "Hold up one book at a time, its barcode toward the camera. Each book is listed once, however long you hold it up. Close this when you are done, and they are added.",
   "Hold {reader.voice} while you say it, or press it once to start and again to stop (Speak in the bar, with fingers or the pen): “next chapter”, “previous page”, “read aloud”, “stop”, “go to chapter 5”, “highlight this” for the selected words, “what does this word mean” or “what does serendipity mean”, and most of what the keys do, in any of the window's languages. It listens only once you press it, the top of the window says that it listens, and Escape lets go of what was said. What the words don't say plainly is asked of the AI for quick work, sent nothing but those words; nothing listens with the AI off.": "Hold {reader.voice} while you say it, or press it once to start and again to stop (Speak in the bar, with fingers or the pen): “next chapter”, “previous page”, “read aloud”, “stop”, “go to chapter 5”, “highlight this” for the selected words, “what does this word mean” or “what does serendipity mean”, and most of what the keys do, in any of the window's languages. It listens only once you press it, the top of the window says that it listens, and Escape lets go of what was said. What the words don't say plainly is asked of the AI for quick work, sent nothing but those words; nothing listens with the AI off.",
   "Hold {reader.voice}, or Speak in the bar, and say “next chapter”, “previous page”, “read aloud”, “go to chapter 5”, “highlight this” or “what does this word mean”, in any of the window's languages. It listens only while you ask it to, and the top of the window says so.": "Hold {reader.voice}, or Speak in the bar, and say “next chapter”, “previous page”, “read aloud”, “go to chapter 5”, “highlight this” or “what does this word mean”, in any of the window's languages. It listens only while you ask it to, and the top of the window says so.",
   "Hosted not allowed: it is someone else's computer, and hosted isn't allowed for this.": "Hosted not allowed: it is someone else's computer, and hosted isn't allowed for this.",
@@ -1927,6 +1933,7 @@
   "No book answers that. Try other words, or ask about all books.": "No book answers that. Try other words, or ask about all books.",
   "No book changed since that snapshot.": "No book changed since that snapshot.",
   "No book matches": "No book matches",
+  "No book read yet.": "No book read yet.",
   "No book says this; it was put in by hand.": "No book says this; it was put in by hand.",
   "No book's barcode was seen in the photos.": "No book's barcode was seen in the photos.",
   "No books were found there.": "No books were found there.",
@@ -2485,6 +2492,7 @@
   "Saying what to do": "Saying what to do",
   "Scan": "Scan",
   "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.": "Scan %1 brought in no books to sort: none of its findings made a paper copy that is still in the library.",
+  "Scan Books with the Camera": "Scan Books with the Camera",
   "Scan Photos of Books": "Scan Photos of Books",
   "Scan Photos…": "Scan Photos…",
   "Scan Spines…": "Scan Spines…",
@@ -3216,6 +3224,7 @@
   "There is no annotation %1, of yours or in an annotation layer.": "There is no annotation %1, of yours or in an annotation layer.",
   "There is no book %1 in the library.": "There is no book %1 in the library.",
   "There is no book %1 in this library.": "There is no book %1 in this library.",
+  "There is no camera on this computer for Omabook to use. Plug one in, and try again.": "There is no camera on this computer for Omabook to use. Plug one in, and try again.",
   "There is no collection called %1.": "There is no collection called %1.",
   "There is no e-reader at \"%1\": connect it, and choose the folder it is mounted at in Phones and e-readers.": "There is no e-reader at \"%1\": connect it, and choose the folder it is mounted at in Phones and e-readers.",
   "There is no fallback to try: none is chosen for this, or it is someone else's computer without its own allowance.": "There is no fallback to try: none is chosen for this, or it is someone else's computer without its own allowance.",
@@ -3338,6 +3347,7 @@
   "Turning pages": "Turning pages",
   "Turning them off": "Turning them off",
   "Turns what you record into words.": "Turns what you record into words.",
+  "Two books are in view. Hold up one at a time.": "Two books are in view. Hold up one at a time.",
   "Two calendars are tied together two ways": "Two calendars are tied together two ways",
   "Two side by side: 1 and 2, then 3 and 4, as slides and comics read": "Two side by side: 1 and 2, then 3 and 4, as slides and comics read",
   "Two side by side: page 1 alone, then 2 and 3, as a printed book opens": "Two side by side: page 1 alone, then 2 and 3, as a printed book opens",
@@ -3433,6 +3443,7 @@
   "What plugins mark in the text is shown": "What plugins mark in the text is shown",
   "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.": "What sets this copy apart from another of the same book, and where it stands. Leave empty what you don't know: the copy is called by its edition, or else its note, or else its spot.",
   "What the Kobo keeps of its books, in %1, can't be read: %2": "What the Kobo keeps of its books, in %1, can't be read: %2",
+  "What the camera sees": "What the camera sees",
   "What the hub calls this computer": "What the hub calls this computer",
   "What the hub's work covers can't be set from this computer: update Omabook on the hub.": "What the hub's work covers can't be set from this computer: update Omabook on the hub.",
   "What the library knows about it, your stars, and how far you are. {library.edit} edits the details and {library.lookup} looks them up online.": "What the library knows about it, your stars, and how far you are. {library.edit} edits the details and {library.lookup} looks them up online.",

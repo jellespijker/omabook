@@ -27,6 +27,7 @@ The help lists every key as it is bound now. (demo library of made-up books)
 | `Shift+V` | Scan photos of back covers for their barcodes |
 | `Shift+J` | Scan a photo of a shelf for the titles on the spines |
 | `Z` | Review what a scan could not add by itself |
+| `Shift+M` | Hold books up to the camera for their barcodes |
 | `Shift+L` | Lend a paper copy |
 | `Shift+G` | A lent copy came back |
 | `Shift+Z` | Every loan: who has which book, since when |
