@@ -32,7 +32,9 @@ const bool registered = [] {
          "ISBN read is looked up with every metadata plugin that is on; one a catalog knows becomes a paper copy, of the "
          "book when the library has it already (none of its details change), else of a new book in no collection; any other "
          "waits. Barcodes that are no book's are passed over. The photos are kept with the scan, made smaller and without "
-         "what the camera wrote in them (where they were taken). With \"spot\" (or \"spots\", one for each photo) a "
+         "what the camera wrote in them (where they were taken). A video panned along a cabinet may be given among the "
+         "photos: a few sharp frames of it, far enough apart that the shelf moved, are read and kept as its photos, and a "
+         "book seen in several of them is counted once. With \"spot\" (or \"spots\", one for each photo or video) a "
          "photo shows that spot, and the copies it adds stand there; scanning a spot again is safe: a book with a copy "
          "there gains none (that copy gains the ISBN read when it had none, and one that stood in no spot stands there), the "
          "same book twice in one photo is two copies, overlapping photos of one spot count each copy once, and a book whose "
@@ -41,7 +43,9 @@ const bool registered = [] {
          "spot \"not_seen\": the paper copies standing there that it did not see, each with its \"title\", which are left "
          "where they are (lent out, or behind another book). "
              + finding,
-         schema({{"photos", list("The photos, each a picture file (JPEG, PNG) as an absolute path.", string("A picture file."))},
+         schema({{"photos", list("The photos, each a picture file (JPEG, PNG) or a video (MP4, WebM: read with "
+                                 "ffmpeg), as an absolute path.",
+                                 string("A picture or video file."))},
                  {"spines", boolean("Read the titles and authors on the books' spines, in place of barcodes, with the model the user "
                                     "chose for seeing pictures (their own AI server unless they allowed a hosted one for it). A "
                                     "title read whole is the library's book of that title and author when it has one, which gains a "
@@ -53,7 +57,7 @@ const bool registered = [] {
                  {"spot", string("The spot every photo shows, as spots_list names it: its path (\"Study > Left cabinet\"), or "
                                  "the end of one. spot_add makes one.")},
                  {"spots",
-                  list("The spot each photo shows, in the photos' order; an empty one for a photo of no spot.", string("A spot's path."))}},
+                  list("The spot each photo or video shows, in their order; an empty one for one of no spot.", string("A spot's path."))}},
                 {"photos"}),
          Changes, [](const QJsonObject &arguments) {
              QStringList words = QStringList{u"scan"_s, u"start"_s} + arguments.value("photos").toVariant().toStringList();

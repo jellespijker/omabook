@@ -35,6 +35,7 @@ modules = [
   "crashnames",
   "barcodes", "scanphoto",
   "phonephotos",
+  "framechoice",
 ]
 
 [layers.formats]
@@ -110,6 +111,7 @@ modules = [
   "barcodereader",
   "picturerequest", "seeing",
   "spinetiles", "spinereader",
+  "videoframes", "scanfiles",
   "scriptchapters",
 ]
 

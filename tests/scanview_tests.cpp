@@ -185,6 +185,22 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // A video dropped on the window is taken too (#387), and read for its
+    // spines: with the AI off here, the scan is refused with why, and nothing
+    // is written.
+    void aVideoDroppedIsReadForItsSpines() {
+        Desk desk("en", QByteArray(), false);
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        desk.settings->setAiProvider(u"off"_s);
+        const QString video = desk.dir.filePath(u"pan.mp4"_s);
+        Fixtures::write(video, "a pan along a shelf");
+        QCOMPARE(desk.backend->scans()->takePhotos({QUrl::fromLocalFile(video)}), QList<QUrl>{});
+        QTRY_VERIFY(!desk.backend->scans()->busy());
+        QTRY_COMPARE(desk.backend->message(), u"AI is turned off in the settings."_s);
+        QCOMPARE(Scans::all(*desk.backend->library()).size(), 0);
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     // Each finding that waits is listed beside its piece of the photo, with
     // what was read and why it waits, named so for a screen reader. One is
     // dismissed; the other is corrected by the keyboard alone, by the title

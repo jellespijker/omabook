@@ -138,6 +138,34 @@ private slots:
                  (QList<Outcome>{CopyOfBook{.book = 7}, NewBook{}, SameAs{.first = 1}, SameAs{.first = 0}, CopyOfBook{.book = 7}}));
     }
 
+    // Frames of a video (#387).
+
+    void framesOfOneTakeOverlapAsPhotosOfOneSpotDo() {
+        // Two frames of one video of no spot: what both saw is one copy; two of a book in one frame are two.
+        const Decided decided = decide({.seen = {sure(dispossessed, 7), sure(lathe, 0), inSecond(sure(lathe, 0)),
+                                                 inSecond(sure(dispossessed, 7)), inSecond(sure(dispossessed, 7))},
+                                        .spots = {},
+                                        .copies = {},
+                                        .takes = {1, 1}});
+        QCOMPARE(decided.outcomes,
+                 (QList<Outcome>{CopyOfBook{.book = 7}, NewBook{}, SameAs{.first = 1}, SameAs{.first = 0}, CopyOfBook{.book = 7}}));
+    }
+
+    void framesOfTwoTakesOrAPhotoBesideOneDoNotOverlap() {
+        for (const QList<qsizetype> &takes : {QList<qsizetype>{1, 2}, QList<qsizetype>{1, 0}, QList<qsizetype>{0, 1}})
+            QCOMPARE(decide({.seen = {sure(lathe, 0), inSecond(sure(lathe, 0))}, .spots = {}, .copies = {}, .takes = takes}).outcomes,
+                     (QList<Outcome>{NewBook{}, CopyOfNewBook{.first = 0}}));
+    }
+
+    void framesOfATakeIntoASpotAreFoundThere() {
+        // The spot's own rules go first: the copy there is seen, once, in both frames.
+        const Decided decided = decide({.seen = {sure(dispossessed, 7), inSecond(sure(dispossessed, 7))},
+                                        .spots = {study, study},
+                                        .copies = {copy(1, 7, study, dispossessed)},
+                                        .takes = {1, 1}});
+        QCOMPARE(decided.outcomes, (QList<Outcome>{ThisCopy{.copy = 1, .completes = false, .places = false}, SameAs{.first = 0}}));
+    }
+
     void photosOfTwoSpotsDoNotOverlap() {
         // The same new book in the study and in the hall: two copies of one book, one in each.
         QCOMPARE(decide({.seen = {sure(lathe, 0), inSecond(sure(lathe, 0))}, .spots = {study, hall}, .copies = {}}).outcomes,

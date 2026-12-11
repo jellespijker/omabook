@@ -41,12 +41,15 @@ struct Standing {
 };
 
 // What the rules are asked of: what a scan saw, the spot each of its photos
-// shows (by the photo's place; empty for a photo of no spot said), and the
-// library's copies.
+// shows (by the photo's place; empty for a photo of no spot said), the
+// library's copies, and the take each photo is a frame of (by the photo's
+// place: frames of one video share a number other than 0; 0, or none said,
+// for a photo on its own, #387).
 struct Scene {
     QList<Seen> seen;
     QStringList spots;
     QList<Standing> copies;
+    QList<qsizetype> takes = {};
 };
 
 // A paper copy of a book the library has.
@@ -106,10 +109,13 @@ struct Decided {
 // that many copies of it there: the first is its first copy there, the
 // second its second. Photos of one spot may overlap, so the first copy one
 // photo sees there is the first another sees: it is the same copy, said once
-// (SameAs). Each copy so seen is, in this order, a copy of the book that
-// stands in the spot; one that stands in none said; one that stands
-// elsewhere, which waits as moved, or a second copy; and else a new copy, as
-// in a photo of no spot. A copy is only ever the one reading's, and only one
+// (SameAs). So do the frames of one video (#387), also of no spot: there
+// the first copy one frame sees is the first another sees, and a copy so seen
+// is then a copy as in a photo of no spot. Each copy seen in a spot is, in
+// this order, a copy of the book that stands in the spot; one that stands in
+// none said; one that stands elsewhere, which waits as moved, or a second
+// copy; and else a new copy, as in a photo of no spot. A copy is only ever
+// the one reading's, and only one
 // whose ISBN is the one read, or that has none: another edition is another
 // copy. The copies in a photo's spot that no reading was are not seen, and
 // left as they are.

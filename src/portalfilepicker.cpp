@@ -86,6 +86,11 @@ PortalFileFilter pictureFilter() {
     return {PortalFilePicker::tr("Pictures"), {{1, QStringLiteral("image/*")}}};
 }
 
+// What a scan reads (#387): photos, and videos panned along a cabinet.
+PortalFileFilter scanFilter() {
+    return {PortalFilePicker::tr("Pictures and videos"), {{1, QStringLiteral("image/*")}, {1, QStringLiteral("video/*")}}};
+}
+
 PortalFileFilter pluginFilter() {
     return {PortalFilePicker::tr("Plugins"), {{0, QStringLiteral("*.zip")}}};
 }
@@ -224,8 +229,8 @@ void PortalFilePicker::pickPhotos(QVariantMap options) {
     options.insert(QStringLiteral("accept_label"), tr("Scan"));
     options.insert(QStringLiteral("multiple"), true);
     options.insert(QStringLiteral("current_folder"), portalPathBytes(startFolder(QStandardPaths::PicturesLocation)));
-    options.insert(QStringLiteral("filters"), QVariant::fromValue(PortalFileFilters{pictureFilter(), allFilter()}));
-    options.insert(QStringLiteral("current_filter"), QVariant::fromValue(pictureFilter()));
+    options.insert(QStringLiteral("filters"), QVariant::fromValue(PortalFileFilters{scanFilter(), allFilter()}));
+    options.insert(QStringLiteral("current_filter"), QVariant::fromValue(scanFilter()));
     requestFile(QStringLiteral("OpenFile"), tr("Scan Photos of Books"), options, ScanPhotos);
 }
 

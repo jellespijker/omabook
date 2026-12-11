@@ -8,7 +8,6 @@
 #include <cstdio>
 #include <expected>
 #include <memory>
-#include <vector>
 
 #include "airegistry.h"
 #include "barcodereader.h"
@@ -16,6 +15,7 @@
 #include "graph.h"
 #include "library.h"
 #include "numberoptions.h"
+#include "scanfiles.h"
 #include "scanpipeline.h"
 #include "scanprint.h"
 #include "scans.h"
@@ -47,10 +47,12 @@ using Scans::Finding;
 }
 
 // The spot each photo shows, by its id, as --spot names them: once for every
-// photo, or once for each, in their order; an empty one for a photo of none.
-[[nodiscard]] std::expected<QStringList, QString> spotsOf(const Library &library, const QStringList &said, qsizetype photos) {
-    if (said.size() > 1 && said.size() != photos)
-        return std::unexpected(u"Say one --spot for all the photos, or one for each of them (%1), in their order."_s.arg(photos));
+// file, or once for each, in their order; an empty one for a file of none.
+// Every frame taken of a video shows the video's (#387).
+[[nodiscard]] std::expected<QStringList, QString> spotsOf(const Library &library, const QStringList &said, const QList<qsizetype> &files,
+                                                          qsizetype given) {
+    if (said.size() > 1 && said.size() != given)
+        return std::unexpected(u"Say one --spot for all the photos and videos, or one for each of them (%1), in their order."_s.arg(given));
     const SpotTree tree(library);
     QStringList spots;
     for (const QString &words : said) {
@@ -63,36 +65,34 @@ using Scans::Finding;
             return std::unexpected(spot.error().text());
         spots << spot->id;
     }
-    if (spots.size() == 1)
-        return QStringList(photos, spots.first());
-    return spots;
+    QStringList each;
+    for (const qsizetype file : files)
+        each << (spots.size() == 1 ? spots.first() : spots.value(file));
+    return each;
 }
 
-// omabook scan start <photo>... [--spot <spot>]... [--spines]: every photo is
-// let in before the library is touched, and spines are read only where a
-// provider may see them, which is asked first.
+// omabook scan start <photo or video>... [--spot <spot>]... [--spines]: every
+// photo, and every frame taken of a video (#387), is let in before the
+// library is touched, and spines are read only where a provider may see
+// them, which is asked first.
 int start(const QCommandLineParser &parser, const QStringList &files) {
     if (files.isEmpty())
-        return fail(u"Say which photos: omabook scan start <photo>... [--spot <spot>] [--spines]"_s);
+        return fail(u"Say which photos or videos: omabook scan start <photo or video>... [--spot <spot>] [--spines]"_s);
     const Settings settings;
     if (parser.isSet("spines"))
         if (const auto route = AiRegistry::seeing(settings); !route)
             return fail(route.error().text());
-    std::vector<ScanPhoto> photos;
-    for (const QString &file : files) {
-        auto photo = ScanPhoto::admit(file);
-        if (!photo)
-            return fail(photo.error().text());
-        photos.push_back(std::move(*photo));
-    }
+    const auto pictures = ScanFiles::admit(files);
+    if (!pictures)
+        return fail(pictures.error().text());
     const auto library = openLibrary(parser);
     if (!library)
         return fail(library.error());
-    const auto spots = spotsOf(**library, parser.values("spot"), std::ssize(photos));
+    const auto spots = spotsOf(**library, parser.values("spot"), pictures->files, files.size());
     if (!spots)
         return fail(spots.error());
     const Scans::Reader reader = parser.isSet("spines") ? SpineReader::with(settings) : Scans::Reader(BarcodeReader::read);
-    const auto ran = ScanPipeline::run(**library, photos, reader, {}, *spots);
+    const auto ran = ScanPipeline::run(**library, pictures->photos, reader, {}, *spots, pictures->takes);
     if (!ran)
         return fail(ran.error().text());
     for (const QString &problem : ran->problems)
@@ -187,7 +187,9 @@ int runScanCli(const QStringList &arguments) {
         "cover is looked up with the metadata plugins that "
         "are on, and one a catalog knows becomes a paper copy, of the book when the library has it already, else of a new book in no "
         "collection; any other waits as a finding. Barcodes that are no book's are passed over. The photos are kept with the scan, "
-        "made smaller and without what the camera wrote in them (where and when they were taken). With --spot, a photo shows that "
+        "made smaller and without what the camera wrote in them (where and when they were taken). A video panned along a cabinet "
+        "may be given too, read with ffmpeg: a few sharp frames of it are read as photos, far enough apart that the shelf moved, "
+        "and only those are kept; a book seen in several of them is counted once. With --spot, a photo shows that "
         "spot: the copies it adds stand there, and scanning it again adds no second copy. A book seen there that has a copy there "
         "already gains none (that copy gains the ISBN read when it had none, and a copy that stood in no spot stands there); the "
         "same book twice in one photo is two copies; photos of one spot may overlap, and each copy is counted once; a book whose "
@@ -213,14 +215,15 @@ int runScanCli(const QStringList &arguments) {
                       "folder"});
     parser.addOption({"spot",
                       "start: the spot the photos show, as omabook spots names it (its path, or the end of one): once for all the "
-                      "photos, or once for each, in their order; an empty one for a photo of no spot.",
+                      "photos and videos, or once for each, in their order; an empty one for a photo of no spot. Every frame "
+                      "of a video shows its spot.",
                       "spot"});
     parser.addOption({"spines", "start: read the titles and authors on the books' spines with the model chosen for seeing pictures, in "
                                 "place of barcodes."});
     parser.addOption({"name", "shelf: the spot's name; else \"Shelf\" and the shelf's place from the top of the photo.", "name"});
     ScanSettleCommands::addOptions(parser);
     parser.addPositionalArgument("what", "start, list, show, shelf, findings, correct, moved, second, dismiss or close.",
-                                 "start <photo>... | list | show <scan> | shelf <finding> | findings <scan> | correct <finding> | "
+                                 "start <photo or video>... | list | show <scan> | shelf <finding> | findings <scan> | correct <finding> | "
                                  "moved <finding>... | second <finding>... | dismiss <finding>... | close <scan>");
     QStringList rest = arguments;
     rest.removeAt(1);

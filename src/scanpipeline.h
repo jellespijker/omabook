@@ -36,9 +36,11 @@ struct Ran {
 };
 
 // Each photo shows the spot at its place in `spots` (an id; empty, or none
-// there, for none said). Refused, with nothing written, when the reader could
-// not look at a photo.
+// there, for none said), and is a frame of the take at its place in `takes`
+// (frames of one video share a number other than 0, and overlap: #387).
+// Refused, with nothing written, when the reader could not look at a photo.
 [[nodiscard]] std::expected<Ran, Failure> run(Library &library, std::span<const ScanPhoto> photos, const Scans::Reader &reader,
-                                              const IsbnLookup::Catalogs &catalogs = {}, const QStringList &spots = {});
+                                              const IsbnLookup::Catalogs &catalogs = {}, const QStringList &spots = {},
+                                              const QList<qsizetype> &takes = {});
 
 } // namespace ScanPipeline

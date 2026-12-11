@@ -30,16 +30,17 @@ public:
         if (!seen.looked)
             return ScanDecision::Wait{.why = seen.looked.error()};
         const QString spot = m_scene.spots.value(seen.photo);
-        if (spot.isEmpty())
+        const QString overlapping = overlappingOf(seen.photo);
+        if (overlapping.isEmpty())
             return copyOf(place, *seen.looked);
         // Which copy of the book there this is: counted in its photo, and the same in every photo of the spot.
         const QString book = seen.looked->book > 0 ? u"b%1"_s.arg(seen.looked->book) : u"w"_s + seen.looked->work;
         const qsizetype nth = m_counted[u"%1\n%2"_s.arg(seen.photo).arg(book)]++;
-        const QString copy = u"%1\n%2\n%3"_s.arg(spot, book).arg(nth);
+        const QString copy = u"%1\n%2\n%3"_s.arg(overlapping, book).arg(nth);
         if (const auto first = m_copies.constFind(copy); first != m_copies.cend())
             return ScanDecision::SameAs{.first = *first};
         m_copies.insert(copy, place);
-        if (seen.looked->book <= 0)
+        if (spot.isEmpty() || seen.looked->book <= 0)
             return copyOf(place, *seen.looked);
         return standing(*seen.looked, Scans::isbnOf(seen.reading.read), spot);
     }
@@ -52,6 +53,15 @@ public:
     }
 
 private:
+    // What the photo overlaps with: the photos of its spot, else the frames
+    // of its video (#387); nothing for a photo of no spot on its own.
+    [[nodiscard]] QString overlappingOf(qsizetype photo) const {
+        if (const QString spot = m_scene.spots.value(photo); !spot.isEmpty())
+            return u"s"_s + spot;
+        const qsizetype take = m_scene.takes.value(photo);
+        return take != 0 ? u"t%1"_s.arg(take) : QString();
+    }
+
     // A copy, as of a photo of no spot: of the library's book, or of the book the reading makes or one before it made.
     [[nodiscard]] ScanDecision::Outcome copyOf(qsizetype place, const ScanDecision::Known &known) {
         if (known.book > 0)

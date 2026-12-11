@@ -165,7 +165,7 @@ private:
 
 std::expected<ScanPipeline::Ran, Failure> ScanPipeline::run(Library &library, std::span<const ScanPhoto> photos,
                                                             const Scans::Reader &reader, const IsbnLookup::Catalogs &catalogs,
-                                                            const QStringList &spots) {
+                                                            const QStringList &spots, const QList<qsizetype> &takes) {
     QList<Looked> looked;
     Asked asked;
     for (qsizetype photo = 0; photo < std::ssize(photos); ++photo) {
@@ -175,7 +175,7 @@ std::expected<ScanPipeline::Ran, Failure> ScanPipeline::run(Library &library, st
         for (const Scans::Reading &reading : *readings)
             looked.append(findOut(library, catalogs, asked, photo, reading));
     }
-    ScanDecision::Scene scene{.seen = {}, .spots = spots, .copies = ScanStanding::copies(library)};
+    ScanDecision::Scene scene{.seen = {}, .spots = spots, .copies = ScanStanding::copies(library), .takes = takes};
     for (const Looked &one : std::as_const(looked))
         scene.seen << ScanDecision::Seen{.reading = one.reading, .looked = one.known, .photo = one.photo};
     const ScanDecision::Decided decided = ScanDecision::decide(scene);

@@ -43,9 +43,11 @@ public:
     // barcodes, or with `spines` for the titles on their spines (#385).
     Q_INVOKABLE void pickPhotos(bool spines = false);
     // Of what was dropped on the window, the pictures are scanned, as one
-    // scan; the rest is answered, for what else takes what is dropped.
+    // scan, and the videos as another, for their spines (#387); the rest is
+    // answered, for what else takes what is dropped.
     Q_INVOKABLE QList<QUrl> takePhotos(const QList<QUrl> &urls);
-    // Scans these pictures: every one is let in (ScanPhoto) before the
+    // Scans these pictures and videos: every one is let in (ScanPhoto), and
+    // of a video the frames taken of it (VideoFrames, #387), before the
     // library is touched. With `spines`, a model that sees pictures reads
     // their spines (SpineReader), the one chosen for seeing pictures, which
     // refuses with why where none may.

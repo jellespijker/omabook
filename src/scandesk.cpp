@@ -11,7 +11,6 @@
 #include <expected>
 #include <utility>
 #include <variant>
-#include <vector>
 
 #include "airegistry.h"
 #include "barcodereader.h"
@@ -19,12 +18,14 @@
 #include "isbnlookup.h"
 #include "library.h"
 #include "papercopies.h"
+#include "scanfiles.h"
 #include "scanpipeline.h"
 #include "scans.h"
 #include "scansettling.h"
 #include "settings.h"
 #include "spinereader.h"
 #include "spots.h"
+#include "videoframes.h"
 
 using namespace Qt::StringLiterals;
 
@@ -132,27 +133,24 @@ struct Ran {
     return said.join(u' ');
 }
 
-// Reads the photos in `files` into a scan of the library in `root`, for their
-// spines, with the settings in `settingsFile`, or their barcodes; on the
-// thread that does the work.
+// Reads the photos and videos in `files` into a scan of the library in
+// `root`, for their spines, with the settings in `settingsFile`, or their
+// barcodes; on the thread that does the work.
 [[nodiscard]] Ran scannedIn(const QString &root, const QStringList &files, const QString &settingsFile, bool spines) {
     // Where no model may see the photos, nothing is let in or written.
     const Settings settings(settingsFile);
     if (spines)
         if (const auto route = AiRegistry::seeing(settings); !route)
             return {.said = route.error().text()};
-    std::vector<ScanPhoto> photos;
-    for (const QString &file : files) {
-        auto photo = ScanPhoto::admit(file);
-        if (!photo)
-            return {.said = photo.error().text()};
-        photos.push_back(std::move(*photo));
-    }
+    const auto pictures = ScanFiles::admit(files);
+    if (!pictures)
+        return {.said = pictures.error().text()};
     Library own(root);
     QString error;
     if (!own.open(&error))
         return {.said = error};
-    const auto ran = ScanPipeline::run(own, photos, spines ? SpineReader::with(settings) : Scans::Reader(BarcodeReader::read));
+    const auto ran = ScanPipeline::run(own, pictures->photos, spines ? SpineReader::with(settings) : Scans::Reader(BarcodeReader::read), {},
+                                       {}, pictures->takes);
     if (!ran)
         return {.said = ran.error().text()};
     // How each book that gained a copy is held, as the graph says it, as the command does.
@@ -214,11 +212,21 @@ void ScanDesk::pickPhotos(bool spines) {
 QList<QUrl> ScanDesk::takePhotos(const QList<QUrl> &urls) {
     const QMimeDatabase types;
     QList<QUrl> photos;
+    QList<QUrl> videos;
     QList<QUrl> rest;
-    for (const QUrl &url : urls)
-        (url.isLocalFile() && types.mimeTypeForFile(url.toLocalFile()).name().startsWith("image/"_L1) ? photos : rest) << url;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            rest << url;
+        else if (VideoFrames::isVideo(url.toLocalFile()))
+            videos << url;
+        else
+            (types.mimeTypeForFile(url.toLocalFile()).name().startsWith("image/"_L1) ? photos : rest) << url;
+    }
     if (!photos.isEmpty())
         scan(photos);
+    // A video is panned along a cabinet, whose spines are read (#387).
+    if (!videos.isEmpty())
+        scan(videos, true);
     return rest;
 }
 
