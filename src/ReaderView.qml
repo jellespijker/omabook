@@ -53,8 +53,8 @@ Item {
     readonly property var content: contentLoader.item
     // A page made anew (a book opened, the layout or the window changed) has
     // the keyboard, unless something else of the reader has it, such as a
-    // pane's field: the shelf behind it never keeps it.
-    onContentChanged: if (content && win.inReader && !win.within(view, win.activeFocusItem)) content.forceActiveFocus()
+    // pane's field: the shelf behind it never keeps it. What was pointed at goes with its page (#449).
+    onContentChanged: { pointed(null); if (content && win.inReader && !win.within(view, win.activeFocusItem)) content.forceActiveFocus() }
 
     // Turning a page by hand: the page follows the finger sideways, and past
     // a point it slides away while the next one slides in from the other

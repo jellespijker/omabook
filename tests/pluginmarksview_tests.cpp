@@ -6,6 +6,7 @@
 //
 // OMABOOK_SHOTS=<folder> saves a picture of each, to look at by eye.
 
+#include <QJSValue>
 #include <QPointingDevice>
 #include <QQuickStyle>
 #include <QQuickTextDocument>
@@ -142,6 +143,24 @@ private slots:
         bench.key(Qt::Key_Escape);
         QTRY_VERIFY(!bench.menuShown());
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+    }
+
+    // The book closed while the pointer is on marked words, before their card
+    // comes: no card comes, of a page that is gone.
+    void aBookClosedUnderThePointerHasNoCard() {
+        Bench bench;
+        QCOMPARE(bench.mark().toInt(), 2);
+        QTRY_VERIFY(!bench.all("pluginMarkLine").isEmpty());
+        // From elsewhere: a pointer already on the words, from a test before, isn't moved onto them.
+        const QPoint away(20, bench.desk.window->height() - 40);
+        QTest::mouseMove(bench.desk.window, away);
+        QTest::mouseMove(bench.desk.window, bench.at("hundred"));
+        QTRY_VERIFY(bench.desk.find("readerView")->property("pointedThing").value<QJSValue>().isObject());
+        bench.desk.reader->close();
+        QTest::qWait(600);
+        QVERIFY(!bench.menuShown());
+        QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
+        QTest::mouseMove(bench.desk.window, away);
     }
 
     // Where the graph marks the same words, the card has both.
