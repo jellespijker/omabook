@@ -119,6 +119,15 @@ int crashAs(const QString &kind, const QString &folder) {
         std::abort();
     if (kind == "sent"_L1)
         ::kill(::getpid(), SIGSEGV);
+    // Sent by another process while this one waits, as an MCP server waits for its agent.
+    if (kind == "from-elsewhere"_L1) {
+        if (::fork() == 0) {
+            ::kill(::getppid(), SIGSEGV);
+            ::_exit(0);
+        }
+        for (;;)
+            ::pause();
+    }
     if (kind == "fatal"_L1)
         qFatal("could not open the database of %s", secret);
     if (kind == "throw"_L1)
@@ -205,11 +214,13 @@ private slots:
         QTest::addColumn<QString>("kind");
         QTest::addColumn<int>("ended");
         QTest::addColumn<QString>("signal");
-        QTest::newRow("a bad pointer") << u"segv"_s << SIGSEGV << u"SIGSEGV"_s;
-        QTest::newRow("a signal sent") << u"sent"_s << SIGSEGV << u"SIGSEGV"_s;
-        QTest::newRow("abort()") << u"abort"_s << SIGABRT << u"SIGABRT"_s;
-        QTest::newRow("qFatal") << u"fatal"_s << SIGABRT << u"SIGABRT"_s;
-        QTest::newRow("an exception nothing caught") << u"throw"_s << SIGABRT << u"SIGABRT"_s;
+        QTest::addColumn<bool>("fromElsewhere");
+        QTest::newRow("a bad pointer") << u"segv"_s << SIGSEGV << u"SIGSEGV"_s << false;
+        QTest::newRow("a signal sent") << u"sent"_s << SIGSEGV << u"SIGSEGV"_s << false;
+        QTest::newRow("a signal from another process") << u"from-elsewhere"_s << SIGSEGV << u"SIGSEGV"_s << true;
+        QTest::newRow("abort()") << u"abort"_s << SIGABRT << u"SIGABRT"_s << false;
+        QTest::newRow("qFatal") << u"fatal"_s << SIGABRT << u"SIGABRT"_s << false;
+        QTest::newRow("an exception nothing caught") << u"throw"_s << SIGABRT << u"SIGABRT"_s << false;
     }
     void aCrashIsWrittenDownAndEndsTheProcessAsBefore() {
         if (!CrashHandler::available())
@@ -217,6 +228,7 @@ private slots:
         QFETCH(QString, kind);
         QFETCH(int, ended);
         QFETCH(QString, signal);
+        QFETCH(bool, fromElsewhere);
         QTemporaryDir dir;
         const int status = endingOf(kind, dir.path());
         // Ended by the signal itself, which is what makes a core dump.
@@ -228,6 +240,7 @@ private slots:
         const auto read = CrashFile::read(left);
         QVERIFY2(read.has_value() && read->whole, left.constData());
         QCOMPARE(read->event.signal, signal);
+        QCOMPARE(read->event.sent, fromElsewhere);
         QCOMPARE(read->event.system.release, u"omabook@1.2.3"_s);
         QVERIFY2(read->event.frames.size() > 2, left.constData());
         QCOMPARE(read->event.exception, kind == "throw"_L1 ? u"std::runtime_error"_s : QString());
@@ -369,6 +382,22 @@ private slots:
         const Reports::Store store(dir.filePath("reports"));
         QCOMPARE(store.last(), sent.body);
         QVERIFY(store.waiting().isEmpty());
+    }
+
+    // A signal another process sent is no fault of Omabook's: the report says
+    // it was sent, so it is told apart from a crash (OMABOOK-4).
+    void aSignalFromAnotherProcessIsSaidToBeSent() {
+        if (!CrashHandler::available())
+            QSKIP("A sanitizer reports crashes itself.");
+        QTemporaryDir dir;
+        QVERIFY(WIFSIGNALED(endingOf(u"from-elsewhere"_s, dir.path())));
+        Posted posted;
+        QVERIFY(Reports::start(setup(dir.path(), posted, true)));
+        Reports::flush(5s);
+        QCOMPARE(posted.requests.size(), 1);
+        const QJsonObject value = eventOf(posted.requests.first().body).value("exception"_L1)["values"_L1][0].toObject();
+        QCOMPARE(value.value("type"_L1).toString(), u"SIGSEGV"_s);
+        QCOMPARE(value.value("value"_L1).toString(), u"SIGSEGV sent by another process"_s);
     }
 
     // The same crash again within a day is not said again.

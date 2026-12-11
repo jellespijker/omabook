@@ -243,7 +243,13 @@ void putStack(int file, const void *context) noexcept {
         putFrame(file, *frame);
 }
 
-void putReport(int signal, const void *context) noexcept {
+// Whether another process sent the signal (kill, sigqueue), rather than a fault
+// of this one or its own raise() or abort().
+[[nodiscard]] bool sentFromElsewhere(const siginfo_t *info) noexcept {
+    return info != nullptr && info->si_code <= 0 && info->si_pid != ::getpid();
+}
+
+void putReport(int signal, const siginfo_t *info, const void *context) noexcept {
     // Never through a link, and for this person alone.
     const int file = ::open(state.path.text.begin(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (file < 0)
@@ -256,6 +262,8 @@ void putReport(int signal, const void *context) noexcept {
     put(file, "\nsignal ");
     putNumber(file, static_cast<std::uint64_t>(signal));
     put(file, "\n");
+    if (sentFromElsewhere(info))
+        put(file, "sent\n");
     put(file, state.exception);
     put(file, state.fatal);
     const std::size_t said = state.crumbsSaid.load();
@@ -271,7 +279,7 @@ void putReport(int signal, const void *context) noexcept {
 extern "C" void onCrash(int signal, siginfo_t *info, void *context) {
     const int kept = errno;
     if (state.armed.exchange(false))
-        putReport(signal, context);
+        putReport(signal, info, context);
     errno = kept;
     // The handler is gone already (SA_RESETHAND). A fault happens again when
     // this returns, and ends the process with its core as before; a signal

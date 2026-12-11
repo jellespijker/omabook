@@ -116,7 +116,7 @@ void put(QJsonObject &to, QLatin1StringView key, const QString &value) {
                       {"mechanism"_L1, QJsonObject{{"type"_L1, mechanism}, {"handled"_L1, false}}}};
     // An exception's own words may repeat what it was given: they are never read.
     if (!signal.isEmpty())
-        value.insert("value"_L1, signal);
+        value.insert("value"_L1, event.sent ? signal + u" sent by another process"_s : signal);
     if (const QJsonArray frames = stack(event.frames); !frames.isEmpty())
         value.insert("stacktrace"_L1, QJsonObject{{"frames"_L1, frames}});
     return {{"values"_L1, QJsonArray{value}}};

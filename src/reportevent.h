@@ -63,6 +63,7 @@ struct Event {
     QString message;
     QString plugin;
     QString signal;      // the signal of a crash: SIGSEGV, ...
+    bool sent = false;   // the signal came from another process, not a fault of this one
     QString exception;   // the type of an exception nothing caught
     QList<Frame> frames; // the innermost first
     QList<Image> images;

@@ -72,6 +72,8 @@ void readLine(const QString &word, const QString &rest, CrashFile::Read &into) {
         event.when = QDateTime::fromSecsSinceEpoch(rest.toLongLong());
     } else if (word == "signal"_L1) {
         event.signal = signalName(rest.toInt());
+    } else if (word == "sent"_L1) {
+        event.sent = true;
     } else if (word == "exception"_L1) {
         event.exception = rest;
     } else if (word == "fatal"_L1) {
