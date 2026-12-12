@@ -12,6 +12,19 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-12
+
+Omabook as a Flatpak. Each release now also has a Flatpak bundle, for distributions other than Arch: it takes its runtime from Flathub, keeps the library where the package does, has restic inside, and runs the optional programs (Calibre, the voices, speech to text, the AI agents) on the computer when it has them. A card no longer comes up for a page that is gone, and a crash report tells a signal sent from outside apart from a crash of Omabook's own. The library keeps the format of 0.14.0.
+
+### Added
+
+- Omabook also comes as a Flatpak, a bundle on each release, for distributions other than Arch. It uses the same library as the package, and has restic inside (#459).
+
+### Fixed
+
+- Closing a book, or changing its layout, while the pointer rests on marked words no longer brings up a card for a page that is gone (#449).
+- A crash report now says when another process sent the signal that ended Omabook, so a signal sent from outside is told apart from a crash of Omabook's own (#450).
+
 ## [0.14.0] - 2026-12-11
 
 Scans from more than photos. A whole cabinet goes in from a video panned along it: its spines are read in a few sharp frames, a book seen in several counted once, and only those frames kept (at most 40 frames a video; a longer one is refused before anything is read or sent; videos are read with ffmpeg). Books held up to the computer's camera one by one are read for their barcodes and scanned together when the camera closes. And a hub serves a page a phone's browser opens, with a key one of your computers has the hub make, where photos are taken and read as one scan that reaches your computers with their next sync; each photo is made smaller and written anew, without where it was taken, before the hub keeps it. A phone's photos are read for spines with the hub's own AI for seeing pictures, which is set on the hub itself for now. The library keeps the format of 0.13.1. Upgrade the hub to 0.14.0 to send it photos from a phone.
