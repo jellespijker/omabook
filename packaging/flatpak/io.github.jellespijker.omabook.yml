@@ -1,0 +1,137 @@
+# Omabook as a Flatpak (#459): a bundle attached to each tagged release, beside
+# the Arch package (docs/release.md). Built from the checked-out tree:
+#
+#   flatpak-builder --user --install-deps-from=flathub --force-clean \
+#     --repo=repo build packaging/flatpak/io.github.jellespijker.omabook.yml
+#   flatpak build-bundle repo omabook.flatpak io.github.jellespijker.omabook
+#
+# restic comes inside (and ssh with the runtime), so snapshots (ADR 0014) and sync work in the
+# sandbox. The optional programs Omabook finds on the computer (Calibre, the
+# voices, speech to text, the AI agents, systemctl) run on the host through
+# flatpak-spawn; omabook-flatpak, the command below, sets that up.
+app-id: io.github.jellespijker.omabook
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: omabook-flatpak
+rename-desktop-file: omabook.desktop
+rename-icon: omabook
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --socket=ssh-auth
+  - --device=dri
+  # The library, Omabook's settings and the Omarchy theme and language are in
+  # the home folder, where Omabook keeps them outside a Flatpak too.
+  - --filesystem=home
+  # flatpak-spawn --host, for the computer's own programs. This lets Omabook
+  # run anything on the host: the sandbox keeps files apart, not programs.
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+  - --system-talk-name=org.freedesktop.UPower
+  - --system-talk-name=org.freedesktop.NetworkManager
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /share/pkgconfig
+  - '*.a'
+  - '*.la'
+modules:
+  - name: libsodium
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://download.libsodium.org/libsodium/releases/libsodium-1.0.20.tar.gz
+        sha256: ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19
+
+  - name: zxing-cpp
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      # Omabook only reads barcodes; the writer needs zint, which the tarball leaves out.
+      - -DZXING_WRITERS=OFF
+      - -DZXING_EXAMPLES=OFF
+      - -DZXING_BLACKBOX_TESTS=OFF
+      - -DZXING_UNIT_TESTS=OFF
+      - -DZXING_PYTHON_MODULE=OFF
+    sources:
+      - type: archive
+        url: https://github.com/zxing-cpp/zxing-cpp/archive/refs/tags/v3.2.1.tar.gz
+        sha256: c34828c2d6aa31bf1b5519147c7963049ca5621fca8173f1c979c4740bd4d885
+
+  - name: poppler
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DENABLE_QT5=OFF
+      - -DENABLE_QT6=ON
+      - -DENABLE_GLIB=OFF
+      - -DENABLE_GOBJECT_INTROSPECTION=OFF
+      - -DENABLE_CPP=OFF
+      - -DENABLE_UTILS=OFF
+      - -DENABLE_GPGME=OFF
+      - -DENABLE_NSS3=OFF
+      - -DENABLE_BOOST=OFF
+      - -DENABLE_LIBCURL=OFF
+      - -DBUILD_GTK_TESTS=OFF
+      - -DBUILD_QT5_TESTS=OFF
+      - -DBUILD_QT6_TESTS=OFF
+      - -DBUILD_CPP_TESTS=OFF
+      - -DBUILD_MANUAL_TESTS=OFF
+    sources:
+      - type: archive
+        url: https://poppler.freedesktop.org/poppler-26.11.0.tar.xz
+        sha256: 41c32680160addf5a8dd7a830e4869c01e9f6bee1abb91e44fabd1ba9d7828fb
+
+  # The release's own binary, checked against restic's SHA256SUMS.
+  - name: restic
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 restic /app/bin/restic
+    sources:
+      - type: file
+        only-arches: [x86_64]
+        url: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+        sha256: 0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+        dest-filename: restic.bz2
+      - type: file
+        only-arches: [aarch64]
+        url: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm64.bz2
+        sha256: 1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef
+        dest-filename: restic.bz2
+      - type: shell
+        commands:
+          - bunzip2 restic.bz2
+
+  - name: omabook
+    buildsystem: simple
+    build-options:
+      env:
+        # Read by src/reports.cmake; the release job adds SENTRY_DSN and its kin.
+        OMABOOK_RELEASE: '1'
+    build-commands:
+      - cmake -S . -B _build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/app
+      # Only the program: the tests run in the Arch package's build.
+      - cmake --build _build --target omabook -j"$FLATPAK_BUILDER_N_JOBS"
+      - cmake --install _build
+      # Flatpak exports only what carries the app's id, and runs no systemd
+      # unit or Folio plugin of its own.
+      - mv /app/share/mime/packages/omabook.xml /app/share/mime/packages/io.github.jellespijker.omabook.xml
+      - rm -rf /app/lib/systemd /app/share/folio
+      - install -Dm755 packaging/flatpak/omabook-flatpak /app/bin/omabook-flatpak
+      - install -Dm644 packaging/flatpak/host-programs /app/share/omabook/host-programs
+      - install -Dm644 packaging/flatpak/io.github.jellespijker.omabook.metainfo.xml -t /app/share/metainfo
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - build
+          - .flatpak-builder
+          - repo

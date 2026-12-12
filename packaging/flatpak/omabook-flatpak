@@ -1,0 +1,40 @@
+#!/bin/sh
+# Omabook in its Flatpak (#459): the computer's own programs, and the folders
+# Omabook keeps outside a Flatpak, before the program itself starts.
+set -eu
+
+# The library, settings and state where Omabook keeps them without a Flatpak,
+# so that the one library is there whichever Omabook starts.
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_STATE_HOME="$HOME/.local/state"
+export XDG_CACHE_HOME="$HOME/.cache"
+
+# Folders the computer sees at the same path, in the home folder (the app's
+# folder in $XDG_RUNTIME_DIR isn't, on every system): the sandbox's /tmp is its
+# own, and a program on the host can't read a file Omabook left there.
+shared="$XDG_CACHE_HOME/omabook/flatpak"
+export TMPDIR="$XDG_CACHE_HOME/omabook/tmp"
+mkdir -p "$TMPDIR"
+
+# Calibre runs on the host, and reads Omabook's bridge from there.
+mkdir -p "$shared/share/omabook"
+cp -f /app/share/omabook/calibre_bridge.py "$shared/share/omabook/"
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/app/share:/usr/share}:$shared/share"
+
+# Each program of the list that the computer has gets a stand-in here, which
+# runs it on the host. restic (/app/bin) and ssh (the runtime's) come first.
+host_bin="$shared/host-bin"
+rm -rf "$host_bin"
+mkdir -p "$host_bin"
+# `command -v` names the path of each program the host has, and nothing for the others.
+programs=$(grep -v '^#' /app/share/omabook/host-programs | tr '\n' ' ')
+flatpak-spawn --host sh -c "for p in $programs; do command -v \"\$p\"; done" 2>/dev/null |
+    while read -r path; do
+        program=${path##*/}
+        printf '#!/bin/sh\nexec flatpak-spawn --host --watch-bus %s "$@"\n' "$program" >"$host_bin/$program"
+        chmod +x "$host_bin/$program"
+    done
+export PATH="$PATH:$host_bin"
+
+exec /app/bin/omabook "$@"

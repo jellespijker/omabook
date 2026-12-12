@@ -325,3 +325,77 @@ jobs:
             || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber \
             PKGBUILD omarchy-package.json check-summary.txt package-size.txt
+
+  # The Flatpak (#459, packaging/flatpak): a bundle on the version's release,
+  # beside the Arch package, installed with `flatpak install --user <file>`. It
+  # names Flathub as the place its runtime comes from. Its crash reports carry
+  # the environment `flatpak`, so that Sentry counts its installs apart.
+  flatpak:
+    name: Build and publish the Flatpak
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          # Ubuntu keeps bubblewrap, which flatpak-builder builds in, from unprivileged user namespaces.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: true  # shelfkit (ADR 0008)
+
+      - name: Give the build its release
+        # SENTRY_DSN and its kin are read only in a release build (src/reports.cmake); a dry run sends nothing.
+        env:
+          SENTRY_DSN: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SENTRY_DSN || '' }}
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else version="0.0.0.dry$GITHUB_RUN_NUMBER"; fi
+          manifest=packaging/flatpak/io.github.jellespijker.omabook.yml
+          sed -i "/OMABOOK_RELEASE: '1'/a\\        SENTRY_DSN: '$SENTRY_DSN'\\n        SENTRY_ENVIRONMENT: flatpak\\n        SENTRY_RELEASE: omabook@$version" "$manifest"
+          grep -q "SENTRY_RELEASE: omabook@$version" "$manifest"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUNDLE=omabook-$version-x86_64.flatpak" >> "$GITHUB_ENV"
+
+      - name: Build the Flatpak
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
+            --state-dir="$RUNNER_TEMP/state" --repo="$RUNNER_TEMP/repo" \
+            "$RUNNER_TEMP/build" packaging/flatpak/io.github.jellespijker.omabook.yml
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            "$RUNNER_TEMP/repo" "$BUNDLE" io.github.jellespijker.omabook
+          ls -la "$BUNDLE"
+
+      - name: Install it and start it, as a person would
+        run: |
+          flatpak install --user -y --noninteractive "$BUNDLE"
+          flatpak run --env=QT_QPA_PLATFORM=offscreen --command=omabook io.github.jellespijker.omabook --version | tee version.txt
+          grep -q "$VERSION" version.txt || grep -q "0.0.0.dry" <<<"$VERSION"
+          flatpak run --command=restic io.github.jellespijker.omabook version
+
+      - name: Attach it to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The other jobs may be creating the release at the same moment.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Omabook ${GITHUB_REF_NAME#v}" --generate-notes \
+            || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "$BUNDLE"
+
+      - name: Upload its debug symbols to Sentry
+        # The Flatpak's program is a build of its own, with symbols of its own.
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || secrets.SENTRY_PROJECT }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/symbols"
+          find "$RUNNER_TEMP/build/files/lib/debug" -name '*.debug' -exec cp -t "$RUNNER_TEMP/symbols" {} +
+          packaging/release/upload-symbols "$RUNNER_TEMP/symbols" "omabook@$VERSION"

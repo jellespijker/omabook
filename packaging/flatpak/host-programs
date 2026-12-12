@@ -1,0 +1,30 @@
+# The programs Omabook finds on the computer and that its Flatpak runs on the
+# host (#459), one a line. restic and ssh are not here: they come inside.
+# Calibre: importing its libraries, its metadata plugins, conversions
+calibre
+calibre-debug
+calibredb
+ebook-convert
+ebook-meta
+# Reading aloud and speech to text
+spd-say
+piper
+piper-tts
+voxtype
+whisper-cli
+# The AI agents and Omarchy's local models
+claude
+codex
+gemini
+agy
+amp
+cursor-agent
+opencode
+omarchy-agent-local
+omarchy-agent-account-home
+# Snapshots kept with rclone, the tailnet's name, the window manager, the hub's service
+rclone
+tailscale
+hyprctl
+systemctl
+loginctl

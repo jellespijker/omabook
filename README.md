@@ -849,6 +849,17 @@ sudo pacman -U https://github.com/jellespijker/omabook/releases/download/v0.13.0
 
 Omabook then appears in the app launcher (`Super + Space`).
 
+### As a Flatpak (other distributions)
+
+Each release also has a Flatpak bundle (x86_64), `omabook-<version>-x86_64.flatpak` on the [releases page](https://github.com/jellespijker/omabook/releases). It takes its runtime from Flathub:
+
+```bash
+flatpak install --user omabook-<version>-x86_64.flatpak
+flatpak run io.github.jellespijker.omabook
+```
+
+It keeps the library and settings where the package does, in your home folder, so both use the same library. restic and ssh come inside it. The optional programs (Calibre, the voices, speech to text, the AI agents) run on your computer when it has them, so the Flatpak may run programs outside its sandbox. Its command line is `flatpak run io.github.jellespijker.omabook <command>`. The hub's systemd service comes only with the package and the container.
+
 ### The hub in a container (a NAS, a Raspberry Pi)
 
 The hub (`omabook help hub`) also comes as a container image, for x86_64 and aarch64 (a 64-bit Raspberry Pi OS, a NAS with Docker or Podman): `ghcr.io/jellespijker/omabook-hub`, one tag per release and `latest`. It holds the hub's daemon, restic for the snapshots, and an sshd on port 2222 that runs nothing but the hub's commands, all as the user `omabook` (1000:1000), never root: no password, no shell, no forwarding.

@@ -4,6 +4,30 @@ What a release needs beyond a version tag. The workflow is
 [`.github/workflows/release.yml`](../.github/workflows/release.yml). Everything here is optional: without a
 secret the step that needs it is left out, and a run by hand (`workflow_dispatch`) publishes nothing.
 
+## The Flatpak
+
+The `flatpak` job builds [`packaging/flatpak/io.github.jellespijker.omabook.yml`](../packaging/flatpak/io.github.jellespijker.omabook.yml)
+on the KDE runtime from Flathub, installs the bundle and runs `omabook --version` and `restic version` from it,
+and attaches `omabook-<version>-x86_64.flatpak` to the release (#459). It needs no secret of its own: with
+`SENTRY_DSN` its reports carry the environment `flatpak`, so Sentry counts its installs apart from the
+package's, and with the other Sentry settings its own debug symbols are uploaded (the Flatpak's program is a
+build of its own). Its tests are the package's: the job builds only the program.
+
+What the sandbox lets through: the home folder (the library, the settings, the Omarchy theme and language,
+where the package keeps them too), the network, sound, the ssh agent, the keyring, notifications, UPower and
+NetworkManager, and `org.freedesktop.Flatpak`, so that `omabook-flatpak`, its command, can run the programs in
+[`packaging/flatpak/host-programs`](../packaging/flatpak/host-programs) on the host when the computer has
+them. restic is inside, and ssh comes with the runtime. A new program Omabook runs and the runtime lacks goes
+into that list. The hub's systemd units and the Folio plugin are left out.
+
+To build it by hand, with `flatpak-builder` and Flathub added:
+
+```bash
+flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build \
+  packaging/flatpak/io.github.jellespijker.omabook.yml
+flatpak build-bundle repo omabook.flatpak io.github.jellespijker.omabook
+```
+
 ## Crash reports and debug symbols
 
 [docs/privacy.md](privacy.md) says what reports hold, [ADR 0017](adr/0017-crash-reports-by-a-reporter-of-our-own.md)

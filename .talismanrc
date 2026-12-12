@@ -49,4 +49,10 @@ fileignoreconfig:
     checksum: 3c8e0382bdc9d7ee3784307b6e132062ed81f163e6d9c722b83d7d5f8923e646
   - filename: packaging/omarchy-pkgs/PKGBUILD
     checksum: 10fa2be94991eb5198540781698db708ab62a565d246a021c26f61529819a9a0
+  # The Flatpak's manifest (#459): its hex strings are the SHA-256 sums of the
+  # public source archives it builds (libsodium, zxing-cpp, poppler) and of
+  # restic's release binaries, checked against restic's SHA256SUMS. No secret.
+  # A new version changes a sum: review, then renew.
+  - filename: packaging/flatpak/io.github.jellespijker.omabook.yml
+    checksum: 25f45b10f5e84df1079478b439c46b11d141b77810e554de4d2d9116008715d8
 version: "1.0"
