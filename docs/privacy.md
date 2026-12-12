@@ -42,8 +42,9 @@ computers had the hub make (`omabook hub phone --new-key`), where the hub serves
 A report needs an address to go to (a Sentry DSN), which a build is given when it is made. **A build without
 one sends nothing**: no handler is installed, no folder is made, no notice is shown, and the settings say that
 this build sends none. A build you make yourself and the hub's container image are such builds. So is the recipe
-in omarchy-pkgs today; its pull request (omacom/omarchy-pkgs#2779) builds with Omabook's address, and a package
-from it then reports like a release's does, only if omarchy-pkgs takes it. `omabook reports` says which yours is. Only an address in Sentry's EU region
+in omarchy-pkgs today. The recipe proposed to it, `packaging/omarchy-pkgs/PKGBUILD` in Omabook's source, and its
+pull request (omacom/omarchy-pkgs#2779) build with Omabook's address under the environment `omarchy-pkgs`, and a
+package from it then reports like a release's does, only if omarchy-pkgs takes it. `omabook reports` says which yours is. Only an address in Sentry's EU region
 (`*.ingest.de.sentry.io`, over HTTPS) is accepted.
 
 ## Told first
@@ -84,7 +85,7 @@ commands, at most one a day (UTC) for each install and release, so that scripts 
 
 | Field | What it is |
 |---|---|
-| Release and environment | `omabook@<version>`, `release` or `dev` |
+| Release and environment | `omabook@<version>`; `release`, `flatpak` or `omarchy-pkgs`, after the package it came in, or `dev` |
 | Status | still running, ended well (`exited`) or `crashed`; with how many errors it logged, one or more being what Sentry calls errored |
 | Start and duration | when the run started, and how long it ran |
 | Install id | the same random id as in a report; Sentry counts users by it, and stores it hashed |
@@ -98,7 +99,7 @@ An allow-list: the program builds a report from these fields, and there is no fi
 
 | Field | What it is |
 |---|---|
-| Release and environment | `omabook@<version>`, `release` or `dev` |
+| Release and environment | `omabook@<version>`; `release`, `flatpak` or `omarchy-pkgs`, after the package it came in, or `dev` |
 | System | the distribution's name and version, the kernel's version numbers, the processor's architecture, Qt's version |
 | Program and part | window, command or MCP server; the log category (library, sync, ai, ...) |
 | Crash | the signal, the type of an uncaught C++ exception (never its message), the stack's addresses, the build ids and file names of Omabook and system libraries they fall in, and the names of Omabook's own functions on it ([below](#function-names-in-a-crash)) |

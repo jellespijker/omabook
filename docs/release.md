@@ -77,9 +77,16 @@ A package built from Arch's newest libraries on a given day is covered from that
 ships that Arch no longer does, and that no earlier run saw, stays addresses; so do other distributions'.
 
 The build reads `SENTRY_DSN`, `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` only when `OMABOOK_RELEASE=1`, so that
-a `SENTRY_DSN` in someone's own shell never ends up in a build. omarchy-pkgs builds without any of them today; its pull request (omacom/omarchy-pkgs#2779) sets `OMABOOK_RELEASE=1`
-and the address in the recipe's `build()`, and uploads no debug symbols, so its stacks carry function names
-([privacy.md](privacy.md#function-names-in-a-crash)).
+a `SENTRY_DSN` in someone's own shell never ends up in a build. The recipe,
+[`packaging/omarchy-pkgs/PKGBUILD`](../packaging/omarchy-pkgs/PKGBUILD), sets `OMABOOK_RELEASE=1`, the address
+and the environment `omarchy-pkgs` in its `build()`, unless the build sets `OMABOOK_RELEASE` itself: the package
+job does, and keeps its own address and the environment `release` (#328). An address only accepts reports,
+and any package built with it holds it readably. omarchy-pkgs builds without any of
+them until its pull request (omacom/omarchy-pkgs#2779) is merged, and uploads no debug symbols, so its stacks
+carry function names ([privacy.md](privacy.md#function-names-in-a-crash)). The recipe job checks each tag's
+package from the recipe: the address and the environment are in its program, `omabook reports` there says it
+can send, and its `check()`, which ran every suite with them, sent nothing (a test run never does). Its
+`check-summary.txt` says so.
 
 After the first release with reports, check in Sentry that a report's stack shows names and lines (#15), and
 that its Releases page shows the release with adoption, users and crash-free sessions (#326).

@@ -811,7 +811,7 @@ Omabook keeps your library on your computer. It reaches other computers only for
 **Reports of crashes, errors and starts** are built in but silent unless a build was given an address to send them to; `omabook reports` and the settings say whether yours was. A build you make yourself has none. Where there is one, they are **on unless you turn them off**, and a start is reported too, not only faults. You are told first, by a note in the window or once by a command in a terminal, and the run that tells you sends nothing:
 
 - **Sent:** the versions of Omabook, the system and Qt; where on the stack it crashed, with the names of Omabook's own functions there; the part of Omabook and its message, with only the program's own technical words left in; what its log said just before, treated the same; the name of a plugin from the shipped registry; and a random id of the install. To Sentry, in the EU only.
-- **Each start:** the release, `release` or `dev`, when the run started, how long it lasted, whether it ended well, crashed or logged an error, and that random id; of commands at most one a day. This shows how many people use Omabook and how soon a release reaches them. No commands used, no library size, no content.
+- **Each start:** the release, the package it came in (`release`, `flatpak`, `omarchy-pkgs`) or `dev`, when the run started, how long it lasted, whether it ended well, crashed or logged an error, and that random id; of commands at most one a day. This shows how many people use Omabook and how soon a release reaches them. No commands used, no library size, no content.
 - **Never sent:** book text, titles, authors, file names, notes, highlights, questions, AI prompts and answers, the graph, plugin data, your name or your computer's, paths, network and e-mail addresses, keys, tokens or reading-site accounts.
 - **Off:** in the settings, with `omabook reports off`, `"reports": false` in `config.json`, `OMABOOK_NO_REPORTS=1` or `DO_NOT_TRACK=1`. Off means none of the reporting runs: nothing is counted and no id is sent. The hub, test runs and CI never report.
 - **Check it:** `omabook reports --show-last` prints exactly what the last report held; `--reset-id` gives the install a new id.
@@ -1053,7 +1053,8 @@ beside it), the one proposed to omarchy-pkgs. Three workflows hold a release to 
   as an ordinary user in `en_US.UTF-8`. It attaches the filled-in `PKGBUILD`,
   `omarchy-package.json`, `check-summary.txt` and `package-size.txt` to the release, which is
   what the omarchy-pkgs pull request needs. It proves the recipe builds and passes `check()`
-  as submitted.
+  as submitted, with the crash report address its `build()` gives the package, and that the
+  suites sent nothing with it.
 - **Hub image** (`hub-image.yml`, on the same tag, and on a change to `packaging/container/`)
   builds the hub's container image on an x86_64 and an aarch64 runner, tests the x86_64 one
   whole (`packaging/container/test-hub.sh`: a computer in another container links to it over

@@ -25,7 +25,9 @@ name: Release
 # builder does (the tag's tarball from GitHub, in a clean archlinux:latest
 # with en_US.UTF-8) and attaches the filled-in recipe, its check() summary and
 # the package's size, so the omarchy-pkgs pull request can be brought up to
-# date without building it by hand.
+# date without building it by hand. The recipe's build() gives the package
+# Omabook's report address under the environment omarchy-pkgs unless the build
+# sets OMABOOK_RELEASE itself, as the package job does with its own (#328).
 
 on:
   push:
@@ -289,6 +291,26 @@ jobs:
           set -o pipefail
           su builder -c 'LANG=en_US.UTF-8 makepkg --noconfirm' 2>&1 | tee "$RUNNER_TEMP/makepkg.log"
 
+      - name: See that the package can report, and that its check() sent nothing
+        # The recipe's build() gives the program Omabook's address under the
+        # environment omarchy-pkgs (#328). The suites ran with that address in
+        # them; a test run sends nothing, and a report sent leaves last-report.txt.
+        run: |
+          pkg=$(ls "$RUNNER_TEMP"/recipe/omabook-*.pkg.tar.zst)
+          mkdir -p "$RUNNER_TEMP/installed" "$RUNNER_TEMP/reports-home"
+          bsdtar -xf "$pkg" -C "$RUNNER_TEMP/installed" usr/bin/omabook
+          # The address and the environment are UTF-16 string literals in the program.
+          strings -el "$RUNNER_TEMP/installed/usr/bin/omabook" | grep -qx omarchy-pkgs
+          strings -el "$RUNNER_TEMP/installed/usr/bin/omabook" | grep -qE '^https://[0-9A-Za-z]+@[0-9a-z.-]+\.ingest\.de\.sentry\.io/[0-9]+$'
+          status=$(HOME="$RUNNER_TEMP/reports-home" XDG_CONFIG_HOME="$RUNNER_TEMP/reports-home/.config" \
+            XDG_STATE_HOME="$RUNNER_TEMP/reports-home/.local/state" QT_QPA_PLATFORM=offscreen \
+            "$RUNNER_TEMP/installed/usr/bin/omabook" reports --json)
+          echo "$status"
+          grep -q '"build_can_send": true' <<<"$status" && grep -q '"why_off": "test-run"' <<<"$status"
+          sent=$(find "$RUNNER_TEMP/recipe/src" /home/builder -name last-report.txt 2>/dev/null || true)
+          if [[ -n $sent ]]; then echo "check() sent a report: $sent"; exit 1; fi
+          echo "reports: the package has Omabook's address (environment omarchy-pkgs); check() sent nothing" > "$RUNNER_TEMP/reports.txt"
+
       - name: Summarise the check and the package
         if: always()
         run: |
@@ -296,6 +318,7 @@ jobs:
           {
             echo "omabook ${TAG:-?}: makepkg of the omarchy-pkgs recipe in archlinux:latest, $(date -u +%F)"
             grep -E '% tests passed|tests failed out of|Total Test time|The following tests|\*\*\*(Failed|Timeout|Exception)|^[[:space:]]+[0-9]+ - .*\(' "$RUNNER_TEMP/makepkg.log" || echo "no ctest summary: the build stopped before check()"
+            cat "$RUNNER_TEMP/reports.txt" 2>/dev/null || echo "reports: not checked (the build or the check of its address failed)"
           } > check-summary.txt
           if compgen -G "$RUNNER_TEMP/recipe/omabook-*.pkg.tar.zst" >/dev/null; then
             pkg=$(ls "$RUNNER_TEMP"/recipe/omabook-*.pkg.tar.zst)
