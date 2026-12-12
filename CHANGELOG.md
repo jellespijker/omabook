@@ -12,6 +12,14 @@ moves those lines under the release's version.
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-13
+
+A fix for the package Omarchy builds: it is now rebuilt whenever a library Omabook links changes version, not only Qt. Nothing changes in the window. The library keeps the format of 0.14.0.
+
+### Fixed
+
+- Omarchy's Omabook package is rebuilt when a library Omabook uses changes version, so an update to one of them (the barcode reader's, PDF's, archives') can no longer leave Omabook unable to start (#462).
+
 ## [0.14.1] - 2026-12-12
 
 Omabook as a Flatpak. Each release now also has a Flatpak bundle, for distributions other than Arch: it takes its runtime from Flathub, keeps the library where the package does, has restic inside, and runs the optional programs (Calibre, the voices, speech to text, the AI agents) on the computer when it has them. A card no longer comes up for a page that is gone, and a crash report tells a signal sent from outside apart from a crash of Omabook's own. The library keeps the format of 0.14.0.
