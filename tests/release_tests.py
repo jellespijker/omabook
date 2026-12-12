@@ -7,6 +7,7 @@
 - sign and verify: pacman takes what was signed, and nothing tampered with or signed by another key (#21),
   with keys made for the test in a folder that goes with it;
 - kit-pinned: the recipe fetches the shelfkit commit the submodule pins, and no other (ADR 0008, #389).
+- the recipe's build() gives the report address under the environment omarchy-pkgs, but not over a release's own (#328).
 
 Nothing here reaches the network: sentry-cli, curl and pacman are stand-ins. A test whose tools aren't installed is skipped.
 Run: python3 tests/release_tests.py
@@ -365,6 +366,36 @@ class KitPinned(Scratch):
         recipe = root / "packaging/omarchy-pkgs/PKGBUILD"
         done = subprocess.run([str(TOOLS / "kit-pinned"), str(recipe)], cwd=root, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
+
+
+@unittest.skipIf(missing("bash"), missing("bash"))
+class RecipeReports(Scratch):
+    """The recipe's build() gives the address and the environment omarchy-pkgs, but not over a release's own (#328)."""
+
+    RECIPE = TOOLS.parents[1] / "packaging" / "omarchy-pkgs" / "PKGBUILD"
+
+    def built_with(self, **variables: str) -> dict[str, str]:
+        # build() runs bin/build in the unpacked source; a stand-in says what it was given.
+        tools = self.root / "omabook-0.0.0" / "bin"
+        tools.mkdir(parents=True)
+        (tools / "build").write_text(
+            '#!/bin/sh\necho "release=$OMABOOK_RELEASE"\necho "environment=$SENTRY_ENVIRONMENT"\necho "dsn=$SENTRY_DSN"\n',
+            encoding="utf-8",
+        )
+        (tools / "build").chmod(0o755)
+        script = f'source "{self.RECIPE}"; srcdir="{self.root}"; build'
+        said = self.passes("bash", "-c", script, **variables)
+        return dict(line.split("=", 1) for line in said.splitlines() if "=" in line)
+
+    def test_a_build_of_the_recipe_has_the_address_under_omarchy_pkgs(self) -> None:
+        given = self.built_with()
+        self.assertEqual(given["release"], "1")
+        self.assertEqual(given["environment"], "omarchy-pkgs")
+        self.assertRegex(given["dsn"], r"\Ahttps://[0-9A-Za-z]+@(?:[0-9a-z-]+\.)+ingest\.de\.sentry\.io/[0-9]+\Z")
+
+    def test_a_release_build_keeps_its_own(self) -> None:
+        given = self.built_with(OMABOOK_RELEASE="1", SENTRY_ENVIRONMENT="release", SENTRY_DSN="")
+        self.assertEqual(given, {"release": "1", "environment": "release", "dsn": ""})
 
 
 if __name__ == "__main__":
