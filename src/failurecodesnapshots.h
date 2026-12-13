@@ -6,6 +6,7 @@
 #pragma once
 
 // Enumerators read inside FailureCodes::Code, which clang-format can't see from here.
+// The last has no comma: failurecode.h puts it after the include, for moc.
 // clang-format off
     // Snapshots of a library, made with restic (services, #181).
     SnapshotsNotSetUp,      // {}
@@ -62,5 +63,5 @@
     SnapshotDataCheckOverdue, // {repository}, counted: days
     SnapshotDiskNearlyFull,   // {repository, room left}
     NoSecondDiskCopy,         // {}
-    NoCopyAway,               // {}
+    NoCopyAway                // {}
     // clang-format on

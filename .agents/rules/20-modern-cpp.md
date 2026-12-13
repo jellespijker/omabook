@@ -34,8 +34,9 @@ Omabook does not use exceptions (Qt doesn't either). Instead:
 
 **Below the front ends a reason is a `Failure`, not a sentence** (`src/failure.h`, ADR 0005):
 `std::expected<T, Failure>`, a code and its arguments, worded by `text()` where it is shown, in the
-desktop's language in the window and in English on the command line. A new kind of failure is a code,
-its sentence in `failure.cpp` and the five catalogs (`bin/i18n`). Words from elsewhere (a plugin, a
+desktop's language in the window and in English on the command line. A new kind of failure is a code
+in its area's `failurecode<area>.h`, its sentence in `failure<area>.cpp`, and the five catalogs
+(`bin/i18n`); a new area is a pair of those files and a line in `FailureWords::tables()`. Words from elsewhere (a plugin, a
 server, the system) travel as `Failure::said(words)`. `check_wording.py` flags a new English sentence
 handed on as a failure in `foundation` to `operations`. Where an interface still carries a `QString`,
 word the `Failure` at that seam with `text()`.

@@ -16,7 +16,7 @@ uses = ["shelfkit_core"]
 modules = [
   "bookmeta", "commandtable", "crypto", "freedmemory", "customization", "filepicker", "hlc", "collation", "htmlclean", "log", "markupfilter", "pagelayout",
   "hyphenation", "person", "readingformat", "scriptapi", "scriptapigraph", "scriptapiui", "scriptform", "secretfile", "secretstore", "settings", "settingsfile", "settingsupgrade", "jsonfile", "spaceinvite", "spacekey", "spacekeys", "theme", "themechoice",
-  "translator", "failure", "failurecode", "failurecodesnapshots", "failuresnapshots", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
+  "translator", "failure", "failurecode", "failurecodebooks", "failurebooks", "failurecodelibrary", "failurelibrary", "failurecodesound", "failuresound", "failurecodemeaning", "failuremeaning", "failurecodedevices", "failuredevices", "failurecodehub", "failurehub", "failurecodeai", "failureai", "failurecodesnapshots", "failuresnapshots", "failurecodeplugins", "failureplugins", "failurewords", "inkstroke", "inkcodec", "inksheet", "inkinput", "inkmesh", "inkwriting", "inkgesture", "inklasso", "highlightcolors", "textgeometry",
   "inkpicture", "scriptapiassist", "scriptapireading",
   "oggpages", "opuswriter", "opusreader", "scriptapireach", "scriptapiguide", "scriptapitesting", "untrustedtext", "httpserver", "luatable",
   "deviceoptions", "helprequest", "qrcode", "portholder", "pdfsketch", "aicapability", "inklines", "voicegrammar",

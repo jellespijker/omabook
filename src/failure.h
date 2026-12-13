@@ -14,8 +14,9 @@
 // system's own reason), never as a sentence (ADR 0005). It is worded where it
 // is shown, by text(): in the desktop's language in the window, which installs
 // the translator, and in English on the command line and to MCP clients, which
-// don't. The sentences are in failure.cpp and the catalogs (src/i18n), so a
-// new code is a row there and in the five catalogs.
+// don't. The codes are kept by area in failurecode<area>.h, their sentences
+// beside them in failure<area>.cpp and in the catalogs (src/i18n), so a new
+// code is a line in its area's two files and in the five catalogs (#415).
 class Failure {
 public:
     using Code = FailureCodes::Code;

@@ -2,8 +2,10 @@
 // module says why by a code, and the sentence is worded where it is shown, in
 // the desktop's language in the window and in English on the command line.
 
+#include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMetaEnum>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QtTest>
@@ -42,11 +44,15 @@ struct Speaking {
     return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
 }
 
-// The sentences failure.cpp and its tables word failures in, as bin/i18n reads them.
+// The sentences the areas' tables word failures in (failure<area>.cpp), as bin/i18n reads them.
 [[nodiscard]] QStringList sentences() {
     QByteArray worded;
-    for (const char *source : {"../src/failure.cpp", "../src/failurewords.h", "../src/failuresnapshots.cpp"}) {
-        QFile file(QFINDTESTDATA(source));
+    const QDir sources(QFINDTESTDATA("../src"));
+    const QStringList tables = sources.entryList({"failure*.cpp", "failurewords.h"}, QDir::Files);
+    if (tables.size() < 10)
+        return {};
+    for (const QString &source : tables) {
+        QFile file(sources.filePath(source));
         if (!file.open(QIODevice::ReadOnly))
             return {};
         worded += file.readAll() + '\n';
@@ -106,6 +112,22 @@ private slots:
         QCOMPARE(Failure(Failure::Code::NoChaptersFound, {"Lines %2", "a%1.lines"}).text(),
                  QString("Lines %2 found no chapters in a%1.lines."));
         QCOMPARE(Failure::said("the catalog is closed").text(), QString("the catalog is closed"));
+    }
+
+    // Every code but Said has its sentence, whichever area's table holds it
+    // (#415), and another Omabook's name for it comes back as the same code.
+    void everyCodeHasItsSentence() {
+        const QMetaEnum codes = QMetaEnum::fromType<Failure::Code>();
+        QVERIFY(codes.keyCount() > 400);
+        QStringList unworded;
+        for (int i = 0; i < codes.keyCount(); ++i) {
+            const auto code = static_cast<Failure::Code>(codes.value(i));
+            const Failure failure(code, {"<1>", "<2>", "<3>", "<4>"});
+            QCOMPARE(Failure::named(failure.codeName(), failure.arguments()), std::optional(failure));
+            if (code != Failure::Code::Said && failure.english() == failure.arguments().join(' '))
+                unworded << failure.codeName();
+        }
+        QVERIFY2(unworded.isEmpty(), qPrintable(unworded.join(", ")));
     }
 
     void everySentenceIsInEveryCatalog() {

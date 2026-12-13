@@ -9,8 +9,8 @@ one is a finding where it is handed on as a failure:
 
   std::unexpected("..."), emit failed("..."), .error = "...", problems << "..."
 
-A sentence is a string literal of two words or more. failure.cpp, which words
-the codes, is where the sentences belong. Log lines (qCWarning and the rest)
+A sentence is a string literal of two words or more. The failure<area>.cpp
+tables, which word the codes, are where the sentences belong. Log lines (qCWarning and the rest)
 are for whoever reads the log and stay English.
 """
 
@@ -79,7 +79,7 @@ def main(argv: list[str]) -> int:
     return report(
         "wording",
         found,
-        "say why with a Failure (src/failure.h): add a code, its sentence in failure.cpp and the five catalogs (bin/i18n)",
+        "say why with a Failure (src/failure.h): add a code, its sentence in its area's failure<area>.cpp and the five catalogs (bin/i18n)",
     )
 
 
