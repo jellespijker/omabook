@@ -25,6 +25,10 @@ Popup {
     width: Math.min(widest > 0 ? widest : implicitWidth, win.width - 2 * win.dialogEdge)
     height: Math.min(tallest > 0 ? tallest : implicitHeight, win.height - 2 * win.dialogEdge)
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+    // Gone at once when closed, not faded out: while it fades, Qt still holds
+    // back the window's keys, and one pressed straight after Escape would be
+    // lost though win.keys says they work (#448).
+    exit: null
 
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent

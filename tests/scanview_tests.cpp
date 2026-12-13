@@ -429,6 +429,36 @@ private slots:
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 
+    // A key pressed straight after Escape, while the dialog would still be
+    // fading out, is not lost (#448): the dialog is gone at once, and the
+    // shelf has the keyboard and its keys, as win.keys says.
+    void aKeyStraightAfterEscapeIsNotLost() {
+        Desk desk("en", QByteArray(), false);
+        for (const QString &title : {u"Alpha"_s, u"Beta"_s}) {
+            const QString file = desk.dir.filePath(title + u".epub"_s);
+            QVERIFY(Fixtures::epub(file, title));
+            QVERIFY(desk.backend->library()->add(file).id > 0);
+        }
+        desk.backend->reload();
+        QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
+        const auto selected = [&] { return desk.find("library")->property("selectedId").toLongLong(); };
+        QTRY_VERIFY(selected() > 0);
+        const qint64 first = selected();
+
+        QVERIFY(reviewByKey(desk));
+        QTest::keyClick(desk.window, Qt::Key_Escape);
+        QVERIFY(desk.window->property("keys").toBool());
+        QTest::keyClick(desk.window, Qt::Key_Right);
+        QTRY_VERIFY(selected() != first);
+
+        QVERIFY(reviewByKey(desk));
+        QTest::keyClick(desk.window, Qt::Key_Escape);
+        QTest::keyClick(desk.window, Qt::Key_Space);
+        QTRY_VERIFY(desk.reader->isOpen());
+        QCOMPARE(desk.reader->bookId(), selected());
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
     void atEverySizeInGermanAndRightToLeft() {
         QStringList found;
         for (const QByteArray &language : {QByteArray("de"), QByteArray("ar")}) {
