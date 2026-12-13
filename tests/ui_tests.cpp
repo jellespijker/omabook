@@ -2179,8 +2179,8 @@ private slots:
         QTRY_VERIFY(desk.value("paletteField", "activeFocus").toBool());
         QVERIFY(desk.value("paletteList", "count").toInt() > 10);
         desk.shot("filter");
-        desk.type("paper");
-        QCOMPARE(desk.value("paletteList", "count").toInt(), 1);
+        desk.type("paper"); // Paper first, then Digital and paper (#402)
+        QCOMPARE(desk.value("paletteList", "count").toInt(), 2);
         desk.key(Qt::Key_Return);
         QTRY_VERIFY(!desk.value("palette", "visible").toBool());
         QCOMPARE(books->filters(), (QVariantMap{{"held", "paper"}}));
