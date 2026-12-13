@@ -17,6 +17,7 @@
 #include "desk.h"
 #include "dictation.h"
 #include "fixtures.h"
+#include "heard.h"
 #include "spokenanswer.h"
 #include "testaudio.h"
 
@@ -177,17 +178,8 @@ struct Bench {
             return false;
         return QTest::qWaitFor([&] { return onScreen("askByVoice") && field() && field()->objectName() == "question"; }, 3000);
     }
-    // Held until the microphone has heard `ms` of it, not for `ms` by the
-    // clock: its stand-in hears a step of 20 ms each time its timer fires, and
-    // under load the timer fires less often, so a clip held 400 ms could hold
-    // less than the 300 ms Dictation takes for something said, and nothing
-    // was asked (#461). Where nothing listens, for `ms` by the clock.
-    void heard(int ms) {
-        if (!QTest::qWaitFor([&] { return dictation().listening(); }, ms))
-            return;
-        QVERIFY2(QTest::qWaitFor([&] { return dictation().elapsed() >= ms; }, 20000),
-                 qPrintable(QString("heard %1 ms of %2").arg(dictation().elapsed()).arg(ms)));
-    }
+    // Held until the microphone has heard `ms` of it, not for `ms` by the clock (#461).
+    void heard(int ms) { Heard::heard(dictation(), ms); }
     void holdKey(int ms = 600) {
         QTest::keyPress(desk.window, Qt::Key_M, Qt::ControlModifier);
         heard(ms);

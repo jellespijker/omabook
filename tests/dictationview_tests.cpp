@@ -15,6 +15,7 @@
 #include "desk.h"
 #include "dictation.h"
 #include "fixtures.h"
+#include "heard.h"
 #include "testaudio.h"
 
 using namespace Qt::StringLiterals;
@@ -148,10 +149,10 @@ struct Bench {
         desk.settle();
         return true;
     }
-    // The key held a while, then let go.
-    void holdKey(int ms = 600) const {
+    // The key held until the microphone heard `ms`, then let go.
+    void holdKey(int ms = 600) {
         QTest::keyPress(desk.window, Qt::Key_M, Qt::ControlModifier);
-        QTest::qWait(ms);
+        Heard::heard(dictation(), ms);
         QTest::keyRelease(desk.window, Qt::Key_M, Qt::ControlModifier);
     }
     void penAt(QPoint at, bool down) {
@@ -213,7 +214,7 @@ private slots:
         QTRY_VERIFY(bench.markShown());
         QVERIFY2(bench.markText().startsWith("Omabook is listening"), qPrintable(bench.markText()));
         QCOMPARE(bench.onScreen("noteDictate")->property("listening").toBool(), true);
-        QTest::qWait(500);
+        Heard::heard(bench.dictation(), 500);
         QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QVERIFY(!bench.dictation().listening());
         QTRY_COMPARE(textOf(field), u"Hello from the harbour."_s);
@@ -224,7 +225,7 @@ private slots:
         QQuickItem *mic = bench.onScreen("noteDictate");
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(mic));
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(500);
+        Heard::heard(bench.dictation(), 500);
         QVERIFY(bench.dictation().listening());
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(mic));
         QTRY_COMPARE(textOf(field), u"Hello from the harbour. Hello from the harbour."_s);
@@ -235,7 +236,7 @@ private slots:
         static QPointingDevice *const finger = QTest::createTouchDevice();
         QTest::touchEvent(bench.desk.window, finger).press(0, middle(mic), bench.desk.window);
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(600);
+        Heard::heard(bench.dictation(), 600);
         QTest::touchEvent(bench.desk.window, finger).release(0, middle(mic), bench.desk.window);
         QTRY_COMPARE(textOf(field), u"Hello from the harbour. Hello from the harbour. Hello from the harbour."_s);
 
@@ -243,7 +244,7 @@ private slots:
         QMetaObject::invokeMethod(field, "select", Q_ARG(int, 0), Q_ARG(int, 5));
         bench.penAt(middle(mic), true);
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(600);
+        Heard::heard(bench.dictation(), 600);
         bench.penAt(middle(mic), false);
         QTRY_VERIFY(textOf(field).startsWith(u"Hello from the harbour. from the harbour."_s));
 
@@ -323,13 +324,13 @@ private slots:
         QTest::keyPress(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_VERIFY(bench.markShown());
         QVERIFY2(bench.markText().startsWith("Notebooks is listening"), qPrintable(bench.markText()));
-        QTest::qWait(500);
+        Heard::heard(bench.dictation(), 500);
         QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_COMPARE(textOf(editor), u"Typed: Hello from the harbour."_s);
         // And by a finger on its microphone.
         static QPointingDevice *const finger = QTest::createTouchDevice();
         QTest::touchEvent(bench.desk.window, finger).press(0, middle(bench.onScreen("blockDictate")), bench.desk.window);
-        QTest::qWait(600);
+        Heard::heard(bench.dictation(), 600);
         QTest::touchEvent(bench.desk.window, finger).release(0, middle(bench.onScreen("blockDictate")), bench.desk.window);
         QTRY_COMPARE(textOf(editor), u"Typed: Hello from the harbour. Hello from the harbour."_s);
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
@@ -373,7 +374,7 @@ private slots:
                 look(bench.desk, "note");
                 QTest::keyPress(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.dictation().listening());
-                QTest::qWait(600);
+                Heard::heard(bench.dictation(), 600);
                 look(bench.desk, "listening");
                 QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.dictation().writing());

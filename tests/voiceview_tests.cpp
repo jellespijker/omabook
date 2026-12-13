@@ -18,6 +18,7 @@
 #include "desk.h"
 #include "dictation.h"
 #include "fixtures.h"
+#include "heard.h"
 #include "readaloud.h"
 #include "testaudio.h"
 #include "voice.h"
@@ -151,7 +152,7 @@ struct Bench {
         willHear(words);
         QTest::keyPress(desk.window, Qt::Key_M, Qt::ControlModifier);
         const bool listened = QTest::qWaitFor([&] { return dictation().listening(); }, 2000);
-        QTest::qWait(ms);
+        Heard::heard(dictation(), ms);
         QTest::keyRelease(desk.window, Qt::Key_M, Qt::ControlModifier);
         return listened && QTest::qWaitFor([&] { return !dictation().listening() && !dictation().writing(); }, 5000);
     }
@@ -263,7 +264,7 @@ private slots:
         QVERIFY(bench.dictation().forCommand());
         QTRY_VERIFY(bench.markShown());
         QVERIFY2(bench.markText().startsWith("Listening for what to do"), qPrintable(bench.markText()));
-        QTest::qWait(500);
+        Heard::heard(bench.dictation(), 500);
         QVERIFY(bench.dictation().listening());
         // Pressed again, it is done: what was said is done.
         QTest::keyClick(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
@@ -272,7 +273,7 @@ private slots:
 
         QTest::keyClick(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(400);
+        Heard::heard(bench.dictation(), 400);
         QTest::keyClick(bench.desk.window, Qt::Key_Escape);
         QVERIFY(!bench.dictation().listening());
         QVERIFY(!bench.markShown());
@@ -284,7 +285,7 @@ private slots:
         bench.willHear(u"Previous chapter"_s);
         QTest::keyClick(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_VERIFY(bench.markShown());
-        QTest::qWait(400);
+        Heard::heard(bench.dictation(), 400);
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.desk.item("stopRecording")));
         QTRY_COMPARE(bench.desk.reader->section(), 0);
     }
@@ -322,7 +323,7 @@ private slots:
         bench.willHear(u"Next chapter"_s);
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("barVoice")));
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(500);
+        Heard::heard(bench.dictation(), 500);
         QVERIFY(bench.dictation().listening());
         QVERIFY(bench.markShown());
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("barVoice")));
@@ -334,7 +335,7 @@ private slots:
         const QPoint at = middle(bench.onScreen("barVoice"));
         QTest::touchEvent(bench.desk.window, finger).press(0, at, bench.desk.window);
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(600);
+        Heard::heard(bench.dictation(), 600);
         QTest::touchEvent(bench.desk.window, finger).release(0, at, bench.desk.window);
         QTRY_COMPARE(bench.desk.reader->section(), 2);
 
@@ -342,7 +343,7 @@ private slots:
         QTRY_VERIFY(bench.onScreen("barVoice"));
         bench.penAt(middle(bench.onScreen("barVoice")), true);
         QTRY_VERIFY(bench.dictation().listening());
-        QTest::qWait(600);
+        Heard::heard(bench.dictation(), 600);
         bench.penAt(middle(bench.onScreen("barVoice")), false);
         QTRY_COMPARE(bench.desk.reader->section(), 3);
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
@@ -387,7 +388,7 @@ private slots:
                 look(bench.desk, "bar");
                 QTest::keyPress(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.dictation().listening());
-                QTest::qWait(600);
+                Heard::heard(bench.dictation(), 600);
                 look(bench.desk, "listening");
                 QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.dictation().writing());
