@@ -77,8 +77,10 @@ HubRequests::Answer HubSnapshots::restoring(const Snapshots &snapshots) { return
 
 HubRequests::Answer HubSnapshots::diffing(const Snapshots &snapshots) { return diffed(snapshots); }
 
-void HubSnapshots::answer(HubRequests &requests, const Snapshots &snapshots) {
-    requests.add(u"snapshots"_s, listed(snapshots));
+void HubSnapshots::answer(HubRequests &requests, const Snapshots &snapshots, const SnapshotHealth &health) {
+    requests.add(u"snapshots"_s, [list = listed(snapshots), stand = status(health)](const QJsonObject &asked, HubKeeper &keeper) {
+        return asked.contains("library"_L1) ? list(asked, keeper) : stand(asked, keeper);
+    });
     requests.add(u"snapshot-diff"_s, diffed(snapshots));
     requests.add(u"snapshot-restore"_s, restored(snapshots));
 }

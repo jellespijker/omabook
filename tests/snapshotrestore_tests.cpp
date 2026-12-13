@@ -23,6 +23,7 @@
 #include "hubsnapshots.h"
 #include "library.h"
 #include "plugindata.h"
+#include "snapshothealth.h"
 #include "snapshotrestore.h"
 #include "snapshots.h"
 #include "spaces.h"
@@ -443,11 +444,16 @@ private slots:
         keeper.before(HubSnapshots::before(snapshots));
         QVERIFY(keeper.open());
         HubRequests requests;
-        HubSnapshots::answer(requests, snapshots);
+        const SnapshotHealth health(snapshots);
+        HubSnapshots::answer(requests, snapshots, health);
 
         const QJsonObject listed = requests.answer({{"request", "snapshots"}, {"library", "home"}}, keeper);
         QVERIFY2(listed["ok"].toBool(), qPrintable(listed["error"].toString()));
         QCOMPARE(listed["snapshots"].toArray().size(), 1);
+        // Asked of no library, the same name answers how the snapshots stand (#427).
+        const QJsonObject standing = requests.answer({{"request", "snapshots"}}, keeper);
+        QVERIFY2(standing["ok"].toBool(), qPrintable(standing["error"].toString()));
+        QVERIFY(standing["set_up"].toBool());
         const QJsonObject diff = requests.answer({{"request", "snapshot-diff"}, {"library", "home"}, {"from", before}}, keeper);
         QVERIFY2(diff["ok"].toBool(), qPrintable(diff["error"].toString()));
         QCOMPARE(diff["books"]["changed"].toArray().first()["details"].toArray().first()["before"].toString(), QString("Dune"));

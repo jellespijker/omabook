@@ -121,7 +121,8 @@ int run(const QCommandLineParser &parser) {
     // What comes later hooks in here, before the libraries open (requests.add, #182 on).
     // The moment snapshots before each write that changes much, and the nightly one (#181).
     keeper.before(HubSnapshots::before(snapshots));
-    HubSnapshots::answer(requests, snapshots);     // their diff and restore (#183)
+    // Their list, diff and restore (#183), and how they stand (#184), "snapshots" answering both (#427).
+    HubSnapshots::answer(requests, snapshots, health);
     HubSnapshotForget::addTo(requests, snapshots); // forgotten as the owner's computers ask (#438)
     schedule.daily(u"snapshot"_s, QTime(SnapshotRetention::nightHour, 0), HubSnapshots::noted(health, HubSnapshots::nightly(snapshots)));
     // Then copied to the second disk and away from home, an hour on (#182), then looked at (#184).
@@ -131,7 +132,6 @@ int run(const QCommandLineParser &parser) {
     schedule.every(u"check"_s, std::chrono::days(7), HubSnapshots::check(health, SnapshotHealth::Depth::Light));
     schedule.every(u"check-data"_s, std::chrono::days(30), HubSnapshots::check(health, SnapshotHealth::Depth::Data));
     schedule.every(u"warnings"_s, std::chrono::hours(1), HubSnapshots::warn(health));
-    requests.add(u"snapshots"_s, HubSnapshots::status(health));
     // The AI's keys: the hub's own secrets, where its owner's computers put them (#329).
     HubSecrets secrets(place, Secrets::shared());
     Secrets::useInstead(&secrets);

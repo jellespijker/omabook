@@ -27,12 +27,14 @@ namespace HubSnapshots {
 
 // The requests of going back to a snapshot (#183), added to the hub's:
 //   {"request": "snapshots", "library"}: its snapshots, oldest first ({"snapshots": [...]});
+//   {"request": "snapshots"}, of no library: how they stand (status(), #184), one
+//     name answering both, as computers of before have asked each by it (#427);
 //   {"request": "snapshot-diff", "library", "from", "to"?}: the library diff
 //     from one snapshot to another, or to now (SnapshotRestore::Compared::toJson);
 //   {"request": "snapshot-restore", "library", "snapshot", "book", "parts": ["details", "annotations"]}:
 //     one book put back, in the keeper's lock after its moment snapshot ({"restored", "undo"}).
 // A whole library is restored into a new folder on a computer, not through the hub.
-void answer(HubRequests &requests, const Snapshots &snapshots);
+void answer(HubRequests &requests, const Snapshots &snapshots, const SnapshotHealth &health);
 // Those of listing a library's snapshots, comparing and putting a book back, for the
 // hub's owner's computers to ask by names of their own (HubBackups, #329).
 [[nodiscard]] HubRequests::Answer listing(const Snapshots &snapshots);
@@ -63,7 +65,7 @@ void answer(HubRequests &requests, const Snapshots &snapshots);
 // Each warning that came, or stood a week since told, said in the journal:
 // worked out from what is known, without asking restic, so it runs often.
 [[nodiscard]] HubSchedule::Job warn(const SnapshotHealth &health);
-// The request "snapshots": each repository with what is known of it, and the warnings.
+// The request "snapshots" of no library: each repository with what is known of it, and the warnings.
 [[nodiscard]] HubRequests::Answer status(const SnapshotHealth &health);
 
 } // namespace HubSnapshots
