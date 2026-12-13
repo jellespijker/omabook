@@ -19,10 +19,11 @@ namespace BookHeld {
 
 // The ways a book can be asked for by how it is held, in the order they are
 // thought of. Outside this module each goes by its name; the names stand in
-// the order of the ways they name. A book held both ways passes two of them.
-enum class Way : std::uint8_t { Digital, Paper, Wishlist, Lent };
-inline constexpr std::array names{QLatin1StringView("digital"), QLatin1StringView("paper"), QLatin1StringView("wishlist"),
-                                  QLatin1StringView("lent")};
+// the order of the ways they name. A book held both ways passes Digital and
+// Paper, and Both, which asks for the two at once as held() names it (#402).
+enum class Way : std::uint8_t { Digital, Paper, Both, Wishlist, Lent };
+inline constexpr std::array names{QLatin1StringView("digital"), QLatin1StringView("paper"), QLatin1StringView("both"),
+                                  QLatin1StringView("wishlist"), QLatin1StringView("lent")};
 
 // The way a name stands for, as it is written here, or nothing when it names none.
 [[nodiscard]] std::optional<Way> named(QStringView name);
@@ -34,7 +35,7 @@ using LentOut = std::function<bool(const Book &book)>;
 [[nodiscard]] LentOut lent(const Library &library);
 
 // Whether a book is held this way: it has a file, there is a copy on a real
-// shelf, it is only known of, or a copy is lent out. Without `lent` no book is.
+// shelf, it has both, it is only known of, or a copy is lent out. Without `lent` no book is.
 [[nodiscard]] bool passes(const Book &book, Way way, const LentOut &lent = {});
 
 } // namespace BookHeld

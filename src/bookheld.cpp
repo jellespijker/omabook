@@ -40,6 +40,8 @@ bool BookHeld::passes(const Book &book, Way way, const LentOut &lent) {
         return !book.formats.isEmpty();
     case Paper:
         return book.paper;
+    case Both:
+        return !book.formats.isEmpty() && book.paper;
     case Wishlist:
         return book.held() == "none"_L1;
     case Lent:

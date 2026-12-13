@@ -1355,7 +1355,7 @@ private slots:
         };
         QCOMPARE(values("tag"), (QStringList{"Fantasy:2", "SF:2", "Philosophy:1"}));
         QCOMPARE(values("status"), (QStringList{"reading:1", "to-read:1", "read:2", "unread:2"}));
-        QCOMPARE(values("held"), (QStringList{"digital:3", "paper:2", "wishlist:1"}));
+        QCOMPARE(values("held"), (QStringList{"digital:3", "paper:2", "both:1", "wishlist:1"}));
         QCOMPARE(values("rating"), (QStringList{"5:1", "4:2", "3:2", "2:2", "1:2"}));
         QCOMPARE(values("format"), (QStringList{"epub:2", "pdf:2"}));
 

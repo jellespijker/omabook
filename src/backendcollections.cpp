@@ -21,8 +21,9 @@ QString searchValue(const QString &value) {
 }
 
 // The shelf's "held" filter as words of a search, by the names the filter
-// goes by (BookHeld), so "Lent out" asks for is:lent (#409). "both" is kept
-// from before; any other value the filter takes for the wishlist, and so does this.
+// goes by (BookHeld), so "Lent out" asks for is:lent (#409). "both" asks for
+// the two ways, not is:both, so a computer of before finds the same books by
+// the rule (#402); any other value the filter takes for the wishlist, and so does this.
 QStringList heldRule(const QString &value) {
     if (value == "both")
         return {"is:digital", "is:paper"};

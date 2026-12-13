@@ -35,7 +35,8 @@ QtObject {
     // A filter's value as it is shown; "-" stands for books that have none.
     function value(kind, value) {
         if (kind === "status") return status(value === "-" ? "" : value)
-        if (kind === "held") return held(value)
+        // Held both ways, as the filter asks for it; a book's own mark says only Paper (#402).
+        if (kind === "held") return value === "both" ? qsTr("Digital and paper") : held(value)
         if (kind === "rating") return qsTr("%1 or more").arg(Number(value).toLocaleString(Qt.locale(), 'f', 0))
         if (kind === "format") return String(value).toUpperCase()
         if (value !== "-") return String(value)
