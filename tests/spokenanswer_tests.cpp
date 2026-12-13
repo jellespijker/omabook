@@ -177,9 +177,20 @@ struct Bench {
             return false;
         return QTest::qWaitFor([&] { return onScreen("askByVoice") && field() && field()->objectName() == "question"; }, 3000);
     }
-    void holdKey(int ms = 600) const {
+    // Held until the microphone has heard `ms` of it, not for `ms` by the
+    // clock: its stand-in hears a step of 20 ms each time its timer fires, and
+    // under load the timer fires less often, so a clip held 400 ms could hold
+    // less than the 300 ms Dictation takes for something said, and nothing
+    // was asked (#461). Where nothing listens, for `ms` by the clock.
+    void heard(int ms) {
+        if (!QTest::qWaitFor([&] { return dictation().listening(); }, ms))
+            return;
+        QVERIFY2(QTest::qWaitFor([&] { return dictation().elapsed() >= ms; }, 20000),
+                 qPrintable(QString("heard %1 ms of %2").arg(dictation().elapsed()).arg(ms)));
+    }
+    void holdKey(int ms = 600) {
         QTest::keyPress(desk.window, Qt::Key_M, Qt::ControlModifier);
-        QTest::qWait(ms);
+        heard(ms);
         QTest::keyRelease(desk.window, Qt::Key_M, Qt::ControlModifier);
     }
     void penAt(QPoint at, bool down) {
@@ -343,7 +354,7 @@ private slots:
         QTest::keyPress(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_VERIFY(bench.dictation().listening());
         QVERIFY(!bench.spoken().speaking());
-        QTest::qWait(500);
+        bench.heard(500);
         QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
         QTRY_COMPARE(bench.asked.size(), 2);
         QTRY_VERIFY(bench.spoken().speaking());
@@ -353,7 +364,7 @@ private slots:
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(mic));
         QTRY_VERIFY(bench.dictation().listening());
         QVERIFY(!bench.spoken().speaking());
-        QTest::qWait(600);
+        bench.heard(600);
         QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(mic));
         QTRY_COMPARE(bench.asked.size(), 3);
         QTRY_VERIFY(bench.spoken().speaking());
@@ -363,7 +374,7 @@ private slots:
         QTest::touchEvent(bench.desk.window, finger).press(0, middle(mic), bench.desk.window);
         QTRY_VERIFY(bench.dictation().listening());
         QVERIFY(!bench.spoken().speaking());
-        QTest::qWait(600);
+        bench.heard(600);
         QTest::touchEvent(bench.desk.window, finger).release(0, middle(mic), bench.desk.window);
         QTRY_COMPARE(bench.asked.size(), 4);
         QTRY_VERIFY(bench.spoken().speaking());
@@ -372,7 +383,7 @@ private slots:
         bench.penAt(middle(mic), true);
         QTRY_VERIFY(bench.dictation().listening());
         QVERIFY(!bench.spoken().speaking());
-        QTest::qWait(600);
+        bench.heard(600);
         bench.penAt(middle(mic), false);
         QTRY_COMPARE(bench.asked.size(), 5);
         QTRY_VERIFY(bench.spoken().speaking());
@@ -441,7 +452,7 @@ private slots:
                                                                    .arg(mic->width())
                                                                    .arg(mic->height())
                                                                    .arg(mic->property("available").toBool())));
-        QTest::qWait(600);
+        bench.heard(600);
         QTest::touchEvent(bench.desk.window, finger).release(0, middle(mic), bench.desk.window);
         QTRY_VERIFY(bench.spoken().speaking());
         bench.spoken().stop();
@@ -492,7 +503,7 @@ private slots:
                 look(bench.desk, "companion");
                 QTest::keyPress(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.dictation().listening());
-                QTest::qWait(400);
+                bench.heard(400);
                 look(bench.desk, "listening");
                 QTest::keyRelease(bench.desk.window, Qt::Key_M, Qt::ControlModifier);
                 QTRY_VERIFY(bench.spoken().speaking());
