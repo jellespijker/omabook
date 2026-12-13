@@ -4064,5 +4064,19 @@
   "The photos couldn't be read, and still wait: %1": "Las fotos no se pudieron leer y siguen esperando: %1",
   "The photos sent before are being read. Send more, and read them when that is done.": "Las fotos enviadas antes se están leyendo. Envía más, y haz que se lean cuando eso termine.",
   "Pictures and videos": "Imágenes y videos",
-  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 se leería en %2 fotogramas, y un video se lee en %3 como máximo: divídalo o haga el paneo más rápido."
+  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 se leería en %2 fotogramas, y un video se lee en %3 como máximo: divídalo o haga el paneo más rápido.",
+  "Address of the server that sees pictures": "Dirección del servidor que ve imágenes",
+  "Key for seeing pictures": "Clave para ver imágenes",
+  "Model for seeing pictures": "Modelo para ver imágenes",
+  "Model that sees pictures (the AI server's main model unless said)": "Modelo que ve imágenes (si no se dice, el modelo principal del servidor de IA)",
+  "Model that sees pictures (the provider's own unless said)": "Modelo que ve imágenes (si no se dice, el del proveedor)",
+  "Provider for seeing pictures": "Proveedor para ver imágenes",
+  "Saves the model that sees pictures on the hub.": "Guarda en el hub el modelo que ve imágenes.",
+  "That is someone else's computer, and the photos may not go there. Send this one test there?": "Ese es el equipo de otro y las fotos no pueden ir allí. ¿Enviar allí solo esta prueba?",
+  "The address now set sends the photos unencrypted across a network.": "La dirección puesta ahora envía las fotos sin cifrar por una red.",
+  "The hub can't read spines with it: %1": "El hub no puede leer lomos con esto: %1",
+  "The hub reads the spines in a phone's photos of a shelf with this. The photos may show your home.": "Con esto el hub lee los lomos en las fotos de un estante que manda un teléfono. Las fotos pueden mostrar tu casa.",
+  "The hub shows it one small picture of a drawn word, through the settings saved.": "El hub le muestra, con los ajustes guardados, una pequeña imagen de una palabra dibujada.",
+  "The hub's AI server": "El servidor de IA del hub",
+  "The photos may go to someone else's computer": "Las fotos pueden ir al equipo de otro"
 }

@@ -64,8 +64,23 @@ constexpr qsizetype longestAddress = 512;
     return web && plain && !url.host().isEmpty() && !machinesOwn(url.host());
 }
 
-// Which fields go together.
-[[nodiscard]] std::expected<void, Failure> fitting(const HubAiChoice &choice) {
+// Which fields go together for seeing pictures: a key only where the address
+// is the person's to say or Gemini's, and no count of books, none of which go.
+[[nodiscard]] std::expected<void, Failure> fittingSeeing(const HubAiChoice &choice) {
+    const bool server = choice.provider == "ai-server"_L1;
+    if (choice.confirmed)
+        return refused(u"confirm"_s);
+    if ((choice.provider == "custom"_L1) == choice.address.isEmpty())
+        return refused(u"address"_s);
+    if (server && choice.key)
+        return refused(u"key"_s);
+    if (choice.forgetKey && (server || choice.key))
+        return refused(u"forget_key"_s);
+    return {};
+}
+
+// Which fields go together for the quick model.
+[[nodiscard]] std::expected<void, Failure> fittingQuick(const HubAiChoice &choice) {
     const bool off = choice.provider == "off"_L1;
     const bool addressed = choice.provider == "ollama"_L1 || choice.provider == "custom"_L1;
     // Only where the address is the person's to say: OpenAI's key, which may come
@@ -83,11 +98,17 @@ constexpr qsizetype longestAddress = 512;
     return {};
 }
 
+// Which fields go together.
+[[nodiscard]] std::expected<void, Failure> fitting(const HubAiChoice &choice) {
+    return choice.capability == Capability::Pictures ? fittingSeeing(choice) : fittingQuick(choice);
+}
+
 } // namespace
 
-const QStringList &HubAiRequest::providers() {
-    static const QStringList providers{u"off"_s, u"ollama"_s, u"openai"_s, u"custom"_s, u"gemini"_s};
-    return providers;
+const QStringList &HubAiRequest::providers(Capability capability) {
+    static const QStringList quick{u"off"_s, u"ollama"_s, u"openai"_s, u"custom"_s, u"gemini"_s};
+    static const QStringList seeing{u"ai-server"_s, u"custom"_s, u"gemini"_s};
+    return capability == Capability::Pictures ? seeing : quick;
 }
 
 std::expected<QString, Failure> HubAiRequest::address(const QString &typed) {
@@ -105,11 +126,17 @@ std::expected<HubAiChoice, Failure> HubAiRequest::read(const QJsonObject &asked)
                                     u"hosted"_s,  u"key"_s,        u"model"_s,    u"provider"_s, u"request"_s};
     if (std::ranges::any_of(asked.keys(), [](const QString &field) { return !fields.contains(field); }))
         return refused(u"?"_s);
-    // The hub's work is all that asks its AI, and that is quick work.
-    if (asked.value("capability"_L1).toString() != "quick"_L1)
+    // The hub's work asks its quick model, and a phone's photos its model that sees pictures.
+    const auto capability = Capabilities::named(asked.value("capability"_L1).toString());
+    if (capability != Capability::Quick && capability != Capability::Pictures)
         return refused(u"capability"_s);
-    HubAiChoice choice{.provider = asked.value("provider"_L1).toString(), .address = {}, .model = {}, .key = {}, .confirmed = {}};
-    if (!providers().contains(choice.provider))
+    HubAiChoice choice{.capability = *capability,
+                       .provider = asked.value("provider"_L1).toString(),
+                       .address = {},
+                       .model = {},
+                       .key = {},
+                       .confirmed = {}};
+    if (!providers(choice.capability).contains(choice.provider))
         return refused(u"provider"_s);
     if (!asked.value("hosted"_L1).isBool())
         return refused(u"hosted"_s);

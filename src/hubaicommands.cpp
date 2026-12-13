@@ -41,8 +41,28 @@ int failLine(const QString &why) {
     return line;
 }
 
+[[nodiscard]] QString word(bool yes) { return yes ? u"yes"_s : u"no"_s; }
+
+// The model that sees a phone's photos (#457), as "ai" says it beside the quick one.
+void printSeeing(const QJsonObject &seeing) {
+    printLine(stdout, u"\nSeeing pictures (a phone's photos of a shelf, read for spines):"_s);
+    const QString provider = seeing["provider"_L1].toString();
+    printLine(stdout, u"Provider: %1"_s.arg(provider == "ai-server"_L1 ? u"the hub's AI server"_s : provider));
+    if (const QString address = seeing["address"_L1].toString(); !address.isEmpty())
+        printLine(stdout,
+                  u"Address:  %1%2"_s.arg(address, seeing["in_clear"_L1].toBool() ? u" (unencrypted across a network)"_s : QString()));
+    QString model = seeing["model"_L1].toString();
+    if (model.isEmpty())
+        model = provider == "ai-server"_L1 ? u"the AI server's main model"_s : u"the provider's own"_s;
+    printLine(stdout, u"Model:    %1"_s.arg(model));
+    printLine(stdout, u"Key set:  %1%2"_s.arg(word(seeing["key"_L1].toBool()),
+                                              seeing["key_from_environment"_L1].toBool() ? u" (from the hub's environment)"_s : QString()));
+    printLine(stdout, u"Photos may go to someone else's computer: %1"_s.arg(word(seeing["hosted"_L1].toBool())));
+    if (const QJsonObject usable = seeing["usable"_L1].toObject(); !usable["available"_L1].toBool())
+        printLine(stdout, u"The hub can't read spines with it: %1"_s.arg(usable["message"_L1].toString()));
+}
+
 void printAi(const QJsonObject &ai) {
-    const auto word = [](bool yes) { return yes ? u"yes"_s : u"no"_s; };
     printLine(stdout, u"Provider: %1"_s.arg(ai["provider"_L1].toString()));
     if (const QString address = ai["address"_L1].toString(); !address.isEmpty())
         printLine(stdout, u"Address:  %1%2"_s.arg(address, ai["in_clear"_L1].toBool() ? u" (unencrypted across a network)"_s : QString()));
@@ -52,8 +72,10 @@ void printAi(const QJsonObject &ai) {
     printLine(stdout, u"Work may go to someone else's computer: %1"_s.arg(word(ai["hosted"_L1].toBool())));
     if (const QJsonObject usable = ai["usable"_L1].toObject(); !usable["available"_L1].toBool())
         printLine(stdout, u"The hub can't use it for its work: %1"_s.arg(usable["message"_L1].toString()));
+    if (ai.contains("pictures"_L1))
+        printSeeing(ai["pictures"_L1].toObject());
     if (const QJsonObject last = ai["changes"_L1].toArray().first().toObject(); !last.isEmpty())
-        printLine(stdout, u"Last changed by %1 at %2."_s.arg(last["computer"_L1].toString(), last["at"_L1].toString()));
+        printLine(stdout, u"\nLast changed by %1 at %2."_s.arg(last["computer"_L1].toString(), last["at"_L1].toString()));
 }
 
 void printJson(const QJsonObject &answer) {
@@ -77,9 +99,10 @@ void printJson(const QJsonObject &answer) {
     return said == "on"_L1;
 }
 
-// What `omabook hub ai set` was given over what the hub has now: unsaid stays, but the address
+// What `omabook hub ai set` was given over what the hub has now, of its quick model or, with
+// --pictures, of the one that sees pictures (`now` that one's): unsaid stays, but the address
 // and model of one provider say nothing of another's.
-[[nodiscard]] std::expected<QJsonObject, QString> change(const QCommandLineParser &parser, const QJsonObject &now) {
+[[nodiscard]] std::expected<QJsonObject, QString> change(const QCommandLineParser &parser, const QJsonObject &now, bool pictures) {
     const QString before = now["provider"_L1].toString();
     const QString provider = parser.isSet(u"provider"_s) ? parser.value(u"provider"_s) : before;
     if (provider == "other"_L1)
@@ -88,8 +111,9 @@ void printJson(const QJsonObject &answer) {
     const auto hosted = hostedAsked(parser, same && now["hosted"_L1].toBool());
     if (!hosted)
         return std::unexpected(hosted.error());
-    QJsonObject request{{"request", "ai-set"}, {"capability", "quick"}, {"provider", provider}, {"hosted", *hosted}};
-    const bool addressed = provider == "ollama"_L1 || provider == "custom"_L1;
+    QJsonObject request{
+        {"request", "ai-set"}, {"capability", pictures ? "pictures" : "quick"}, {"provider", provider}, {"hosted", *hosted}};
+    const bool addressed = provider == "custom"_L1 || (!pictures && provider == "ollama"_L1);
     if (const QString address = given(parser, u"address"_s, same && addressed, now["address"_L1]); !address.isEmpty())
         request.insert("address"_L1, address);
     if (const QString model = given(parser, u"model"_s, same, now["model"_L1]); !model.isEmpty())
@@ -104,7 +128,10 @@ int set(const QString &host, const QCommandLineParser &parser, const HubClient::
     const auto now = HubClient::asked(host, ask, {{"request", "ai"}});
     if (!now)
         return failLine(now.error().text());
-    auto request = change(parser, *now);
+    const bool pictures = parser.isSet(u"pictures"_s);
+    if (pictures && !now->contains("pictures"_L1))
+        return failLine(Failure(Failure::Code::HubTooOld, {host}).text());
+    auto request = change(parser, pictures ? now->value("pictures"_L1).toObject() : *now, pictures);
     if (!request)
         return failLine(request.error());
     if (parser.isSet(u"read-key"_s)) {
@@ -137,7 +164,7 @@ int set(const QString &host, const QCommandLineParser &parser, const HubClient::
 }
 
 int test(const QString &host, const QCommandLineParser &parser, const HubClient::Ask &ask) {
-    const auto tested = HubClient::testAi(host, ask, parser.isSet(u"send-once"_s));
+    const auto tested = HubClient::testAi(host, ask, {.hostedOnce = parser.isSet(u"send-once"_s), .pictures = parser.isSet(u"pictures"_s)});
     if (!tested)
         return failLine(tested.error().text());
     const bool passed = tested->value("state"_L1).toString() == "passed"_L1;
@@ -158,8 +185,13 @@ int test(const QString &host, const QCommandLineParser &parser, const HubClient:
 } // namespace
 
 void addHubAiOptions(QCommandLineParser &parser) {
-    parser.addOption({u"provider"_s, u"With ai set: off, ollama, openai, custom or gemini."_s, u"provider"_s});
+    parser.addOption({u"provider"_s,
+                      u"With ai set: off, ollama, openai, custom or gemini; with --pictures, ai-server (the hub's AI server), custom or "
+                      "gemini."_s,
+                      u"provider"_s});
     parser.addOption({u"address"_s, u"With ai set: the AI server's address as the hub reaches it (ollama, custom)."_s, u"url"_s});
+    parser.addOption({u"pictures"_s, u"With ai set and ai test: the model the hub sees pictures with, which reads the spines in a phone's "
+                                     "photos of a shelf, rather than the one its work on the books uses."_s});
     parser.addOption({u"model"_s, u"With ai set: the model's name."_s, u"model"_s});
     parser.addOption({u"hosted"_s, u"With ai set: whether the work may go to someone else's computer."_s, u"on|off"_s});
     parser.addOption({u"read-key"_s, u"With ai set: keep the provider's key, read from standard input."_s});

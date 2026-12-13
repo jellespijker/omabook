@@ -3918,5 +3918,19 @@
   "The photos couldn't be read, and still wait: %1": "De foto's konden niet gelezen worden en wachten nog: %1",
   "The photos sent before are being read. Send more, and read them when that is done.": "De eerder verstuurde foto's worden gelezen. Stuur er meer, en laat die lezen als dat klaar is.",
   "Pictures and videos": "Afbeeldingen en video's",
-  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 zou in %2 beelden gelezen worden, en een video wordt in hoogstens %3 gelezen: splits hem, of pan sneller."
+  "%1 would be read in %2 frames, and a video is read in %3 at most: split it, or pan faster.": "%1 zou in %2 beelden gelezen worden, en een video wordt in hoogstens %3 gelezen: splits hem, of pan sneller.",
+  "Address of the server that sees pictures": "Adres van de server die afbeeldingen ziet",
+  "Key for seeing pictures": "Sleutel voor afbeeldingen zien",
+  "Model for seeing pictures": "Model voor afbeeldingen zien",
+  "Model that sees pictures (the AI server's main model unless said)": "Model dat afbeeldingen ziet (anders het hoofdmodel van de AI-server)",
+  "Model that sees pictures (the provider's own unless said)": "Model dat afbeeldingen ziet (anders dat van de aanbieder)",
+  "Provider for seeing pictures": "Aanbieder voor afbeeldingen zien",
+  "Saves the model that sees pictures on the hub.": "Slaat het model dat afbeeldingen ziet op de hub op.",
+  "That is someone else's computer, and the photos may not go there. Send this one test there?": "Dat is de computer van een ander, en de foto's mogen daar niet heen. Deze ene test erheen sturen?",
+  "The address now set sends the photos unencrypted across a network.": "Het nu ingestelde adres stuurt de foto's onversleuteld over een netwerk.",
+  "The hub can't read spines with it: %1": "De hub kan er geen ruggen mee lezen: %1",
+  "The hub reads the spines in a phone's photos of a shelf with this. The photos may show your home.": "Hiermee leest de hub de ruggen op de foto's van een plank die een telefoon stuurt. De foto's kunnen je huis laten zien.",
+  "The hub shows it one small picture of a drawn word, through the settings saved.": "De hub laat het met de opgeslagen instellingen één kleine afbeelding van een getekend woord zien.",
+  "The hub's AI server": "De AI-server van de hub",
+  "The photos may go to someone else's computer": "De foto's mogen naar de computer van een ander"
 }

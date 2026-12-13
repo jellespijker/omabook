@@ -44,16 +44,60 @@ constexpr qsizetype told = 5;
     return choice.forgetKey ? u"forgotten"_s : u"kept"_s;
 }
 
-// The provider's key kept or forgotten as `choice` says, for these settings.
+// The provider's key kept or forgotten as `choice` says, for these settings:
+// under the quick model's server, or the address given for seeing pictures.
 [[nodiscard]] std::expected<void, Failure> keepKey(const Settings &settings, const HubAiChoice &choice, SecretStore &secrets) {
     if (!choice.key && !choice.forgetKey)
         return {};
     const QString key = choice.key.value_or(QString());
     if (choice.provider == "gemini"_L1)
         return Gemini::keepKey(key, secrets);
-    if (const auto kept = AiEndpoints::keepKey(AiEndpoints::baseUrl(settings), key, secrets); !kept)
+    const QString where = choice.capability == Capability::Pictures ? choice.address : AiEndpoints::baseUrl(settings);
+    if (const auto kept = AiEndpoints::keepKey(where, key, secrets); !kept)
         return std::unexpected(Failure::said(kept.error()));
     return {};
+}
+
+// How the model that sees pictures stands (#457), as "ai" says the quick one's.
+[[nodiscard]] QJsonObject seeing(const Settings &settings, const SecretStore &secrets) {
+    const QString provider = HubSettings::seeingProvider(settings);
+    const QString address = HubSettings::seeingAddress(settings);
+    bool key = false;
+    bool environment = false;
+    if (provider == "gemini"_L1) {
+        key = Gemini::hasKey();
+        environment = secrets.get(u"gemini"_s).isEmpty() && !qEnvironmentVariableIsEmpty(Gemini::keyVariable);
+    } else if (provider == "custom"_L1) {
+        key = !AiEndpoints::keptKey(HubSettings::seeingKeyName(settings), secrets).isEmpty();
+    } else {
+        key = hasKey(settings);
+        environment = fromEnvironment(settings, secrets);
+    }
+    return {{"provider", provider},
+            {"address", address},
+            {"model", HubSettings::seeingModel(settings)},
+            {"hosted", settings.capability(Capability::Pictures).value("hosted"_L1).toBool()},
+            {"key", key},
+            {"key_from_environment", environment},
+            {"in_clear", !address.isEmpty() && AiEndpoints::inTheClear(address)},
+            {"providers", QJsonArray::fromStringList(HubAiRequest::providers(Capability::Pictures))},
+            {"usable", AiRegistry::status(settings, Capability::Pictures).toJson()}};
+}
+
+// What a Test asks for: the capability it tests, the quick model unless said
+// (the model that sees pictures is tested with one, #457); nothing else but
+// whether it may go to someone else's computer this once.
+[[nodiscard]] std::expected<Capability, Failure> testOf(const QJsonObject &asked) {
+    for (const QString &field : asked.keys())
+        if (field != "request"_L1 && field != "computer"_L1 && field != "hosted_once"_L1 && field != "capability"_L1)
+            return std::unexpected(Failure(Code::HubAiField, {u"?"_s}));
+    const QJsonValue once = asked.value("hosted_once"_L1);
+    if (!once.isUndefined() && !once.isBool())
+        return std::unexpected(Failure(Code::HubAiField, {u"hosted_once"_s}));
+    const QString named = asked.value("capability"_L1).toString(u"quick"_s);
+    if (named != "quick"_L1 && named != "pictures"_L1)
+        return std::unexpected(Failure(Code::HubAiField, {u"capability"_s}));
+    return named == "pictures"_L1 ? Capability::Pictures : Capability::Quick;
 }
 
 } // namespace
@@ -65,7 +109,8 @@ HubAi::~HubAi() = default;
 HubChanges HubAi::changes() const { return HubChanges(QDir(m_parts.state).filePath(u"ai-changes.json"_s)); }
 
 std::expected<void, Failure> HubAi::record(const HubAiChoice &choice, const QString &computer) const {
-    return changes().record(computer, {{"provider", choice.provider},
+    return changes().record(computer, {{"capability", Capabilities::name(choice.capability)},
+                                       {"provider", choice.provider},
                                        {"address", choice.address},
                                        {"model", choice.model},
                                        {"hosted", choice.hosted},
@@ -75,16 +120,16 @@ std::expected<void, Failure> HubAi::record(const HubAiChoice &choice, const QStr
 QJsonObject HubAi::tested() const {
     if (!m_test)
         return {};
-    QJsonObject outcome = QJsonObject::fromVariantMap(m_test->outcome(Capability::Quick));
+    QJsonObject outcome = QJsonObject::fromVariantMap(m_test->outcome(m_testing));
+    outcome.insert("capability"_L1, Capabilities::name(m_testing));
     // A server may say the key back to whoever used it: never on to a computer.
-    const QString name = HubSettings::keyName(*m_tried);
     QStringList keys;
     if (const auto server = AiEndpoints::server(*m_tried); m_tried->aiProvider() == "openai"_L1 && server)
         keys << server->currentKey();
-    if (!name.isEmpty())
-        keys << m_parts.secrets.get().get(name) << AiEndpoints::keptKey(name, m_parts.secrets.get());
-    if (m_tried->aiProvider() == "gemini"_L1)
-        keys << qEnvironmentVariable(Gemini::keyVariable);
+    for (const QString &name : {HubSettings::keyName(*m_tried), HubSettings::seeingKeyName(*m_tried)})
+        if (!name.isEmpty())
+            keys << m_parts.secrets.get().get(name) << AiEndpoints::keptKey(name, m_parts.secrets.get());
+    keys << qEnvironmentVariable(Gemini::keyVariable);
     for (const QString &field : {u"said"_s, u"message"_s}) {
         if (!outcome.contains(field))
             continue;
@@ -113,7 +158,21 @@ QJsonObject HubAi::status() const {
             {"usable", AiRegistry::status(settings, Capability::Quick).toJson()},
             {"unreadable", settings.standingIn()},
             {"changes", latest},
-            {"test", tested()}};
+            {"test", tested()},
+            {"pictures", seeing(settings, m_parts.secrets.get())}};
+}
+
+std::expected<std::optional<HubAi::Waiting>, Failure> HubAi::unconfirmed(const HubAiChoice &choice) const {
+    // Hosted work on the hub's books is confirmed by the number of them: more than were told of ask again.
+    // Seeing pictures sends no book, so it asks for no count (#457).
+    if (!choice.hosted || choice.capability != Capability::Quick)
+        return std::nullopt;
+    const auto counted = m_parts.waiting();
+    if (!counted)
+        return std::unexpected(counted.error());
+    if (!choice.confirmed || *choice.confirmed < counted->books)
+        return *counted;
+    return std::nullopt;
 }
 
 std::expected<QJsonObject, Failure> HubAi::set(const QJsonObject &asked) {
@@ -121,15 +180,12 @@ std::expected<QJsonObject, Failure> HubAi::set(const QJsonObject &asked) {
     if (!choice)
         return std::unexpected(choice.error());
     const QString computer = asked.value("computer"_L1).toString(u"this hub"_s);
-    // Hosted work on the hub's books is confirmed by the number of them: more than were told of ask again.
-    std::optional<Waiting> waiting;
-    if (choice->hosted) {
-        const auto counted = m_parts.waiting();
-        if (!counted)
-            return std::unexpected(counted.error());
-        if (!choice->confirmed || *choice->confirmed < counted->books)
-            waiting = *counted;
-    }
+    // Seeing pictures is no part of the hub's work on its books: that goes on as it went.
+    const bool work = choice->capability == Capability::Quick;
+    const auto pending = unconfirmed(*choice);
+    if (!pending)
+        return std::unexpected(pending.error());
+    const std::optional<Waiting> &waiting = *pending;
     QString to;
     const auto written = HubSettings::rewrite(m_parts.settings, *choice, [&](const Settings &settings) -> std::expected<bool, Failure> {
         // Asked first, and nothing touched, with the name of where it would go.
@@ -139,7 +195,8 @@ std::expected<QJsonObject, Failure> HubAi::set(const QJsonObject &asked) {
         }
         if (const auto recorded = record(*choice, computer); !recorded)
             return std::unexpected(recorded.error());
-        m_parts.changing();
+        if (work)
+            m_parts.changing();
         if (const auto kept = keepKey(settings, *choice, m_parts.secrets.get()); !kept)
             return std::unexpected(kept.error());
         return true;
@@ -152,23 +209,23 @@ std::expected<QJsonObject, Failure> HubAi::set(const QJsonObject &asked) {
             {"confirm",
              QJsonObject{{"books", waiting->books}, {"requests", waiting->requests}, {"characters", waiting->characters}, {"to", to}}}};
     m_test.reset(); // what it came to was of the settings before
-    m_parts.changed();
-    qCInfo(lcHub).noquote() << computer << "set the hub's AI:" << choice->provider << choice->address << "model" << choice->model
-                            << (choice->hosted ? "hosted allowed" : "hosted not allowed") << "key" << keyWord(*choice);
+    if (work)
+        m_parts.changed();
+    qCInfo(lcHub).noquote() << computer << "set the hub's AI for" << Capabilities::name(choice->capability) + u':' << choice->provider
+                            << choice->address << "model" << choice->model << (choice->hosted ? "hosted allowed" : "hosted not allowed")
+                            << "key" << keyWord(*choice);
     QJsonObject answer = status();
     answer.insert("applied"_L1, true);
     return answer;
 }
 
 std::expected<QJsonObject, Failure> HubAi::test(const QJsonObject &asked) {
-    for (const QString &field : asked.keys())
-        if (field != "request"_L1 && field != "computer"_L1 && field != "hosted_once"_L1)
-            return std::unexpected(Failure(Code::HubAiField, {u"?"_s}));
-    const QJsonValue once = asked.value("hosted_once"_L1);
-    if (!once.isUndefined() && !once.isBool())
-        return std::unexpected(Failure(Code::HubAiField, {u"hosted_once"_s}));
+    const auto capability = testOf(asked);
+    if (!capability)
+        return std::unexpected(capability.error());
+    const bool once = asked.value("hosted_once"_L1).toBool();
     // One at a time: another asked meanwhile is told of the one under way.
-    if (m_test && m_test->outcome(Capability::Quick).value(u"state"_s) == u"running"_s)
+    if (m_test && m_test->outcome(m_testing).value(u"state"_s) == u"running"_s)
         return QJsonObject{{"test", tested()}};
     HubSettings::startLocal(m_parts.settings);
     m_test.reset();
@@ -176,9 +233,10 @@ std::expected<QJsonObject, Failure> HubAi::test(const QJsonObject &asked) {
     if (m_tried->standingIn())
         return std::unexpected(m_tried->problem().isEmpty() ? Failure(Code::HubBadRequest) : Failure::said(m_tried->problem()));
     m_test = std::make_unique<CapabilityTest>(m_tried.get());
-    qCInfo(lcHub).noquote() << asked.value("computer"_L1).toString(u"this hub"_s) << "tests the hub's AI"
-                            << (once.toBool() ? "(allowed to be hosted this once)." : ".");
-    m_test->run(Capability::Quick, once.toBool());
+    m_testing = *capability;
+    qCInfo(lcHub).noquote() << asked.value("computer"_L1).toString(u"this hub"_s) << "tests the hub's AI for"
+                            << Capabilities::name(m_testing) << (once ? "(allowed to be hosted this once)." : ".");
+    m_test->run(m_testing, once);
     return QJsonObject{{"test", tested()}};
 }
 

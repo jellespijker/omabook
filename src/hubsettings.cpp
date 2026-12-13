@@ -6,11 +6,44 @@
 #include <QUrl>
 
 #include "aiendpoint.h"
+#include "aiprivacy.h"
 #include "gemini.h"
 #include "jsonfile.h"
 #include "settings.h"
 
 using namespace Qt::StringLiterals;
+
+namespace {
+
+// Without user name, password, query or fragment, as a computer is told it.
+[[nodiscard]] QString told(const QString &address) {
+    return QUrl(address).toString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment);
+}
+
+[[nodiscard]] QString seeingUrl(const Settings &settings) {
+    return AiEndpoints::apiUrl(AiPrivacy::chosen(settings, Capability::Pictures).value("url"_L1).toString().trimmed());
+}
+
+// Seeing pictures set as `choice` says, in its own capability; what else is kept there stays.
+void chooseSeeing(Settings &settings, const HubAiChoice &choice) {
+    QJsonObject capabilities = settings.capabilities();
+    QJsonObject one = capabilities.value(Capabilities::name(Capability::Pictures)).toObject();
+    for (const QString &field : {u"provider"_s, u"url"_s, u"model"_s})
+        one.remove(field);
+    one.insert("hosted"_L1, choice.hosted);
+    if (choice.provider == "gemini"_L1)
+        one.insert("provider"_L1, choice.provider);
+    if (!choice.address.isEmpty())
+        one.insert("url"_L1, choice.address);
+    if (choice.provider != "gemini"_L1 && !choice.model.isEmpty())
+        one.insert("model"_L1, choice.model);
+    capabilities.insert(Capabilities::name(Capability::Pictures), one);
+    settings.setCapabilities(capabilities);
+    if (choice.provider == "gemini"_L1)
+        Gemini::chooseModel(settings, Capability::Pictures, choice.model);
+}
+
+} // namespace
 
 void HubSettings::startLocal(const QString &file) {
     // Never carried over from the older keys, which would allow hosted answers.
@@ -31,7 +64,7 @@ QString HubSettings::provider(const Settings &settings) {
 QString HubSettings::address(const Settings &settings) {
     if (settings.aiProvider() != "openai"_L1)
         return {};
-    return QUrl(AiEndpoints::baseUrl(settings)).toString(QUrl::RemoveUserInfo | QUrl::RemoveQuery | QUrl::RemoveFragment);
+    return told(AiEndpoints::baseUrl(settings));
 }
 
 QString HubSettings::model(const Settings &settings) {
@@ -46,7 +79,35 @@ QString HubSettings::keyName(const Settings &settings) {
     return settings.aiProvider() == "openai"_L1 ? AiEndpoints::baseUrl(settings) : QString();
 }
 
+QString HubSettings::seeingProvider(const Settings &settings) {
+    if (AiPrivacy::chosen(settings, Capability::Pictures).value("provider"_L1).toString() == "gemini"_L1)
+        return u"gemini"_s;
+    return seeingUrl(settings).isEmpty() ? u"ai-server"_s : u"custom"_s;
+}
+
+QString HubSettings::seeingAddress(const Settings &settings) {
+    const QString url = seeingUrl(settings);
+    return seeingProvider(settings) == "custom"_L1 ? told(url) : QString();
+}
+
+QString HubSettings::seeingModel(const Settings &settings) {
+    if (seeingProvider(settings) == "gemini"_L1)
+        return Gemini::modelChosen(settings, Capability::Pictures);
+    return AiPrivacy::chosen(settings, Capability::Pictures).value("model"_L1).toString().trimmed();
+}
+
+QString HubSettings::seeingKeyName(const Settings &settings) {
+    const QString provider = seeingProvider(settings);
+    if (provider == "gemini"_L1)
+        return u"gemini"_s;
+    return provider == "custom"_L1 ? seeingUrl(settings) : keyName(settings);
+}
+
 void HubSettings::choose(Settings &settings, const HubAiChoice &choice) {
+    if (choice.capability == Capability::Pictures) {
+        chooseSeeing(settings, choice);
+        return;
+    }
     if (choice.provider == "off"_L1 || choice.provider == "gemini"_L1) {
         settings.chooseAiProvider(choice.provider);
     } else {

@@ -162,11 +162,13 @@ public:
     Q_INVOKABLE void removeStore(const QString &host, const QString &store);
     // Stops the background work under way on the hub at `host` (#192), keeping nothing of it.
     Q_INVOKABLE void cancelWork(const QString &host);
-    // The hub's AI (#329) changed as `choice` says (HubAiRequest's fields); where the hub asks for a yes to hosted
-    // work first, its state says what for ("aiConfirm": {"books", "requests", "characters", "to"}) and nothing changed.
+    // The hub's AI (#329) changed as `choice` says (HubAiRequest's fields; its quick model unless "capability" says
+    // "pictures", #457); where the hub asks for a yes to hosted work first, its state says what for ("aiConfirm":
+    // {"books", "requests", "characters", "to"}) and nothing changed.
     Q_INVOKABLE void setAi(const QString &host, const QVariantMap &choice);
-    // A Test of its AI run on the hub, with `hostedOnce` after a yes to this one going to someone else's computer.
-    Q_INVOKABLE void testAi(const QString &host, bool hostedOnce);
+    // A Test of its AI run on the hub, with `hostedOnce` after a yes to this one going to someone else's computer:
+    // of its quick model, or with `pictures` of the one that sees pictures (#457).
+    Q_INVOKABLE void testAi(const QString &host, bool hostedOnce, bool pictures = false);
     // No yes after all.
     Q_INVOKABLE void leaveAiConfirm(const QString &host);
     // The hub's libraries (#329): a new one made, one set aside (`keep` false) or kept again.

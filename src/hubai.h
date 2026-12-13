@@ -6,7 +6,9 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 
+#include "aicapability.h"
 #include "failure.h"
 
 class CapabilityTest;
@@ -21,12 +23,16 @@ struct HubAiChoice;
 // Asked over the daemon's socket, and through a computer's session:
 //   {"request": "ai"}: how it stands: {"provider", "address", "model", "hosted" (allowed), "key" (whether one is
 //    set, never the key), "key_from_environment", "in_clear", "providers", "usable" (the capability's status),
-//    "unreadable" (its config.json), "changes" (the latest, the newest first), "test" (the last Test's outcome)};
+//    "unreadable" (its config.json), "changes" (the latest, the newest first), "test" (the last Test's outcome, with
+//    the "capability" it tested), and "pictures": the same of the model that sees a phone's photos (#457),
+//    {"provider", "address", "model", "hosted", "key", "key_from_environment", "in_clear", "providers", "usable"}};
 //   {"request": "ai-set", ...} (HubAiRequest): one change, checked whole before anything is touched. Where it
 //    allows hosted work, it is made only with "confirm": {"books"} naming at least as many books as wait; without,
-//    {"applied": false, "confirm": {"books", "requests", "characters", "to"}} says what would be sent;
-//   {"request": "ai-test", "hosted_once"}: one small request from the hub, with no book's text, through what is
-//    set; answered at once with {"test": {"state": "running"}}, "ai" then says how it went (CapabilityTest).
+//    {"applied": false, "confirm": {"books", "requests", "characters", "to"}} says what would be sent. A change of
+//    the model that sees pictures sends no book, so it asks for no count, and the hub's work goes on as it went;
+//   {"request": "ai-test", "hosted_once", "capability"}: one small request from the hub, with no book's text,
+//    through what is set, of the quick model or, with "capability": "pictures", with a picture of a drawn word;
+//    answered at once with {"test": {"state": "running"}}, "ai" then says how it went (CapabilityTest).
 //
 // Each change is recorded with the computer that asked for it (ai-changes.json
 // in the hub's state) before it is made; one that can't be recorded isn't made.
@@ -63,8 +69,11 @@ private:
     [[nodiscard]] HubChanges changes() const;
     [[nodiscard]] std::expected<void, Failure> record(const HubAiChoice &choice, const QString &computer) const;
     [[nodiscard]] QJsonObject tested() const;
+    // What waits for a yes before `choice` is made: none when it allows no hosted work on the books, or was confirmed.
+    [[nodiscard]] std::expected<std::optional<Waiting>, Failure> unconfirmed(const HubAiChoice &choice) const;
 
     Parts m_parts;
     std::unique_ptr<Settings> m_tried; // what the Test under way asks by; outlives it
     std::unique_ptr<CapabilityTest> m_test;
+    Capability m_testing = Capability::Quick; // what it tests
 };

@@ -36,6 +36,12 @@ namespace {
 const QString secret = u"sk-hub-secret-4711"_s;
 const QString hostedAddress = u"https://ai.example.invalid/v1"_s;
 
+// The model that sees pictures at a server's `address` (#457), of the person's own.
+[[nodiscard]] QJsonObject seeingAt(const QString &address) {
+    return {{"request", "ai-set"}, {"capability", "pictures"}, {"provider", "custom"},
+            {"address", address},  {"model", "seeing-model"},  {"hosted", false}};
+}
+
 [[nodiscard]] QByteArray read(const QString &file) {
     QFile opened(file);
     return opened.open(QIODevice::ReadOnly) ? opened.readAll() : QByteArray();
@@ -359,7 +365,7 @@ private slots:
             asked << request.value("request"_L1).toString();
             return std::unexpected(Failure::said(Failure(Failure::Code::HubUnknownRequest, {asked.last()}).english()));
         };
-        const auto tested = HubClient::testAi(u"nas"_s, old, false);
+        const auto tested = HubClient::testAi(u"nas"_s, old, {});
         QVERIFY(!tested);
         QCOMPARE(tested.error().code(), Failure::Code::HubTooOld);
         QCOMPARE(asked, QStringList{u"ai"_s});
@@ -406,6 +412,142 @@ private slots:
         const auto [asked, waiting] = omabook({u"hub"_s, u"ai"_s, u"set"_s, u"--address"_s, hostedAddress, u"--hosted"_s, u"on"_s});
         QVERIFY2(asked == 1 && waiting.contains(u"--yes"_s), qPrintable(waiting));
         QVERIFY(!read(set.config()).contains("ai.example.invalid"));
+        // The model that sees a phone's photos, beside it (#457).
+        const auto [seeing, sees] = omabook({u"hub"_s, u"ai"_s, u"set"_s, u"--pictures"_s, u"--provider"_s, u"custom"_s, u"--address"_s,
+                                             set.hub.server.url(), u"--model"_s, u"seeing-model"_s, u"--read-key"_s},
+                                            secret.toUtf8() + '\n');
+        QVERIFY2(seeing == 0 && sees.contains(u"seeing-model"_s) && sees.contains(u"Key set:  yes"_s) && !sees.contains(secret),
+                 qPrintable(sees));
+        QVERIFY(sees.contains(u"Seeing pictures"_s));
+        const auto [shown, standing] = omabook({u"hub"_s, u"ai"_s, u"--pictures"_s});
+        QVERIFY2(shown == 0 && standing.contains(u"seeing-model"_s), qPrintable(standing));
+        const auto [looked, looking] = omabook({u"hub"_s, u"ai"_s, u"test"_s, u"--pictures"_s});
+        QVERIFY2(looked == 0 && looking.contains(u"Working fine."_s), qPrintable(looking));
+        QVERIFY(set.hub.server.received.last().body.contains("data:image/png;base64,"));
+        // Hosted seeing pictures is said on the command line, and needs no count of books.
+        const auto [hosted, allowed] =
+            omabook({u"hub"_s, u"ai"_s, u"set"_s, u"--pictures"_s, u"--provider"_s, u"gemini"_s, u"--hosted"_s, u"on"_s});
+        QVERIFY2(hosted == 0 && allowed.contains(u"Photos may go to someone else's computer: yes"_s), qPrintable(allowed));
+    }
+
+    // The model the hub sees a phone's photos with (#457), set as its quick
+    // model is and beside it, its key kept as that one's, and tested on the
+    // hub with a picture.
+    void aLinkedComputerSetsTheModelThatSeesPictures() {
+        SetHub set;
+        const QString started = set.start();
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        const QJsonObject before = set.fromLaptop({{"request", "ai"}});
+        // At first the hub's AI server sees them, with its main model.
+        QCOMPARE(before.value("pictures"_L1).toObject().value("provider"_L1).toString(), u"ai-server"_s);
+        QCOMPARE(before.value("pictures"_L1).toObject().value("providers"_L1).toArray(), (QJsonArray{"ai-server", "custom", "gemini"}));
+        const QString address = set.hub.server.url();
+        QJsonObject request = seeingAt(address);
+        request.insert("key"_L1, secret);
+        request.insert("computer"_L1, u"someone"_s);
+        const QJsonObject answer = set.fromLaptop(request);
+        QVERIFY2(answer.value("applied"_L1).toBool(), qPrintable(QString::fromUtf8(compact(answer))));
+        const QJsonObject pictures = answer.value("pictures"_L1).toObject();
+        QCOMPARE(pictures.value("provider"_L1).toString(), u"custom"_s);
+        QCOMPARE(pictures.value("address"_L1).toString(), address);
+        QCOMPARE(pictures.value("model"_L1).toString(), u"seeing-model"_s);
+        QVERIFY(pictures.value("key"_L1).toBool());
+        QVERIFY(!pictures.value("hosted"_L1).toBool());
+        QVERIFY2(pictures.value("usable"_L1).toObject().value("available"_L1).toBool(), qPrintable(QString::fromUtf8(compact(pictures))));
+        // The quick model is as it was.
+        for (const char *field : {"provider", "address", "model", "hosted"})
+            QCOMPARE(answer.value(QLatin1StringView(field)), before.value(QLatin1StringView(field)));
+        const QJsonObject change = answer.value("changes"_L1).toArray().first().toObject();
+        QCOMPARE(change.value("computer"_L1).toString(), u"laptop"_s);
+        QCOMPARE(change.value("capability"_L1).toString(), u"pictures"_s);
+        QCOMPARE(change.value("key"_L1).toString(), u"set"_s);
+        const QJsonObject kept =
+            QJsonDocument::fromJson(read(set.config())).object()["capabilities"_L1].toObject()["pictures"_L1].toObject();
+        QCOMPARE(kept.value("url"_L1).toString(), address);
+        QCOMPARE(kept.value("model"_L1).toString(), u"seeing-model"_s);
+        const QString file = set.state() + u"/secrets/"_s + HubSecrets::fileOf(u"ai-server:"_s + address);
+        QCOMPARE(read(file), secret.toUtf8());
+        for (const QString &written : {set.config(), set.state() + u"/ai-changes.json"_s, Log::path(set.state())})
+            QVERIFY2(!read(written).contains(secret.toUtf8()), qPrintable(written));
+        QVERIFY(!compact(answer).contains(secret.toUtf8()));
+        // Tested on the hub, with a picture, through what is set.
+        set.hub.server.answering = [](const FakeServer::Request &asked) { return answeredWith(asked, u"Lighthouse"_s); };
+        QJsonObject test = set.fromLaptop({{"request", "ai-test"}, {"capability", "pictures"}}).value("test"_L1).toObject();
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                test = set.fromLaptop({{"request", "ai"}}).value("test"_L1).toObject();
+                return test.value("state"_L1).toString() != u"running"_s;
+            },
+            30000));
+        QVERIFY2(test.value("state"_L1).toString() == u"passed"_s, qPrintable(QString::fromUtf8(compact(test))));
+        QCOMPARE(test.value("capability"_L1).toString(), u"pictures"_s);
+        QVERIFY(set.hub.server.received.last().body.contains("seeing-model"));
+        QVERIFY(set.hub.server.received.last().head.contains("Bearer " + secret.toUtf8()));
+        // Gemini, hosted: no book is sent for it, so no count of them is asked.
+        const QJsonObject gemini = set.fromLaptop(
+            {{"request", "ai-set"}, {"capability", "pictures"}, {"provider", "gemini"}, {"hosted", true}, {"key", u"gm-"_s + secret}});
+        QVERIFY2(gemini.value("applied"_L1).toBool(), qPrintable(QString::fromUtf8(compact(gemini))));
+        QCOMPARE(gemini.value("pictures"_L1).toObject().value("provider"_L1).toString(), u"gemini"_s);
+        QVERIFY(gemini.value("pictures"_L1).toObject().value("hosted"_L1).toBool());
+        QVERIFY(gemini.value("pictures"_L1).toObject().value("key"_L1).toBool());
+        QVERIFY(!gemini.value("hosted"_L1).toBool());
+        // And back to the hub's AI server.
+        const QJsonObject server =
+            set.fromLaptop({{"request", "ai-set"}, {"capability", "pictures"}, {"provider", "ai-server"}, {"hosted", false}});
+        QCOMPARE(server.value("pictures"_L1).toObject().value("provider"_L1).toString(), u"ai-server"_s);
+        const QJsonObject left =
+            QJsonDocument::fromJson(read(set.config())).object()["capabilities"_L1].toObject()["pictures"_L1].toObject();
+        QVERIFY(!left.contains("url"_L1) && !left.contains("provider"_L1));
+    }
+
+    void aBadChangeOfSeeingIsRefusedWhole_data() {
+        QTest::addColumn<QJsonObject>("changed");
+        QTest::addColumn<QString>("removed");
+        const auto row = [](const char *name, const QJsonObject &changed, const QString &removed = {}) {
+            QTest::newRow(name) << changed << removed;
+        };
+        row("quick's ollama", {{"provider", "ollama"}});
+        row("off", {{"provider", "off"}}, u"address"_s);
+        row("openai", {{"provider", "openai"}}, u"address"_s);
+        row("a program", {{"provider", "command"}});
+        row("an address for the AI server", {{"provider", "ai-server"}});
+        row("a key for the AI server", {{"provider", "ai-server"}}, u"address"_s);
+        row("a server without its address", {}, u"address"_s);
+        row("a cloud's metadata", {{"address", "http://169.254.169.254/latest"}});
+        row("a count of books", {{"confirm", QJsonObject{{"books", 1}}}});
+        row("a model with spaces", {{"model", "model; rm -rf /"}});
+    }
+    void aBadChangeOfSeeingIsRefusedWhole() {
+        QFETCH(const QJsonObject, changed);
+        QFETCH(const QString, removed);
+        SetHub set;
+        const QString started = set.start();
+        QVERIFY2(started.isEmpty(), qPrintable(started));
+        const QByteArray before = read(set.config());
+        QJsonObject request = seeingAt(set.hub.server.url());
+        request.insert("key"_L1, secret);
+        for (auto field = changed.begin(); field != changed.end(); ++field)
+            request.insert(field.key(), field.value());
+        request.remove(removed);
+        const QJsonObject answer = set.fromLaptop(request);
+        QVERIFY2(!answer.value("ok"_L1).toBool(), qPrintable(QString::fromUtf8(compact(answer))));
+        QVERIFY(!compact(answer).contains(secret.toUtf8()));
+        QCOMPARE(read(set.config()), before);
+        QVERIFY(!QFileInfo::exists(set.state() + u"/ai-changes.json"_s));
+        QVERIFY(!QFileInfo::exists(set.state() + u"/secrets"_s));
+    }
+
+    // A hub that sees no pictures for a computer yet is told as such, and sent nothing.
+    void aHubFromBeforeSeeingIsToldAsSuch() {
+        QStringList asked;
+        const HubClient::Ask old = [&asked](const QJsonObject &request) -> std::expected<QJsonObject, Failure> {
+            asked << request.value("request"_L1).toString();
+            return QJsonObject{{"ok", true}, {"provider", "custom"}};
+        };
+        const auto tested = HubClient::testAi(u"nas"_s, old, {.hostedOnce = false, .pictures = true});
+        QVERIFY(!tested);
+        QCOMPARE(tested.error().code(), Failure::Code::HubTooOld);
+        QCOMPARE(asked, QStringList{u"ai"_s});
     }
 };
 

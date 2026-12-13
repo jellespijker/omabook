@@ -1745,11 +1745,11 @@ QStringList commandFirst(const QStringList &arguments) {
 }
 
 int runCli(const QStringList &given) {
-    // --model <name> is taken by every command: the model for whatever the command asks the AI, this once.
-    // "main" and "quick" name the two the settings hold; anything else is a model's own name.
+    // --model <name> is taken by every command but hub, whose ai set names the hub's model with it (#457): the model for
+    // whatever the command asks the AI, this once. "main" and "quick" name the two the settings hold; else a model's name.
     QStringList arguments = given;
     QString model;
-    for (qsizetype i = 2; i < arguments.size();) {
+    for (qsizetype i = arguments.value(1) == "hub"_L1 ? arguments.size() : 2; i < arguments.size();) {
         if (arguments.at(i) == "--model" && i + 1 < arguments.size()) {
             model = arguments.at(i + 1);
             arguments.remove(i, 2);

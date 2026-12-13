@@ -53,6 +53,10 @@ snapshots go and put a book back from one.
   `library-changes.json`, `work-changes.json` and `backup-changes.json` in the hub's state, and the log); one that
   can't be recorded isn't made. The computer is the key's, whatever the request says. No key or credential is
   recorded, only that one was given and the credentials' names.
+- **The model that sees pictures is set the same way** (#457): `ai-set` and `ai-test` with `"capability": "pictures"`,
+  for the spines in the photos a phone sends the hub. Its providers are `ai-server` (the hub's AI server), `custom` (by
+  its address, held to the same checks) and `gemini`; a key only for the last two. Hosted is its own choice, off
+  unless said, and asks no count of books, since none is sent to it: only photos the person had a phone send.
 - **A Test runs on the hub**, so it says what the hub can reach. It sends a fixed sentence and nothing of any book;
   to someone else's computer only where allowed, or after a yes to that one test.
 - **A hub from before says so.** It refuses the request by name, which the computer tells as `HubTooOld`; the

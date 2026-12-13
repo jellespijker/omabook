@@ -207,6 +207,7 @@
         <file alias="HubComputersPage.qml">HubComputersPage.qml</file>
         <file alias="HubStoresList.qml">HubStoresList.qml</file>
         <file alias="HubAiPage.qml">HubAiPage.qml</file>
+        <file alias="HubSeeingSection.qml">HubSeeingSection.qml</file>
         <file alias="HubLibrariesPage.qml">HubLibrariesPage.qml</file>
         <file alias="HubWorkPage.qml">HubWorkPage.qml</file>
         <file alias="HubBackupsPage.qml">HubBackupsPage.qml</file>

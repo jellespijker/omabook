@@ -7,7 +7,8 @@ import QtQuick.Layouts
 // someone else's computer, saved on the hub; and a Test the hub runs, so it
 // says what the hub can reach, not this computer. A key typed here goes to the
 // hub and is never shown back. Where hosted work is allowed, saving says first
-// how many books and about how much would be sent, and waits for a yes.
+// how many books and about how much would be sent, and waits for a yes. Below
+// it, the model the hub sees a phone's photos with (HubSeeingSection, #457).
 ColumnLayout {
     id: page
     // The hub, as HubDesk shows it; its "ai" as the hub answers.
@@ -16,7 +17,8 @@ ColumnLayout {
 
     readonly property var ai: hub && hub.ai ? hub.ai : ({})
     readonly property var confirm: hub && hub.aiConfirm ? hub.aiConfirm : null
-    readonly property var test: ai.test || ({})
+    // The quick model's Test: one of seeing pictures is shown below, with it.
+    readonly property var test: ai.test && ai.test.capability !== "pictures" ? ai.test : ({})
     // Taken as the page opens: a list made again would move the choice under the person's hand.
     property var providers: []
     // The form stays as it is while it waits for a yes, which is to it.
@@ -35,6 +37,7 @@ ColumnLayout {
         hosted.checked = ai.hosted === true
         key.text = ""
         forget.checked = false
+        seeing.begin()
         if (hub)
             hubsDesk.leaveAiConfirm(hub.host)
     }
@@ -245,5 +248,12 @@ ColumnLayout {
         color: theme.colors.muted
         font.pixelSize: 12
         text: last === null ? "" : qsTr("Last changed by %1, %2.").arg(last.computer).arg(new Date(last.at).toLocaleString(Qt.locale(), Locale.ShortFormat))
+    }
+    HubSeeingSection {
+        id: seeing
+        Layout.fillWidth: true
+        hub: page.hub
+        busy: page.busy
+        waiting: page.confirm !== null
     }
 }

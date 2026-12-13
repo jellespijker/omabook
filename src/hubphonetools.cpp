@@ -30,6 +30,8 @@ const bool registered = [] {
                   "and have the hub read them into a scan, as scan_start does: in the spot the page says, for barcodes or spines. "
                   "Each photo is made smaller and loses what the camera wrote in it (where it was taken) before the hub keeps it. "
                   "The scan reaches the user's computers when they sync with the hub, and what waits is settled as any scan's. "
+                  "Spines are read by the hub's own model for seeing pictures, not this computer's: the user sets it with omabook hub ai "
+                  "set --pictures or under Hubs in the window (omabook hub ai says how it stands); barcodes need no model. "
                       + answers + u"The url holds the key: give it to the user alone, never elsewhere."_s,
                   schema({{"hub", string(hub)}}), ReadOnly, [](const QJsonObject &arguments) { return command(phoneAt(arguments)); }});
     registerTool({"hub_phone_key", "Make or revoke the key a phone sends photos to the hub with",

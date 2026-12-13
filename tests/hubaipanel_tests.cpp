@@ -1,7 +1,8 @@
 // A hub's AI set in the window (#329): AI… beside the hub, the form as the hub
 // says it stands, a yes asked with the books that wait before hosted work is
 // allowed, the key kept on the hub and gone from the form only once the change
-// is made, and a Test the hub runs.
+// is made, and a Test the hub runs. Below it, the model the hub sees a phone's
+// photos with (#457), set and tested the same way.
 //
 // The hub is in this process, in temporary folders (hubhere.h), its keys in a
 // place of the test's own.
@@ -61,30 +62,39 @@ class HubAiPanelTests : public QObject {
         QVERIFY(found->setProperty(property, given));
     }
 
-private slots:
-    void initTestCase() { QQuickStyle::setStyle("Material"); }
-
-    void theAiIsSetAfterAYesToHostedWork() {
-        Desk desk("en", {}, false);
+    // A hub in this process whose AI is set from the window, its keys in `secrets`.
+    struct AiHub {
         SessionSecrets keyring;
         std::unique_ptr<HubSecrets> secrets;
         std::unique_ptr<HubAi> ai;
-        const auto restored = qScopeGuard([] { Secrets::useInstead(nullptr); });
+        QString state;
+
+        AiHub() = default;
+        AiHub(const AiHub &) = delete;
+        AiHub &operator=(const AiHub &) = delete;
+        AiHub(AiHub &&) = delete;
+        AiHub &operator=(AiHub &&) = delete;
+        ~AiHub() { Secrets::useInstead(nullptr); }
+    };
+
+    // The Hubs panel open on the AI page of a hub of `set`'s.
+    static void openAi(Desk &desk, AiHub &set) {
         auto made = std::make_unique<HubHere>();
         HubHere *hub = made.get();
         const QString why = hub->start();
         QVERIFY2(why.isEmpty(), qPrintable(why));
-        const QString state = hub->dir.filePath(u"ai-state"_s);
-        QVERIFY(QDir().mkpath(state));
-        secrets = std::make_unique<HubSecrets>(HubPlace({.state = state, .runtime = state, .credentials = {}}), keyring);
-        Secrets::useInstead(secrets.get());
-        ai = std::make_unique<HubAi>(HubAi::Parts{.settings = state + u"/config.json"_s,
-                                                  .state = state,
-                                                  .secrets = *secrets,
-                                                  .waiting = [] { return HubAi::Waiting{.books = 7, .requests = 21, .characters = 90000}; },
-                                                  .changing = [] {},
-                                                  .changed = [] {}});
-        ai->addTo(hub->requests);
+        set.state = hub->dir.filePath(u"ai-state"_s);
+        QVERIFY(QDir().mkpath(set.state));
+        set.secrets = std::make_unique<HubSecrets>(HubPlace({.state = set.state, .runtime = set.state, .credentials = {}}), set.keyring);
+        Secrets::useInstead(set.secrets.get());
+        set.ai =
+            std::make_unique<HubAi>(HubAi::Parts{.settings = set.state + u"/config.json"_s,
+                                                 .state = set.state,
+                                                 .secrets = *set.secrets,
+                                                 .waiting = [] { return HubAi::Waiting{.books = 7, .requests = 21, .characters = 90000}; },
+                                                 .changing = [] {},
+                                                 .changed = [] {}});
+        set.ai->addTo(hub->requests);
         desk.hubsDesk.emplace(std::move(made));
         QVERIFY2(desk.show(), qPrintable(desk.warnings.join('\n')));
         desk.hubsDesk->link("hub", "laptop");
@@ -95,6 +105,18 @@ private slots:
         QTRY_VERIFY(onScreen(desk, "hubShowAi") != nullptr);
         QTest::keyClick(desk.window, Qt::Key_I);
         QTRY_VERIFY(onScreen(desk, "hubAiProvider") != nullptr);
+    }
+
+private slots:
+    void initTestCase() { QQuickStyle::setStyle("Material"); }
+
+    void theAiIsSetAfterAYesToHostedWork() {
+        Desk desk("en", {}, false);
+        AiHub set;
+        openAi(desk, set);
+        if (QTest::currentTestFailed())
+            return;
+        HubSecrets *secrets = set.secrets.get();
         // A fresh hub: Ollama on the hub itself.
         QCOMPARE(value(desk, "hubAiProvider", "currentText").toString(), u"Ollama"_s);
         put(desk, "hubAiProvider", "currentIndex", 3);
@@ -127,6 +149,33 @@ private slots:
         QVERIFY(idle(desk));
         QTRY_VERIFY(onScreen(desk, "hubAiTestOnce") != nullptr);
         QVERIFY(onScreen(desk, "hubAiTested")->property("text").toString().contains(u"someone else's computer"_s));
+        QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
+    }
+
+    void theModelThatSeesPicturesIsSetBelowIt() {
+        Desk desk("en", {}, false);
+        AiHub set;
+        openAi(desk, set);
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(onScreen(desk, "hubPicturesProvider") != nullptr);
+        // A fresh hub: its AI server sees them.
+        QCOMPARE(value(desk, "hubPicturesProvider", "currentText").toString(), u"The hub's AI server"_s);
+        QVERIFY(onScreen(desk, "hubPicturesKey") == nullptr);
+        put(desk, "hubPicturesProvider", "currentIndex", 1);
+        put(desk, "hubPicturesAddress", "text", u"http://gpu.home.arpa:11434"_s);
+        put(desk, "hubPicturesModel", "text", u"qwen2.5vl"_s);
+        put(desk, "hubPicturesKey", "text", secret);
+        press(desk, "hubPicturesSave");
+        QVERIFY(idle(desk));
+        QVERIFY2(!desk.hubsDesk->failed(), qPrintable(desk.hubsDesk->status()));
+        // Saved at once, with no count of books asked; the key kept on the hub and gone from the form.
+        QVERIFY(onScreen(desk, "hubAiConfirm") == nullptr);
+        QTRY_COMPARE(value(desk, "hubPicturesKey", "text").toString(), QString());
+        QCOMPARE(set.secrets->get(u"ai-server:http://gpu.home.arpa:11434/v1"_s), secret);
+        QCOMPARE(set.ai->status().value("pictures"_L1).toObject().value("model"_L1).toString(), u"qwen2.5vl"_s);
+        // The quick model is as it was.
+        QCOMPARE(value(desk, "hubAiProvider", "currentText").toString(), u"Ollama"_s);
         QVERIFY2(desk.warnings.isEmpty(), qPrintable(desk.warnings.join('\n')));
     }
 };

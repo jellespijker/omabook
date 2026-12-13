@@ -14,12 +14,18 @@ std::expected<QJsonObject, Failure> HubClient::asked(const QString &host, const 
     return answer;
 }
 
-std::expected<QJsonObject, Failure> HubClient::testAi(const QString &host, const Ask &ask, bool hostedOnce, std::chrono::milliseconds every,
+std::expected<QJsonObject, Failure> HubClient::testAi(const QString &host, const Ask &ask, AiTest test, std::chrono::milliseconds every,
                                                       std::chrono::milliseconds longest) {
     // Asked of "ai" first, so that a hub from before is told as such.
-    if (const auto stands = asked(host, ask, {{"request", "ai"}}); !stands)
+    const auto stands = asked(host, ask, {{"request", "ai"}});
+    if (!stands)
         return std::unexpected(stands.error());
-    auto answer = asked(host, ask, {{"request", "ai-test"}, {"hosted_once", hostedOnce}});
+    if (test.pictures && !stands->contains("pictures"_L1))
+        return std::unexpected(Failure(Failure::Code::HubTooOld, {host}));
+    QJsonObject request{{"request", "ai-test"}, {"hosted_once", test.hostedOnce}};
+    if (test.pictures)
+        request.insert("capability"_L1, u"pictures"_s);
+    auto answer = asked(host, ask, request);
     QElapsedTimer waited;
     waited.start();
     while (answer && answer->value("test"_L1).toObject().value("state"_L1).toString() == "running"_L1

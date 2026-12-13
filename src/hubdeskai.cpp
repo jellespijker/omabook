@@ -21,11 +21,14 @@ namespace {
 void HubDesk::setAi(const QString &host, const QVariantMap &choice) {
     QJsonObject request = QJsonObject::fromVariantMap(choice);
     request.insert("request"_L1, u"ai-set"_s);
-    request.insert("capability"_L1, u"quick"_s);
+    if (request.value("capability"_L1).toString() != "pictures"_L1)
+        request.insert("capability"_L1, u"quick"_s);
     work(u"ai"_s, host, [this, hubs = m_hubs.get(), host, request] {
         const HubClient::Ask ask = asking(*hubs, host);
         // "ai" first: a hub from before is told as such, and is never sent a key.
         auto set = HubClient::asked(host, ask, {{"request", "ai"}});
+        if (set && request.value("capability"_L1) == "pictures"_L1 && !set->contains("pictures"_L1))
+            set = std::unexpected(Failure(Failure::Code::HubTooOld, {host}));
         if (set)
             set = HubClient::asked(host, ask, request);
         const bool applied = set && set->value("applied"_L1).toBool();
@@ -49,9 +52,10 @@ void HubDesk::setAi(const QString &host, const QVariantMap &choice) {
     });
 }
 
-void HubDesk::testAi(const QString &host, bool hostedOnce) {
-    work(u"aitest"_s, host, [hubs = m_hubs.get(), host, hostedOnce] {
-        const auto tested = HubClient::testAi(host, asking(*hubs, host), hostedOnce, std::chrono::milliseconds(300));
+void HubDesk::testAi(const QString &host, bool hostedOnce, bool pictures) {
+    work(u"aitest"_s, host, [hubs = m_hubs.get(), host, hostedOnce, pictures] {
+        const auto tested =
+            HubClient::testAi(host, asking(*hubs, host), {.hostedOnce = hostedOnce, .pictures = pictures}, std::chrono::milliseconds(300));
         Outcome outcome{.said = tested ? QString() : tested.error().text(),
                         .failed = !tested,
                         .states = {},
