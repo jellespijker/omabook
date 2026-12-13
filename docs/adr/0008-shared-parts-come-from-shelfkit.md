@@ -31,3 +31,4 @@ graph's layout and canvas, which the second app was about to write again.
 
 - A clone or a ticket's worktree needs `git submodule update --init` once #389 lands.
 - The way back is to copy the pinned files into `src/` and remove the submodule.
+- The model provider did not follow: Omabook keeps its own ([ADR 0027](0027-omabook-keeps-its-own-ai-provider.md), #412).
