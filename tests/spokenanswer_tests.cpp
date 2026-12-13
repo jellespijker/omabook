@@ -185,6 +185,18 @@ struct Bench {
         heard(ms);
         QTest::keyRelease(desk.window, Qt::Key_M, Qt::ControlModifier);
     }
+    // Clicks the button where it is drawn. One shown or renamed by an answer
+    // that came in is placed at the window's next frame (the dialog grows
+    // around the answer, its row of buttons is laid out again), and under load
+    // that frame can come after the button is found: the click then lands
+    // where it stood before, and presses nothing (#468).
+    void click(const QString &name) {
+        QTRY_VERIFY(onScreen(name));
+        QSignalSpy drawn(desk.window, &QQuickWindow::frameSwapped);
+        desk.window->update();
+        QTRY_VERIFY(drawn.count() >= 2);
+        QTest::mouseClick(desk.window, Qt::LeftButton, {}, middle(onScreen(name)));
+    }
     void penAt(QPoint at, bool down) {
         clock += 5;
         QWindowSystemInterface::handleTabletEvent(desk.window, clock, &pen(), at, desk.window->mapToGlobal(at),
@@ -325,8 +337,7 @@ private slots:
         // And the bar's ✕.
         bench.desk.item("question")->forceActiveFocus();
         bench.holdKey();
-        QTRY_VERIFY(bench.onScreen("aloudStop"));
-        QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("aloudStop")));
+        bench.click("aloudStop");
         QTRY_VERIFY(!bench.spoken().speaking());
         QCOMPARE(bench.asked.size(), 3);
         QVERIFY2(bench.desk.warnings.isEmpty(), qPrintable(bench.desk.warnings.join('\n')));
@@ -387,12 +398,11 @@ private slots:
         QVERIFY(bench.onScreen("assistantPane"));
 
         // The button reads the last answer again, and stops it.
-        QTRY_VERIFY(bench.onScreen("answerAloud"));
         bench.ears.said.clear();
-        QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("answerAloud")));
+        bench.click("answerAloud");
         QTRY_VERIFY(bench.spoken().speaking());
         QCOMPARE(bench.ears.said, QStringList{answerRead.first()});
-        QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("answerAloud")));
+        bench.click("answerAloud");
         QVERIFY(!bench.spoken().speaking());
         // A typed question's answer is shown, not read.
         bench.ears.said.clear();
@@ -431,8 +441,7 @@ private slots:
         QTRY_VERIFY(bench.spoken().speaking());
         QVERIFY(!bench.desk.librarian->answer().isEmpty());
         QVERIFY(bench.desk.librarian->answer().contains(bench.ears.said.first().left(12)));
-        QTRY_VERIFY(bench.onScreen("askLibraryAloud"));
-        QTest::mouseClick(bench.desk.window, Qt::LeftButton, {}, middle(bench.onScreen("askLibraryAloud")));
+        bench.click("askLibraryAloud");
         QVERIFY(!bench.spoken().speaking());
         // By a finger, under fingers.
         static QPointingDevice *const finger = QTest::createTouchDevice();
