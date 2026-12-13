@@ -91,8 +91,11 @@ void Settings::read() {
     const auto mistake = held ? std::nullopt : std::optional(held.error());
     keepError(m_file, mistake);
     const bool told = std::exchange(m_mistake, mistake) != mistake;
-    if (values && *values != m_values) {
-        m_values = *values;
+    if (values && *values != this->values()) {
+        {
+            const QMutexLocker locker(&m_lock);
+            m_values = *values;
+        }
         emit changed();
     }
     if (told)
@@ -120,6 +123,6 @@ void Settings::save() {
         return;
     }
     // A folder that can't be written keeps the choice for as long as this runs.
-    std::ignore = JsonFile::write(m_file, upgraded(m_values));
+    std::ignore = JsonFile::write(m_file, upgraded(values()));
     watch();
 }

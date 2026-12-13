@@ -3,6 +3,7 @@
 #include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMutex>
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
@@ -111,7 +112,7 @@ public:
     // "justify", "center" or "end"). A value out of bounds is held to them.
     int fontSize() const { return number(u"font_size"); }
     void setFontSize(int size) { setNumber(u"font_size", size); }
-    QString fontFamily() const { return m_values.value("font_family").toString(); }
+    QString fontFamily() const { return stored("font_family").toString(); }
     void setFontFamily(const QString &family) { set("font_family", family.trimmed()); }
     int measure() const { return number(u"measure"); }
     void setMeasure(int characters) { setNumber(u"measure", characters); }
@@ -131,39 +132,39 @@ public:
 
     // How the shelf is set, for those who want it otherwise: the width of a
     // book on the shelf.
-    int coverSize() const { return std::clamp(m_values.value("cover_size").toInt(176), 96, 480); }
-    bool folio() const { return m_values.value("folio").toBool(true); }
+    int coverSize() const { return std::clamp(stored("cover_size").toInt(176), 96, 480); }
+    bool folio() const { return stored("folio").toBool(true); }
     void setFolio(bool on) { set("folio", on); }
     // Whether a book's details are written into its EPUB, the library's own
     // copy, whenever they are edited here (#74): in the window, with `omabook
     // set` and by the tools. Off unless the person switches it on.
-    bool writeDetails() const { return m_values.value("write_details").toBool(false); }
+    bool writeDetails() const { return stored("write_details").toBool(false); }
     void setWriteDetails(bool on) { set("write_details", on); }
     // Whether the margin column is folded away for every book (#167): the
     // page takes its room, and a dot beside a line opens the notes on it.
-    bool marginFolded() const { return m_values.value("margin_folded").toBool(false); }
+    bool marginFolded() const { return stored("margin_folded").toBool(false); }
     void setMarginFolded(bool on) { set("margin_folded", on); }
     // Whether the names of real events in the books are looked up in Wikidata
     // for their dates (#321, "history_lookup"): on unless turned off.
-    bool historyLookup() const { return m_values.value("history_lookup").toBool(true); }
+    bool historyLookup() const { return stored("history_lookup").toBool(true); }
     void setHistoryLookup(bool on) { set("history_lookup", on); }
     // Whether building a book's knowledge graph also describes how its chapters
     // are written (#342, "graph_describe"): on unless turned off.
-    bool graphDescribes() const { return m_values.value("graph_describe").toBool(true); }
+    bool graphDescribes() const { return stored("graph_describe").toBool(true); }
     void setGraphDescribes(bool on) { set("graph_describe", on); }
     // How many books a graph is built for at once, when several are asked
     // for (#432, "graph_jobs"): 0 leaves it to Omabook (GraphBatch::jobs),
     // else 1 to mostGraphJobs.
     static constexpr int mostGraphJobs = 8;
-    int graphJobs() const { return std::clamp(m_values.value("graph_jobs").toInt(0), 0, mostGraphJobs); }
+    int graphJobs() const { return std::clamp(stored("graph_jobs").toInt(0), 0, mostGraphJobs); }
     void setGraphJobs(int jobs) { set("graph_jobs", std::clamp(jobs, 0, mostGraphJobs)); }
     // Whether crash reports are sent (#13, "reports"): on unless turned off,
     // and read before anything is set up by reportconfig.h, which takes
     // anything but true for off. The run that first says what they hold sends
     // nothing ("reports_told_starts").
-    bool reports() const { return !m_standingIn && m_values.value("reports").toBool(!m_values.contains("reports")); }
+    bool reports() const { return !m_standingIn && stored("reports").toBool(!holds("reports")); }
     void setReports(bool on) { set("reports", on); }
-    bool reportsTold() const { return m_values.value("reports_told_starts").toBool(false); }
+    bool reportsTold() const { return stored("reports_told_starts").toBool(false); }
     void setReportsTold(bool told) { set("reports_told_starts", told); }
     // How many pages of a flowing book stand side by side: 0 for as many as
     // the window has room for (see PageLayout::columns), else 1, 2 or 3.
@@ -179,27 +180,27 @@ public:
     // screen, so the choice is kept as made and only held within what the
     // window has room for while it is shown (see SidePane.qml). A pane that
     // isn't named is as wide as it comes.
-    QVariantMap paneWidths() const { return m_values.value("pane_widths").toObject().toVariantMap(); }
-    Q_INVOKABLE int paneWidth(const QString &pane) const { return m_values.value("pane_widths").toObject().value(pane).toInt(); }
+    QVariantMap paneWidths() const { return stored("pane_widths").toObject().toVariantMap(); }
+    Q_INVOKABLE int paneWidth(const QString &pane) const { return stored("pane_widths").toObject().value(pane).toInt(); }
     // A width of 0 forgets the choice.
     Q_INVOKABLE void setPaneWidth(const QString &pane, int width);
     // What the reader calls each highlight colour (#81), by its name
     // ("yellow": "Important"); one not named is called by its colour.
-    QVariantMap highlightNames() const { return m_values.value("highlight_names").toObject().toVariantMap(); }
+    QVariantMap highlightNames() const { return stored("highlight_names").toObject().toVariantMap(); }
     // An empty name forgets it.
     Q_INVOKABLE void setHighlightName(const QString &color, const QString &name);
     // Whether others' annotations are shown beside one's own (#85), and the
     // people (by person id) whose aren't, each switched off by hand.
-    bool othersAnnotations() const { return m_values.value("others_annotations").toBool(true); }
+    bool othersAnnotations() const { return stored("others_annotations").toBool(true); }
     void setOthersAnnotations(bool shown) { set("others_annotations", shown); }
     QStringList hiddenAnnotators() const;
     void setAnnotatorHidden(const QString &person, bool hidden);
 
     // "recent", "title", "author", "series", "added", "progress", "rating",
     // "published" or "finished", and whether that order is turned round.
-    QString sort() const { return m_values.value("sort").toString("recent"); }
+    QString sort() const { return stored("sort").toString("recent"); }
     void setSort(const QString &sort) { set("sort", sort); }
-    bool sortReversed() const { return m_values.value("sort_reversed").toBool(false); }
+    bool sortReversed() const { return stored("sort_reversed").toBool(false); }
     void setSortReversed(bool reversed) { set("sort_reversed", reversed); }
     // How a library's shelf was left: {"view": "spines", "group": "series",
     // "filters": {"status": "reading"}}, kept per library folder.
@@ -207,7 +208,7 @@ public:
     void setShelf(const QString &library, const QJsonObject &shelf);
 
     // The computer to sync with, as ssh knows it: "laptop" or "laptop:Books".
-    QString syncTarget() const { return m_values.value("sync_target").toString(); }
+    QString syncTarget() const { return stored("sync_target").toString(); }
     void setSyncTarget(const QString &target) { set("sync_target", target.trimmed()); }
     // Takes a library off the list; its folder is left as it is.
     Q_INVOKABLE void forgetLibrary(const QString &path);
@@ -223,18 +224,18 @@ public:
     bool pluginEnabled(const QString &id, bool byDefault) const;
     void setPluginEnabled(const QString &id, bool enabled);
     // What each plugin was allowed, by plugin folder (PluginApproval, #316).
-    [[nodiscard]] QJsonObject pluginApprovals() const { return m_values.value("plugin_approvals").toObject(); }
+    [[nodiscard]] QJsonObject pluginApprovals() const { return stored("plugin_approvals").toObject(); }
     void setPluginApprovals(const QJsonObject &approvals) { set("plugin_approvals", approvals); }
     // The order the sources of book details are asked in, by plugin id; one
     // that isn't named comes after those that are. Empty for the order as shipped.
-    QStringList pluginOrder() const { return m_values.value("plugin_order").toVariant().toStringList(); }
+    QStringList pluginOrder() const { return stored("plugin_order").toVariant().toStringList(); }
     void setPluginOrder(const QStringList &ids) { set("plugin_order", QJsonArray::fromStringList(ids)); }
     // What is done about plugins that came from a GitHub repository (see
     // PluginSources): "auto" (an update that asks for nothing new installs
     // itself), "tell" (it is only said that there is one) or "never" (the
     // repositories aren't asked unless the person does).
     QString pluginUpdates() const {
-        const QString mode = m_values.value("plugin_updates").toString();
+        const QString mode = stored("plugin_updates").toString();
         return mode == "tell" || mode == "never" ? mode : QStringLiteral("auto");
     }
     void setPluginUpdates(const QString &mode) {
@@ -244,18 +245,18 @@ public:
     // Whether a token for GitHub was put in the keyring (under "github"),
     // for plugins kept in private repositories. Only that it is there is
     // written here; the token itself never is.
-    bool pluginToken() const { return m_values.value("plugin_github_token").toBool(false); }
+    bool pluginToken() const { return stored("plugin_github_token").toBool(false); }
     void setPluginToken(bool kept) { set("plugin_github_token", kept); }
     // Whether plugins are looked for on GitHub, by their topic and in the
     // registry kept there (see PluginFinder); off, only the registry this
     // Omabook was built with is shown, and nothing is asked of the network.
-    bool pluginDiscovery() const { return m_values.value("plugin_discovery").toBool(true); }
+    bool pluginDiscovery() const { return stored("plugin_discovery").toBool(true); }
     void setPluginDiscovery(bool on) { set("plugin_discovery", on); }
 
     // What was answered when a Calibre library was offered for import, by
     // its folder: {"answer": "imported", "later" or "never", "at": seconds}.
     // An empty answer forgets the folder. See CalibrePlugin.
-    QJsonObject calibreLibraries() const { return m_values.value("calibre_libraries").toObject(); }
+    QJsonObject calibreLibraries() const { return stored("calibre_libraries").toObject(); }
     void setCalibreLibrary(const QString &folder, const QString &answer);
 
     // "auto" (Omarchy's default agent), a harness by name ("claude", "codex",
@@ -273,13 +274,13 @@ public:
     // Off: nothing is asked of any model, on whatever server (#133): no
     // answers, no recognition, no embeddings.
     bool aiOff() const { return aiProvider() == "off"; }
-    QString aiCommand() const { return m_values.value("ai_command").toString(); }
+    QString aiCommand() const { return stored("ai_command").toString(); }
     void setAiCommand(const QString &command) { set("ai_command", command.trimmed()); }
     // The server "openai" asks: {"preset": "ollama", "base_url": "..."}; see
     // AiEndpoints. Never its key, which is kept in the keyring.
-    QJsonObject aiEndpoint() const { return m_values.value("ai_endpoint").toObject(); }
+    QJsonObject aiEndpoint() const { return stored("ai_endpoint").toObject(); }
     void setAiEndpoint(const QJsonObject &endpoint) { set("ai_endpoint", endpoint); }
-    QString aiModel() const { return m_values.value("ai_model").toString(); }
+    QString aiModel() const { return stored("ai_model").toString(); }
     void setAiModel(const QString &model) { set("ai_model", model.trimmed()); }
     // The model chosen for a kind of work ("main" or "quick") with one
     // provider, kept under "ai_models" by provider id, since a name that
@@ -291,7 +292,7 @@ public:
     // How handwriting and speech are recognised (#84): the models and servers
     // chosen for it, which addresses are one's own, and whether a hosted
     // server may be sent them at all; see RecognitionRoute.
-    QJsonObject recognition() const { return m_values.value("recognition").toObject(); }
+    QJsonObject recognition() const { return stored("recognition").toObject(); }
     // Its "hosted" is also handwriting's and speech to text's in `capabilities`,
     // when it is what changed (the command line, or an older Omabook, switched
     // it): anything else set here leaves each capability's own choice alone.
@@ -308,7 +309,7 @@ public:
     // server), "model" (else nomic-embed-text), "hosted", whether a hosted
     // server may be sent a book's text at all, and "all", whether every book
     // is indexed rather than only those asked for; see Embeddings.
-    QJsonObject meaning() const { return m_values.value("meaning").toObject(); }
+    QJsonObject meaning() const { return stored("meaning").toObject(); }
     // Its "hosted" is also embeddings' in `capabilities`.
     void setMeaning(const QJsonObject &chosen);
     bool meaningHosted() const { return meaning().value("hosted").toBool(false); }
@@ -318,7 +319,7 @@ public:
     // How a book is read aloud (#73): "engine" ("auto", "piper",
     // "speech-dispatcher" or "server"), "rate", "voice", "piper_program",
     // and the server's "url", "model" and "hosted"; see Voices.
-    QJsonObject readAloud() const { return m_values.value("read_aloud").toObject(); }
+    QJsonObject readAloud() const { return stored("read_aloud").toObject(); }
     // Its "hosted" is also text to speech's in `capabilities`.
     void setReadAloud(const QJsonObject &chosen);
     void setMeaningChoice(const QString &key, const QJsonValue &value) {
@@ -331,17 +332,17 @@ public:
     }
     // The Gemini API's set-up (#145): its "url" and a model per capability;
     // see gemini.h. Never its key, which is kept in the keyring.
-    QJsonObject gemini() const { return m_values.value("gemini").toObject(); }
+    QJsonObject gemini() const { return stored("gemini").toObject(); }
     void setGemini(const QJsonObject &chosen) { set("gemini", chosen); }
 
     // Each capability's provider and whether it may be hosted (ADR 0008; see
     // aicapability.h), kept under "capabilities". A config.json from before
     // them has none until AiPrivacy::carryOver writes them from the older
     // keys, which stay as they are for an older Omabook on the same file.
-    bool hasCapabilities() const { return m_values.contains("capabilities"); }
+    bool hasCapabilities() const { return holds("capabilities"); }
     // Whether config.json is there yet: Omabook has started here before.
     bool written() const;
-    QJsonObject capabilities() const { return m_values.value("capabilities").toObject(); }
+    QJsonObject capabilities() const { return stored("capabilities").toObject(); }
     void setCapabilities(const QJsonObject &chosen) { set("capabilities", chosen); }
     QJsonObject capability(Capability capability) const { return capabilities().value(Capabilities::name(capability)).toObject(); }
     // The addresses of servers the person calls their own, for every
@@ -358,9 +359,7 @@ public:
     // one per collection at its top (ADR 0003, Tenancy). Off by default: a
     // library split into, say, study and leisure keeps the two apart. Until
     // 0.1.8 it was "graph_across_collections", which still says it.
-    bool graphOneTenant() const {
-        return m_values.value("graph_one_tenant").toBool(m_values.value("graph_across_collections").toBool(false));
-    }
+    bool graphOneTenant() const { return stored("graph_one_tenant").toBool(stored("graph_across_collections").toBool(false)); }
     void setGraphOneTenant(bool on) { set("graph_one_tenant", on); }
     // The tenant the graph window showed last, by its global id
     // (Tenant::globalId), kept per library folder in "graph_tenants".
@@ -373,7 +372,7 @@ public:
     void setMarks(const QString &mode);
     // Whether the words plugins mark in a book show in the reader (#313), on
     // by default ("plugin_marks").
-    bool pluginMarks() const { return m_values.value("plugin_marks").toBool(true); }
+    bool pluginMarks() const { return stored("plugin_marks").toBool(true); }
     void setPluginMarks(bool on) { set("plugin_marks", on); }
     // Whether a finger writes on book ink and a margin note by hand (#134):
     // "auto" (the default: until a pen is used, then it scrolls), "on" or
@@ -384,9 +383,9 @@ public:
     // Whose shelves the reading sites are asked for: a Goodreads user id,
     // profile address or shelf feed address, and an Open Library user name.
     // Each is sent only to its own site.
-    QString goodreadsUser() const { return m_values.value("goodreads_user").toString(); }
+    QString goodreadsUser() const { return stored("goodreads_user").toString(); }
     void setGoodreadsUser(const QString &user) { set("goodreads_user", user.trimmed()); }
-    QString openLibraryUser() const { return m_values.value("openlibrary_user").toString(); }
+    QString openLibraryUser() const { return stored("openlibrary_user").toString(); }
     void setOpenLibraryUser(const QString &user) { set("openlibrary_user", user.trimmed()); }
     // The same for any reading site, by the name its books go by.
     QString siteIdentity(const QString &scheme) const;
@@ -397,26 +396,26 @@ public:
     // "attention", "problem", "why", "books", "shelves", "checked" and
     // "synced" (seconds), "write" (changes go to the site too), "sent"
     // (the first such write was looked over and agreed to)}.
-    QJsonObject site(const QString &scheme) const { return m_values.value("sites").toObject().value(scheme).toObject(); }
+    QJsonObject site(const QString &scheme) const { return stored("sites").toObject().value(scheme).toObject(); }
     void setSite(const QString &scheme, const QJsonObject &connection);
     // Whether the site's plugin is on; a site without a plugin always is.
     bool siteOn(const QString &scheme) const;
 
     // How Omabook meets e-readers and phones (#71): the server, KOReader's
     // sync and sending books, as DeviceOptions reads them; all off unless set.
-    QJsonObject devices() const { return m_values.value("devices").toObject(); }
+    QJsonObject devices() const { return stored("devices").toObject(); }
     void setDevices(const QJsonObject &devices) { set("devices", devices); }
 
     // How far the feature tour got ("" for never offered, "library" once the
     // shelf's half was taken, "done"), and the version whose new features
     // were last shown or turned down. See Manual.
-    QString tour() const { return m_values.value("tour").toString(); }
+    QString tour() const { return stored("tour").toString(); }
     void setTour(const QString &state) { set("tour", state); }
-    QString newsSeen() const { return m_values.value("news_seen").toString(); }
+    QString newsSeen() const { return stored("news_seen").toString(); }
     void setNewsSeen(const QString &version) { set("news_seen", version); }
     // The versions of the AI features (AiVersions::signature) bringing books
     // up to date was last offered for, so it is offered once.
-    QString aiUpdatesOffered() const { return m_values.value("ai_updates_offered").toString(); }
+    QString aiUpdatesOffered() const { return stored("ai_updates_offered").toString(); }
     void setAiUpdatesOffered(const QString &versions) { set("ai_updates_offered", versions); }
 
 signals:
@@ -424,6 +423,16 @@ signals:
     void problemChanged();
 
 private:
+    // The values may be read from any thread: the plugins are listed and
+    // Calibre looked for beside the window while it changes them (#466). So
+    // each read takes a copy under the lock, which is cheap (Qt shares it).
+    // They are changed only on the settings' own thread, which also writes
+    // the file and watches it.
+    [[nodiscard]] QJsonValue stored(const QString &key) const;
+    [[nodiscard]] bool holds(const QString &key) const;
+    [[nodiscard]] QJsonObject values() const;
+    // Whether it changed anything.
+    bool put(const QString &key, const QJsonValue &value);
     void set(const QString &key, const QJsonValue &value);
     // Puts `fields` into each of these capabilities, when there are capabilities yet.
     void followInCapabilities(std::initializer_list<Capability> which, const QJsonObject &fields);
@@ -440,6 +449,7 @@ private:
     QFileSystemWatcher m_watcher;
 
     QString m_file;
+    mutable QMutex m_lock; // over m_values
     QJsonObject m_values;
     // What is wrong with the file; whether the values stand in for one that
     // couldn't be read from the start; and whether it was looked at yet.

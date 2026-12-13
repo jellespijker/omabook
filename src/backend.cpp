@@ -103,7 +103,11 @@ Backend::~Backend() {
 void Backend::loadPlugins(bool refresh) {
     m_pluginsLoading.waitForFinished();
     m_pluginsLoading = QtConcurrent::run([this, refresh] {
-        m_plugins.list(refresh);
+        // Only Calibre is asked here, which is what is slow; the plugin keeps
+        // what it answers for known(). The rest of the list notes in the
+        // settings what a plugin asks for, and the settings change only on
+        // the window's thread (#466).
+        m_plugins.calibre().addOns(refresh);
         QMetaObject::invokeMethod(this, &Backend::pluginsChanged, Qt::QueuedConnection);
     });
 }

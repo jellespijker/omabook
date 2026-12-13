@@ -41,7 +41,7 @@ QString Settings::defaultFile() {
 QString Settings::libraryPath() const {
     if (!m_sessionLibrary.isEmpty())
         return m_sessionLibrary;
-    const QString path = m_values.value("library").toString();
+    const QString path = stored("library").toString();
     return path.isEmpty() ? QDir::homePath() + "/Books" : path;
 }
 
@@ -51,9 +51,9 @@ void Settings::setLibraryPath(const QString &path) {
     QStringList known = libraries();
     known.removeAll(absolute);
     known.prepend(absolute);
-    m_values.insert("libraries", QJsonArray::fromStringList(known));
+    put("libraries", QJsonArray::fromStringList(known));
     // Already the one in use: only the session's library is let go of.
-    if (wasSession && m_values.value("library") == absolute) {
+    if (wasSession && stored("library") == absolute) {
         save();
         emit changed();
         return;
@@ -71,7 +71,7 @@ void Settings::useLibraryForSession(const QString &path) {
 
 QStringList Settings::libraries() const {
     QStringList libraries;
-    for (const QJsonValue &value : m_values.value("libraries").toArray())
+    for (const QJsonValue value : stored("libraries").toArray())
         libraries << value.toString();
     if (!libraries.contains(libraryPath()))
         libraries.prepend(libraryPath());
@@ -86,7 +86,7 @@ void Settings::forgetLibrary(const QString &path) {
 }
 
 QString Settings::graph() const {
-    const QString mode = m_values.value("graph").toString();
+    const QString mode = stored("graph").toString();
     return std::ranges::contains(graphModes, mode) ? mode : QString("auto");
 }
 
@@ -96,7 +96,7 @@ void Settings::setGraph(const QString &mode) {
 }
 
 QString Settings::marks() const {
-    const QString mode = m_values.value("marks").toString();
+    const QString mode = stored("marks").toString();
     return std::ranges::contains(markModes, mode) ? mode : QString("always");
 }
 
@@ -106,7 +106,7 @@ void Settings::setMarks(const QString &mode) {
 }
 
 QString Settings::inkFingers() const {
-    const QString mode = m_values.value("ink_fingers").toString();
+    const QString mode = stored("ink_fingers").toString();
     return std::ranges::contains(fingerModes, mode) ? mode : QString("auto");
 }
 
@@ -116,28 +116,28 @@ void Settings::setInkFingers(const QString &mode) {
 }
 
 void Settings::setPaneWidth(const QString &pane, int width) {
-    QJsonObject widths = m_values.value("pane_widths").toObject();
+    QJsonObject widths = stored("pane_widths").toObject();
     if (width <= 0)
         widths.remove(pane);
     else
         widths.insert(pane, std::clamp(width, 120, 4000));
-    if (widths != m_values.value("pane_widths").toObject())
+    if (widths != stored("pane_widths").toObject())
         set("pane_widths", widths);
 }
 
 void Settings::setHighlightName(const QString &color, const QString &name) {
-    QJsonObject names = m_values.value("highlight_names").toObject();
+    QJsonObject names = stored("highlight_names").toObject();
     if (const QString simple = name.simplified().left(40); simple.isEmpty())
         names.remove(color);
     else
         names.insert(color, simple);
-    if (names != m_values.value("highlight_names").toObject())
+    if (names != stored("highlight_names").toObject())
         set("highlight_names", names);
 }
 
 QStringList Settings::hiddenAnnotators() const {
     QStringList hidden;
-    for (const QJsonValue person : m_values.value("hidden_annotators").toArray())
+    for (const QJsonValue person : stored("hidden_annotators").toArray())
         hidden << person.toString();
     return hidden;
 }
@@ -151,27 +151,25 @@ void Settings::setAnnotatorHidden(const QString &person, bool hidden) {
         set("hidden_annotators", QJsonArray::fromStringList(now));
 }
 
-QJsonObject Settings::shelf(const QString &library) const {
-    return m_values.value("shelves").toObject().value(library).toObject();
-}
+QJsonObject Settings::shelf(const QString &library) const { return stored("shelves").toObject().value(library).toObject(); }
 
 void Settings::setShelf(const QString &library, const QJsonObject &shelf) {
-    QJsonObject shelves = m_values.value("shelves").toObject();
+    QJsonObject shelves = stored("shelves").toObject();
     shelves.insert(library, shelf);
     set("shelves", shelves);
 }
 
-QString Settings::graphTenant(const QString &library) const { return m_values.value("graph_tenants").toObject().value(library).toString(); }
+QString Settings::graphTenant(const QString &library) const { return stored("graph_tenants").toObject().value(library).toString(); }
 
 void Settings::setGraphTenant(const QString &library, const QString &tenant) {
-    QJsonObject tenants = m_values.value("graph_tenants").toObject();
+    QJsonObject tenants = stored("graph_tenants").toObject();
     tenants.insert(library, tenant);
     set("graph_tenants", tenants);
 }
 
 int Settings::number(QAnyStringView key) const {
     const ReadingFormat::Range *range = ReadingFormat::range(key);
-    return std::clamp(m_values.value(key.toString()).toInt(range->fallback), range->low, range->high);
+    return std::clamp(stored(key.toString()).toInt(range->fallback), range->low, range->high);
 }
 
 void Settings::setNumber(QAnyStringView key, int value) {
@@ -180,7 +178,7 @@ void Settings::setNumber(QAnyStringView key, int value) {
 }
 
 int Settings::pages() const {
-    const int pages = m_values.value("pages").toInt(0);
+    const int pages = stored("pages").toInt(0);
     return pages >= 1 && pages <= 3 ? pages : 0;
 }
 
@@ -190,12 +188,12 @@ void Settings::setPages(int pages) {
 }
 
 QString Settings::align() const {
-    const QString align = m_values.value("align").toString();
+    const QString align = stored("align").toString();
     if (std::ranges::contains(ReadingFormat::alignments, align))
         return align;
     // A config.json from before there was a choice of alignment says only
     // whether the text is justified.
-    return m_values.value("justify").toBool(false) ? QString("justify") : QString("start");
+    return stored("justify").toBool(false) ? QString("justify") : QString("start");
 }
 
 void Settings::setAlign(const QString &align) {
@@ -212,7 +210,7 @@ QJsonObject Settings::format() const {
     // The other choices, as config.json has them, or their defaults.
     for (const ReadingFormat::Choice &choice : ReadingFormat::choices)
         if (choice.key != "align"_L1) {
-            const QString word = m_values.value(choice.key).toString();
+            const QString word = stored(choice.key).toString();
             format.insert(choice.key, std::ranges::contains(choice.words, word) ? word : QString(choice.fallback));
         }
     return format;
@@ -278,14 +276,14 @@ bool Settings::setOption(const QString &key, const QJsonValue &value) {
 }
 
 QString Settings::aiModelFor(const QString &provider, const QString &tier) const {
-    const QJsonObject chosen = m_values.value("ai_models").toObject().value(provider).toObject();
+    const QJsonObject chosen = stored("ai_models").toObject().value(provider).toObject();
     if (chosen.contains(tier))
         return chosen.value(tier).toString();
     return provider == "anthropic" && tier == "main" ? aiModel() : QString();
 }
 
 void Settings::setAiModelFor(const QString &provider, const QString &tier, const QString &model) {
-    QJsonObject all = m_values.value("ai_models").toObject();
+    QJsonObject all = stored("ai_models").toObject();
     QJsonObject chosen = all.value(provider).toObject();
     // Kept even when empty: it is what says the older key no longer counts.
     chosen.insert(tier, model.trimmed());
@@ -295,7 +293,7 @@ void Settings::setAiModelFor(const QString &provider, const QString &tier, const
 
 QString Settings::aiProvider() const {
     const bool local = capability(Capability::Answers).value("provider").toString() == "local";
-    return m_values.value("ai_provider").toString(local ? "openai" : "auto");
+    return stored("ai_provider").toString(local ? "openai" : "auto");
 }
 
 void Settings::setAiProvider(const QString &provider) {
@@ -356,12 +354,10 @@ QStringList Settings::ownAddresses() const {
     return own;
 }
 
-bool Settings::pluginEnabled(const QString &id, bool byDefault) const {
-    return m_values.value("plugins").toObject().value(id).toBool(byDefault);
-}
+bool Settings::pluginEnabled(const QString &id, bool byDefault) const { return stored("plugins").toObject().value(id).toBool(byDefault); }
 
 void Settings::setPluginEnabled(const QString &id, bool enabled) {
-    QJsonObject plugins = m_values.value("plugins").toObject();
+    QJsonObject plugins = stored("plugins").toObject();
     plugins.insert(id, enabled);
     set("plugins", plugins);
 }
@@ -397,12 +393,12 @@ void Settings::setSiteIdentity(const QString &scheme, const QString &identity) {
 }
 
 void Settings::setSite(const QString &scheme, const QJsonObject &connection) {
-    QJsonObject sites = m_values.value("sites").toObject();
+    QJsonObject sites = stored("sites").toObject();
     if (connection.isEmpty())
         sites.remove(scheme);
     else
         sites.insert(scheme, connection);
-    if (sites.isEmpty() && !m_values.contains("sites"))
+    if (sites.isEmpty() && !holds("sites"))
         return;
     set("sites", sites);
 }
@@ -413,10 +409,32 @@ bool Settings::siteOn(const QString &scheme) const {
            : true;
 }
 
-void Settings::set(const QString &key, const QJsonValue &value) {
+QJsonValue Settings::stored(const QString &key) const {
+    const QMutexLocker locker(&m_lock);
+    return m_values.value(key);
+}
+
+bool Settings::holds(const QString &key) const {
+    const QMutexLocker locker(&m_lock);
+    return m_values.contains(key);
+}
+
+QJsonObject Settings::values() const {
+    const QMutexLocker locker(&m_lock);
+    return m_values;
+}
+
+bool Settings::put(const QString &key, const QJsonValue &value) {
+    const QMutexLocker locker(&m_lock);
     if (m_values.value(key) == value)
-        return;
+        return false;
     m_values.insert(key, value);
+    return true;
+}
+
+void Settings::set(const QString &key, const QJsonValue &value) {
+    if (!put(key, value))
+        return;
     save();
     emit changed();
 }
